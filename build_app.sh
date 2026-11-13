@@ -1,0 +1,36 @@
+#!/bin/zsh
+# Construit CalculLibre.app (release) et l'installe dans ~/Applications.
+set -e
+cd "$(dirname "$0")"
+export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+BUILD=$HOME/Library/Developer/CalculLibre-build   # hors iCloud (codesign refuse les xattr)
+swift build -c release --scratch-path "$BUILD"
+APP=$BUILD/CalculLibre.app
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BUILD/release/CalculLibre" "$APP/Contents/MacOS/"
+[ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+cat > "$APP/Contents/Info.plist" <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>CalculLibre</string>
+<key>CFBundleDisplayName</key><string>CalculLibre</string>
+<key>CFBundleIdentifier</key><string>fr.calcullibre.app</string>
+<key>CFBundleExecutable</key><string>CalculLibre</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundleDevelopmentRegion</key><string>fr</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+<key>NSHighResolutionCapable</key><true/>
+</dict></plist>
+PL
+xattr -cr "$APP"
+codesign --force --deep -s - "$APP"
+mkdir -p "$HOME/Applications"
+rm -rf "$HOME/Applications/CalculLibre.app"
+ditto "$APP" "$HOME/Applications/CalculLibre.app"
+echo "Installé : $HOME/Applications/CalculLibre.app"
