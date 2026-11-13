@@ -76,6 +76,7 @@ enum NotePDF {
                 r.conformityBadge(result.globalStatus)
             }
             for t in result.tables { r.dataTable(t) }
+            for c in result.charts { r.psychroChart(c) }
         }
 
         // 3 — Justification
@@ -495,6 +496,23 @@ enum NotePDF {
                 y = box.minY
             }
             y -= 14
+        }
+
+        mutating func psychroChart(_ c: PsychroChart) {
+            let h = (contentW * 0.64).rounded()
+            let legend = PsychroRenderer.legend(c)
+            ensure(h + 30 + CGFloat(legend.count) * 12)
+            subTitle(c.title)
+            let box = CGRect(x: margin, y: y - h, width: contentW, height: h)
+            PsychroRenderer.draw(c, in: box)
+            rule.setStroke()
+            let fr = NSBezierPath(rect: box); fr.lineWidth = 0.5; fr.stroke()
+            y = box.minY - 6
+            for (k, l) in legend.enumerated() {
+                let hh = drawWrapped(l, x: margin + 4, y: y, width: contentW - 8, font: f(8, .regular), color: PsychroRenderer.color(k))
+                y -= hh + 1
+            }
+            y -= 10
         }
 
         mutating func calloutBox(title: String, body: String, color c: NSColor) {

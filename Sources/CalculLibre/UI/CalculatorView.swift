@@ -243,6 +243,19 @@ struct ResultView: View {
                     }
                 }
             }
+            ForEach(result.charts, id: \.self) { c in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(c.title).font(.headline)
+                    Image(nsImage: PsychroRenderer.image(c))
+                        .resizable().aspectRatio(820.0 / 520.0, contentMode: .fit)
+                        .frame(maxWidth: 900)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.quaternary))
+                    ForEach(Array(PsychroRenderer.legend(c).enumerated()), id: \.offset) { k, l in
+                        Text(l).font(.callout.monospacedDigit()).foregroundStyle(Color(nsColor: PsychroRenderer.color(k))).textSelection(.enabled)
+                    }
+                }
+            }
             if !result.steps.isEmpty {
                 DisclosureGroup("Justification (\(result.steps.count) étapes)") {
                     VStack(alignment: .leading, spacing: 10) {

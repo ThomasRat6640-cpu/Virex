@@ -146,6 +146,8 @@ struct CalcResult {
     var steps: [Step] = []
     var tables: [ResultTable] = []
     var notes: [String] = []
+    /// Diagrammes de l'air humide (Carrier) affichés et imprimés.
+    var charts: [PsychroChart] = []
     var error: String? = nil
 
     var globalStatus: Status {

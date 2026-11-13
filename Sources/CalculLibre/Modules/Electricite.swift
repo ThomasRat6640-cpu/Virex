@@ -880,3 +880,207 @@ struct TableauElectrique: Calculator {
         return r
     }
 }
+
+// MARK: - Bus DALI
+
+struct BusDALI: Calculator {
+    let id = "elec.bus-dali"
+    let title = "Câble de bus DALI"
+    let category = Cat.electricite
+    let summary = "Longueur maximale d'une ligne de bus DALI selon la section, la chute de tension admissible et le nombre d'appareils."
+    let references = ["IEC 62386-101 (DALI) : chute de tension ≤ 2 V sur la ligne, alimentation de bus ≤ 250 mA, 64 adresses courtes",
+                      "IEC 62386-102 (appareillages de commande : consommation ≤ 2 mA par appareil)"]
+    let limits = ["Résistivité retenue 0,020 Ω·mm²/m (cuivre échauffé), aller + retour",
+                  "Longueur plafonnée à 300 m quelle que soit la section (recommandation IEC 62386-101)",
+                  "Consommation des appareils prise à 2 mA (valeur maximale normative) sauf saisie différente"]
+
+    var fields: [Field] {[
+        .number("section", "Section des conducteurs DALI", unit: "mm²", 1.5, min: 0.5, step: 0.25, group: "Câble"),
+        .number("longueur", "Longueur de la ligne la plus longue", unit: "m", 180, min: 1, step: 10, group: "Câble"),
+        .number("appareils", "Nombre d'appareils (ballasts, drivers, capteurs)", unit: "", 40, min: 1, step: 1, group: "Bus"),
+        .number("iapp", "Consommation par appareil", unit: "mA", 2, min: 0, step: 0.5, group: "Bus"),
+        .number("ialim", "Courant de l'alimentation de bus", unit: "mA", 250, min: 1, max: 250, step: 10, group: "Bus"),
+        .number("du", "Chute de tension admissible", unit: "V", 2, min: 0.5, max: 2, step: 0.1, group: "Bus"),
+    ]}
+
+    func compute(_ i: Inputs) -> CalcResult {
+        let S = i.num("section"), L = i.num("longueur"), n = i.num("appareils").rounded()
+        let iApp = i.num("iapp"), iAlim = i.num("ialim") / 1000, du = i.num("du")
+        let rho = 0.020
+        guard S > 0, L > 0, iAlim > 0, du > 0, n >= 1 else { return .failure("Section, longueur, courant et chute de tension doivent être positifs.") }
+        let iConso = n * iApp / 1000
+        // On dimensionne au courant maximal que peut débiter l'alimentation (cas le plus défavorable).
+        let lCalc = du * S / (2 * rho * iAlim)
+        let lMax = min(lCalc, 300)
+        let duReel = 2 * rho * L / S * iAlim
+
+        var r = CalcResult()
+        r.keyResults = [
+            KeyResult(label: "Longueur maximale admissible", value: Fmt.n(lMax, 0), unit: "m", highlight: true),
+            KeyResult(label: "Chute de tension sur la ligne", value: Fmt.n(duReel, 2), unit: "V"),
+            KeyResult(label: "Consommation des appareils", value: Fmt.n(iConso * 1000, 0), unit: "mA"),
+        ]
+        r.checks = [
+            checkLE("Longueur de ligne", L, lMax, unit: "m", decimals: 0, warnAbove: 0.9),
+            checkLE("Nombre d'adresses courtes", n, 64, decimals: 0),
+            checkLE("Consommation ≤ courant d'alimentation", iConso * 1000, iAlim * 1000, unit: "mA", decimals: 0),
+        ]
+        r.steps = [
+            Step(label: "Longueur maximale pour ΔU admissible", formula: "Lmax = ΔU × S / (2 × ρ × Ialim)",
+                 substituted: "Lmax = \(Fmt.n(du)) × \(Fmt.n(S)) / (2 × 0,020 × \(Fmt.n(iAlim, 3)))",
+                 result: "Lmax = \(Fmt.n(lCalc, 0)) m → retenu \(Fmt.n(lMax, 0)) m (plafond 300 m)"),
+            Step(label: "Chute de tension de la ligne", formula: "ΔU = 2 × ρ × L / S × Ialim",
+                 substituted: "ΔU = 2 × 0,020 × \(Fmt.n(L)) / \(Fmt.n(S)) × \(Fmt.n(iAlim, 3))",
+                 result: "ΔU = \(Fmt.n(duReel, 2)) V"),
+            Step(label: "Consommation du bus", formula: "I = n × i appareil",
+                 substituted: "I = \(Fmt.n(n, 0)) × \(Fmt.n(iApp)) mA", result: "I = \(Fmt.n(iConso * 1000, 0)) mA"),
+        ]
+        r.tables = [ResultTable(title: "Longueur maximale selon la section (ΔU = \(Fmt.n(du)) V, \(Fmt.n(iAlim * 1000, 0)) mA)",
+                                headers: ["Section", "Lmax calculée", "Lmax retenue"],
+                                rows: [0.5, 0.75, 1, 1.5, 2.5].map { s in
+                                    let l = du * s / (2 * rho * iAlim)
+                                    return [Fmt.u(s, "mm²"), Fmt.u(l, "m", 0), Fmt.u(min(l, 300), "m", 0)]
+                                }, highlightRow: [0.5, 0.75, 1, 1.5, 2.5].firstIndex { abs($0 - S) < 0.01 })]
+        r.notes = ["Les conducteurs DALI peuvent cheminer dans le même câble que l'alimentation 230 V (isolation principale requise).",
+                   "Au-delà de 64 appareils, créer une seconde ligne DALI avec sa propre alimentation de bus."]
+        return r
+    }
+}
+
+// MARK: - Moteur électrique
+
+struct MoteurElectrique: Calculator {
+    let id = "elec.moteur"
+    let title = "Moteur électrique asynchrone"
+    let category = Cat.electricite
+    let summary = "Intensité nominale, puissance absorbée, courant et couple de démarrage, calibre de protection d'un moteur asynchrone."
+    let references = ["NF EN 60034-1 (machines électriques tournantes — caractéristiques assignées)",
+                      "NF EN 60947-4-1 (contacteurs et démarreurs de moteurs)",
+                      "NF C 15-100 § 552 (circuits de moteurs)"]
+    let limits = ["Rapport Id/In à reprendre de la plaque ou du catalogue du moteur (5 à 8 en démarrage direct)",
+                  "Démarreur progressif et variateur : courant de démarrage pris à 3 × In et 1,5 × In (valeurs usuelles)",
+                  "Calibre de protection = calibre normalisé immédiatement supérieur à In ; réglage du relais thermique à In"]
+
+    var fields: [Field] {[
+        .choice("reseau", "Réseau", [Choice("mono", "Monophasé"), Choice("tri", "Triphasé")], "tri", group: "Alimentation"),
+        .number("u", "Tension (entre phases en tri)", unit: "V", 400, min: 1, group: "Alimentation"),
+        .number("p", "Puissance utile Pn (plaque)", unit: "kW", 7.5, min: 0.01, step: 0.5, group: "Moteur"),
+        .number("eta", "Rendement η", unit: "%", 88, min: 10, max: 100, group: "Moteur"),
+        .number("cosphi", "cos φ", unit: "", 0.84, min: 0.1, max: 1, step: 0.01, group: "Moteur"),
+        .number("n", "Vitesse nominale", unit: "tr/min", 1450, min: 1, step: 10, group: "Moteur"),
+        .choice("demarrage", "Mode de démarrage", [Choice("direct", "Direct"), Choice("yd", "Étoile-triangle"),
+                                                    Choice("soft", "Démarreur progressif"), Choice("vf", "Variateur de fréquence")], "direct", group: "Démarrage"),
+        .number("kd", "Rapport Id/In en direct", unit: "", 7, min: 1, max: 12, step: 0.5, group: "Démarrage"),
+    ]}
+
+    func compute(_ i: Inputs) -> CalcResult {
+        let tri = i.str("reseau") == "tri"
+        let U = i.num("u"), P = i.num("p") * 1000, eta = i.num("eta") / 100, cos = i.num("cosphi"), n = i.num("n"), kd = i.num("kd")
+        guard U > 0, P > 0, eta > 0, eta <= 1, cos > 0, cos <= 1, n > 0, kd > 0 else { return .failure("Toutes les données doivent être positives (η et cos φ ≤ 1).") }
+        let k = tri ? 3.0.squareRoot() : 1.0
+        let Pabs = P / eta
+        let In = Pabs / (k * U * cos)
+        let mode = i.str("demarrage")
+        let (fI, fC, lib): (Double, Double, String) = {
+            switch mode {
+            case "yd": return (kd / 3, 1.0 / 3, "étoile-triangle : courant et couple divisés par 3")
+            case "soft": return (3, 0.3, "démarreur progressif : Id ≈ 3 × In")
+            case "vf": return (1.5, 1.5, "variateur : Id ≈ 1,5 × In, couple nominal disponible dès l'arrêt")
+            default: return (kd, 1, "direct : Id = \(Fmt.n(kd)) × In")
+            }
+        }()
+        let Id = mode == "yd" ? kd * In / 3 : fI * In
+        let Cn = 9550 * (P / 1000) / n
+        let calibre = calibreSuperieur(In) ?? In
+        let Q = Pabs * (1 - cos * cos).squareRoot() / cos
+
+        var r = CalcResult()
+        r.keyResults = [
+            KeyResult(label: "Intensité nominale In", value: Fmt.n(In, 1), unit: "A", highlight: true),
+            KeyResult(label: "Puissance absorbée", value: Fmt.n(Pabs / 1000, 2), unit: "kW"),
+            KeyResult(label: "Courant de démarrage Id", value: Fmt.n(Id, 0), unit: "A"),
+            KeyResult(label: "Couple nominal Cn", value: Fmt.n(Cn, 1), unit: "N·m"),
+            KeyResult(label: "Calibre de protection", value: Fmt.n(calibre, 0), unit: "A"),
+            KeyResult(label: "Puissance réactive", value: Fmt.n(Q / 1000, 2), unit: "kvar"),
+        ]
+        if !tri && mode == "yd" { return .failure("Le démarrage étoile-triangle n'existe qu'en triphasé.") }
+        r.checks = [
+            Check(label: "Disjoncteur courbe D : seuil magnétique 10 × calibre ≥ Id",
+                  computed: Fmt.u(Id, "A", 0), limit: "≤ " + Fmt.u(10 * calibre, "A", 0), status: Id <= 10 * calibre ? .ok : .warning),
+        ]
+        r.steps = [
+            Step(label: "Puissance absorbée", formula: "Pa = Pn / η", substituted: "Pa = \(Fmt.n(P / 1000, 2)) / \(Fmt.n(eta, 2))", result: "Pa = \(Fmt.n(Pabs / 1000, 2)) kW"),
+            Step(label: "Intensité nominale", formula: tri ? "In = Pa / (√3 × U × cos φ)" : "In = Pa / (U × cos φ)",
+                 substituted: "In = \(Fmt.n(Pabs, 0)) / (\(tri ? "1,732 × " : "")\(Fmt.n(U)) × \(Fmt.n(cos, 2)))", result: "In = \(Fmt.n(In, 2)) A"),
+            Step(label: "Courant de démarrage", formula: "Id = k × In", substituted: lib, result: "Id = \(Fmt.n(Id, 0)) A"),
+            Step(label: "Couple nominal", formula: "Cn = 9 550 × Pn / n", substituted: "Cn = 9 550 × \(Fmt.n(P / 1000, 2)) / \(Fmt.n(n, 0))", result: "Cn = \(Fmt.n(Cn, 1)) N·m"),
+        ]
+        r.notes = ["Couple de démarrage relatif au couple en direct : × \(Fmt.n(fC, 2)).",
+                   "Le relais thermique (ou le disjoncteur moteur) se règle à In = \(Fmt.n(In, 1)) A.",
+                   "Section du câble : utiliser le calculateur « Section câble industrie » avec IB = In et vérifier la chute de tension au démarrage (≤ 15 %)."]
+        return r
+    }
+}
+
+// MARK: - Batterie solaire
+
+struct BatterieSolaire: Calculator {
+    let id = "elec.batterie-solaire"
+    let title = "Parc de batteries solaires"
+    let category = Cat.electricite
+    let summary = "Capacité d'un parc de batteries pour site isolé ou stockage, et nombre de batteries en série et en parallèle."
+    let references = ["NF C 15-712-2 (installations photovoltaïques autonomes non raccordées au réseau)",
+                      "IEC 62509 / IEC 61427-1 (batteries pour systèmes photovoltaïques)"]
+    let limits = ["Profondeur de décharge à reprendre de la fiche technique (plomb 50 %, lithium LFP 80 à 90 %)",
+                  "Effet de la température sur la capacité non pris en compte (prévoir une majoration au-dessous de 10 °C)",
+                  "Ne dimensionne pas le champ photovoltaïque ni le régulateur"]
+
+    var fields: [Field] {[
+        .number("conso", "Consommation journalière", unit: "Wh/j", 2000, min: 1, step: 100, group: "Besoin"),
+        .number("autonomie", "Autonomie sans soleil", unit: "jours", 2, min: 0.5, step: 0.5, group: "Besoin"),
+        .choice("u", "Tension du système", [Choice("12", "12 V"), Choice("24", "24 V"), Choice("48", "48 V")], "24", group: "Système"),
+        .number("dod", "Profondeur de décharge DoD", unit: "%", 80, min: 10, max: 100, group: "Système"),
+        .number("eta", "Rendement batterie + onduleur", unit: "%", 90, min: 30, max: 100, group: "Système"),
+        .number("ubat", "Tension d'une batterie", unit: "V", 12, min: 1, step: 1, group: "Batterie choisie"),
+        .number("cbat", "Capacité d'une batterie", unit: "Ah", 100, min: 1, step: 10, group: "Batterie choisie"),
+    ]}
+
+    func compute(_ i: Inputs) -> CalcResult {
+        let E = i.num("conso"), N = i.num("autonomie"), U = Double(i.str("u")) ?? 24
+        let dod = i.num("dod") / 100, eta = i.num("eta") / 100, ub = i.num("ubat"), cb = i.num("cbat")
+        guard E > 0, N > 0, dod > 0, eta > 0, ub > 0, cb > 0 else { return .failure("Toutes les données doivent être positives.") }
+        guard ub <= U else { return .failure("La tension d'une batterie dépasse la tension du système.") }
+        let C = E * N / (U * dod * eta)
+        let serie = (U / ub).rounded(.up)
+        let para = (C / cb).rounded(.up)
+        let total = serie * para
+        let Cinst = para * cb
+        let Einst = Cinst * U / 1000
+
+        var r = CalcResult()
+        r.keyResults = [
+            KeyResult(label: "Capacité nécessaire", value: Fmt.n(C, 0), unit: "Ah sous \(Fmt.n(U, 0)) V", highlight: true),
+            KeyResult(label: "Nombre de batteries", value: "\(Fmt.n(total, 0)) (\(Fmt.n(serie, 0)) en série × \(Fmt.n(para, 0)) en parallèle)"),
+            KeyResult(label: "Capacité installée", value: Fmt.n(Cinst, 0), unit: "Ah"),
+            KeyResult(label: "Énergie stockée", value: Fmt.n(Einst, 2), unit: "kWh"),
+            KeyResult(label: "Énergie utilisable", value: Fmt.n(Einst * dod, 2), unit: "kWh"),
+        ]
+        r.checks = [
+            checkGE("Capacité installée ≥ besoin", Cinst, C, unit: "Ah", decimals: 0),
+            Check(label: "Nombre de branches en parallèle (≤ 4 conseillé)", computed: Fmt.n(para, 0), limit: "≤ 4", status: para <= 4 ? .ok : .warning),
+        ]
+        if abs(U / ub - serie) > 1e-6 {
+            r.checks.append(Check(label: "Tension système multiple de la tension batterie", computed: "\(Fmt.n(U / ub, 2))", limit: "entier", status: .warning))
+        }
+        r.steps = [
+            Step(label: "Capacité nécessaire", formula: "C = E × N / (U × DoD × η)",
+                 substituted: "C = \(Fmt.n(E, 0)) × \(Fmt.n(N)) / (\(Fmt.n(U, 0)) × \(Fmt.n(dod, 2)) × \(Fmt.n(eta, 2)))",
+                 result: "C = \(Fmt.n(C, 0)) Ah"),
+            Step(label: "Batteries en série", formula: "ns = U système / U batterie", substituted: "ns = \(Fmt.n(U, 0)) / \(Fmt.n(ub))", result: "ns = \(Fmt.n(serie, 0))"),
+            Step(label: "Branches en parallèle", formula: "np = ⌈C / C batterie⌉", substituted: "np = ⌈\(Fmt.n(C, 0)) / \(Fmt.n(cb, 0))⌉", result: "np = \(Fmt.n(para, 0))"),
+        ]
+        r.notes = ["Plus de 3 à 4 branches en parallèle déséquilibrent la charge : préférer des batteries de plus forte capacité.",
+                   "Protéger chaque branche par un fusible ou un disjoncteur DC adapté au courant de court-circuit des batteries."]
+        return r
+    }
+}

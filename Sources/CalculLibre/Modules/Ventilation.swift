@@ -2,7 +2,7 @@ import Foundation
 
 enum VentilationModules {
     static let all: [any Calculator] = [
-        VentClimatisation(), VentBatterieChaude(), VentVMC(), VentPiscine(), VentPsychro(),
+        VentClimatisation(), VentBatterieChaude(), VentBatterieFroide(), VentVMC(), VentPiscine(), VentPsychro(), VentEvolutions(),
         VentConduit(), VentEchangeur(), VentDebitAir(), VentChambreFroide(), VentMasseConduit(),
     ]
 }
@@ -151,6 +151,13 @@ struct VentPsychro: Calculator {
         }
         r.tables = [ResultTable(title: "Air à \(Fmt.n(t, 1)) °C selon l'humidité relative",
                                 headers: ["HR", "W (g/kg)", "h (kJ/kg)", "Td (°C)", "Tw (°C)"], rows: rows, highlightRow: hl)]
+        var pts = [PsychroPoint("A", t: t, w: e.w * 1000)]
+        var segs: [PsychroSegment] = []
+        if hr > 0 && e.td > -30 {
+            pts.append(PsychroPoint("Rosée", t: e.td, w: e.w * 1000))
+            segs.append(PsychroSegment(from: 0, to: 1, dashed: true))
+        }
+        r.charts = [PsychroChart(title: "Diagramme de l'air humide — point A", points: pts, segments: segs, pressure: p, comfort: true)]
         r.notes = ["as = air sec. Grandeurs rapportées au kilogramme d'air sec, comme sur le diagramme de Carrier/Mollier.",
                    "Risque de condensation sur toute paroi dont la température de surface est inférieure à \(Fmt.n(e.td, 1)) °C."]
         return r
@@ -274,6 +281,8 @@ struct VentBatterieChaude: Calculator {
     var fields: [Field] {[
         .number("qv", "Débit d'air qv", unit: "m³/h", 1000, min: 1, step: 50, group: "Air"),
         .number("te", "Température d'entrée", unit: "°C", 5, min: -30, max: 60, step: 0.5, group: "Air"),
+        .number("hre", "Humidité relative d'entrée", unit: "%", 80, min: 1, max: 100, step: 5, group: "Air",
+                help: "Sert uniquement au tracé sur le diagramme de l'air humide"),
         .number("ts", "Température de soufflage visée", unit: "°C", 20, min: -20, max: 80, step: 0.5, group: "Air"),
         .number("marge", "Marge de sélection", unit: "%", 0, min: 0, max: 50, step: 5, group: "Air"),
         .choice("reseau", "Réseau", [Choice("mono", "Monophasé 230 V"), Choice("tri", "Triphasé 400 V")], "mono", group: "Alimentation"),
@@ -336,6 +345,10 @@ struct VentBatterieChaude: Calculator {
         r.notes = ["Prévoir un thermostat de sécurité à réarmement manuel, l'asservissement au fonctionnement du ventilateur et une post-ventilation à l'arrêt.",
                    "Vitesse frontale usuelle sur batterie électrique : ≥ 1,5 m/s pour éviter les surchauffes (données constructeur).",
                    "Vérifier la chute de tension et les facteurs de correction avec le calculateur « Section de câble »."]
+        let wE = Psy.w(t: te, hr: i.num("hre")) * 1000
+        r.charts = [PsychroChart(title: "Diagramme de l'air humide — chauffage à humidité constante", points: [
+            PsychroPoint("Entrée", t: te, w: wE), PsychroPoint("Soufflage", t: ts, w: wE)],
+            segments: [PsychroSegment(from: 0, to: 1, label: "chauffage")])]
         return r
     }
 }
@@ -831,6 +844,9 @@ struct VentClimatisation: Calculator {
         ]
         r.notes = ["Humidité absolue extérieure \(Fmt.n(ext.w * 1000, 2)) g/kg, intérieure \(Fmt.n(int.w * 1000, 2)) g/kg (formules ASHRAE).",
                    "Ordres de grandeur : 60 à 100 W/m² en logement, 80 à 150 W/m² en bureau fortement vitré."]
+        r.charts = [PsychroChart(title: "Diagramme de l'air humide — conditions de base", points: [
+            PsychroPoint("Extérieur", t: te, w: ext.w * 1000), PsychroPoint("Intérieur", t: ti, w: int.w * 1000)],
+            segments: [PsychroSegment(from: 0, to: 1, label: "air neuf à traiter")], comfort: true)]
         return r
     }
 }
@@ -919,6 +935,10 @@ struct VentPiscine: Calculator {
         ]
         r.notes = ["Point de rosée de la halle : \(Fmt.n(air.td, 1)) °C — les parois et vitrages doivent rester au-dessus (soufflage le long des baies).",
                    "Pendant les heures de fermeture, une bâche réduit l'évaporation d'environ 90 % (β = 0,7 au lieu de 7 m/h)."]
+        r.charts = [PsychroChart(title: "Diagramme de l'air humide — halle de piscine", points: [
+            PsychroPoint("Extérieur", t: ext.t, w: ext.w * 1000), PsychroPoint("Halle", t: air.t, w: air.w * 1000),
+            PsychroPoint("Surface d'eau", t: tw, w: Psy.wSat(tw) * 1000)],
+            segments: [PsychroSegment(from: 0, to: 1, label: "air neuf"), PsychroSegment(from: 2, to: 1, label: "évaporation", dashed: true)])]
         return r
     }
 }
@@ -1056,6 +1076,204 @@ struct VentChambreFroide: Calculator {
         }
         r.notes = ["Enthalpie de l'air ambiant \(Fmt.n(ext.h, 1)) kJ/kg, de la chambre \(Fmt.n(int.h, 1)) kJ/kg (formules ASHRAE).",
                    "Températures réglementaires usuelles : viandes ≤ +7 °C (carcasses), volailles ≤ +4 °C, produits surgelés ≤ −18 °C."]
+        return r
+    }
+}
+
+// MARK: - Batterie froide (méthode ADP / facteur de bypass)
+
+struct VentBatterieFroide: Calculator {
+    let id = "vent.batterie-froide"
+    let title = "Batterie froide (puissance frigorifique)"
+    let category = Cat.ventilation
+    let summary = "Puissance frigorifique d'une batterie froide de CTA par bilan enthalpique, part sensible et latente, condensats, par la méthode ADP / facteur de bypass."
+    let references = ["ASHRAE Handbook — Fundamentals, chap. 1 « Psychrometrics » (enthalpie de l'air humide)",
+                      "ASHRAE Handbook — HVAC Systems and Equipment, chap. « Air-Cooling and Dehumidifying Coils » (ADP, bypass factor)"]
+    let limits = ["Sortie de batterie sur la droite entrée → ADP (point de rosée apparent de la batterie) : modèle simplifié",
+                  "Facteur de bypass usuel 0,05 à 0,20 selon le nombre de rangs ; ADP usuel 7 à 12 °C en eau glacée 6/12 °C",
+                  "Si l'ADP dépasse le point de rosée de l'air entrant, la batterie travaille en régime sec (pas de condensats)"]
+
+    var fields: [Field] {[
+        .number("qv", "Débit d'air", unit: "m³/h", 1000, min: 1, step: 100, group: "Air entrant"),
+        .number("t1", "Température d'entrée", unit: "°C", 32, min: 0, max: 60, step: 0.5, group: "Air entrant"),
+        .number("hr1", "Humidité relative d'entrée", unit: "%", 40, min: 1, max: 100, step: 1, group: "Air entrant"),
+        .number("adp", "Point de rosée apparent ADP", unit: "°C", 10, min: -5, max: 25, step: 0.5, group: "Batterie"),
+        .number("bf", "Facteur de bypass BF", unit: "", 0.15, min: 0, max: 0.9, step: 0.01, group: "Batterie"),
+        .number("z", "Altitude", unit: "m", 0, min: -400, max: 4000, step: 50, group: "Batterie"),
+    ]}
+
+    func compute(_ i: Inputs) -> CalcResult {
+        let qv = i.num("qv"), t1 = i.num("t1"), hr1 = i.num("hr1"), adp = i.num("adp"), bf = i.num("bf")
+        let p = pAtm(i.num("z"))
+        guard qv > 0, hr1 > 0, hr1 <= 100, bf >= 0, bf < 1 else { return .failure("Débit positif, HR entre 1 et 100 % et BF entre 0 et 1.") }
+        guard adp < t1 else { return .failure("L'ADP doit être inférieur à la température d'entrée.") }
+        let w1 = Psy.w(t: t1, hr: hr1, p: p), wAdp = Psy.wSat(adp, p: p)
+        let sec = wAdp >= w1
+        let t2 = adp + bf * (t1 - adp)
+        let w2 = sec ? w1 : wAdp + bf * (w1 - wAdp)
+        let h1 = Psy.h(t: t1, w: w1), h2 = Psy.h(t: t2, w: w2), hX = Psy.h(t: t1, w: w2)
+        let qm = qv / Psy.v(t: t1, w: w1, p: p)          // kg as / h
+        let P = qm * (h1 - h2) / 3600, Ps = qm * (hX - h2) / 3600, Pl = P - Ps
+        let cond = qm * (w1 - w2)
+        let hr2 = Psy.hr(t: t2, w: w2, p: p)
+        let td1 = Psy.tRosee(w: w1, p: p)
+
+        var r = CalcResult()
+        r.keyResults = [
+            KeyResult(label: "Puissance frigorifique totale", value: Fmt.n(P, 2), unit: "kW", highlight: true),
+            KeyResult(label: "Puissance sensible", value: Fmt.n(Ps, 2), unit: "kW"),
+            KeyResult(label: "Puissance latente", value: Fmt.n(Pl, 2), unit: "kW"),
+            KeyResult(label: "Température de soufflage", value: Fmt.n(t2, 1), unit: "°C"),
+            KeyResult(label: "HR au soufflage", value: Fmt.n(hr2, 0), unit: "%"),
+            KeyResult(label: "Débit de condensats", value: Fmt.n(cond, 2), unit: "kg/h"),
+            KeyResult(label: "Facteur de chaleur sensible SHR", value: Fmt.n(P > 0 ? Ps / P : 1, 2)),
+        ]
+        r.checks = [
+            Check(label: "Régime de la batterie", computed: sec ? "sec" : "humide (déshumidification)",
+                  limit: "ADP < rosée entrée (\(Fmt.n(td1, 1)) °C)", status: sec ? .warning : .ok),
+            checkLE("HR au soufflage (risque de gouttelettes)", hr2, 95, unit: "%", decimals: 0),
+        ]
+        r.steps = [
+            Step(label: "État d'entrée", formula: "W1 = 0,621945 pv / (p − pv) ; h1 = 1,006 T + W (2501 + 1,86 T)",
+                 substituted: "T1 = \(Fmt.n(t1, 1)) °C ; HR1 = \(Fmt.n(hr1, 0)) %", result: "W1 = \(Fmt.n(w1 * 1000, 2)) g/kg ; h1 = \(Fmt.n(h1, 2)) kJ/kg"),
+            Step(label: "Sortie de batterie", formula: "T2 = ADP + BF (T1 − ADP) ; W2 = WADP + BF (W1 − WADP)",
+                 substituted: "ADP = \(Fmt.n(adp, 1)) °C (WADP = \(Fmt.n(wAdp * 1000, 2)) g/kg) ; BF = \(Fmt.n(bf, 2))",
+                 result: "T2 = \(Fmt.n(t2, 2)) °C ; W2 = \(Fmt.n(w2 * 1000, 2)) g/kg ; h2 = \(Fmt.n(h2, 2)) kJ/kg"),
+            Step(label: "Débit massique d'air sec", formula: "qm = qv / v1", substituted: "v1 = \(Fmt.n(Psy.v(t: t1, w: w1, p: p), 4)) m³/kg", result: "qm = \(Fmt.n(qm, 0)) kg/h"),
+            Step(label: "Puissance frigorifique", formula: "P = qm (h1 − h2) / 3 600",
+                 substituted: "P = \(Fmt.n(qm, 0)) × (\(Fmt.n(h1, 2)) − \(Fmt.n(h2, 2))) / 3 600", result: "P = \(Fmt.n(P, 2)) kW"),
+            Step(label: "Condensats", formula: "qcond = qm (W1 − W2)", substituted: "", result: "qcond = \(Fmt.n(cond, 2)) kg/h"),
+        ]
+        r.charts = [PsychroChart(title: "Diagramme de l'air humide — refroidissement et déshumidification", points: [
+            PsychroPoint("Entrée", t: t1, w: w1 * 1000), PsychroPoint("Soufflage", t: t2, w: w2 * 1000), PsychroPoint("ADP", t: adp, w: wAdp * 1000)],
+            segments: [PsychroSegment(from: 0, to: 1, label: "batterie froide"), PsychroSegment(from: 1, to: 2, dashed: true)], pressure: p)]
+        r.notes = ["Évacuer les condensats par un siphon adapté à la dépression du caisson.",
+                   "Puissance à majorer de 5 à 10 % pour l'encrassement et l'échauffement du ventilateur placé après la batterie."]
+        return r
+    }
+}
+
+// MARK: - Évolutions de l'air humide (traitements enchaînés)
+
+struct VentEvolutions: Calculator {
+    let id = "vent.evolutions-air"
+    let title = "Évolutions de l'air humide (traitement d'air)"
+    let category = Cat.ventilation
+    let summary = "Enchaîne jusqu'à trois traitements d'air (mélange, chauffage, refroidissement, humidification adiabatique ou vapeur) et les trace sur le diagramme de l'air humide, avec la puissance de chaque étape."
+    let references = ["ASHRAE Handbook — Fundamentals, chap. 1 « Psychrometrics » (mélange adiabatique, humidification, refroidissement)",
+                      "Diagramme de Carrier (température sèche / humidité absolue)"]
+    let limits = ["Humidification adiabatique à enthalpie constante ; humidification vapeur à température constante (vapeur saturée à 100 °C)",
+                  "Refroidissement sur la droite vers l'ADP (régime sec si l'ADP dépasse le point de rosée)",
+                  "Pertes et apports des ventilateurs non pris en compte"]
+
+    private static let types = [Choice("aucun", "Aucune"), Choice("melange", "Mélange avec l'air B (part de B en %)"),
+                                Choice("chauffage", "Chauffage jusqu'à T (°C)"), Choice("refroid", "Refroidissement jusqu'à T (°C), vers l'ADP"),
+                                Choice("adiab", "Humidification adiabatique jusqu'à HR (%)"), Choice("vapeur", "Humidification vapeur jusqu'à HR (%)")]
+    private static let defs: [(String, Double)] = [("melange", 60), ("chauffage", 25), ("adiab", 40)]
+
+    var fields: [Field] {
+        var f: [Field] = [
+            .number("qv", "Débit d'air", unit: "m³/h", 2000, min: 1, step: 100, group: "Air de départ A"),
+            .number("ta", "Température sèche", unit: "°C", 5, min: -30, max: 60, step: 0.5, group: "Air de départ A"),
+            .number("hra", "Humidité relative", unit: "%", 80, min: 1, max: 100, step: 1, group: "Air de départ A"),
+            .number("tb", "Température de l'air B (repris)", unit: "°C", 20, min: -30, max: 60, step: 0.5, group: "Air B (pour un mélange)"),
+            .number("hrb", "Humidité relative de l'air B", unit: "%", 50, min: 1, max: 100, step: 1, group: "Air B (pour un mélange)"),
+            .number("adp", "ADP de la batterie froide", unit: "°C", 10, min: -5, max: 25, step: 0.5, group: "Air B (pour un mélange)"),
+        ]
+        for k in 1...3 {
+            f.append(.choice("type\(k)", "Évolution \(k)", Self.types, Self.defs[k - 1].0, group: "Évolution \(k)"))
+            f.append(.number("val\(k)", "Valeur cible \(k)", unit: "", Self.defs[k - 1].1, step: 1, group: "Évolution \(k)",
+                             help: "Mélange : % d'air B ; chauffage / refroidissement : °C ; humidification : HR en %"))
+        }
+        return f
+    }
+
+    func compute(_ i: Inputs) -> CalcResult {
+        let p = 101_325.0
+        let qv = i.num("qv")
+        guard qv > 0 else { return .failure("Le débit d'air doit être positif.") }
+        var t = i.num("ta"), w = Psy.w(t: t, hr: i.num("hra"), p: p)
+        let qm = qv / Psy.v(t: t, w: w, p: p)
+        var pts = [PsychroPoint("A", t: t, w: w * 1000)]
+        var segs: [PsychroSegment] = []
+        var steps: [Step] = [], rows: [[String]] = []
+        var letter: UInt8 = 66   // « B » est l'air de mélange ; points suivants : C, D, E
+        let wB = Psy.w(t: i.num("tb"), hr: i.num("hrb"), p: p), tB = i.num("tb")
+        var bAjoute = false
+        var pChaud = 0.0, pFroid = 0.0, eau = 0.0
+
+        for k in 1...3 {
+            let type = i.str("type\(k)"), v = i.num("val\(k)")
+            if type == "aucun" { continue }
+            let h0 = Psy.h(t: t, w: w), w0 = w
+            var nom = ""
+            switch type {
+            case "melange":
+                guard v >= 0, v <= 100 else { return .failure("Évolution \(k) : la part d'air B doit être comprise entre 0 et 100 %.") }
+                let x = v / 100, hB = Psy.h(t: tB, w: wB)
+                w = (1 - x) * w + x * wB
+                t = Psy.t(h: (1 - x) * h0 + x * hB, w: w)
+                nom = "Mélange avec \(Fmt.n(v, 0)) % d'air B"
+                if !bAjoute { pts.append(PsychroPoint("B", t: tB, w: wB * 1000)); bAjoute = true }
+            case "chauffage":
+                guard v > t else { return .failure("Évolution \(k) : la température de chauffage doit dépasser \(Fmt.n(t, 1)) °C.") }
+                t = v; nom = "Chauffage à \(Fmt.n(v, 1)) °C"
+            case "refroid":
+                let adp = i.num("adp"), wA = Psy.wSat(adp, p: p)
+                guard v < t, v > adp else { return .failure("Évolution \(k) : la température visée doit être comprise entre l'ADP (\(Fmt.n(adp, 1)) °C) et \(Fmt.n(t, 1)) °C.") }
+                let s = (t - v) / (t - adp)
+                if wA < w { w -= s * (w - wA) }
+                t = v; nom = "Refroidissement à \(Fmt.n(v, 1)) °C (ADP \(Fmt.n(adp, 1)) °C)"
+            case "adiab":
+                let hrNow = Psy.hr(t: t, w: w, p: p)
+                guard v > hrNow, v <= 100 else { return .failure("Évolution \(k) : l'HR visée doit être comprise entre \(Fmt.n(hrNow, 0)) et 100 %.") }
+                var lo = Psy.tSatH(h0, p: p), hi = t
+                for _ in 0..<60 {
+                    let m = (lo + hi) / 2
+                    let wm = (h0 - 1.006 * m) / (2501 + 1.86 * m)
+                    if Psy.hr(t: m, w: wm, p: p) > v { lo = m } else { hi = m }
+                }
+                t = (lo + hi) / 2; w = (h0 - 1.006 * t) / (2501 + 1.86 * t)
+                nom = "Humidification adiabatique à \(Fmt.n(v, 0)) % HR"
+            case "vapeur":
+                let hrNow = Psy.hr(t: t, w: w, p: p)
+                guard v > hrNow, v <= 100 else { return .failure("Évolution \(k) : l'HR visée doit être comprise entre \(Fmt.n(hrNow, 0)) et 100 %.") }
+                w = Psy.w(t: t, hr: v, p: p); nom = "Humidification vapeur à \(Fmt.n(v, 0)) % HR"
+            default: continue
+            }
+            let h1 = type == "vapeur" ? h0 + (w - w0) * 2676 : Psy.h(t: t, w: w)
+            let P = type == "melange" ? 0 : qm * (h1 - h0) / 3600
+            let court: String = ["melange": "Mélange \(Fmt.n(v, 0)) % B", "chauffage": "Chauffage", "refroid": "Refroidissement",
+                                 "adiab": "Humid. adiabatique", "vapeur": "Humid. vapeur"][type] ?? type
+            if type == "chauffage" || type == "vapeur" { pChaud += P }
+            if type == "refroid" { pFroid += -P }
+            eau += qm * (w - w0)
+            letter += 1
+            let lab = String(UnicodeScalar(letter))
+            let from = pts.count - 1 - (type == "melange" && bAjoute && pts.last?.label == "B" ? 1 : 0)
+            pts.append(PsychroPoint(lab, t: t, w: w * 1000))
+            segs.append(PsychroSegment(from: from, to: pts.count - 1, label: "\(k)"))
+            if type == "melange" { segs.append(PsychroSegment(from: pts.firstIndex { $0.label == "B" } ?? 0, to: pts.count - 1, dashed: true)) }
+            steps.append(Step(label: "Évolution \(k) : \(nom)", formula: type == "melange" ? "W = (1 − x) WA + x WB ; h = (1 − x) hA + x hB" : "P = qm × Δh / 3 600",
+                              substituted: "h : \(Fmt.n(h0, 2)) → \(Fmt.n(h1, 2)) kJ/kg ; W : \(Fmt.n(w0 * 1000, 2)) → \(Fmt.n(w * 1000, 2)) g/kg",
+                              result: "\(lab) : \(Fmt.n(t, 1)) °C, \(Fmt.n(Psy.hr(t: t, w: w, p: p), 0)) % HR ; P = \(Fmt.n(P, 2)) kW"))
+            rows.append(["\(k). \(court)", "\(lab) : \(Fmt.n(t, 1)) °C / \(Fmt.n(Psy.hr(t: t, w: w, p: p), 0)) %", Fmt.n(w * 1000, 2), Fmt.u(P, "kW", 2)])
+        }
+        guard !rows.isEmpty else { return .failure("Choisir au moins une évolution.") }
+        let hrF = Psy.hr(t: t, w: w, p: p)
+
+        var r = CalcResult()
+        r.keyResults = [
+            KeyResult(label: "État final", value: "\(Fmt.n(t, 1)) °C / \(Fmt.n(min(hrF, 100), 0)) %", highlight: true),
+            KeyResult(label: "Puissance de chauffage", value: Fmt.n(pChaud, 2), unit: "kW"),
+            KeyResult(label: "Puissance frigorifique", value: Fmt.n(pFroid, 2), unit: "kW"),
+            KeyResult(label: "Eau ajoutée (+) / condensée (−)", value: Fmt.n(eau, 2), unit: "kg/h"),
+            KeyResult(label: "Débit massique d'air sec", value: Fmt.n(qm, 0), unit: "kg/h"),
+        ]
+        r.checks = [checkLE("HR finale (pas de brouillard)", hrF, 100, unit: "%", decimals: 0, warnAbove: 0.95)]
+        r.steps = steps
+        r.tables = [ResultTable(title: "Enchaînement des évolutions", headers: ["Évolution", "Point obtenu", "W (g/kg)", "Puissance"], rows: rows)]
+        r.charts = [PsychroChart(title: "Diagramme de l'air humide — évolutions", points: pts, segments: segs, pressure: p, comfort: true)]
         return r
     }
 }

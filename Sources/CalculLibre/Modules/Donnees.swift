@@ -148,6 +148,8 @@ struct DonAirHumide: Calculator {
                  substituted: "ρ = (\(Fmt.n(P, 0)) − \(Fmt.n(pv, 0))) / (287,055 × \(Fmt.n(t + 273.15, 2))) × \(Fmt.n(1 + x, 4))", result: "ρ = \(Fmt.n(rho, 4)) kg/m³"),
         ]
         r.notes = ["Exemple de contrôle (ASHRAE) : 20 °C, 50 %, 101 325 Pa → x ≈ 7,3 g/kg, h ≈ 38,6 kJ/kg, rosée ≈ 9,3 °C, humide ≈ 13,8 °C."]
+        r.charts = [PsychroChart(title: "Diagramme de l'air humide", points: [PsychroPoint("A", t: t, w: x * 1000)] + (td > -30 ? [PsychroPoint("Rosée", t: td, w: x * 1000)] : []),
+                                 segments: td > -30 ? [PsychroSegment(from: 0, to: 1, dashed: true)] : [], pressure: P, comfort: true)]
         return r
     }
 }
@@ -269,6 +271,11 @@ struct DonRosee: Calculator {
         }
         r.tables = [ResultTable(title: "Point de rosée à \(Fmt.n(t, 1)) °C selon l'humidité", headers: ["HR", "Td"], rows: rows)]
         r.notes = ["Exemple de contrôle : 20 °C et 60 % → Td ≈ 12,0 °C."]
+        let wA = Psy.w(t: t, hr: hr * 100) * 1000
+        let surf = ts >= td ? PsychroPoint("Surface", t: ts, w: wA) : PsychroPoint("Surface (condensation)", t: ts, w: Psy.wSat(ts) * 1000)
+        r.charts = [PsychroChart(title: "Diagramme de l'air humide — rosée et surface", points: [
+            PsychroPoint("A", t: t, w: wA), PsychroPoint("Rosée", t: td, w: wA), surf],
+            segments: [PsychroSegment(from: 0, to: 1, dashed: true), PsychroSegment(from: 0, to: 2, label: "refroidissement au contact")])]
         return r
     }
 }
