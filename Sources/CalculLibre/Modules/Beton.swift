@@ -536,7 +536,7 @@ struct Poinconnement: Calculator {
         case "angle": u0 = min(3 * d, c1 + c2);          u1 = c1 + c2 + Double.pi * d
         default:      u0 = 2 * (c1 + c2);                u1 = 2 * (c1 + c2) + 4 * Double.pi * d
         }
-        let rhoL = min((i.num("rhox") / 100 * i.num("rhoy") / 100).squareRoot(), 0.02)
+        let rhoL = min((max(i.num("rhox"), 0) / 100 * max(i.num("rhoy"), 0) / 100).squareRoot(), 0.02)
         let dmm = d * 1000
         let k = min(1 + (200 / dmm).squareRoot(), 2)
         let vmin = 0.035 * pow(k, 1.5) * c.fck.squareRoot()
@@ -623,7 +623,7 @@ struct PoteauCompression: Calculator {
                                                Choice("0.7", "l0 = 0,7 l (encastré – articulé)"),
                                                Choice("0.5", "l0 = 0,5 l (bi-encastré)"),
                                                Choice("2", "l0 = 2 l (mât en console)")], "1", group: "Géométrie"),
-        .number("ned", "Effort normal ELU NEd", unit: "kN", 600, min: 1, group: "Charges"),
+        .number("ned", "Effort normal ELU NEd", unit: "kN", 550, min: 1, group: "Charges"),
         .choice("classe", "Classe de béton", choixBeton, "C25/30", group: "Matériaux"),
         .choice("expo", "Classe d'exposition", choixExposition, "XC1", group: "Matériaux"),
         .choice("phit", "Diamètre des cadres", choixDiametre, "6", group: "Matériaux"),
@@ -1048,7 +1048,7 @@ struct Linteau: Calculator {
         .number("appui", "Longueur d'appui de chaque côté", unit: "cm", 20, min: 5, max: 60, step: 5, group: "Géométrie"),
         .number("b", "Largeur du linteau b", unit: "cm", 20, min: 10, max: 60, step: 5, group: "Géométrie"),
         .number("h", "Hauteur du linteau h", unit: "cm", 20, min: 10, max: 80, step: 5, group: "Géométrie"),
-        .number("hmac", "Hauteur de maçonnerie au-dessus", unit: "m", 1.2, min: 0, max: 6, step: 0.1, group: "Maçonnerie"),
+        .number("hmac", "Hauteur de maçonnerie au-dessus", unit: "m", 2.0, min: 0, max: 6, step: 0.1, group: "Maçonnerie"),
         .number("poids", "Poids volumique de la maçonnerie", unit: "kN/m³", 14, min: 5, max: 25, step: 0.5, group: "Maçonnerie",
                 help: "Blocs creux béton ≈ 14, brique creuse ≈ 10, béton plein ≈ 22"),
         .toggle("arc", "Tenir compte de l'effet d'arc (charge triangulaire à 60°)", true, group: "Maçonnerie"),
@@ -1094,7 +1094,7 @@ struct Linteau: Calculator {
         let aMin = asMin(c, b: b, d: d)
         let aMax = 0.04 * b * h * 1e4
         let asReq = max(f.asReq, aMin)
-        let lits = litsPossibles(asReq, b: i.num("b") * 10, c: cv, phiT: phiT)
+        let lits = litsPossibles(asReq, b: i.num("b") * 10, c: cv, phiT: phiT).filter { $0.phi >= 10 }
         guard let lit = lits.first else { return .failure("Aucun lit d'armatures ne convient.") }
 
         let rhoL = lit.aire * 1e-4 / (b * d)
@@ -1313,9 +1313,9 @@ struct FeuPoutre: Calculator {
     ]
     // Tableau 5.6 : poutres continues
     private static let t56: [(r: Int, comb: [(b: Double, a: Double)], bw: Double)] = [
-        (30,  [(80, 15), (160, 12), (200, 12), (300, 12)], 80),
-        (60,  [(120, 25), (200, 12), (300, 12), (500, 12)], 100),
-        (90,  [(150, 35), (250, 25), (400, 25), (600, 25)], 110),
+        (30,  [(80, 15), (160, 12)], 80),
+        (60,  [(120, 25), (200, 12)], 100),
+        (90,  [(150, 35), (250, 25)], 110),
         (120, [(200, 45), (300, 35), (450, 35), (500, 30)], 130),
         (180, [(240, 60), (400, 50), (550, 50), (600, 40)], 150),
         (240, [(280, 75), (500, 60), (650, 60), (700, 50)], 170),

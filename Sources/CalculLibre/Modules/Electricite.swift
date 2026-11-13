@@ -584,3 +584,299 @@ struct SectionIndustrie: Calculator {
         return r
     }
 }
+
+// MARK: - Courant de court-circuit (méthode des impédances)
+
+struct CourantCourtCircuit: Calculator {
+    let id = "elec.icc"
+    let title = "Courant de court-circuit en bout de ligne"
+    let category = Cat.electricite
+    let summary = "Icc triphasé maximal et Icc minimal phase-neutre en bout de câble par la méthode des impédances, vérification du pouvoir de coupure et de la longueur protégée."
+    let references = ["UTE C 15-105 annexe D (méthode des impédances, facteurs m = 1,05, cmax = 1,05, cmin = 0,95)",
+                      "NF EN 60909-0 (calcul des courants de court-circuit)",
+                      "NF C 15-100 § 434 (protection contre les courts-circuits) et § 411.4 (schéma TN, coupure automatique)",
+                      "NF EN 60898-1 (courbes B, C, D des disjoncteurs)"]
+    let limits = ["Réseau 230/400 V, transformateur HTA/BT ou Icc amont connu au point d'origine du câble",
+                  "Rapport Rt / Xt du transformateur pris à 0,31 ; Ra = 0,1 Xa pour le réseau HTA",
+                  "Impédances des jeux de barres et appareillages négligées (sécurité pour Icc max, défavorable pour Icc min faible)",
+                  "Icc max calculé avec ρ0 (20 °C), Icc min et longueur protégée avec ρ1 = 1,25 ρ0",
+                  "Longueur protégée : méthode conventionnelle (0,8 U0) du schéma TN"]
+
+    var fields: [Field] {[
+        .choice("amont", "Source amont", [Choice("transfo", "Transformateur HTA/BT"), Choice("icc", "Icc connu à l'origine du câble")], "transfo", group: "Source"),
+        .number("sn", "Puissance du transformateur Sn", unit: "kVA", 630, min: 25, step: 50, group: "Source"),
+        .number("ucc", "Tension de court-circuit ucc", unit: "%", 4, min: 1, max: 10, step: 0.5, group: "Source"),
+        .number("scc", "Puissance de court-circuit HTA", unit: "MVA", 500, min: 10, step: 50, group: "Source"),
+        .number("iccamont", "Icc triphasé à l'origine (si connu)", unit: "kA", 10, min: 0.1, step: 1, group: "Source"),
+        .choice("materiau", "Âme", [Choice("cuivre", "Cuivre"), Choice("alu", "Aluminium")], "cuivre", group: "Câble"),
+        .number("sph", "Section des phases Sph", unit: "mm²", 95, min: 1.5, group: "Câble"),
+        .number("sn2", "Section du neutre SN", unit: "mm²", 95, min: 1.5, group: "Câble"),
+        .number("spe", "Section du conducteur PE", unit: "mm²", 50, min: 1.5, group: "Câble"),
+        .number("longueur", "Longueur L", unit: "m", 50, min: 0.1, step: 1, group: "Câble"),
+        .number("in", "Calibre du disjoncteur In", unit: "A", 160, min: 1, step: 1, group: "Protection"),
+        .choice("courbe", "Déclencheur magnétique", [Choice("B", "Courbe B (3 à 5 In)"), Choice("C", "Courbe C (5 à 10 In)"),
+                                                    Choice("D", "Courbe D (10 à 20 In)"), Choice("reg", "Réglable (Im saisi)")], "reg", group: "Protection"),
+        .number("imreg", "Seuil magnétique Im (si réglable)", unit: "× In", 10, min: 1.5, max: 20, step: 0.5, group: "Protection"),
+        .number("pdc", "Pouvoir de coupure Icu", unit: "kA", 36, min: 1, step: 1, group: "Protection"),
+    ]}
+
+    func compute(_ i: Inputs) -> CalcResult {
+        let m = 1.05, cmax = 1.05, cmin = 0.95
+        let Un = 400.0, U0 = 230.0
+        let rho0 = i.str("materiau") == "alu" ? 0.036 / 1.25 : 0.0225 / 1.25   // Ω·mm²/m à 20 °C
+        let rhoMin = rho1(i.str("materiau"))
+        let L = i.num("longueur"), Sph = i.num("sph"), SN = i.num("sn2"), Spe = i.num("spe")
+        let In = i.num("in")
+        guard L > 0, Sph > 0, SN > 0, Spe > 0, In > 0 else { return .failure("Longueur, sections et calibre doivent être positifs.") }
+
+        // Impédances amont (mΩ)
+        var Ra = 0.0, Xa = 0.0
+        var stepsAmont: [Step] = []
+        if i.str("amont") == "transfo" {
+            let Sn = i.num("sn") * 1000, ucc = i.num("ucc"), Scc = i.num("scc") * 1e6
+            guard Sn > 0, ucc > 0, Scc > 0 else { return .failure("Puissance, ucc et Scc doivent être positifs.") }
+            let Zq = (m * Un) * (m * Un) / Scc * 1000
+            let Xq = 0.995 * Zq, Rq = 0.1 * Xq
+            let Zt = (m * Un) * (m * Un) / Sn * ucc / 100 * 1000
+            let Xt = Zt / (1 + 0.31 * 0.31).squareRoot(), Rt = 0.31 * Xt
+            Ra = Rq + Rt; Xa = Xq + Xt
+            stepsAmont = [
+                Step(label: "Réseau HTA ramené au secondaire", formula: "Zq = (m × Un)² / Scc ; Xq = 0,995 Zq ; Rq = 0,1 Xq",
+                     substituted: "Zq = (1,05 × 400)² / \(Fmt.n(Scc / 1e6)) MVA", result: "Rq = \(Fmt.n(Rq, 3)) mΩ ; Xq = \(Fmt.n(Xq, 3)) mΩ"),
+                Step(label: "Transformateur", formula: "Zt = (m × Un)² / Sn × ucc / 100 ; Rt = 0,31 Xt",
+                     substituted: "Zt = (1,05 × 400)² / \(Fmt.n(Sn / 1000)) kVA × \(Fmt.n(ucc)) / 100", result: "Zt = \(Fmt.n(Zt, 2)) mΩ ; Rt = \(Fmt.n(Rt, 2)) mΩ ; Xt = \(Fmt.n(Xt, 2)) mΩ"),
+            ]
+        } else {
+            let Icc0 = i.num("iccamont") * 1000
+            guard Icc0 > 0 else { return .failure("Icc amont doit être positif.") }
+            let Za = cmax * m * U0 / Icc0 * 1000
+            Xa = 0.95 * Za; Ra = 0.31 * Za
+            stepsAmont = [Step(label: "Impédance amont déduite de l'Icc à l'origine", formula: "Za = cmax × m × U0 / Icc ; Xa ≈ 0,95 Za ; Ra ≈ 0,31 Za",
+                               substituted: "Za = 1,05 × 1,05 × 230 / \(Fmt.n(Icc0))", result: "Za = \(Fmt.n(Za, 2)) mΩ")]
+        }
+        let Za = (Ra * Ra + Xa * Xa).squareRoot()
+        let Icc0 = cmax * m * U0 / Za   // kA (mΩ)
+
+        // Câble (mΩ)
+        let lam = 0.08   // mΩ/m
+        let Rc = rho0 * L / Sph * 1000, Xc = lam * L
+        let R3 = Ra + Rc, X3 = Xa + Xc
+        let Ik3 = cmax * m * U0 / (R3 * R3 + X3 * X3).squareRoot()   // kA
+        let RphMin = rhoMin * L / Sph * 1000, RnMin = rhoMin * L / SN * 1000
+        let R1 = Ra + RphMin + RnMin, X1 = Xa + 2 * Xc
+        let Ik1 = cmin * m * U0 / (R1 * R1 + X1 * X1).squareRoot()     // kA
+
+        // Seuil magnétique (borne haute de la plage, valeur défavorable)
+        let kIm: Double
+        switch i.str("courbe") {
+        case "B": kIm = 5
+        case "C": kIm = 10
+        case "D": kIm = 20
+        default: kIm = max(1, i.num("imreg"))
+        }
+        let Im = kIm * In
+        let mPE = Sph / Spe
+        let LmaxTN = 0.8 * U0 * Sph / (rhoMin * (1 + mPE) * Im)
+        let LmaxCC = 0.8 * U0 * Sph / (rhoMin * (1 + Sph / SN) * Im)
+
+        var r = CalcResult()
+        r.keyResults = [
+            KeyResult(label: "Icc triphasé max en bout de ligne", value: Fmt.n(Ik3, 2), unit: "kA", highlight: true),
+            KeyResult(label: "Icc triphasé à l'origine du câble", value: Fmt.n(Icc0, 2), unit: "kA"),
+            KeyResult(label: "Icc mini phase-neutre en bout", value: Fmt.n(Ik1, 2), unit: "kA"),
+            KeyResult(label: "Seuil magnétique Im", value: Fmt.n(Im, 0), unit: "A"),
+            KeyResult(label: "Longueur max protégée (Ph-N)", value: Fmt.n(LmaxCC, 0), unit: "m"),
+            KeyResult(label: "Longueur max contacts indirects TN (Ph-PE)", value: Fmt.n(LmaxTN, 0), unit: "m"),
+        ]
+        r.checks = [
+            checkGE("Pouvoir de coupure Icu ≥ Icc à l'origine", i.num("pdc"), Icc0, unit: "kA", decimals: 1),
+            checkGE("Icc mini en bout ≥ seuil magnétique Im", Ik1 * 1000, Im, unit: "A", decimals: 0),
+            checkLE("Longueur ≤ longueur protégée (court-circuit Ph-N)", L, LmaxCC, unit: "m", decimals: 0),
+            checkLE("Longueur ≤ longueur max schéma TN (défaut Ph-PE)", L, LmaxTN, unit: "m", decimals: 0),
+        ]
+        r.steps = stepsAmont + [
+            Step(label: "Câble (Icc max, ρ0 = \(Fmt.n(rho0, 4)) Ω·mm²/m)", formula: "Rc = ρ0 × L / Sph ; Xc = 0,08 mΩ/m × L",
+                 substituted: "Rc = \(Fmt.n(rho0, 4)) × \(Fmt.n(L)) / \(Fmt.n(Sph)) × 1000", result: "Rc = \(Fmt.n(Rc, 2)) mΩ ; Xc = \(Fmt.n(Xc, 2)) mΩ"),
+            Step(label: "Icc triphasé maximal en bout de ligne", formula: "Ik3 = cmax × m × U0 / √(ΣR² + ΣX²)",
+                 substituted: "Ik3 = 1,05 × 1,05 × 230 / √(\(Fmt.n(R3, 2))² + \(Fmt.n(X3, 2))²)", result: "Ik3 = \(Fmt.n(Ik3, 2)) kA"),
+            Step(label: "Icc minimal phase-neutre (ρ1 = \(Fmt.n(rhoMin, 4)))", formula: "Ik1 = cmin × m × U0 / √((Ra + Rph + RN)² + (Xa + 2 Xc)²)",
+                 substituted: "Ik1 = 0,95 × 1,05 × 230 / √(\(Fmt.n(R1, 2))² + \(Fmt.n(X1, 2))²)", result: "Ik1 = \(Fmt.n(Ik1, 2)) kA"),
+            Step(label: "Longueur maximale protégée (méthode conventionnelle)", formula: "Lmax = 0,8 × U0 × Sph / (ρ1 × (1 + m) × Im), m = Sph / SPE (ou Sph / SN)",
+                 substituted: "Lmax = 0,8 × 230 × \(Fmt.n(Sph)) / (\(Fmt.n(rhoMin, 4)) × (1 + \(Fmt.n(mPE, 2))) × \(Fmt.n(Im, 0)))",
+                 result: "Lmax TN = \(Fmt.n(LmaxTN, 0)) m ; Lmax Ph-N = \(Fmt.n(LmaxCC, 0)) m"),
+        ]
+        var rows: [[String]] = []
+        for l in [5.0, 10, 20, 50, 100, 150, 200, 300] {
+            let rc = rho0 * l / Sph * 1000, xc = lam * l
+            let ik3 = cmax * m * U0 / ((Ra + rc) * (Ra + rc) + (Xa + xc) * (Xa + xc)).squareRoot()
+            let r1 = Ra + rhoMin * l * 1000 * (1 / Sph + 1 / SN), x1 = Xa + 2 * xc
+            let ik1 = cmin * m * U0 / (r1 * r1 + x1 * x1).squareRoot()
+            rows.append([Fmt.u(l, "m"), Fmt.u(ik3, "kA", 2), Fmt.u(ik1, "kA", 2)])
+        }
+        r.tables = [ResultTable(title: "Icc selon la longueur (section \(Fmt.n(Sph)) mm²)", headers: ["Longueur", "Ik3 max", "Ik1 min Ph-N"], rows: rows)]
+        r.notes = ["Seuil magnétique pris à la borne haute de la plage normalisée (cas le plus défavorable pour la longueur protégée).",
+                   "La contrainte thermique du câble (I²t ≤ k²S², NF C 15-100 § 434.5.2) reste à vérifier pour les protections lentes."]
+        return r
+    }
+}
+
+// MARK: - Sélectivité des dispositifs différentiels
+
+struct SelectiviteDifferentiels: Calculator {
+    let id = "elec.selectivite-ddr"
+    let title = "Sélectivité des différentiels"
+    let category = Cat.electricite
+    let summary = "Vérifie la sélectivité totale entre deux dispositifs différentiels en série : seuils (ampèremétrique) et temps (chronométrique)."
+    let references = ["NF C 15-100 § 535.3 (sélectivité entre dispositifs différentiels)",
+                      "NF EN 61008-1 / NF EN 61009-1 tableau 1 (temps de fonctionnement type général et type S)",
+                      "NF EN 60947-2 annexe B (différentiels temporisés)"]
+    let limits = ["Temps des types G et S : valeurs maximales de coupure et minimales de non-fonctionnement des normes produit",
+                  "Relais temporisés : temps propre de coupure de l'appareil associé pris forfaitairement à 50 ms",
+                  "Ne traite pas la sélectivité des protections de surintensité"]
+
+    private static let types = [Choice("G", "Type général (instantané)"), Choice("S", "Type S (sélectif)"), Choice("R", "Retardé (temporisation réglable)")]
+
+    var fields: [Field] {[
+        .number("idnA", "Sensibilité amont IΔn", unit: "mA", 300, min: 6, step: 10, group: "Différentiel amont"),
+        .choice("typeA", "Type amont", Self.types, "S", group: "Différentiel amont"),
+        .number("tA", "Temporisation amont (si retardé)", unit: "ms", 150, min: 0, step: 10, group: "Différentiel amont"),
+        .number("idnB", "Sensibilité aval IΔn", unit: "mA", 30, min: 6, step: 10, group: "Différentiel aval"),
+        .choice("typeB", "Type aval", Self.types, "G", group: "Différentiel aval"),
+        .number("tB", "Temporisation aval (si retardé)", unit: "ms", 0, min: 0, step: 10, group: "Différentiel aval"),
+    ]}
+
+    /// Temps minimal de non-fonctionnement (ms) à 2 IΔn, NF EN 61008-1 tableau 1.
+    private func tNonFonct(_ t: String, _ tr: Double) -> Double { t == "S" ? 60 : (t == "R" ? tr : 0) }
+    /// Temps maximal de coupure (ms) à 2 IΔn.
+    private func tCoupure(_ t: String, _ tr: Double) -> Double { t == "S" ? 200 : (t == "R" ? tr + 50 : 150) }
+
+    func compute(_ i: Inputs) -> CalcResult {
+        let a = i.num("idnA"), b = i.num("idnB")
+        guard a > 0, b > 0 else { return .failure("Les sensibilités doivent être positives.") }
+        let tA = i.str("typeA"), tB = i.str("typeB")
+        let ratio = a / b
+        let tnf = tNonFonct(tA, i.num("tA")), tc = tCoupure(tB, i.num("tB"))
+        let chronoOK = tnf > tc || (tA == "S" && tB == "G")
+
+        var r = CalcResult()
+        let total = ratio >= 2 && chronoOK
+        r.keyResults = [
+            KeyResult(label: "Sélectivité", value: total ? "Totale" : (ratio >= 2 || chronoOK ? "Partielle" : "Aucune"), highlight: true),
+            KeyResult(label: "Rapport des seuils IΔn amont / IΔn aval", value: Fmt.n(ratio, 2)),
+            KeyResult(label: "Non-fonctionnement amont (2 IΔn)", value: Fmt.n(tnf, 0), unit: "ms"),
+            KeyResult(label: "Coupure max aval (2 IΔn)", value: Fmt.n(tc, 0), unit: "ms"),
+        ]
+        var cAmp = checkGE("Sélectivité ampèremétrique IΔn amont ≥ 2 × IΔn aval", ratio, 2, decimals: 2)
+        if ratio >= 2 && ratio < 3 { cAmp.status = .warning; cAmp.limit = "≥ 2 (3 conseillé)" }
+        r.checks = [cAmp,
+                    Check(label: "Sélectivité chronométrique (amont temporisé)", computed: "\(Fmt.n(tnf, 0)) ms > \(Fmt.n(tc, 0)) ms",
+                          limit: "t non-fonct. amont > t coupure aval", status: chronoOK ? .ok : .fail)]
+        if tA == "R" || tB == "R", (tA == "R" ? i.num("tA") : 0) > 1000 {
+            r.checks.append(Check(label: "Temporisation amont ≤ 1 s (contacts indirects, circuits de distribution TT)", computed: Fmt.u(i.num("tA"), "ms", 0), limit: "≤ 1 000 ms", status: .fail))
+        }
+        if b > 30 && tB != "G" {
+            r.notes.append("Un dispositif aval temporisé n'assure pas la protection complémentaire 30 mA (NF C 15-100 § 415.1).")
+        }
+        r.steps = [
+            Step(label: "Condition ampèremétrique", formula: "IΔn amont ≥ 2 × IΔn aval",
+                 substituted: "\(Fmt.n(a)) mA ≥ 2 × \(Fmt.n(b)) mA = \(Fmt.n(2 * b)) mA", result: "rapport = \(Fmt.n(ratio, 2))"),
+            Step(label: "Condition chronométrique", formula: "tnf amont > tc max aval",
+                 substituted: "\(Fmt.n(tnf, 0)) ms > \(Fmt.n(tc, 0)) ms", result: chronoOK ? "vérifiée" : "non vérifiée"),
+        ]
+        r.tables = [ResultTable(title: "Temps normalisés NF EN 61008-1 (ms)",
+                                headers: ["Type", "IΔn", "2 IΔn", "5 IΔn", "Rôle"],
+                                rows: [["G — coupure max", "300", "150", "40", "Aval"],
+                                       ["S — coupure max", "500", "200", "150", "Amont / aval"],
+                                       ["S — non-fonctionnement min", "130", "60", "50", "Amont"]])]
+        r.notes.append("Règle pratique : seuil amont 2 à 3 fois le seuil aval et amont de type S ou retardé ; un type S amont est sélectif avec un type G aval par construction (NF EN 61008-1).")
+        r.notes.append("Disjoncteur de branchement 500 mA type S : sélectif avec les interrupteurs différentiels 30 mA du tableau.")
+        return r
+    }
+}
+
+// MARK: - Tableau électrique (logement)
+
+struct TableauElectrique: Calculator {
+    let id = "elec.tableau"
+    let title = "Tableau électrique — modules et rangées"
+    let category = Cat.electricite
+    let summary = "Nombre d'interrupteurs différentiels 30 mA, de modules et de rangées d'un tableau de logement selon NF C 15-100."
+    let references = ["NF C 15-100 partie 7-771 § 771.531.2.3.2 (nombre et type des interrupteurs différentiels 30 mA)",
+                      "NF C 15-100 § 771.558 (réserve d'au moins 20 % dans le tableau)",
+                      "NF C 15-100 § 771.314 (8 circuits maximum en aval d'un DDR)"]
+    let limits = ["Largeur d'un module : 17,5 / 18 mm ; disjoncteur Ph+N 1 module, ID bipolaire 2 modules, tétrapolaire 4 modules",
+                  "Règles A5 (2015) pour le nombre d'ID ; la révision 2024 généralise le type A — vérifier la version contractuelle",
+                  "Ne dimensionne pas le tableau de communication (GTL)"]
+
+    var fields: [Field] {[
+        .number("surface", "Surface habitable", unit: "m²", 90, min: 10, step: 5, group: "Logement"),
+        .number("cEcl", "Circuits éclairage", unit: "", 3, min: 0, step: 1, group: "Circuits monophasés"),
+        .number("cPc", "Circuits prises de courant", unit: "", 4, min: 0, step: 1, group: "Circuits monophasés"),
+        .number("cSpe", "Circuits spécialisés (lave-linge, four, VMC…)", unit: "", 5, min: 0, step: 1, group: "Circuits monophasés"),
+        .number("cChauf", "Circuits chauffage / chauffe-eau", unit: "", 3, min: 0, step: 1, group: "Circuits monophasés"),
+        .number("cTypeA", "Dont circuits à placer sous ID type A (plaque, lave-linge)", unit: "", 2, min: 0, step: 1, group: "Circuits monophasés"),
+        .number("cTri", "Circuits triphasés (disjoncteurs 4 modules)", unit: "", 0, min: 0, step: 1, group: "Circuits triphasés"),
+        .toggle("triphase", "Installation triphasée (ID tétrapolaires)", false, group: "Circuits triphasés"),
+        .toggle("contacteur", "Contacteur heures creuses", true, group: "Équipements"),
+        .toggle("parafoudre", "Parafoudre (+ sa protection)", true, group: "Équipements"),
+        .number("autres", "Autres modules (télérupteurs, minuteries…)", unit: "modules", 2, min: 0, step: 1, group: "Équipements"),
+        .choice("rangee", "Modules par rangée", [Choice("13", "13 modules"), Choice("18", "18 modules")], "13", group: "Coffret"),
+    ]}
+
+    func compute(_ i: Inputs) -> CalcResult {
+        let S = i.num("surface")
+        let mono = [i.num("cEcl"), i.num("cPc"), i.num("cSpe"), i.num("cChauf")].map { max(0, $0.rounded()) }
+        let nMono = mono.reduce(0, +), nTri = max(0, i.num("cTri").rounded())
+        let nCirc = nMono + nTri
+        let nA = max(0, i.num("cTypeA").rounded())
+        guard S > 0, nCirc > 0 else { return .failure("Indiquer la surface et au moins un circuit.") }
+        guard nA <= nCirc else { return .failure("Le nombre de circuits sous ID type A dépasse le nombre total de circuits.") }
+
+        // Minimum normatif (NF C 15-100 A5) : ≤ 35 m² : 1 ID 25 A AC + 1 ID 40 A A ; ≤ 100 m² : 2 AC + 1 A ; > 100 m² : 3 AC + 1 A
+        let minAC: Double = S <= 35 ? 1 : (S <= 100 ? 2 : 3)
+        let minA: Double = 1
+        let needA = max(minA, (nA / 8).rounded(.up))
+        let needAC = max(minAC, ((nCirc - nA) / 8).rounded(.up))
+        let nID = needA + needAC
+        let tri = i.bool("triphase")
+        let modID = tri ? 4.0 : 2.0
+        let modCirc = nMono * 1 + nTri * 4
+        let modEquip = (i.bool("contacteur") ? 1.0 : 0) + (i.bool("parafoudre") ? 3.0 : 0) + max(0, i.num("autres"))
+        let modUtiles = modCirc + nID * modID + modEquip
+        let modTotal = (modUtiles * 1.2).rounded(.up)
+        let parRangee = Double(i.str("rangee")) ?? 13
+        let rangees = (modTotal / parRangee).rounded(.up)
+        let reserve = rangees * parRangee - modUtiles
+
+        var r = CalcResult()
+        r.keyResults = [
+            KeyResult(label: "Nombre de rangées", value: Fmt.n(rangees, 0), unit: "× \(Fmt.n(parRangee, 0)) modules", highlight: true),
+            KeyResult(label: "Interrupteurs différentiels 30 mA", value: "\(Fmt.n(nID, 0)) (\(Fmt.n(needAC, 0)) type AC + \(Fmt.n(needA, 0)) type A)"),
+            KeyResult(label: "Modules occupés", value: Fmt.n(modUtiles, 0), unit: "modules"),
+            KeyResult(label: "Modules avec réserve 20 %", value: Fmt.n(modTotal, 0), unit: "modules"),
+            KeyResult(label: "Modules libres", value: Fmt.n(reserve, 0), unit: "modules"),
+        ]
+        r.checks = [
+            checkLE("Circuits par ID (moyenne)", nCirc / nID, 8, decimals: 1),
+            checkGE("Réserve disponible", reserve / max(modUtiles, 1) * 100, 20, unit: "%", decimals: 0),
+            checkGE("Nombre d'ID 30 mA type AC ≥ minimum surface", needAC, minAC, decimals: 0),
+        ]
+        r.steps = [
+            Step(label: "Interrupteurs différentiels", formula: "nID = max(minimum surface ; ⌈circuits / 8⌉) par type",
+                 substituted: "type A : max(1 ; ⌈\(Fmt.n(nA, 0))/8⌉) ; type AC : max(\(Fmt.n(minAC, 0)) ; ⌈\(Fmt.n(nCirc - nA, 0))/8⌉)",
+                 result: "nID = \(Fmt.n(nID, 0))"),
+            Step(label: "Modules occupés", formula: "circuits mono × 1 + circuits tri × 4 + ID × \(Fmt.n(modID, 0)) + équipements",
+                 substituted: "\(Fmt.n(nMono, 0)) + \(Fmt.n(nTri, 0)) × 4 + \(Fmt.n(nID, 0)) × \(Fmt.n(modID, 0)) + \(Fmt.n(modEquip, 0))",
+                 result: "\(Fmt.n(modUtiles, 0)) modules"),
+            Step(label: "Réserve et rangées", formula: "N = ⌈1,2 × modules⌉ ; rangées = ⌈N / modules par rangée⌉",
+                 substituted: "N = ⌈1,2 × \(Fmt.n(modUtiles, 0))⌉ = \(Fmt.n(modTotal, 0)) ; ⌈\(Fmt.n(modTotal, 0)) / \(Fmt.n(parRangee, 0))⌉",
+                 result: "\(Fmt.n(rangees, 0)) rangée(s)"),
+        ]
+        r.tables = [ResultTable(title: "Nombre minimal d'ID 30 mA (NF C 15-100 A5)", headers: ["Surface", "Type AC", "Type A"],
+                                rows: [["≤ 35 m²", "1 × 25 A", "1 × 40 A"], ["35 à 100 m²", "2 × 40 A", "1 × 40 A"], ["> 100 m²", "3 × 40 A", "1 × 40 A"]],
+                                highlightRow: S <= 35 ? 0 : (S <= 100 ? 1 : 2))]
+        r.notes = ["Calibre des ID à vérifier selon la somme des circuits en aval (coefficients de foisonnement) ; 63 A conseillé si chauffage électrique.",
+                   "Répartir les circuits d'éclairage et de prises d'une même pièce sur des ID différents (continuité de service)."]
+        return r
+    }
+}

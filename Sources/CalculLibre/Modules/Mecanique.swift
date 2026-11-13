@@ -355,7 +355,7 @@ struct FlambageEuler: Calculator {
         .number("E", "Module d'Young E", unit: "MPa", 210000, min: 1000, max: 500000, step: 1000, group: "Matériau",
                 help: "Acier 210 000 ; aluminium 70 000 ; bois C24 11 000"),
         .number("fy", "Limite élastique fy", unit: "MPa", 235, min: 1, max: 2000, step: 5, group: "Matériau"),
-        .number("N", "Effort de compression appliqué", unit: "kN", 50, min: 0, max: 100000, step: 1, group: "Charge"),
+        .number("N", "Effort de compression appliqué", unit: "kN", 20, min: 0, max: 100000, step: 1, group: "Charge"),
     ]}
 
     func compute(_ i: Inputs) -> CalcResult {
