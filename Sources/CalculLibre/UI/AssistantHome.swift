@@ -34,6 +34,7 @@ struct AssistantHome: View {
                     }
                 }
                 Spacer(minLength: 20)
+                CreditsFooter()
             }
             .frame(maxWidth: 720)
             .padding(.horizontal, 30)
@@ -208,6 +209,7 @@ struct ProfileForm: View {
                 }
             }
         }
+        .safeAreaInset(edge: .bottom) { if !onboarding { CreditsFooter().padding(.bottom, 12) } }
         .formStyle(.grouped)
         .onAppear { if store.company.name == "Mon entreprise" { store.company.name = "" } }
     }
@@ -295,5 +297,19 @@ struct AssistantPreview: View {
         let s = Assistant.suggestions(for: "dimentionner une chambre froide")
         VStack(spacing: 6) { ForEach(Array(s.enumerated()), id: \.element.id) { k, x in SuggestionRow(s: x, active: k == 0) {} } }
             .padding(30).background(Theme.page)
+    }
+}
+
+/// Mention des auteurs, discrète, en bas des pages.
+struct CreditsFooter: View {
+    var body: some View {
+        VStack(spacing: 3) {
+            Text("CalculLibre — gratuit, sans compte, calculs faits sur ce Mac").font(.caption.weight(.semibold))
+            Text("Créé par \(Credits.authors) · \(Credits.school)").font(.caption)
+        }
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 10)
     }
 }

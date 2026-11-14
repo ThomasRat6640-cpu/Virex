@@ -546,7 +546,7 @@ private func stepsBois(_ v: VerifBois, c: BoisClasse, b: Double, h: Double, L: D
 
 struct PanneBois: Calculator {
     let id = "ab.panne-chevron"
-    let title = "Panne et chevron bois (EC5)"
+    let title = "Panne et chevron bois"
     let category = Cat.acierBois
     let summary = "Vérification d'une panne ou d'un chevron de toiture en bois massif ou lamellé-collé sous poids propre, couverture et neige."
     let references = ["NF EN 1995-1-1 et AN France : § 6.1.6 (flexion), § 6.1.7 (cisaillement, kcr = 0,67), § 7.2 (flèches)",
@@ -614,7 +614,7 @@ struct PanneBois: Calculator {
 
 struct SolivageBois: Calculator {
     let id = "ab.solivage"
-    let title = "Solivage de plancher bois (EC5)"
+    let title = "Solivage de plancher bois"
     let category = Cat.acierBois
     let summary = "Vérification d'un solivage de plancher : résistance, flèches et fréquence propre (confort vibratoire)."
     let references = ["NF EN 1995-1-1 et AN France : § 6.1 (résistance), § 7.2 (flèches), § 7.3 (vibrations, f1 ≥ 8 Hz)",

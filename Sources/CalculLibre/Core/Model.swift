@@ -236,3 +236,10 @@ func checkGE(_ label: String, _ v: Double, _ limit: Double, unit: String = "", d
     Check(label: label, computed: Fmt.u(v, unit, decimals), limit: "≥ " + Fmt.u(limit, unit, decimals),
           status: v >= limit ? .ok : .fail)
 }
+
+/// Auteurs de l'application.
+enum Credits {
+    static let authors = "Thomas RAT et Enzo DEMAILLY"
+    static let school = "Étudiants en Licence Pro TEFER"
+    static let line = "Application créée par \(authors), \(school.prefix(1).lowercased() + school.dropFirst())"
+}

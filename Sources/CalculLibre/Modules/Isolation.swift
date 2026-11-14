@@ -317,7 +317,7 @@ private func isoPsat(_ t: Double) -> Double {
 
 struct IsoGlaser: Calculator {
     let id = "iso.condensation-glaser"
-    let title = "Risque de condensation dans une paroi (Glaser)"
+    let title = "Risque de condensation dans une paroi"
     let category = Cat.isolation
     let summary = "Profil de température et de pression de vapeur dans une paroi multicouche, et détection de condensation interstitielle par la méthode de Glaser."
     let references = ["NF EN ISO 13788:2013 § 6 et annexe A (méthode de Glaser, condensation interstitielle)",

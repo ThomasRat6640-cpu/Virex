@@ -885,7 +885,7 @@ private let taillesVases: [Double] = [8, 12, 18, 25, 35, 50, 80, 100, 140, 200, 
 
 struct ChaufVaseExpansion: Calculator {
     let id = "chauf.vase-expansion"
-    let title = "Vase d'expansion (NF EN 12828)"
+    let title = "Vase d'expansion"
     let category = Cat.chauffage
     let summary = "Volume nominal d'un vase d'expansion à membrane, pression de gonflage et pression de remplissage à froid d'une installation de chauffage fermée."
     let references = ["NF EN 12828+A1 § 4.6 et annexe D (vases d'expansion à membrane)",

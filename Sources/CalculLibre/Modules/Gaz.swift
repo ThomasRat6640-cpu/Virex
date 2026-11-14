@@ -57,7 +57,7 @@ private let tubes: [Tube] = [
 
 struct GazTuyauterie: Calculator {
     let id = "gaz.tuyauterie"
-    let title = "Tuyauterie gaz (formule de Renouard)"
+    let title = "Tuyauterie gaz"
     let category = Cat.gaz
     let summary = "Diamètre d'une canalisation de gaz selon le débit, la longueur et la perte de pression admissible, par la formule de Renouard linéaire (basse pression) ou quadratique (moyenne pression)."
     let references = ["NF DTU 61.1 P4 (installations de gaz — calcul des diamètres, formule de Renouard)",

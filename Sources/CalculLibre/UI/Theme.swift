@@ -45,6 +45,7 @@ enum Theme {
         switch categoryID {
         case "chauffage": return Color(red: 0.91, green: 0.33, blue: 0.17)
         case "ventilation": return Color(red: 0.05, green: 0.60, blue: 0.62)
+        case "solaire": return Color(red: 0.97, green: 0.62, blue: 0.05)
         case "froid": return Color(red: 0.14, green: 0.53, blue: 0.93)
         case "gaz": return Color(red: 0.93, green: 0.53, blue: 0.08)
         case "plomberie": return Color(red: 0.12, green: 0.43, blue: 0.86)

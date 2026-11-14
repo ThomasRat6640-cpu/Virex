@@ -41,7 +41,7 @@ private func champsCommuns(hauteur: Double = 2.70, giron: Double = 0.27, emmarch
 
 struct EscalierDroit: Calculator {
     let id = "esc.droit"
-    let title = "Escalier droit (Blondel)"
+    let title = "Escalier droit"
     let category = Cat.escaliers
     let summary = "Nombre de marches, hauteur, giron, reculement et échappée d'un escalier droit vérifiés par la relation de Blondel."
     let references = [

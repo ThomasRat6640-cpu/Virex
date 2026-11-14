@@ -35,7 +35,7 @@ private func acFc(rho: Double, E: Double, nu: Double, h: Double) -> Double {
 
 struct AcLoiMasse: Calculator {
     let id = "acou.loi-masse"
-    let title = "Affaiblissement acoustique d'une paroi simple (loi de masse)"
+    let title = "Affaiblissement acoustique d'une paroi simple"
     let category = Cat.acoustique
     let summary = "Indice d'affaiblissement Rw d'une paroi homogène selon la loi de masse empirique et spectre R(f) par tiers d'octave."
     let references = ["NF EN 12354-1:2017 annexe B (indice Rw des éléments homogènes : Rw = 37,5 log m' − 42 pour m' ≥ 150 kg/m²)",

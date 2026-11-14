@@ -357,7 +357,7 @@ struct VentBatterieChaude: Calculator {
 
 struct VentVMC: Calculator {
     let id = "vent.vmc-logement"
-    let title = "VMC d'un logement (arrêté du 24/03/1982)"
+    let title = "VMC d'un logement"
     let category = Cat.ventilation
     let summary = "Débits d'extraction réglementaires pièce par pièce d'un logement, débit de pointe et débit minimal total en position réduite."
     let references = ["Arrêté du 24 mars 1982 relatif à l'aération des logements, modifié par l'arrêté du 28 octobre 1983, art. 3 et 4",
@@ -552,7 +552,7 @@ private func propsFluide(_ id: String) -> (rho: Double, cp: Double) {
 
 struct VentEchangeur: Calculator {
     let id = "vent.echangeur"
-    let title = "Échangeur thermique (DTLM, efficacité)"
+    let title = "Échangeur thermique"
     let category = Cat.ventilation
     let summary = "Températures de sortie d'un échangeur à partir de la puissance et des débits, DTLM, efficacité, NUT et coefficient UA, en contre-courant ou co-courant."
     let references = ["Incropera & DeWitt, Fundamentals of Heat and Mass Transfer, chap. 11 (méthodes DTLM et ε-NUT)",

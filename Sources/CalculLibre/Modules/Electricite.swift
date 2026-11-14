@@ -168,7 +168,7 @@ struct SectionCable: Calculator {
                       "UTE C 15-105 (méthodes de calcul)"]
     let limits = ["Courants admissibles : méthode de référence choisie, PVC 2 conducteurs chargés (mono) ou 3 (tri), 30 °C",
                   "Facteurs de correction de groupement et de température à appliquer en saisie (k global)",
-                  "Protection par disjoncteur (k2 = 1,45) ; pour un fusible gG utiliser le calculateur « Section câble industrie »",
+                  "Protection par disjoncteur (k2 = 1,45) ; pour un fusible gG utiliser le calculateur « Section de câble en industrie »",
                   "Aluminium : Iz pris égal à 0,78 × Iz cuivre (approximation), sections ≥ 10 mm²",
                   "Chute de tension calculée au calibre In (majorant)"]
 
@@ -424,7 +424,7 @@ struct LongueurMaxResidentiel: Calculator {
 
 struct SectionIndustrie: Calculator {
     let id = "elec.section-industrie"
-    let title = "Section câble industrie (UTE C 15-105)"
+    let title = "Section de câble en industrie"
     let category = Cat.electricite
     let summary = "Détermination complète d'une canalisation : lettre de sélection, facteurs K1, K2, K3, courant admissible Iz et chute de tension."
     let references = ["NF C 15-100 § 523, tableau 52H (courants admissibles, lettres B, C, E, F)",
@@ -1017,7 +1017,7 @@ struct MoteurElectrique: Calculator {
         ]
         r.notes = ["Couple de démarrage relatif au couple en direct : × \(Fmt.n(fC, 2)).",
                    "Le relais thermique (ou le disjoncteur moteur) se règle à In = \(Fmt.n(In, 1)) A.",
-                   "Section du câble : utiliser le calculateur « Section câble industrie » avec IB = In et vérifier la chute de tension au démarrage (≤ 15 %)."]
+                   "Section du câble : utiliser le calculateur « Section de câble en industrie » avec IB = In et vérifier la chute de tension au démarrage (≤ 15 %)."]
         return r
     }
 }

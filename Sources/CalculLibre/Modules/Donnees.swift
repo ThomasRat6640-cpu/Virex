@@ -225,7 +225,7 @@ struct DonGlycol: Calculator {
 
 struct DonRosee: Calculator {
     let id = "don.point-rosee"
-    let title = "Point de rosée (formule de Magnus)"
+    let title = "Point de rosée"
     let category = Cat.donnees
     let summary = "Température de rosée de l'air à partir de la température et de l'humidité relative, et risque de condensation sur une surface."
     let references = ["Formule de Magnus, coefficients d'Alduchov et Eskridge (1996) : a = 17,625 ; b = 243,04 °C",
