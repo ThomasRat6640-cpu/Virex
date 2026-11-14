@@ -9,7 +9,6 @@ struct CalculLibreApp: App {
     init() {
         SelfTest.runIfRequested()
         Snapshot.runIfRequested()
-        // Lancé hors bundle (swift run) : forcer une app au premier plan avec menu.
         NSApplication.shared.setActivationPolicy(.regular)
     }
 
@@ -17,19 +16,11 @@ struct CalculLibreApp: App {
         WindowGroup("CalculLibre") {
             RootView()
                 .environmentObject(store)
-                .frame(minWidth: 1120, minHeight: 700)
+                .frame(minWidth: 1100, minHeight: 680)
         }
-        .defaultSize(width: 1400, height: 880)
-        .windowToolbarStyle(.unified)
-        .commands {
-            CommandGroup(replacing: .newItem) {}
-        }
-
-        Settings {
-            CompanySettingsView()
-                .environmentObject(store)
-                .frame(width: 540)
-        }
+        .defaultSize(width: 1380, height: 860)
+        .windowToolbarStyle(.unified(showsTitle: false))
+        .commands { CommandGroup(replacing: .newItem) {} }
     }
 }
 
@@ -37,12 +28,13 @@ struct CalculLibreApp: App {
 
 enum SidebarItem: Hashable {
     case home
-    case favorites
-    case category(String)
+    case projects
     case project(UUID)
+    case category(String)
+    case favorites
+    case profile
 }
 
-/// Ouverture d'un calculateur (vierge ou enregistré dans un projet).
 struct CalcRoute: Hashable {
     var calcID: String
     var savedID: UUID? = nil
@@ -53,9 +45,9 @@ struct RootView: View {
     @EnvironmentObject var store: Store
     @State private var sidebar: SidebarItem?
     @State private var path: [CalcRoute]
-    @State private var search = ""
-    @State private var newProjectName = ""
-    @State private var askingProject = false
+    @State private var newProject: ProjectKind?? = nil
+    @State private var toolsOpen = true
+    @State private var projectsOpen = true
 
     init(initialSidebar: SidebarItem = .home, initialPath: [CalcRoute] = []) {
         _sidebar = State(initialValue: initialSidebar)
@@ -64,62 +56,53 @@ struct RootView: View {
 
     var body: some View {
         NavigationSplitView {
-            sidebarList
-                .navigationSplitViewColumnWidth(min: 225, ideal: 245, max: 320)
+            sidebarList.navigationSplitViewColumnWidth(min: 230, ideal: 250, max: 320)
         } detail: {
             NavigationStack(path: $path) {
                 rootContent
                     .navigationDestination(for: CalcRoute.self) { rt in
                         if let c = Catalog.calculator(rt.calcID) {
-                            CalculatorView(calculator: c, saved: store.savedCalc(rt.savedID, in: rt.projectID), projectID: rt.projectID)
-                                .id(rt)
-                        } else {
-                            ContentUnavailableView("Calculateur introuvable", systemImage: "questionmark.circle")
+                            CalculatorView(calculator: c, saved: store.savedCalc(rt.savedID, in: rt.projectID), projectID: rt.projectID).id(rt)
                         }
                     }
             }
         }
-        .searchable(text: $search, placement: .sidebar, prompt: "Rechercher un calcul")
         .onChange(of: sidebar) { path = [] }
-        .onChange(of: search) { if !search.isEmpty { path = [] } }
-        .alert("Nouveau projet", isPresented: $askingProject) {
-            TextField("Nom de l'affaire", text: $newProjectName)
-            Button("Créer") {
-                let n = newProjectName.trimmingCharacters(in: .whitespaces)
-                if !n.isEmpty { let p = store.addProject(n); sidebar = .project(p.id) }
-                newProjectName = ""
-            }
-            Button("Annuler", role: .cancel) { newProjectName = "" }
-        } message: {
-            Text("Un projet regroupe les calculs d'une même affaire.")
+        .sheet(item: Binding(get: { newProject.map { NewProjectRequest(kind: $0) } }, set: { newProject = $0.map { $0.kind } })) { req in
+            NewProjectSheet(initialKind: req.kind) { p in sidebar = .project(p.id) }
+        }
+        .sheet(isPresented: Binding(get: { !store.profile.isComplete && !Snapshot.active }, set: { _ in })) {
+            ProfileForm(onboarding: true).frame(width: 560, height: 640).interactiveDismissDisabled()
         }
     }
 
-    private func open(_ id: String) {
-        store.touchRecent(id)
-        path.append(CalcRoute(calcID: id))
+    private func perform(_ a: Assistant.Action) {
+        switch a {
+        case .open(let id): store.touchRecent(id); path.append(CalcRoute(calcID: id))
+        case .newProject(let k): newProject = .some(k)
+        case .category(let c): sidebar = .category(c)
+        case .profile: sidebar = .profile
+        }
     }
 
-    // MARK: Barre latérale
+    // MARK: Menu latéral
 
     private var sidebarList: some View {
         List(selection: $sidebar) {
-            Section {
-                Label("Accueil", systemImage: "house").tag(SidebarItem.home)
+            Label("Accueil", systemImage: "sparkle.magnifyingglass").tag(SidebarItem.home)
+            Button { newProject = .some(nil) } label: {
+                Label("Création de projet complet", systemImage: "folder.badge.plus")
+            }
+            .buttonStyle(.plain)
+            if !store.favorites.isEmpty {
                 Label("Favoris", systemImage: "star").badge(store.favorites.count).tag(SidebarItem.favorites)
             }
-            ForEach(Theme.poles, id: \.self) { pole in
-                Section(pole) {
-                    ForEach(Cat.all.filter { $0.pole == pole && !Catalog.inCategory($0).isEmpty }) { c in
-                        Label { Text(c.name) } icon: { Image(systemName: c.symbol).foregroundStyle(c.tint) }
-                            .badge(Catalog.inCategory(c).count)
-                            .tag(SidebarItem.category(c.id))
-                    }
+            Section(isExpanded: $projectsOpen) {
+                if store.projects.isEmpty {
+                    Text("Aucun projet").font(.callout).foregroundStyle(.tertiary)
                 }
-            }
-            Section("Projets") {
                 ForEach(store.projects) { p in
-                    Label(p.name, systemImage: "folder").badge(p.calcs.count).tag(SidebarItem.project(p.id))
+                    Label(p.name, systemImage: p.kind.symbol).tag(SidebarItem.project(p.id))
                         .contextMenu {
                             Button("Supprimer le projet", role: .destructive) {
                                 if sidebar == .project(p.id) { sidebar = .home }
@@ -127,111 +110,72 @@ struct RootView: View {
                             }
                         }
                 }
-                Button { askingProject = true } label: { Label("Nouveau projet", systemImage: "plus.circle") }
-                    .buttonStyle(.plain).foregroundStyle(.secondary)
-            }
+            } header: { Text("Mes projets") }
+            Section(isExpanded: $toolsOpen) {
+                ForEach(Cat.all.filter { !Catalog.inCategory($0).isEmpty }) { c in
+                    Label { Text(c.name) } icon: { Image(systemName: c.symbol).foregroundStyle(c.tint) }
+                        .tag(SidebarItem.category(c.id))
+                }
+            } header: { Text("Outils de calcul") }
         }
         .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom) {
-            SettingsLink {
-                Label("Mon entreprise", systemImage: "building.2")
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        .safeAreaInset(edge: .bottom) { profileButton }
+    }
+
+    private var profileButton: some View {
+        Button { sidebar = .profile } label: {
+            HStack(spacing: 10) {
+                Text(store.profile.initials.isEmpty ? "?" : store.profile.initials)
+                    .font(.callout.weight(.bold)).foregroundStyle(.white)
+                    .frame(width: 34, height: 34).background(Theme.brand.gradient, in: Circle())
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(store.profile.fullName.isEmpty ? "Mon profil" : store.profile.fullName).font(.callout.weight(.semibold)).lineLimit(1)
+                    Text(store.profile.hasCompany && !store.company.name.isEmpty ? store.company.name : (store.profile.jobTitle.isEmpty ? "Profil" : store.profile.jobTitle))
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "gearshape").foregroundStyle(.secondary)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 16).padding(.vertical, 10)
+            .padding(10)
+            .background(sidebar == .profile ? Theme.brand.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 10).padding(.bottom, 10)
     }
 
     // MARK: Contenu
 
     @ViewBuilder private var rootContent: some View {
-        let q = search.trimmingCharacters(in: .whitespaces)
-        if !q.isEmpty {
-            CalculatorGridPage(title: "Résultats pour « \(q) »", subtitle: nil, symbol: "magnifyingglass", tint: Theme.brand,
-                               calculators: Catalog.search(q), showCategory: true, emptyText: "Aucun calculateur ne correspond à cette recherche.", open: open)
-        } else {
-            switch sidebar {
-            case .category(let cid):
-                if let c = Cat.all.first(where: { $0.id == cid }) {
-                    CalculatorGridPage(title: c.name, subtitle: c.pole, symbol: c.symbol, tint: c.tint,
-                                       calculators: Catalog.inCategory(c), showCategory: false, emptyText: "", open: open)
-                }
-            case .favorites:
-                CalculatorGridPage(title: "Favoris", subtitle: nil, symbol: "star.fill", tint: Theme.warn,
-                                   calculators: store.favorites.compactMap { Catalog.calculator($0) }, showCategory: true,
-                                   emptyText: "Aucun favori pour l'instant. Ouvrez un calculateur, puis cliquez sur l'étoile dans la barre d'outils.", open: open)
-            case .project(let pid):
-                if let p = store.project(pid) {
-                    ProjectView(project: p) { saved in
-                        path.append(CalcRoute(calcID: saved.calculatorID, savedID: saved.id, projectID: pid))
-                    }
-                }
-            default:
-                HomeView(openCategory: { sidebar = .category($0) }, open: open)
+        switch sidebar {
+        case .category(let cid):
+            if let c = Cat.all.first(where: { $0.id == cid }) {
+                CalculatorGridPage(title: c.name, subtitle: nil, symbol: c.symbol, tint: c.tint,
+                                   calculators: Catalog.inCategory(c), showCategory: false, emptyText: "") { perform(.open($0)) }
             }
+        case .favorites:
+            CalculatorGridPage(title: "Favoris", subtitle: nil, symbol: "star.fill", tint: Theme.warn,
+                               calculators: store.favorites.compactMap { Catalog.calculator($0) }, showCategory: true,
+                               emptyText: "Aucun favori.") { perform(.open($0)) }
+        case .project(let pid):
+            if let p = store.project(pid) {
+                ProjectView(project: p, openCalc: { perform(.open($0)) }, openSaved: { s in
+                    path.append(CalcRoute(calcID: s.calculatorID, savedID: s.id, projectID: pid))
+                })
+            }
+        case .profile:
+            ScrollView { ProfileForm(onboarding: false).frame(maxWidth: 680).padding(30).frame(maxWidth: .infinity) }
+                .background(Theme.page).navigationTitle("Mon profil")
+        default:
+            AssistantHome(perform: perform)
         }
     }
 }
+
+private struct NewProjectRequest: Identifiable { let kind: ProjectKind?; var id: String { kind?.rawValue ?? "any" } }
 
 extension Catalog {
-    /// Recherche sans tenir compte des accents ni de la casse.
     static func search(_ query: String) -> [any Calculator] {
-        func norm(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR")) }
-        let words = norm(query).split(separator: " ").map(String.init)
-        guard !words.isEmpty else { return [] }
-        return all.filter { c in
-            let hay = norm(c.title + " " + c.summary + " " + c.category.name + " " + c.references.joined(separator: " "))
-            return words.allSatisfy { hay.contains($0) }
-        }
-    }
-}
-
-// MARK: - Réglages entreprise
-
-struct CompanySettingsView: View {
-    @EnvironmentObject var store: Store
-
-    var body: some View {
-        Form {
-            Section {
-                TextField("Raison sociale", text: $store.company.name)
-                TextField("Métier · département", text: $store.company.trade)
-                TextField("Adresse", text: $store.company.address)
-                TextField("Téléphone", text: $store.company.phone)
-                TextField("E-mail", text: $store.company.email)
-                TextField("SIRET", text: $store.company.siret)
-                TextField("Rédacteur", text: $store.company.author)
-            } header: {
-                Text("En-tête des notes de calcul")
-            } footer: {
-                Text("Ces informations sont imprimées en haut de chaque note de calcul. Elles restent sur ce Mac.")
-            }
-            Section("Logo") {
-                HStack {
-                    if let d = store.company.logoPNG, let img = NSImage(data: d) {
-                        Image(nsImage: img).resizable().scaledToFit().frame(height: 54)
-                    } else {
-                        Text("Aucun logo").foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button("Choisir…") { pickLogo() }
-                    if store.company.logoPNG != nil {
-                        Button("Retirer") { store.company.logoPNG = nil }
-                    }
-                }
-            }
-        }
-        .formStyle(.grouped)
-        .padding()
-    }
-
-    private func pickLogo() {
-        let p = NSOpenPanel()
-        p.allowedContentTypes = [.image]
-        guard p.runModal() == .OK, let url = p.url, let img = NSImage(contentsOf: url),
-              let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
-              let png = rep.representation(using: .png, properties: [:]) else { return }
-        store.company.logoPNG = png
+        Assistant.suggestions(for: query).compactMap { if case .open(let id) = $0.action { return calculator(id) } else { return nil } }
     }
 }

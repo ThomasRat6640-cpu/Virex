@@ -84,8 +84,8 @@ struct CalculatorView: View {
     private func pdfData() -> Data {
         let project = store.project(projectID)
         var affaire = project?.name ?? ""
-        if let c = project?.client, !c.isEmpty { affaire += " — " + c }
-        let ctx = NotePDF.Context(company: store.company, affaire: affaire, indice: indice, objet: objet, comment: comment)
+        if let c = project?.clientLine, !c.isEmpty { affaire += " — " + c }
+        let ctx = NotePDF.Context(company: store.header, affaire: affaire, indice: indice, objet: objet, comment: comment)
         let inp = inputs
         return NotePDF.data(calculator: calculator, inputs: inp, result: calculator.compute(inp), ctx: ctx)
     }
@@ -326,8 +326,7 @@ struct NoteSheet: View {
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text("En-tête").font(.callout.weight(.medium))
-                    Text(store.company.name).font(.callout).foregroundStyle(.secondary)
-                    SettingsLink { Text("Modifier mon entreprise…") }.buttonStyle(.link).font(.callout)
+                    Text(store.header.name).font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button { NotePrinting.print(makePDF()) } label: { Label("Imprimer…", systemImage: "printer").frame(maxWidth: .infinity) }

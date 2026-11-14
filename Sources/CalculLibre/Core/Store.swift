@@ -24,6 +24,13 @@ struct SavedCalc: Codable, Identifiable, Equatable {
     var comment: String = ""
 }
 
+enum ProjectKind: String, Codable, CaseIterable, Identifiable {
+    case industriel, commercial, particulier
+    var id: String { rawValue }
+    var label: String { switch self { case .industriel: "Site industriel"; case .commercial: "Commerce, tertiaire"; case .particulier: "Particulier" } }
+    var symbol: String { switch self { case .industriel: "building.2"; case .commercial: "storefront"; case .particulier: "house" } }
+}
+
 struct Project: Codable, Identifiable, Equatable {
     var id = UUID()
     var name: String
@@ -31,6 +38,59 @@ struct Project: Codable, Identifiable, Equatable {
     var site: String = ""
     var calcs: [SavedCalc] = []
     var created = Date()
+    var kind: ProjectKind = .industriel
+    /// Entreprise cliente (industriel / commercial).
+    var clientCompany: String = ""
+    /// Responsable côté client, ou nom du particulier.
+    var contactName: String = ""
+    var contactRole: String = ""
+    var contactPhone: String = ""
+    var contactEmail: String = ""
+    /// Bien concerné (maison, appartement…) pour un particulier.
+    var property: String = ""
+
+    init(name: String) { self.name = name }
+
+    enum CodingKeys: String, CodingKey { case id, name, client, site, calcs, created, kind, clientCompany, contactName, contactRole, contactPhone, contactEmail, property }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id); name = try c.decode(String.self, forKey: .name)
+        client = try c.decodeIfPresent(String.self, forKey: .client) ?? ""
+        site = try c.decodeIfPresent(String.self, forKey: .site) ?? ""
+        calcs = try c.decodeIfPresent([SavedCalc].self, forKey: .calcs) ?? []
+        created = try c.decodeIfPresent(Date.self, forKey: .created) ?? Date()
+        kind = try c.decodeIfPresent(ProjectKind.self, forKey: .kind) ?? .industriel
+        clientCompany = try c.decodeIfPresent(String.self, forKey: .clientCompany) ?? ""
+        contactName = try c.decodeIfPresent(String.self, forKey: .contactName) ?? ""
+        contactRole = try c.decodeIfPresent(String.self, forKey: .contactRole) ?? ""
+        contactPhone = try c.decodeIfPresent(String.self, forKey: .contactPhone) ?? ""
+        contactEmail = try c.decodeIfPresent(String.self, forKey: .contactEmail) ?? ""
+        property = try c.decodeIfPresent(String.self, forKey: .property) ?? ""
+    }
+
+    /// Libellé client pour la note de calcul.
+    var clientLine: String {
+        switch kind {
+        case .particulier: return [contactName, property].filter { !$0.isEmpty }.joined(separator: " — ")
+        default:
+            var s = clientCompany.isEmpty ? client : clientCompany
+            if !contactName.isEmpty { s += (s.isEmpty ? "" : " — ") + contactName + (contactRole.isEmpty ? "" : " (\(contactRole))") }
+            return s
+        }
+    }
+}
+
+/// Profil de l'utilisateur. Identité obligatoire, entreprise facultative.
+struct Profile: Codable, Equatable {
+    var firstName = ""
+    var lastName = ""
+    var jobTitle = ""
+    var email = ""
+    var phone = ""
+    var hasCompany = false
+    var isComplete: Bool { ![firstName, lastName, email].contains { $0.trimmingCharacters(in: .whitespaces).isEmpty } }
+    var fullName: String { "\(firstName) \(lastName)".trimmingCharacters(in: .whitespaces) }
+    var initials: String { String(firstName.prefix(1) + lastName.prefix(1)).uppercased() }
 }
 
 @MainActor
@@ -40,6 +100,16 @@ final class Store: ObservableObject {
     /// Identifiants des calculateurs favoris et récemment ouverts.
     @Published var favorites: [String] = [] { didSet { save() } }
     @Published var recents: [String] = [] { didSet { save() } }
+    @Published var profile = Profile() { didSet { save() } }
+
+    /// Société imprimée en tête des notes : l'entreprise si renseignée, sinon la personne.
+    var header: Company {
+        var c = profile.hasCompany ? company : Company(name: profile.fullName)
+        if c.name.trimmingCharacters(in: .whitespaces).isEmpty || c.name == "Mon entreprise" { c.name = profile.fullName }
+        c.author = [profile.fullName, profile.jobTitle].filter { !$0.isEmpty }.joined(separator: ", ")
+        if !profile.hasCompany { c.email = profile.email; c.phone = profile.phone }
+        return c
+    }
 
     private let url: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -53,6 +123,7 @@ final class Store: ObservableObject {
         var projects: [Project]
         var favorites: [String]?
         var recents: [String]?
+        var profile: Profile?
     }
     private var loading = false
     private let persistent: Bool
@@ -67,6 +138,7 @@ final class Store: ObservableObject {
             projects = s.projects
             favorites = s.favorites ?? []
             recents = s.recents ?? []
+            profile = s.profile ?? Profile()
         }
         loading = false
     }
@@ -75,7 +147,7 @@ final class Store: ObservableObject {
         guard !loading, persistent else { return }
         let enc = JSONEncoder()
         enc.outputFormatting = .prettyPrinted
-        if let d = try? enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents)) {
+        if let d = try? enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile)) {
             try? d.write(to: url, options: .atomic)
         }
     }

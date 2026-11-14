@@ -4,6 +4,7 @@ import AppKit
 /// `CalculLibre --snapshot <dossier> [--dark] [id de calculateur…]` : rend les écrans de l'app en PNG, hors écran.
 /// Sert à contrôler le rendu sans ouvrir l'app. Aucune donnée de l'utilisateur n'est lue ni modifiée.
 enum Snapshot {
+    @MainActor static var active = false
     private final class OffscreenWindow: NSWindow {
         override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
     }
@@ -11,6 +12,7 @@ enum Snapshot {
     @MainActor static func runIfRequested() {
         let args = CommandLine.arguments
         guard let k = args.firstIndex(of: "--snapshot"), k + 1 < args.count else { return }
+        active = true
         let dir = URL(fileURLWithPath: args[k + 1])
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let dark = args.contains("--dark")
@@ -20,6 +22,10 @@ enum Snapshot {
         let store = Store(inMemory: true)
         store.recents = ["froid.chambre-detail", "chauf.vase-expansion", "elec.chute-tension"]
         store.favorites = ["froid.chambre-detail"]
+        store.profile = Profile(firstName: "Thomas", lastName: "Rat", jobTitle: "Technicien de maintenance", email: "t.fr", phone: "", hasCompany: true)
+        store.company.name = "Engie Solutions"
+        var pr = Project(name: "Chambre froide atelier 3"); pr.clientCompany = "Tatoin Industrie"; pr.contactName = "Enzo Demailli"; pr.contactRole = "responsable maintenance"
+        store.projects = [pr]
         let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         let suffix = dark ? "-sombre" : ""
 
@@ -51,6 +57,9 @@ enum Snapshot {
         if ids.isEmpty {
             shoot("accueil", size: window, RootView(initialSidebar: .home))
             shoot("domaine", size: window, RootView(initialSidebar: .category("froid")))
+            shoot("projet", size: window, RootView(initialSidebar: .project(pr.id)))
+            shoot("profil", size: window, RootView(initialSidebar: .profile))
+            shoot("assistant", size: nil, AssistantPreview().frame(width: 900, height: 700))
         }
         for id in ids.isEmpty ? ["froid.chambre-detail"] : Array(ids) {
             guard let c = Catalog.calculator(id) else { print("inconnu : \(id)"); continue }

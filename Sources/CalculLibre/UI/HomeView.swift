@@ -1,95 +1,6 @@
 import SwiftUI
 import AppKit
 
-// MARK: - Accueil
-
-struct HomeView: View {
-    @EnvironmentObject var store: Store
-    var openCategory: (String) -> Void
-    var open: (String) -> Void
-
-    private let columns = [GridItem(.adaptive(minimum: 250, maximum: 420), spacing: 14)]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                hero
-                if store.company.name == "Mon entreprise" || store.company.name.isEmpty { companyHint }
-                let recents = store.recents.compactMap { Catalog.calculator($0) }
-                if !recents.isEmpty {
-                    VStack(alignment: .leading, spacing: 12) {
-                        SectionTitle(text: "Repris récemment", symbol: "clock.arrow.circlepath")
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 260, maximum: 420), spacing: 12)], spacing: 12) {
-                            ForEach(recents.prefix(6), id: \.id) { c in RecentCard(calculator: c) { open(c.id) } }
-                        }
-                    }
-                }
-                ForEach(Theme.poles, id: \.self) { pole in
-                    let cats = Cat.all.filter { $0.pole == pole && !Catalog.inCategory($0).isEmpty }
-                    if !cats.isEmpty {
-                        VStack(alignment: .leading, spacing: 12) {
-                            SectionTitle(text: pole)
-                            LazyVGrid(columns: columns, spacing: 14) {
-                                ForEach(cats) { c in CategoryCard(category: c) { openCategory(c.id) } }
-                            }
-                        }
-                    }
-                }
-                footer
-            }
-            .padding(.horizontal, 30).padding(.vertical, 26)
-            .frame(maxWidth: 1240, alignment: .leading)
-            .frame(maxWidth: .infinity)
-        }
-        .background(Theme.page)
-        .navigationTitle("Accueil")
-    }
-
-    private var hero: some View {
-        HStack(alignment: .center, spacing: 20) {
-            IconTile(symbol: "function", tint: Theme.brand, size: 76)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("CalculLibre").font(.system(size: 36, weight: .bold, design: .rounded))
-                Text("Les calculs du bâtiment, avec une note de calcul prête à imprimer.")
-                    .font(.title3).foregroundStyle(.secondary)
-                HStack(spacing: 8) {
-                    Chip(text: "\(Catalog.all.count) calculateurs", symbol: "square.grid.2x2")
-                    Chip(text: "Gratuit, sans compte", symbol: "gift")
-                    Chip(text: "Calculs faits sur ce Mac", symbol: "lock")
-                }
-                .padding(.top, 4)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(colors: [Theme.brand.opacity(0.16), Theme.brand.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.brand.opacity(0.18)))
-    }
-
-    private var companyHint: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "building.2.crop.circle").font(.system(size: 28)).foregroundStyle(Theme.brand)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Ajoutez le nom et le logo de votre entreprise").font(.headline)
-                Text("Ils apparaîtront en tête de toutes vos notes de calcul.").font(.callout).foregroundStyle(.secondary)
-            }
-            Spacer()
-            SettingsLink { Text("Renseigner") }.controlSize(.large)
-        }
-        .card()
-    }
-
-    private var footer: some View {
-        Text("Les résultats sont des aides au dimensionnement. Ils restent sous la responsabilité de la personne qui les utilise. Pour un calcul réglementaire opposable, faites valider par un bureau d'études.")
-            .font(.caption).foregroundStyle(.tertiary)
-            .frame(maxWidth: 760, alignment: .leading)
-            .padding(.top, 4)
-    }
-}
-
 struct CategoryCard: View {
     let category: Category
     let action: () -> Void
@@ -219,74 +130,113 @@ struct CalculatorCard: View {
 struct ProjectView: View {
     @EnvironmentObject var store: Store
     let project: Project
-    var open: (SavedCalc) -> Void
+    var openCalc: (String) -> Void
+    var openSaved: (SavedCalc) -> Void
+    @State private var editing = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(spacing: 16) {
-                    IconTile(symbol: "folder.fill", tint: Theme.brand, size: 58)
+                    IconTile(symbol: project.kind.symbol, tint: Theme.brand, size: 56)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("PROJET").font(.caption.weight(.semibold)).foregroundStyle(.secondary).kerning(0.6)
+                        Text(project.kind.label.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary).kerning(0.6)
                         Text(project.name).font(.system(size: 28, weight: .bold, design: .rounded))
-                        Text("\(project.calcs.count) calcul\(project.calcs.count > 1 ? "s" : "") enregistré\(project.calcs.count > 1 ? "s" : "")")
-                            .font(.callout).foregroundStyle(.secondary)
                     }
+                    Spacer()
+                    Button { editing = true } label: { Label("Modifier", systemImage: "pencil") }
                 }
+                clientCard
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Affaire").font(.headline)
-                    LabeledContent("Client") { TextField("Nom du client", text: binding(\.client)).textFieldStyle(.roundedBorder) }
-                    LabeledContent("Chantier") { TextField("Adresse du chantier", text: binding(\.site)).textFieldStyle(.roundedBorder) }
-                }
-                .card()
-                if project.calcs.isEmpty {
-                    Text("Aucun calcul pour l'instant. Ouvrez un calculateur, puis cliquez sur « Enregistrer » dans la barre d'outils.")
-                        .font(.title3).foregroundStyle(.secondary)
-                } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300, maximum: 520), spacing: 14)], spacing: 14) {
-                        ForEach(project.calcs) { c in
-                            let calc = Catalog.calculator(c.calculatorID)
-                            HoverCard(tint: calc?.category.tint ?? Theme.brand, action: { open(c) }) {
-                                HStack(spacing: 12) {
-                                    IconTile(symbol: calc?.category.symbol ?? "function", tint: calc?.category.tint ?? Theme.brand, size: 38)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(c.title).font(.headline).lineLimit(1)
-                                        Text(calc?.title ?? c.calculatorID).font(.callout).foregroundStyle(.secondary).lineLimit(1)
-                                        Text("Indice \(c.indice) · \(c.date.formatted(date: .abbreviated, time: .omitted))")
-                                            .font(.caption).foregroundStyle(.tertiary)
-                                    }
-                                    Spacer(minLength: 0)
-                                }
-                            }
-                            .contextMenu {
-                                Button("Dupliquer (variante)") { duplicate(c) }
-                                Button("Supprimer", role: .destructive) { delete(c) }
+                    Text("Ajouter un calcul").font(.headline)
+                    FlowLayout(spacing: 8) {
+                        ForEach(["froid.chambre-detail", "vent.evolutions-air", "chauf.puissance-piece", "elec.section-cable", "iso.paroi-r-u"], id: \.self) { id in
+                            if let c = Catalog.calculator(id) {
+                                Button { openCalc(id) } label: {
+                                    Label(c.title, systemImage: c.category.symbol).font(.callout)
+                                        .padding(.horizontal, 12).padding(.vertical, 7)
+                                        .background(Theme.card, in: Capsule()).overlay(Capsule().strokeBorder(Theme.stroke))
+                                }.buttonStyle(.plain)
                             }
                         }
                     }
-                    Text("Clic droit sur un calcul pour le dupliquer ou le supprimer.").font(.caption).foregroundStyle(.tertiary)
+                    Text("Ouvrez un calcul puis cliquez sur « Enregistrer » pour le ranger ici.").font(.caption).foregroundStyle(.secondary)
+                }
+                if !project.calcs.isEmpty {
+                    Text("Calculs du projet (\(project.calcs.count))").font(.headline)
+                    VStack(spacing: 8) {
+                        ForEach(project.calcs) { c in
+                            let calc = Catalog.calculator(c.calculatorID)
+                            SuggestionRow(s: .init(title: c.title, detail: "\(calc?.title ?? "") · indice \(c.indice) · \(c.date.formatted(date: .abbreviated, time: .omitted))",
+                                                   symbol: calc?.category.symbol ?? "function", categoryID: calc?.category.id ?? "", action: .open(c.calculatorID)), active: false) { openSaved(c) }
+                                .contextMenu {
+                                    Button("Dupliquer (variante)") { var d = c; d.id = UUID(); d.title += " (variante)"; d.date = Date(); store.save(calc: d, in: project.id) }
+                                    Button("Supprimer", role: .destructive) {
+                                        if let i = store.projects.firstIndex(where: { $0.id == project.id }) { store.projects[i].calcs.removeAll { $0.id == c.id } }
+                                    }
+                                }
+                        }
+                    }
                 }
             }
-            .padding(.horizontal, 30).padding(.vertical, 26)
-            .frame(maxWidth: 1240, alignment: .leading)
+            .padding(30)
+            .frame(maxWidth: 900, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .background(Theme.page)
         .navigationTitle(project.name)
+        .sheet(isPresented: $editing) { EditProjectSheet(projectID: project.id) }
     }
 
-    private func binding(_ kp: WritableKeyPath<Project, String>) -> Binding<String> {
-        Binding(get: { store.project(project.id)?[keyPath: kp] ?? "" }, set: { v in
-            if let i = store.projects.firstIndex(where: { $0.id == project.id }) { store.projects[i][keyPath: kp] = v }
-        })
+    private var clientCard: some View {
+        let rows: [(String, String)] = (project.kind == .particulier
+            ? [("Client", project.contactName), ("Bien", project.property), ("Adresse", project.site)]
+            : [("Entreprise", project.clientCompany), ("Site", project.site), ("Responsable", [project.contactName, project.contactRole].filter { !$0.isEmpty }.joined(separator: ", "))])
+            + [("Téléphone", project.contactPhone), ("E-mail", project.contactEmail)]
+        let filled = rows.filter { !$0.1.isEmpty }
+        return VStack(alignment: .leading, spacing: 8) {
+            if filled.isEmpty {
+                Text("Aucune information client. Cliquez sur « Modifier » pour les ajouter.").foregroundStyle(.secondary)
+            }
+            ForEach(filled, id: \.0) { r in
+                HStack(alignment: .firstTextBaseline) {
+                    Text(r.0).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+                    Text(r.1).textSelection(.enabled)
+                }.font(.callout)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
-    private func duplicate(_ c: SavedCalc) {
-        var d = c; d.id = UUID(); d.title += " (variante)"; d.date = Date()
-        store.save(calc: d, in: project.id)
-    }
-    private func delete(_ c: SavedCalc) {
-        if let i = store.projects.firstIndex(where: { $0.id == project.id }) {
-            store.projects[i].calcs.removeAll { $0.id == c.id }
+}
+
+struct EditProjectSheet: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    let projectID: UUID
+
+    var body: some View {
+        if let i = store.projects.firstIndex(where: { $0.id == projectID }) {
+            VStack(spacing: 0) {
+                Form {
+                    Picker("Type de client", selection: $store.projects[i].kind) {
+                        ForEach(ProjectKind.allCases) { Text($0.label).tag($0) }
+                    }.pickerStyle(.segmented)
+                    TextField("Nom du projet", text: $store.projects[i].name)
+                    if store.projects[i].kind == .particulier {
+                        TextField("Nom du client", text: $store.projects[i].contactName)
+                        TextField("Bien concerné", text: $store.projects[i].property)
+                    } else {
+                        TextField("Entreprise cliente", text: $store.projects[i].clientCompany)
+                        TextField("Responsable", text: $store.projects[i].contactName)
+                        TextField("Fonction du responsable", text: $store.projects[i].contactRole)
+                    }
+                    TextField("Adresse", text: $store.projects[i].site)
+                    TextField("Téléphone", text: $store.projects[i].contactPhone)
+                    TextField("E-mail", text: $store.projects[i].contactEmail)
+                }.formStyle(.grouped)
+                HStack { Spacer(); Button("Terminé") { dismiss() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction) }.padding(14)
+            }.frame(width: 520, height: 520)
         }
     }
 }
