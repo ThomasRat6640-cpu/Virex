@@ -3,7 +3,7 @@ import Foundation
 enum Catalog {
     static let all: [any Calculator] =
         ChauffageModules.all + SolaireModules.all + VentilationModules.all + FroidModules.all + GazModules.all + PlomberieModules.all +
-        ElectriciteModules.all + EclairageModules.all + BetonModules.all + AcierBoisModules.all +
+        CoreCatalog.module("electricite") + EclairageModules.all + BetonModules.all + AcierBoisModules.all +
         MecaniqueModules.all + EscaliersModules.all + IsolationModules.all + AcoustiqueModules.all +
         RenovationModules.all + DonneesModules.all
 

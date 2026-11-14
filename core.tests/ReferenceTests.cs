@@ -48,7 +48,7 @@ public class ReferenceTests
         var c = Catalog.calculator(id);
         if (c is null) return;   // pas encore porté : couvert par TousLesCalculateursSontPortes
         var r = Calcs.First(x => (string)x["id"]! == id);
-        var meta = Api.meta(c);
+        var meta = Api.meta(c); meta.Remove("module");
         foreach (var k in new[] { "title", "category", "summary", "references", "limits", "collapsedGroups", "fields" })
             Assert.True(Diff(r[k], meta[k], k) is null, $"{id} {Diff(r[k], meta[k], k)}");
         foreach (var cas in ((JsonArray)r["cases"]!).Select(n => (JsonObject)n!))

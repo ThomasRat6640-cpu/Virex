@@ -57,7 +57,7 @@ public static class Api
 
     public static JsonObject meta(Calculator c) => new()
     {
-        ["id"] = c.id, ["title"] = c.title, ["category"] = c.category.id, ["summary"] = c.summary,
+        ["id"] = c.id, ["module"] = Catalog.moduleOf(c), ["title"] = c.title, ["category"] = c.category.id, ["summary"] = c.summary,
         ["references"] = strs(c.references), ["limits"] = strs(c.limits), ["collapsedGroups"] = strs(c.collapsedGroups),
         ["fields"] = new JsonArray(c.fields.Select(f => (JsonNode)field(f)).ToArray()),
     };
