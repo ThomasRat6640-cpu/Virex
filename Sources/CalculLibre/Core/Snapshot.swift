@@ -54,11 +54,26 @@ enum Snapshot {
         }
 
         let window = CGSize(width: 1400, height: 880)
+        if let kp = args.firstIndex(of: "--pid"), kp + 1 < args.count {
+            let (sch, comp) = SchemaGenerator.generer(args[kp + 1])
+            comp.lignes.forEach { print("· " + $0) }
+            let res = SchemaCalc.compute(sch)
+            print("HMT \(Fmt.n(res.hmt, 2)) mCE, débit pompe \(Fmt.n(res.debitPompe, 0)) L/h, \(sch.items.count) symboles, \(sch.pipes.count) liaisons")
+            res.alertes.forEach { print("! " + $0) }
+            let img = SchemaRenderer.image(sch, size: CGSize(width: 1400, height: 900), results: res.pipes)
+            if let t = img.tiffRepresentation, let rep = NSBitmapImageRep(data: t), let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: dir.appendingPathComponent("pid.png")) }
+            try? DXFExport.data(sch).write(to: dir.appendingPathComponent("pid.dxf"))
+            exit(0)
+        }
         if ids.isEmpty {
             shoot("accueil", size: window, RootView(initialSidebar: .home))
             shoot("domaine", size: window, RootView(initialSidebar: .category("froid")))
             shoot("projet", size: window, RootView(initialSidebar: .project(pr.id)))
             shoot("profil", size: window, RootView(initialSidebar: .profile))
+            let (sch, _) = SchemaGenerator.generer("chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher, ballon ECS solaire 4 m2", nom: "Maison Dupont")
+            store.schemas = [sch]
+            shoot("schemas", size: window, RootView(initialSidebar: .schemas))
+            shoot("editeur", size: CGSize(width: 1600, height: 950), RootView(initialSidebar: .schema(sch.id)))
             shoot("assistant", size: nil, AssistantPreview().frame(width: 900, height: 700))
         }
         for id in ids.isEmpty ? ["froid.chambre-detail"] : Array(ids) {

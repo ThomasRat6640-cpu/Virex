@@ -1,0 +1,494 @@
+import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+
+// MARK: - Accueil des schémas
+
+struct SchemasHome: View {
+    @EnvironmentObject var store: Store
+    var open: (UUID) -> Void
+    @State private var texte = ""
+    @State private var apercu: SchemaGenerator.Comprehension?
+
+    private let exemples = [
+        "Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS",
+        "Pompe à chaleur 12 kW, plancher chauffant, bouteille de découplage, ballon ECS",
+        "Chauffe-eau solaire 4 m2 avec ballon et appoint électrique",
+        "Chambre froide positive 6 kW au R32",
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                HStack(spacing: 16) {
+                    IconTile(symbol: "point.3.connected.trianglepath.dotted", tint: Theme.brand, size: 58)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Schémas P&ID").font(.system(size: 28, weight: .bold, design: .rounded))
+                        Text("Décrivez votre installation : l'assistant dessine le schéma, puis calcule les pertes de charge et la pompe.")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "sparkles").font(.title2).foregroundStyle(Theme.brand)
+                        TextField("Ex. : chaudière gaz, 2 circuits radiateurs, ballon ECS solaire", text: $texte, axis: .vertical)
+                            .textFieldStyle(.plain).font(.title3).lineLimit(1...4)
+                            .onSubmit(creer)
+                            .onChange(of: texte) { apercu = texte.count > 3 ? SchemaGenerator.analyser(texte) : nil }
+                        Button("Dessiner", action: creer).buttonStyle(.borderedProminent).controlSize(.large).disabled(texte.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 14)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.brand.opacity(0.4), lineWidth: 1.5))
+                    if let a = apercu {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("J'ai compris :").font(.callout.weight(.semibold))
+                            ForEach(a.lignes, id: \.self) { Label($0, systemImage: "checkmark").font(.callout).foregroundStyle(.secondary) }
+                        }
+                        .padding(.horizontal, 6)
+                    }
+                    FlowLayout(spacing: 8) {
+                        ForEach(exemples, id: \.self) { e in
+                            Button { texte = e } label: {
+                                Text(e).font(.callout).padding(.horizontal, 12).padding(.vertical, 7)
+                                    .background(Theme.card, in: Capsule()).overlay(Capsule().strokeBorder(Theme.stroke))
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
+                HStack {
+                    Text("Mes schémas").font(.title3.weight(.semibold))
+                    Spacer()
+                    Button { let s = Schema(name: "Schéma vierge \(store.schemas.count + 1)"); store.schemas.append(s); open(s.id) } label: { Label("Schéma vierge", systemImage: "plus") }
+                }
+                if store.schemas.isEmpty {
+                    Text("Aucun schéma pour l'instant.").foregroundStyle(.secondary)
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 280, maximum: 420), spacing: 14)], spacing: 14) {
+                        ForEach(store.schemas) { s in
+                            HoverCard(tint: Theme.brand, action: { open(s.id) }) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Image(nsImage: SchemaRenderer.image(s, size: CGSize(width: 360, height: 200)))
+                                        .resizable().aspectRatio(1.8, contentMode: .fit)
+                                        .clipShape(RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.stroke))
+                                    Text(s.name).font(.headline).lineLimit(1)
+                                    Text("\(s.kind.rawValue) · \(s.items.count) symboles · \(s.pipes.filter { $0.role != .signal }.count) tronçons").font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            .contextMenu {
+                                Button("Dupliquer") { var d = s; d.id = UUID(); d.name += " (copie)"; store.schemas.append(d) }
+                                Button("Supprimer", role: .destructive) { store.schemas.removeAll { $0.id == s.id } }
+                            }
+                        }
+                    }
+                }
+                CreditsFooter()
+            }
+            .padding(30).frame(maxWidth: 1100, alignment: .leading).frame(maxWidth: .infinity)
+        }
+        .background(Theme.page)
+        .navigationTitle("Schémas P&ID")
+    }
+
+    private func creer() {
+        let t = texte.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty else { return }
+        let (s, _) = SchemaGenerator.generer(t, nom: String(t.prefix(60)))
+        store.schemas.append(s)
+        texte = ""; apercu = nil
+        open(s.id)
+    }
+}
+
+// MARK: - Éditeur
+
+enum EditTool: String, CaseIterable { case selection = "Sélection", tuyau = "Tuyau" }
+
+struct SchemaEditorView: View {
+    @EnvironmentObject var store: Store
+    let schemaID: UUID
+    @State private var selected: UUID?
+    @State private var placing: SymbolKind?
+    @State private var tool: EditTool = .selection
+    @State private var role: PipeRole = .aller
+    @State private var pipeStart: (UUID, Int)?
+    @State private var zoom: CGFloat = 0.9
+    @State private var drag: (id: UUID, dx: Double, dy: Double, isBend: Bool)?
+    @State private var showNote = false
+    @State private var showTable = false
+    @State private var regen = ""
+
+    @State private var world = CGRect(x: -200, y: -150, width: 1600, height: 1000)
+
+    /// Zone de travail : le schéma plus une marge (ne rétrécit jamais pendant l'édition).
+    private func ajusterMonde(_ s: Schema) {
+        let b = SchemaGeo.bounds(s).insetBy(dx: -260, dy: -180)
+        let r = world.union(b)
+        if r != world { world = r }
+    }
+
+    private var idx: Int? { store.schemas.firstIndex { $0.id == schemaID } }
+
+    var body: some View {
+        if let i = idx {
+            let s = store.schemas[i]
+            let res = SchemaCalc.compute(s)
+            HStack(spacing: 0) {
+                palette(s).frame(width: 210)
+                Divider()
+                VStack(spacing: 0) {
+                    toolbarRow(i)
+                    Divider()
+                    canvas(i, s, res)
+                    Divider()
+                    bottomBar(s, res)
+                }
+                Divider()
+                ScrollView { inspector(i, s, res).padding(14) }.frame(width: 300).background(Theme.page)
+            }
+            .navigationTitle(s.name)
+            .toolbar {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button { exportDXF(s) } label: { Label("DXF AutoCAD", systemImage: "square.and.arrow.down") }.help("Exporter le schéma au format DXF (AutoCAD)")
+                    Button { showTable = true } label: { Label("Tableau", systemImage: "tablecells") }.help("Tableau des pertes de charge")
+                    Button { showNote = true } label: { Label("Note de calcul", systemImage: "doc.richtext").labelStyle(.titleAndIcon) }
+                }
+            }
+            .onAppear { let b = SchemaGeo.bounds(s).insetBy(dx: -260, dy: -180); world = CGRect(x: b.minX, y: b.minY, width: max(b.width, 1200), height: max(b.height, 800)) }
+            .onChange(of: s) { ajusterMonde(s) }
+            .sheet(isPresented: $showNote) { SchemaNoteSheet(schema: s) }
+            .sheet(isPresented: $showTable) { SchemaTableSheet(schema: s, results: res) }
+            .onDeleteCommand { deleteSelected(i) }
+        } else {
+            ContentUnavailableView("Schéma introuvable", systemImage: "questionmark")
+        }
+    }
+
+    // MARK: Palette
+
+    private func palette(_ s: Schema) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Symboles").font(.headline)
+                Text(placing == nil ? "Cliquez sur un symbole puis sur le plan pour le poser." : "Cliquez sur le plan pour poser : \(placing!.nom.lowercased()).")
+                    .font(.caption).foregroundStyle(.secondary)
+                ForEach(SymbolFamily.allCases, id: \.self) { fam in
+                    let kinds = SymbolKind.allCases.filter { $0.famille == fam && (s.kind == .frigorifique ? true : fam != .frigo) }
+                    if !kinds.isEmpty {
+                        Text(fam.rawValue.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(.secondary).padding(.top, 4)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 58), spacing: 6)], spacing: 6) {
+                            ForEach(kinds) { k in
+                                Button { placing = placing == k ? nil : k; tool = .selection } label: {
+                                    VStack(spacing: 2) {
+                                        Image(nsImage: symbolImage(k)).resizable().frame(width: 44, height: 34)
+                                        Text(k.nom).font(.system(size: 8.5)).lineLimit(2).multilineTextAlignment(.center).frame(height: 22)
+                                    }
+                                    .padding(4).frame(maxWidth: .infinity)
+                                    .background(placing == k ? Theme.brand.opacity(0.16) : Theme.card, in: RoundedRectangle(cornerRadius: 8))
+                                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(placing == k ? Theme.brand : Theme.stroke))
+                                }
+                                .buttonStyle(.plain).help(k.nom)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(12)
+        }
+        .background(Theme.page)
+    }
+
+    private func symbolImage(_ k: SymbolKind) -> NSImage {
+        NSImage(size: CGSize(width: 66, height: 50), flipped: false) { r in
+            let h = k.half
+            let sc = min(1.0, min((r.width - 6) / (2 * max(h.width, 20)), (r.height - 6) / (2 * max(h.height, 16))))
+            SchemaRenderer.drawSymbol(k, at: CGPoint(x: r.midX, y: r.midY), scale: sc, fill: .white)
+            return true
+        }
+    }
+
+    // MARK: Barre d'outils
+
+    private func toolbarRow(_ i: Int) -> some View {
+        HStack(spacing: 10) {
+            Picker("", selection: $tool) { ForEach(EditTool.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                .pickerStyle(.segmented).frame(width: 190).labelsHidden()
+                .onChange(of: tool) { pipeStart = nil; if tool == .tuyau { placing = nil } }
+            if tool == .tuyau {
+                Picker("Type", selection: $role) { ForEach(PipeRole.pour(store.schemas[i].kind), id: \.self) { Text($0.rawValue).tag($0) } }.frame(width: 230)
+                Text(pipeStart == nil ? "Cliquez sur le premier élément" : "Cliquez sur le second élément").font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button { rotateSelected(i) } label: { Image(systemName: "rotate.right") }.help("Tourner de 90° (R)").keyboardShortcut("r", modifiers: [])
+                .disabled(selectedItem(i) == nil)
+            Button { if let k = selectedItemIndex(i) { store.schemas[i].items[k].mirror.toggle() } } label: { Image(systemName: "arrow.left.and.right.righttriangle.left.righttriangle.right") }
+                .help("Retourner (miroir)").disabled(selectedItem(i) == nil)
+            Button { deleteSelected(i) } label: { Image(systemName: "trash") }.help("Supprimer (⌫)").disabled(selected == nil)
+            Divider().frame(height: 18)
+            Button { zoom = max(0.4, zoom - 0.1) } label: { Image(systemName: "minus.magnifyingglass") }
+            Text("\(Int(zoom * 100)) %").font(.callout.monospacedDigit()).frame(width: 44)
+            Button { zoom = min(2.0, zoom + 0.1) } label: { Image(systemName: "plus.magnifyingglass") }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+    }
+
+    private func bottomBar(_ s: Schema, _ r: SchemaResults) -> some View {
+        HStack(spacing: 18) {
+            if s.kind == .hydraulique {
+                Label("HMT pompe : \(Fmt.n(r.hmt, 2)) mCE", systemImage: "gauge.with.dots.needle.67percent").font(.callout.weight(.semibold))
+                Text("Débit : \(Fmt.n(r.debitPompe, 0)) L/h").font(.callout)
+                Text("Circuit indice : \(Fmt.n(r.dpIndice, 1)) kPa").font(.callout).foregroundStyle(.secondary)
+            } else {
+                Label("Pertes des lignes : \(Fmt.n(r.dpIndice, 1)) kPa", systemImage: "snowflake").font(.callout.weight(.semibold))
+            }
+            Spacer()
+            if !r.alertes.isEmpty {
+                Label("\(r.alertes.count) alerte\(r.alertes.count > 1 ? "s" : "") de vitesse", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn).font(.callout)
+                    .help(r.alertes.joined(separator: "\n"))
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 9)
+        .background(Theme.card)
+    }
+
+    // MARK: Plan de travail
+
+    private func canvas(_ i: Int, _ s: Schema, _ res: SchemaResults) -> some View {
+        let size = CGSize(width: world.width * zoom, height: world.height * zoom)
+        let img = NSImage(size: size, flipped: false) { r in
+            SchemaRenderer.draw(s, in: r, origin: world.origin, scale: zoom, selected: selected, grid: true, results: res.pipes)
+            if let (id, port) = pipeStart, let it = s.item(id) {
+                let q = SchemaGeo.port(it, port)
+                Sk.circle(CGPoint(x: (q.x - world.minX) * zoom, y: (q.y - world.minY) * zoom), r: 6, fill: NSColor.systemGreen.withAlphaComponent(0.5), stroke: .systemGreen)
+            }
+            return true
+        }
+        return ScrollView([.horizontal, .vertical]) {
+            Image(nsImage: img)
+                .frame(width: size.width, height: size.height)
+                .gesture(DragGesture(minimumDistance: 0).onChanged { g in dragChanged(i, g, size) }.onEnded { g in dragEnded(i, g, size) })
+        }
+        .background(Color.white)
+    }
+
+    private func toWorld(_ p: CGPoint, _ size: CGSize) -> CGPoint {
+        CGPoint(x: p.x / zoom + world.minX, y: (size.height - p.y) / zoom + world.minY)
+    }
+    private func snap(_ v: Double) -> Double { (v / 10).rounded() * 10 }
+
+    private func hitItem(_ s: Schema, _ w: CGPoint) -> SchemaItem? {
+        s.items.reversed().first { it in
+            let h = it.kind.half, rot = it.rotation % 180 != 0
+            let hw = (rot ? h.height : h.width) + 4, hh = (rot ? h.width : h.height) + 4
+            return abs(w.x - it.x) <= hw && abs(w.y - it.y) <= hh
+        }
+    }
+    private func hitPipe(_ s: Schema, _ w: CGPoint) -> (SchemaPipe, Int)? {
+        for pp in s.pipes.reversed() {
+            let pts = SchemaGeo.route(s, pp)
+            for k in 0..<max(0, pts.count - 1) {
+                let a = pts[k], b = pts[k + 1]
+                let minX = min(a.x, b.x) - 5, maxX = max(a.x, b.x) + 5, minY = min(a.y, b.y) - 5, maxY = max(a.y, b.y) + 5
+                if w.x >= minX && w.x <= maxX && w.y >= minY && w.y <= maxY { return (pp, k) }
+            }
+        }
+        return nil
+    }
+
+    private func dragChanged(_ i: Int, _ g: DragGesture.Value, _ size: CGSize) {
+        guard tool == .selection, placing == nil else { return }
+        let w0 = toWorld(g.startLocation, size), w = toWorld(g.location, size)
+        let s = store.schemas[i]
+        if drag == nil {
+            if let it = hitItem(s, w0) { drag = (it.id, it.x - w0.x, it.y - w0.y, false); selected = it.id }
+            else if let (pp, seg) = hitPipe(s, w0), seg == 1, SchemaGeo.route(s, pp).count == 4 { drag = (pp.id, 0, 0, true); selected = pp.id }
+            else { return }
+        }
+        guard let d = drag, hypot(g.translation.width, g.translation.height) > 3 else { return }
+        if d.isBend {
+            if let k = store.schemas[i].pipes.firstIndex(where: { $0.id == d.id }) { store.schemas[i].pipes[k].bendX = snap(w.x) }
+        } else if let k = store.schemas[i].items.firstIndex(where: { $0.id == d.id }) {
+            store.schemas[i].items[k].x = snap(w.x + d.dx); store.schemas[i].items[k].y = snap(w.y + d.dy)
+        }
+    }
+
+    private func dragEnded(_ i: Int, _ g: DragGesture.Value, _ size: CGSize) {
+        defer { drag = nil }
+        let moved = hypot(g.translation.width, g.translation.height) > 3
+        guard !moved else { return }
+        let w = toWorld(g.location, size)
+        let s = store.schemas[i]
+        if let k = placing {
+            var it = SchemaItem(kind: k, x: snap(w.x), y: snap(w.y), label: s.nextLabel(k), dp: k.dpDefaut, kvs: k.kvsDefaut)
+            if k == .noeud { it.label = "" }
+            store.schemas[i].items.append(it); selected = it.id
+            return
+        }
+        if tool == .tuyau {
+            guard let it = hitItem(s, w) else { pipeStart = nil; return }
+            let port = SchemaGeo.nearestPort(it, to: w)
+            if let (a, pa) = pipeStart, a != it.id {
+                var pp = SchemaPipe(from: a, fromPort: pa, to: it.id, toPort: port, label: role == .signal ? "" : s.nextPipeLabel(), role: role)
+                if s.kind == .frigorifique { pp.puissance = 5 }
+                store.schemas[i].pipes.append(pp)
+                SchemaGenerator.autoDN(&store.schemas[i])
+                selected = pp.id; pipeStart = nil
+            } else {
+                pipeStart = (it.id, port)
+            }
+            return
+        }
+        if let it = hitItem(s, w) { selected = it.id }
+        else if let (pp, _) = hitPipe(s, w) { selected = pp.id }
+        else { selected = nil }
+    }
+
+    private func selectedItemIndex(_ i: Int) -> Int? { store.schemas[i].items.firstIndex { $0.id == selected } }
+    private func selectedItem(_ i: Int) -> SchemaItem? { selectedItemIndex(i).map { store.schemas[i].items[$0] } }
+    private func rotateSelected(_ i: Int) { if let k = selectedItemIndex(i) { store.schemas[i].items[k].rotation = (store.schemas[i].items[k].rotation + 90) % 360 } }
+    private func deleteSelected(_ i: Int) {
+        guard let id = selected else { return }
+        store.schemas[i].items.removeAll { $0.id == id }
+        store.schemas[i].pipes.removeAll { $0.id == id || $0.from == id || $0.to == id }
+        selected = nil
+    }
+
+    // MARK: Inspecteur
+
+    @ViewBuilder private func inspector(_ i: Int, _ s: Schema, _ res: SchemaResults) -> some View {
+        if let k = selectedItemIndex(i) {
+            let it = s.items[k]
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Image(nsImage: symbolImage(it.kind)).resizable().frame(width: 44, height: 34)
+                    VStack(alignment: .leading) { Text(it.kind.nom).font(.headline); Text(it.kind.famille.rawValue).font(.caption).foregroundStyle(.secondary) }
+                }
+                LabeledContent("Repère") { TextField("", text: $store.schemas[i].items[k].label).textFieldStyle(.roundedBorder) }
+                LabeledContent("Rotation") {
+                    Picker("", selection: $store.schemas[i].items[k].rotation) { ForEach([0, 90, 180, 270], id: \.self) { Text("\($0)°").tag($0) } }.pickerStyle(.segmented).labelsHidden()
+                }
+                if it.kind.kvsDefaut != nil {
+                    LabeledContent("Kvs (m³/h)") { NumberField(value: Binding(get: { store.schemas[i].items[k].kvs ?? 0 }, set: { store.schemas[i].items[k].kvs = $0 }), unit: "m³/h", tint: Theme.brand).frame(width: 130) }
+                } else if it.kind != .noeud {
+                    LabeledContent("Perte de charge") { NumberField(value: $store.schemas[i].items[k].dp, unit: "kPa", tint: Theme.brand).frame(width: 130) }
+                }
+                if let e = res.equip.first(where: { $0.item.id == it.id }) {
+                    Divider()
+                    Text("Au débit de \(Fmt.n(e.debit, 0)) L/h : ΔP = \(Fmt.n(e.dp, 2)) kPa").font(.callout)
+                }
+                if let ta = res.ta.first(where: { $0.item.id == it.id }) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Vanne d'équilibrage proposée").font(.callout.weight(.semibold))
+                        Text("\(ta.modele) — Kvs \(Fmt.n(ta.kvs, 2)) ; Kv nécessaire \(Fmt.n(ta.kvNecessaire, 2)) ; ouverture ≈ \(Fmt.pct(ta.ouverture, 0))").font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        } else if let k = s.pipes.firstIndex(where: { $0.id == selected }) {
+            let pp = s.pipes[k]
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Tronçon \(pp.label)").font(.headline)
+                LabeledContent("Repère") { TextField("", text: $store.schemas[i].pipes[k].label).textFieldStyle(.roundedBorder) }
+                Picker("Type", selection: $store.schemas[i].pipes[k].role) { ForEach(PipeRole.pour(s.kind), id: \.self) { Text($0.rawValue).tag($0) } }
+                if pp.role != .signal {
+                    Picker("Matériau", selection: Binding(get: { store.schemas[i].pipes[k].materiau }, set: { v in
+                        store.schemas[i].pipes[k].materiau = v; store.schemas[i].pipes[k].dn = Tubes.liste[v]?[3].nom ?? "" })) {
+                        ForEach(Tubes.materiaux, id: \.id) { Text($0.nom).tag($0.id) }
+                    }
+                    Picker("Diamètre", selection: $store.schemas[i].pipes[k].dn) { ForEach(Tubes.liste[pp.materiau] ?? [], id: \.nom) { Text($0.nom).tag($0.nom) } }
+                    Button("Diamètre automatique") { SchemaGenerator.autoDN(&store.schemas[i]) }.font(.callout)
+                    LabeledContent("Longueur") { NumberField(value: $store.schemas[i].pipes[k].longueur, unit: "m", tint: Theme.brand).frame(width: 120) }
+                    LabeledContent(s.kind == .hydraulique ? "Puissance transportée" : "Puissance frigorifique") { NumberField(value: $store.schemas[i].pipes[k].puissance, unit: "kW", tint: Theme.brand).frame(width: 120) }
+                    if s.kind == .hydraulique {
+                        LabeledContent("Écart de température") { NumberField(value: $store.schemas[i].pipes[k].deltaT, unit: "K", tint: Theme.brand).frame(width: 120) }
+                        LabeledContent("Débit imposé (0 = calculé)") { NumberField(value: $store.schemas[i].pipes[k].debitManuel, unit: "L/h", tint: Theme.brand).frame(width: 120) }
+                    }
+                    Text("Accidents de parcours").font(.callout.weight(.semibold)).padding(.top, 4)
+                    Stepper("Coudes 90° : \(pp.coudes)", value: $store.schemas[i].pipes[k].coudes, in: 0...60)
+                    Stepper("Tés passage direct : \(pp.tesPassage)", value: $store.schemas[i].pipes[k].tesPassage, in: 0...30)
+                    Stepper("Tés en dérivation : \(pp.tesDerivation)", value: $store.schemas[i].pipes[k].tesDerivation, in: 0...30)
+                    Stepper("Vannes non dessinées : \(pp.vannes)", value: $store.schemas[i].pipes[k].vannes, in: 0...20)
+                    LabeledContent("Autres ζ") { NumberField(value: $store.schemas[i].pipes[k].zetaAutre, unit: "", tint: Theme.brand).frame(width: 120) }
+                    Toggle("Fait partie du circuit indice", isOn: $store.schemas[i].pipes[k].indice)
+                    if let r = res.pipes[pp.id] {
+                        Divider()
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Résultats").font(.callout.weight(.semibold))
+                            Text("Débit \(Fmt.n(r.debit, 0)) L/h\(s.kind == .frigorifique ? " (\(Fmt.n(r.masse, 0)) kg/h)" : "")")
+                            Text("Vitesse \(Fmt.n(r.vitesse, 2)) m/s").foregroundStyle(r.ok ? Color.primary : Theme.warn)
+                            Text("R = \(Fmt.n(r.r, 0)) Pa/m ; Σζ = \(Fmt.n(r.zeta, 1))")
+                            Text("ΔP = \(Fmt.n(r.dpLin, 2)) + \(Fmt.n(r.dpSing, 2)) + organes \(Fmt.n(r.dpEquip, 2)) = \(Fmt.n(r.dpTotal, 2)) kPa").bold()
+                        }.font(.callout)
+                    }
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Schéma").font(.headline)
+                TextField("Nom", text: $store.schemas[i].name).textFieldStyle(.roundedBorder)
+                Picker("Type", selection: $store.schemas[i].kind) { ForEach(SchemaKind.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                Picker("Fluide", selection: $store.schemas[i].fluide) {
+                    ForEach(s.kind == .hydraulique ? Fluides.hydrauliques : Fluides.frigorigenes, id: \.id) { Text($0.nom).tag($0.id) }
+                }
+                if s.kind == .hydraulique {
+                    LabeledContent("Température moyenne") { NumberField(value: $store.schemas[i].temperature, unit: "°C", tint: Theme.brand).frame(width: 110) }
+                }
+                Divider()
+                Text("Régénérer à partir d'une description").font(.callout.weight(.semibold))
+                TextField("Ex. : PAC, 2 circuits plancher, ballon ECS", text: $regen, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(2...4)
+                Button("Redessiner le schéma") {
+                    let (n, _) = SchemaGenerator.generer(regen, nom: store.schemas[i].name)
+                    store.schemas[i].items = n.items; store.schemas[i].pipes = n.pipes; store.schemas[i].kind = n.kind; store.schemas[i].fluide = n.fluide
+                    selected = nil
+                }.disabled(regen.trimmingCharacters(in: .whitespaces).isEmpty)
+                Divider()
+                Text("Astuces").font(.callout.weight(.semibold))
+                Text("· Glissez un élément pour le déplacer.\n· Glissez le segment vertical d'un tuyau pour le décaler.\n· R : tourner ; ⌫ : supprimer.\n· Les tronçons du circuit indice (★) donnent la HMT de la pompe.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func exportDXF(_ s: Schema) {
+        let p = NSSavePanel()
+        p.allowedContentTypes = [UTType(filenameExtension: "dxf") ?? .data]
+        p.nameFieldStringValue = s.name.replacingOccurrences(of: "/", with: "-") + ".dxf"
+        if p.runModal() == .OK, let u = p.url { try? DXFExport.data(s).write(to: u) }
+    }
+}
+
+// MARK: - Feuilles
+
+struct SchemaTableSheet: View {
+    let schema: Schema
+    let results: SchemaResults
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack { Text("Calcul des tronçons — \(schema.name)").font(.title3.bold()); Spacer(); Button("Fermer") { dismiss() }.keyboardShortcut(.cancelAction) }.padding(16)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(Array(SchemaCalc.tables(schema, results).enumerated()), id: \.offset) { _, t in TableCard(table: t, tint: Theme.brand) }
+                    if !results.alertes.isEmpty { NotesCard(notes: results.alertes) }
+                }.padding(16)
+            }
+        }
+        .frame(width: 1100, height: 700).background(Theme.page)
+    }
+}
+
+struct SchemaNoteSheet: View {
+    @EnvironmentObject var store: Store
+    let schema: Schema
+    @State private var objet = ""
+    @State private var indice = "A"
+    @State private var comment = ""
+    var body: some View {
+        let note = SchemaNote(schema: schema)
+        NoteSheet(objet: $objet, indice: $indice, comment: $comment, placeholder: schema.name, projectName: nil,
+                  suggestedName: "Note - \(schema.name).pdf") {
+            let inp = Inputs(values: [:], fields: [])
+            return NotePDF.data(calculator: note, inputs: inp, result: note.compute(inp),
+                                ctx: .init(company: store.header, affaire: "", indice: indice, objet: objet, comment: comment))
+        }
+    }
+}

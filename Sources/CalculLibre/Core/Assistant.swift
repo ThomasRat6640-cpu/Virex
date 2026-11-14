@@ -8,6 +8,8 @@ enum Assistant {
         case newProject(ProjectKind?)
         case category(String)
         case profile
+        case schema(String)
+        case schemas
     }
 
     struct Suggestion: Hashable, Identifiable {
@@ -23,7 +25,8 @@ enum Assistant {
     static let examples: [(text: String, symbol: String)] = [
         ("Dimensionner une chambre froide", "snowflake"),
         ("Tracer l'évolution de l'air sur le diagramme de l'air humide", "chart.xyaxis.line"),
-        ("Créer un projet", "folder.badge.plus"),
+("Créer un projet", "folder.badge.plus"),
+        ("Dessine le schéma : chaudière gaz, 2 circuits radiateurs, ballon ECS", "point.3.connected.trianglepath.dotted"),
         ("Section de câble pour 32 A", "bolt"),
         ("Vase d'expansion", "flame"),
     ]
@@ -99,6 +102,12 @@ enum Assistant {
         var out: [Suggestion] = []
         func add(_ s: Suggestion) { if !out.contains(where: { $0.action == s.action }) { out.append(s) } }
 
+        // Schéma P&ID
+        if q.contains(where: { close($0, "schema") || $0.hasPrefix("p&id") || $0 == "pid" || $0.hasPrefix("dessin") || $0.hasPrefix("synoptique") }) {
+            let desc = query.replacingOccurrences(of: "dessine le schéma", with: "", options: .caseInsensitive).trimmingCharacters(in: CharacterSet(charactersIn: " :"))
+            add(Suggestion(title: "Dessiner le P&ID" + (desc.count > 3 ? " : " + desc : ""), detail: "L'assistant dessine le schéma complet, avec sécurité et régulation, puis calcule les tronçons",
+                           symbol: "point.3.connected.trianglepath.dotted", categoryID: "", action: desc.count > 3 ? .schema(desc) : .schemas))
+        }
         // Créer un projet
         if q.contains(where: { close($0, "projet") || close($0, "project") || $0.hasPrefix("affaire") || $0.hasPrefix("client") }) {
             let kind: ProjectKind? = contains(q, "particulier") || contains(q, "maison") ? .particulier

@@ -33,6 +33,8 @@ enum SidebarItem: Hashable {
     case category(String)
     case favorites
     case profile
+    case schemas
+    case schema(UUID)
 }
 
 struct CalcRoute: Hashable {
@@ -82,6 +84,10 @@ struct RootView: View {
         case .newProject(let k): newProject = .some(k)
         case .category(let c): sidebar = .category(c)
         case .profile: sidebar = .profile
+        case .schema(let texte):
+            let (s, _) = SchemaGenerator.generer(texte, nom: String(texte.prefix(60)))
+            store.schemas.append(s); sidebar = .schema(s.id)
+        case .schemas: sidebar = .schemas
         }
     }
 
@@ -97,6 +103,7 @@ struct RootView: View {
             if !store.favorites.isEmpty {
                 Label("Favoris", systemImage: "star").badge(store.favorites.count).tag(SidebarItem.favorites)
             }
+            Label("Schémas P&ID", systemImage: "point.3.connected.trianglepath.dotted").badge(store.schemas.count).tag(SidebarItem.schemas)
             Section(isExpanded: $projectsOpen) {
                 if store.projects.isEmpty {
                     Text("Aucun projet").font(.callout).foregroundStyle(.tertiary)
@@ -163,6 +170,10 @@ struct RootView: View {
                     path.append(CalcRoute(calcID: s.calculatorID, savedID: s.id, projectID: pid))
                 })
             }
+        case .schemas:
+            SchemasHome { sidebar = .schema($0) }
+        case .schema(let id):
+            SchemaEditorView(schemaID: id).id(id)
         case .profile:
             ScrollView { ProfileForm(onboarding: false).frame(maxWidth: 680).padding(30).frame(maxWidth: .infinity) }
                 .background(Theme.page).navigationTitle("Mon profil")

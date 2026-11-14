@@ -372,59 +372,8 @@ extension Fig {
 
     /// Schéma de principe d'un chauffe-eau solaire.
     static func solarSchema(collectors: Int, tank vol: Double, collective: Bool) -> Figure {
-        Figure(title: "Schéma de principe", aspect: 1.9) { r in
-            let P = { (x: CGFloat, y: CGFloat) in CGPoint(x: r.minX + x, y: r.minY + y) }
-            // Capteurs inclinés
-            let n = max(1, min(collectors, 6))
-            let cw: CGFloat = 26
-            let x0: CGFloat = 40, y0: CGFloat = 150
-            for k in 0..<n {
-                let bx = x0 + CGFloat(k) * cw
-                let pts = [P(bx, y0), P(bx + cw - 2, y0), P(bx + cw - 2 + 18, y0 + 52), P(bx + 18, y0 + 52)]
-                Sk.path(pts, close: true, fill: NSColor(calibratedRed: 0.20, green: 0.32, blue: 0.55, alpha: 1), stroke: Sk.ink, w: 0.6)
-                for j in 1..<4 { let t = CGFloat(j) / 4; Sk.line(P(bx + 18 * t, y0 + 52 * t), P(bx + cw - 2 + 18 * t, y0 + 52 * t), NSColor(calibratedWhite: 1, alpha: 0.35), w: 0.4) }
-            }
-            let xr = x0 + CGFloat(n) * cw + 16
-            Sk.text("\(collectors) capteur\(collectors > 1 ? "s" : "")", P(x0, y0 + 64), size: 8.5, bold: true)
-            // Soleil
-            Sk.circle(P(r.width - 60, r.height - 34), r: 13, fill: Sk.orange.withAlphaComponent(0.85), stroke: nil)
-            for a in stride(from: 0.0, to: 360.0, by: 45.0) {
-                let c = P(r.width - 60, r.height - 34), rad = a * .pi / 180
-                Sk.line(CGPoint(x: c.x + 17 * cos(rad), y: c.y + 17 * sin(rad)), CGPoint(x: c.x + 24 * cos(rad), y: c.y + 24 * sin(rad)), Sk.orange, w: 1.4)
-            }
-            // Ballon
-            let tank = CGRect(x: r.minX + 300, y: r.minY + 24, width: 72, height: 130)
-            Sk.rect(tank, fill: NSColor(calibratedWhite: 0.96, alpha: 1), stroke: Sk.ink, w: 1.2, radius: 20)
-            let grad = NSGradient(colors: [Sk.blue.withAlphaComponent(0.35), Sk.red.withAlphaComponent(0.35)])
-            grad?.draw(in: NSBezierPath(roundedRect: tank.insetBy(dx: 2, dy: 2), xRadius: 18, yRadius: 18), angle: 90)
-            // Serpentin solaire (bas)
-            var coil: [CGPoint] = []
-            for k in 0...6 { coil.append(CGPoint(x: tank.minX + 12 + CGFloat(k % 2) * 48, y: tank.minY + 18 + CGFloat(k) * 6)) }
-            Sk.path(coil, stroke: Sk.red, w: 1.4)
-            // Appoint (haut)
-            Sk.rect(CGRect(x: tank.minX + 18, y: tank.maxY - 36, width: 36, height: 10), fill: Sk.orange, stroke: Sk.ink, w: 0.5, radius: 2)
-            Sk.text("appoint", CGPoint(x: tank.maxX + 6, y: tank.maxY - 31), size: 7, color: Sk.soft, v: .middle)
-            Sk.text("Ballon \(Fmt.n(vol, 0)) L", CGPoint(x: tank.midX, y: tank.maxY + 6), size: 8.5, bold: true, h: .center)
-            // Tuyauteries aller (rouge) et retour (bleu)
-            let topCapt = P(xr + 2, y0 + 50)
-            Sk.path([topCapt, P(xr + 30, y0 + 50), P(xr + 30, tank.minY - r.minY + 52), CGPoint(x: tank.minX, y: tank.minY + 54)], stroke: Sk.red, w: 1.8)
-            Sk.path([CGPoint(x: tank.minX, y: tank.minY + 18), P(xr + 10, tank.minY - r.minY + 18), P(xr + 10, y0 - 10), P(x0, y0 - 10), P(x0, y0)], stroke: Sk.blue, w: 1.8)
-            // Station solaire : circulateur + vase
-            let pump = P(xr + 10, 70)
-            Sk.circle(pump, r: 8, fill: .white, stroke: Sk.ink, w: 1)
-            Sk.path([CGPoint(x: pump.x - 4, y: pump.y - 5), CGPoint(x: pump.x + 6, y: pump.y), CGPoint(x: pump.x - 4, y: pump.y + 5)], close: true, fill: Sk.ink, stroke: nil)
-            Sk.text("circulateur", CGPoint(x: pump.x - 12, y: pump.y), size: 7, color: Sk.soft, h: .right, v: .middle)
-            let vase = CGRect(x: pump.x - 44, y: pump.y - 46, width: 22, height: 30)
-            Sk.rect(vase, fill: Sk.red.withAlphaComponent(0.75), stroke: Sk.ink, w: 0.8, radius: 9)
-            Sk.line(CGPoint(x: vase.maxX, y: vase.midY), CGPoint(x: pump.x, y: vase.midY), Sk.ink, w: 0.8)
-            Sk.line(CGPoint(x: pump.x, y: vase.midY), CGPoint(x: pump.x, y: pump.y - 8), Sk.ink, w: 0.8)
-            Sk.text("vase", CGPoint(x: vase.midX, y: vase.minY - 3), size: 7, color: Sk.soft, h: .center, v: .top)
-            // Eau froide / eau chaude
-            Sk.arrow(CGPoint(x: tank.maxX + 46, y: tank.minY + 10), CGPoint(x: tank.maxX, y: tank.minY + 10), Sk.blue, w: 1.4)
-            Sk.text("eau froide", CGPoint(x: tank.maxX + 8, y: tank.minY + 14), size: 7.5, color: Sk.blue)
-            Sk.arrow(CGPoint(x: tank.maxX, y: tank.maxY - 10), CGPoint(x: tank.maxX + 46, y: tank.maxY - 10), Sk.red, w: 1.4)
-            Sk.text(collective ? "vers les logements" : "eau chaude", CGPoint(x: tank.maxX + 8, y: tank.maxY - 6), size: 7.5, color: Sk.red)
-        }
+        let (s, _) = SchemaGenerator.generer("ballon eau chaude sanitaire solaire \(Fmt.n(Double(collectors) * 2.3, 1).replacingOccurrences(of: ",", with: ".")) m2" + (collective ? " collectif" : ""))
+        return SchemaRenderer.figure(s, title: "Schéma de principe (ballon \(Fmt.n(vol, 0)) L, appoint électrique)")
     }
 }
 

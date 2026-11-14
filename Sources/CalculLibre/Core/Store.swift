@@ -101,6 +101,7 @@ final class Store: ObservableObject {
     @Published var favorites: [String] = [] { didSet { save() } }
     @Published var recents: [String] = [] { didSet { save() } }
     @Published var profile = Profile() { didSet { save() } }
+    @Published var schemas: [Schema] = [] { didSet { save() } }
 
     /// Société imprimée en tête des notes : l'entreprise si renseignée, sinon la personne.
     var header: Company {
@@ -124,6 +125,7 @@ final class Store: ObservableObject {
         var favorites: [String]?
         var recents: [String]?
         var profile: Profile?
+        var schemas: [Schema]?
     }
     private var loading = false
     private let persistent: Bool
@@ -139,6 +141,7 @@ final class Store: ObservableObject {
             favorites = s.favorites ?? []
             recents = s.recents ?? []
             profile = s.profile ?? Profile()
+            schemas = s.schemas ?? []
         }
         loading = false
     }
@@ -147,7 +150,7 @@ final class Store: ObservableObject {
         guard !loading, persistent else { return }
         let enc = JSONEncoder()
         enc.outputFormatting = .prettyPrinted
-        if let d = try? enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile)) {
+        if let d = try? enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile, schemas: schemas)) {
             try? d.write(to: url, options: .atomic)
         }
     }
