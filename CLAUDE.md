@@ -49,7 +49,7 @@ Enzo est sur Windows : toutes ses commandes se font dans PowerShell, avec `winge
 
 ## Cohérence Mac / Windows
 - Les deux apps utilisent le même cœur : mêmes 111 calculateurs, mêmes chiffres, mêmes données de notes, même moteur P&ID.
-- `core.tests` vérifie le cœur sur les 2 331 cas de référence et les 14 schémas types ; la vérification automatique GitHub (`tools/ci-github.yml`, à placer dans `.github/workflows/`) le lance sur Windows et macOS, et compile l'app Windows.
+- `core.tests` vérifie le cœur sur les 2 331 cas de référence et les 14 schémas types ; la vérification automatique GitHub (`.github/workflows/ci.yml`) le lance sur Windows et macOS, et compile l'app Windows.
 - La présentation (mise en page, PDF, dessin) est propre à chaque interface ; elle reste fidèle à l'app Mac.
 - Une correction de calcul se fait dans `core/` par une pull request ; l'autre est prévenu par la PR elle-même.
 
