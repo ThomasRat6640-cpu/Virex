@@ -1,0 +1,57 @@
+#!/bin/zsh
+# Fabrique dist/CalculLibre-<version>.dmg : application universelle (Apple Silicon + Intel), à partager.
+set -e
+cd "$(dirname "$0")"
+export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+VERSION=${1:-1.0}
+ARM=$HOME/Library/Developer/CalculLibre-build
+X86=$HOME/Library/Developer/CalculLibre-build-x86
+swift build -c release --scratch-path "$ARM"
+swift build -c release --triple x86_64-apple-macosx14.0 --scratch-path "$X86"
+
+STAGE=$HOME/Library/Developer/CalculLibre-dmg
+rm -rf "$STAGE"; mkdir -p "$STAGE"
+APP=$STAGE/CalculLibre.app
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+lipo -create "$ARM/release/CalculLibre" "$X86/x86_64-apple-macosx/release/CalculLibre" -output "$APP/Contents/MacOS/CalculLibre"
+[ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+cat > "$APP/Contents/Info.plist" <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>CalculLibre</string>
+<key>CFBundleDisplayName</key><string>CalculLibre</string>
+<key>CFBundleIdentifier</key><string>fr.calcullibre.app</string>
+<key>CFBundleExecutable</key><string>CalculLibre</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>$VERSION</string>
+<key>CFBundleVersion</key><string>$VERSION</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundleDevelopmentRegion</key><string>fr</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSHumanReadableCopyright</key><string>Thomas RAT et Enzo DEMAILLY, Licence Pro TEFER</string>
+</dict></plist>
+PL
+xattr -cr "$APP"
+codesign --force --deep -s - "$APP"
+ln -s /Applications "$STAGE/Applications"
+cat > "$STAGE/LISEZ-MOI.txt" <<TXT
+CalculLibre $VERSION
+Par Thomas RAT et Enzo DEMAILLY, Licence Pro TEFER.
+
+Installation
+1. Glisser CalculLibre dans le dossier Applications.
+2. Premier lancement : clic droit sur CalculLibre > Ouvrir > Ouvrir.
+   (L'app n'est pas signée par Apple, macOS demande une confirmation une seule fois.)
+   Si macOS bloque quand même : Réglages Système > Confidentialité et sécurité > Ouvrir quand même.
+
+Configuration : macOS 14 (Sonoma) ou plus récent, Mac Apple Silicon ou Intel.
+TXT
+mkdir -p dist
+DMG=dist/CalculLibre-$VERSION.dmg
+rm -f "$DMG"
+hdiutil create -volname "CalculLibre $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+echo "DMG prêt : $PWD/$DMG"
+lipo -info "$APP/Contents/MacOS/CalculLibre"
