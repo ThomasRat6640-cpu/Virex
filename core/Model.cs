@@ -155,7 +155,7 @@ public static class Fmt
         {
             decimal m = decimal.Parse(v.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
             if (d <= 28) m = Math.Round(m, d, MidpointRounding.ToEven);
-            neg = m < 0 || (m == 0 && v < 0 && false);
+            neg = double.IsNegative(v);   // comme NumberFormatter (y compris -0,0) : « -0 » pour un négatif arrondi à zéro
             digits = Math.Abs(m).ToString("0.############################", CultureInfo.InvariantCulture);
         }
         else

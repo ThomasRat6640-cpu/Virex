@@ -5,6 +5,8 @@ global using static CalculLibre.Core.Checks;
 global using static CalculLibre.Core.SwConv;
 global using static CalculLibre.Core.SwConv2;
 global using static CalculLibre.Core.SwConv3;
+global using static CalculLibre.Core.SwConv4;
+global using static CalculLibre.Core.SwMisc;
 using System.Globalization;
 
 namespace CalculLibre.Core;
@@ -67,10 +69,26 @@ public static class Sw
 
     public static IEnumerable<int> range(int a, int b) { for (int k = a; k < b; k++) yield return k; }          // a..<b
     public static IEnumerable<int> rangeC(int a, int b) { for (int k = a; k <= b; k++) yield return k; }        // a...b
+    /// stride(from:to:by:) de Swift pour les réels : valeur k = from + k × by (pas d'accumulation d'erreurs).
     public static IEnumerable<double> stride(double from, double to, double by)
-    { if (by > 0) for (double x = from; x < to; x += by) yield return x; else for (double x = from; x > to; x += by) yield return x; }
+    {
+        for (long k = 0; ; k++)
+        {
+            double x = k == 0 ? from : from + k * by;
+            if (by > 0 ? x >= to : x <= to) yield break;
+            yield return x;
+        }
+    }
+    /// stride(from:through:by:) de Swift : la borne n'est incluse que si elle est atteinte exactement.
     public static IEnumerable<double> strideThrough(double from, double through, double by)
-    { if (by > 0) for (double x = from; x <= through; x += by) yield return x; else for (double x = from; x >= through; x += by) yield return x; }
+    {
+        for (long k = 0; ; k++)
+        {
+            double x = k == 0 ? from : from + k * by;
+            if (by > 0 ? x >= through : x <= through) { if (x == through) yield return x; yield break; }
+            yield return x;
+        }
+    }
     public static IEnumerable<int> stride(int from, int to, int by)
     { if (by > 0) for (int x = from; x < to; x += by) yield return x; else for (int x = from; x > to; x += by) yield return x; }
     public static IEnumerable<int> strideThrough(int from, int through, int by)
@@ -188,4 +206,61 @@ public static class SwConv3
 {
     /// Fermeture appelée sur place : « let x: T = { … }() » en Swift.
     public static T iife<T>(Func<T> f) => f();
+}
+
+/// Intervalle fermé a...b de Swift (nombres réels).
+public readonly record struct ClosedRange(double lowerBound, double upperBound)
+{
+    public bool contains(double x) => x >= lowerBound && x <= upperBound;
+}
+/// Intervalle semi-ouvert a..<b de Swift (nombres réels).
+public readonly record struct HalfOpenRange(double lowerBound, double upperBound)
+{
+    public bool contains(double x) => x >= lowerBound && x < upperBound;
+}
+
+public static class SwConv4
+{
+    public static ClosedRange rangeC(double a, double b) => new(a, b);
+    public static HalfOpenRange range(double a, double b) => new(a, b);
+    /// Optional.map de Swift.
+    public static R? map<T, R>(this T? x, Func<T, R> f) where T : struct where R : struct => x.HasValue ? f(x.Value) : null;
+    public static List<T> repeating<T>(T x, int count) => Enumerable.Repeat(x, Math.Max(0, count)).ToList();
+    public static void sort<T>(this List<T> l, Func<T, T, bool> by) { var s = l.sorted(by); l.Clear(); l.AddRange(s); }
+    public static void sort(this List<double> l) => l.Sort();
+    // Sous-chaînes (Substring de Swift)
+    public static string dropFirst(this string s, int n = 1) => s.Length <= n ? "" : s[n..];
+    public static string dropLast(this string s, int n = 1) => s.Length <= n ? "" : s[..^n];
+    public static string prefix(this string s, int n) => s.Length <= n ? s : s[..n];
+    public static string suffix(this string s, int n) => s.Length <= n ? s : s[^n..];
+    public static char? firstV(this string s) => s.Length > 0 ? s[0] : null;
+}
+
+public static class SwMinMaxV
+{
+    /// min(by:) / max(by:) de Swift pour des valeurs (nombres, tuples).
+    public static T? min<T>(this IEnumerable<T> s, Func<T, T, bool> less) where T : struct => s.minByV(less);
+    public static T? max<T>(this IEnumerable<T> s, Func<T, T, bool> less) where T : struct => s.maxByV(less);
+}
+public static class SwMinMaxR
+{
+    public static T? min<T>(this IEnumerable<T> s, Func<T, T, bool> less) where T : class => s.minBy(less);
+    public static T? max<T>(this IEnumerable<T> s, Func<T, T, bool> less) where T : class => s.maxBy(less);
+}
+
+public static class SwOptMapR
+{
+    /// Optional.map de Swift vers une chaîne ou un objet.
+    public static R? map<T, R>(this T? x, Func<T, R> f) where T : struct where R : class => x.HasValue ? f(x.Value) : null;
+}
+public static class SwMisc
+{
+    public static int? firstIndex<T>(this IList<T> l, T x) where T : IEquatable<T> { for (int k = 0; k < l.Count; k++) if (l[k].Equals(x)) return k; return null; }
+    /// NumberField.parse de l'app Mac : virgule, signe moins typographique et espaces acceptés.
+    public static double? parseNombre(string s)
+    {
+        var t = s.Replace(",", ".").Replace("−", "-").Replace(" ", "").Replace(" ", "").Replace(" ", "");
+        var v = Sw.parseDouble(t);
+        return v is double d && double.IsFinite(d) ? d : null;
+    }
 }
