@@ -1,0 +1,29 @@
+# À placer dans .github/workflows/ci.yml (nécessite un jeton GitHub avec le droit « workflow » : gh auth refresh -s workflow).
+name: CI
+# Vérifie que le cœur commun donne les mêmes résultats sur Windows et macOS, et que l'app Windows compile.
+on:
+  push:
+    branches: [main, 'thomas/**', 'enzo/**']
+  pull_request:
+
+jobs:
+  coeur:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet test core.tests -c Release
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -c Release -r win-x64

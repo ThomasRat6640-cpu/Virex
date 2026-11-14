@@ -7,3 +7,5 @@ core/obj/
 core.tests/bin/
 core.tests/obj/
 core/out/
+windows/**/bin/
+windows/**/obj/
