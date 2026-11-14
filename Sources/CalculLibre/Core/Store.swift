@@ -126,6 +126,19 @@ final class Store: ObservableObject {
         var recents: [String]?
         var profile: Profile?
         var schemas: [Schema]?
+        init(company: Company, projects: [Project], favorites: [String]?, recents: [String]?, profile: Profile?, schemas: [Schema]?) {
+            self.company = company; self.projects = projects; self.favorites = favorites; self.recents = recents; self.profile = profile; self.schemas = schemas
+        }
+        /// Lecture tolérante : une partie illisible (ancien format) ne fait jamais perdre les autres.
+        init(from d: Decoder) throws {
+            let c = try d.container(keyedBy: CodingKeys.self)
+            company = (try? c.decode(Company.self, forKey: .company)) ?? Company()
+            projects = (try? c.decode([Project].self, forKey: .projects)) ?? []
+            favorites = try? c.decodeIfPresent([String].self, forKey: .favorites)
+            recents = try? c.decodeIfPresent([String].self, forKey: .recents)
+            profile = try? c.decodeIfPresent(Profile.self, forKey: .profile)
+            schemas = try? c.decodeIfPresent([Schema].self, forKey: .schemas)
+        }
     }
     private var loading = false
     private let persistent: Bool
@@ -135,6 +148,11 @@ final class Store: ObservableObject {
         persistent = !inMemory
         guard persistent else { return }
         loading = true
+        if let d = try? Data(contentsOf: url) {
+            // Copie de sécurité du fichier avant toute réécriture.
+            let bak = url.deletingLastPathComponent().appendingPathComponent("donnees-copie.json")
+            try? FileManager.default.removeItem(at: bak); try? d.write(to: bak)
+        }
         if let d = try? Data(contentsOf: url), let s = try? JSONDecoder().decode(Snapshot.self, from: d) {
             company = s.company
             projects = s.projects

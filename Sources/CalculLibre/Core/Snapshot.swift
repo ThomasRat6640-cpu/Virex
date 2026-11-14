@@ -57,10 +57,14 @@ enum Snapshot {
         if let kp = args.firstIndex(of: "--pid"), kp + 1 < args.count {
             let (sch, comp) = SchemaGenerator.generer(args[kp + 1])
             comp.lignes.forEach { print("· " + $0) }
+            comp.hypotheses.forEach { print("? " + $0) }
             let res = SchemaCalc.compute(sch)
+            for p in res.pompes { print("POMPE \(p.pompe.label) : \(Fmt.n(p.debit / 1000, 2)) m³/h, HMT \(Fmt.n(p.hmt, 2)) mCE, indice \(p.indice)") }
+            for c in res.chemins { print("  chemin \(c.terminal.label) par \(c.pompe.label) : q \(Fmt.n(c.debit, 0)) L/h, L \(Fmt.n(c.longueur, 1)) m, ΔP \(Fmt.n(c.dpTotal, 2)) kPa, à dissiper \(Fmt.n(c.ecart, 2)), Kv \(c.kvReglage.map { Fmt.n($0, 2) } ?? "—")") }
             print("HMT \(Fmt.n(res.hmt, 2)) mCE, débit pompe \(Fmt.n(res.debitPompe, 0)) L/h, \(sch.items.count) symboles, \(sch.pipes.count) liaisons")
             res.alertes.forEach { print("! " + $0) }
-            let img = SchemaRenderer.image(sch, size: CGSize(width: 1400, height: 900), results: res.pipes)
+            let bb = SchemaGeo.bounds(sch)
+            let img = SchemaRenderer.image(sch, size: CGSize(width: (bb.width + 20) * 1.6, height: (bb.height + 20) * 1.6), results: res.pipes)
             if let t = img.tiffRepresentation, let rep = NSBitmapImageRep(data: t), let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: dir.appendingPathComponent("pid.png")) }
             try? DXFExport.data(sch).write(to: dir.appendingPathComponent("pid.dxf"))
             exit(0)
