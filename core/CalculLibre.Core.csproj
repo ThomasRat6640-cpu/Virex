@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cœur de calcul commun Mac / Windows : aucun code d'interface ici. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>CalculLibre.Core</RootNamespace>
+    <AssemblyName>CalculLibreCore</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IsAotCompatible>true</IsAotCompatible>
+    <NoWarn>CS8618;CS8602;CS8604;CS8600;CS8601;CS8603;CS8625;CS0162;CS0168;CS0219</NoWarn>
+  </PropertyGroup>
+  <!-- Bibliothèque native pour l'app Mac : dotnet publish -r osx-arm64 -p:NativeLib=Shared -->
+  <PropertyGroup Condition="'$(NativeLib)' != ''">
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+</Project>

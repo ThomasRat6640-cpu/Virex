@@ -12,6 +12,7 @@ enum Fig {
         var t: Double
         /// Chaleur entrante (W) ; nil = pas de flèche.
         var q: Double? = nil
+        var spec: [String: Any] { ["name": name, "t": t, "q": q as Any] }
     }
 
     /// `sides` : murs A (haut), B (droite), C (bas), D (gauche, avec la porte).
@@ -90,7 +91,7 @@ enum Fig {
                 Sk.text("Sol \(Fmt.n(sol.t, 1)) °C", P(r.minX + 10, r.minY + 8), size: 7.5, bold: true)
                 Sk.text("→ \(flux(sol.q))", P(r.minX + 78, r.minY + 8), size: 7.5, color: Sk.red, bold: true)
             }
-        }
+        }.spec("coldRoomPlan", ["L": L, "l": l, "H": H, "ti": ti, "hri": hri, "sides": sides.map(\.spec), "plafond": plafond?.spec as Any, "sol": sol?.spec as Any, "doorW": doorW, "doorH": doorH])
     }
 
     // MARK: - Compositions de parois (petites coupes côte à côte)
@@ -134,7 +135,7 @@ enum Fig {
                     Sk.text(Sk.fitted(wl.note, maxWidth: cell.maxX - tx, size: 6.5), P(tx, sec.minY), size: 6.5, color: Sk.soft)
                 }
             }
-        }
+        }.spec("wallCompositions", ["title": title, "walls": walls.map { ["name": $0.name, "layers": $0.layers.map { ["name": $0.name, "e": $0.e] }, "u": $0.u, "note": $0.note] }])
     }
 
     // MARK: - Coupe de paroi avec profil de température
@@ -220,7 +221,7 @@ enum Fig {
             Sk.text("\(Fmt.n(ti, 1)) °C", P(r.minX + 12, sec.maxY - 15), size: 11, bold: true, v: .top)
             Sk.text("EXTÉRIEUR", P(r.maxX - 12, sec.maxY - 4), size: 7.5, color: Sk.soft, bold: true, h: .right, v: .top)
             Sk.text("\(Fmt.n(te, 1)) °C", P(r.maxX - 12, sec.maxY - 15), size: 11, bold: true, h: .right, v: .top)
-        }
+        }.spec("wallProfile", ["title": title, "layers": layers.map { ["name": $0.name, "e": $0.e, "r": $0.r] }, "rsi": rsi, "rse": rse, "ti": ti, "te": te, "dewPoint": dewPoint as Any])
     }
 
     // MARK: - Poutre sur deux appuis + section
@@ -232,6 +233,13 @@ enum Fig {
         case rect(b: Double, h: Double, caption: String)
         /// Section béton armé (mm) : enrobage, nombre et diamètre des barres tendues.
         case rc(b: Double, h: Double, cover: Double, bars: Int, phi: Double, caption: String)
+        var spec: [String: Any] {
+            switch self {
+            case .i(let name, let h, let b, let tw, let tf): return ["type": "i", "name": name, "h": h, "b": b, "tw": tw, "tf": tf]
+            case .rect(let b, let h, let caption): return ["type": "rect", "b": b, "h": h, "caption": caption]
+            case .rc(let b, let h, let cover, let bars, let phi, let caption): return ["type": "rc", "b": b, "h": h, "cover": cover, "bars": bars, "phi": phi, "caption": caption]
+            }
+        }
     }
 
     static func beam(title: String = "Schéma statique", span: String, load: String, moment: String, shear: String,
@@ -277,13 +285,13 @@ enum Fig {
                 let box = CGRect(x: r.minX + r.width * 0.68, y: r.minY + 40, width: r.width * 0.32 - 34, height: r.height - 78)
                 drawSection(section, in: box)
             }
-        }
+        }.spec("beam", ["title": title, "span": span, "load": load, "moment": moment, "shear": shear, "deflection": deflection, "section": section?.spec as Any])
     }
 
     static func sectionFigure(title: String = "Section", _ s: Section) -> Figure {
         Figure(title: title, aspect: 2.4) { r in
             drawSection(s, in: CGRect(x: r.midX - 90, y: r.minY + 38, width: 180, height: r.height - 62))
-        }
+        }.spec("section", ["title": title, "section": s.spec])
     }
 
     private static func drawSection(_ sct: Section, in box: CGRect) {
@@ -391,7 +399,7 @@ enum Fig {
                 Sk.text(line, P(r.minX + 18, ty), size: 7.5, color: Sk.ink, v: .top)
                 ty -= 10.5
             }
-        }
+        }.spec("stairProfile", ["n": n, "h": h, "g": g, "thickness": thickness, "infos": infos])
     }
 
     // MARK: - Implantation en quadrillage (luminaires)
@@ -421,7 +429,7 @@ enum Fig {
                 Sk.dimV(room.minY + ey * 0.5, room.minY + ey * 1.5, x: room.maxX + 10, "\(Fmt.n(b / Double(ny), 2)) m", c: Sk.blue, left: false)
             }
             Sk.text("\(nx) × \(ny) = \(nx * ny) \(itemLabel)", P(r.maxX - 10, r.maxY - 6), size: 8, bold: true, h: .right, v: .top)
-        }
+        }.spec("gridPlan", ["title": title, "a": a, "b": b, "nx": nx, "ny": ny, "itemLabel": itemLabel])
     }
 
     // MARK: - Terrasse bois : plan de structure
@@ -454,7 +462,7 @@ enum Fig {
             Sk.dimV(deck.minY, deck.maxY, x: deck.minX - 12, "\(Fmt.n(la, 2)) m")
             Sk.dimH(deck.maxX - ex, deck.maxX, y: deck.maxY + 8, "\(Fmt.n(lg / Double(nLamb - 1) * 100, 0)) cm", c: Sk.blue)
             Sk.dimV(deck.maxY - ey, deck.maxY, x: deck.maxX + 10, "\(Fmt.n(la / Double(plotsPerLamb - 1) * 100, 0)) cm", c: Sk.blue, left: false)
-        }
+        }.spec("deckPlan", ["lg": lg, "la": la, "nLamb": nLamb, "plotsPerLamb": plotsPerLamb])
     }
 
     // MARK: - Diagramme de Glaser (pressions de vapeur)
@@ -495,7 +503,7 @@ enum Fig {
             Sk.text("Intérieur", P(plot.minX, plot.minY - 15), size: 7.5, color: Sk.soft, bold: true, v: .top)
             Sk.text("Extérieur", P(plot.maxX, plot.minY - 15), size: 7.5, color: Sk.soft, bold: true, h: .right, v: .top)
             Sk.text("Résistance à la vapeur Sd cumulée", P(plot.midX, plot.minY - 15), size: 7.5, bold: true, h: .center, v: .top)
-        }
+        }.spec("glaser", ["sd": sd, "pv": pv, "psat": psat, "names": names])
     }
 }
 
@@ -520,6 +528,6 @@ extension Fig {
                 let pct = total > 0 && it.value > 0 ? "  (\(Fmt.n(it.value / total * 100, 0)) %)" : ""
                 Sk.text("\(Fmt.n(it.value, decimals)) \(unit)\(pct)", CGPoint(x: x0 + wMax + 6, y: y + 7), size: 8, bold: true, v: .middle)
             }
-        }
+        }.spec("bars", ["title": title, "items": items.map { ["label": $0.label, "value": $0.value] }, "unit": unit, "decimals": decimals])
     }
 }
