@@ -13,6 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../core/CalculLibre.Core.csproj" />
-    <None Include="reference/reference.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="reference/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

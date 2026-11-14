@@ -198,6 +198,11 @@ public static class Fig
                      ["summer"] = new JsonArray(summer.Select(x => (JsonNode)new JsonObject { ["g"] = x.g, ["haut"] = x.haut, ["bas"] = x.bas }).ToArray()), ["consigne"] = consigne });
     /// Schéma de principe solaire : titre et proportions calculés par le moteur P&ID (rempli par l'interface).
     public static FigureSpec solarSchema(int collectors, double tank, bool collective)
-        => F($"Schéma de principe (ballon {Fmt.n(tank, 0)} L, appoint électrique)", 0, [], "solarSchema",
-             new() { ["collectors"] = collectors, ["tank"] = tank, ["collective"] = collective });
+    {
+        var (sch, _) = PidGen.SchemaGenerator.generer("ballon eau chaude sanitaire solaire " + Fmt.n(collectors * 2.3, 1).Replace(",", ".") + " m2" + (collective ? " collectif" : ""));
+        var f = SchemaGeo.figure(sch, title: $"Schéma de principe (ballon {Fmt.n(tank, 0)} L, appoint électrique)");
+        f.kind = "solarSchema";
+        f.args = new() { ["collectors"] = collectors, ["tank"] = tank, ["collective"] = collective };
+        return f;
+    }
 }

@@ -31,8 +31,11 @@ enum CoreBridge {
 
     static var available: Bool { fns != nil }
 
-    /// Requête JSON → réponse JSON.
-    static func call(_ request: [String: Any]) -> [String: Any]? {
+    /// Requête JSON → réponse JSON (objet).
+    static func call(_ request: [String: Any]) -> [String: Any]? { callAny(request) as? [String: Any] }
+
+    /// Requête JSON → réponse JSON quelconque (objet, tableau, texte).
+    static func callAny(_ request: [String: Any]) -> Any? {
         guard let (callFn, freeFn) = fns,
               let data = try? JSONSerialization.data(withJSONObject: request),
               let s = String(data: data, encoding: .utf8) else { return nil }
@@ -40,8 +43,8 @@ enum CoreBridge {
         guard let out = s.withCString({ callFn($0) }) else { return nil }
         defer { freeFn(out) }
         let txt = String(cString: out)
-        guard let obj = try? JSONSerialization.jsonObject(with: Data(txt.utf8)) as? [String: Any] else { return nil }
-        if let e = obj["exception"] as? String { FileHandle.standardError.write("Cœur : \(e)\n".data(using: .utf8)!); return nil }
+        guard let obj = try? JSONSerialization.jsonObject(with: Data(txt.utf8), options: .fragmentsAllowed) else { return nil }
+        if let e = (obj as? [String: Any])?["exception"] as? String { FileHandle.standardError.write("Cœur : \(e)\n".data(using: .utf8)!); return nil }
         return obj
     }
 }
@@ -195,6 +198,10 @@ extension Fig {
         case "typicalDays":
             func days(_ k: String) -> [(g: Double, haut: Double, bas: Double)] { objs(k).map { ($0["g"] as? Double ?? 0, $0["haut"] as? Double ?? 0, $0["bas"] as? Double ?? 0) } }
             return typicalDays(winter: days("winter"), summer: days("summer"), consigne: d("consigne"))
+        case "pid":
+            guard let o = a["schema"], let data = try? JSONSerialization.data(withJSONObject: o),
+                  let sch = try? JSONDecoder().decode(Schema.self, from: data) else { return nil }
+            return SchemaRenderer.figure(sch, results: SchemaCalc.compute(sch).pipes)
         case "solarSchema": return solarSchema(collectors: i("collectors"), tank: d("tank"), collective: a["collective"] as? Bool ?? false)
         default: return nil
         }

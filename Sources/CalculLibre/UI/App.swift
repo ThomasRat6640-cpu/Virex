@@ -8,6 +8,7 @@ struct CalculLibreApp: App {
 
     init() {
         Reference.runIfRequested()
+        PidReference.runIfRequested()
         SelfTest.runIfRequested()
         Snapshot.runIfRequested()
         NSApplication.shared.setActivationPolicy(.regular)

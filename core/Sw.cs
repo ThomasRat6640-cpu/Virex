@@ -7,6 +7,8 @@ global using static CalculLibre.Core.SwConv2;
 global using static CalculLibre.Core.SwConv3;
 global using static CalculLibre.Core.SwConv4;
 global using static CalculLibre.Core.SwMisc;
+global using static CalculLibre.Core.SwGeo;
+global using UUID = System.String;
 using System.Globalization;
 
 namespace CalculLibre.Core;
@@ -263,4 +265,34 @@ public static class SwMisc
         var v = Sw.parseDouble(t);
         return v is double d && double.IsFinite(d) ? d : null;
     }
+}
+
+public static class SwDict
+{
+    /// dict[k, default: []] de Swift (renvoie la liste rangée, créée au besoin).
+    public static V getOrAdd<K, V>(this Dictionary<K, V> d, K k) where K : notnull where V : new()
+    { if (!d.TryGetValue(k, out var v)) { v = new V(); d[k] = v; } return v; }
+}
+
+public static class SwGeo
+{
+    public static double hypot(double a, double b) => double.Hypot(a, b);
+}
+
+public sealed class CharacterSet { public readonly string chars; public CharacterSet(string charactersIn) { chars = charactersIn; } }
+
+public static class SwSet
+{
+    public static void insert<T>(this HashSet<T> s, T x) => s.Add(x);
+    public static HashSet<T> subtracting<T>(this HashSet<T> s, IEnumerable<T> o) { var r = new HashSet<T>(s); r.ExceptWith(o); return r; }
+    public static HashSet<T> union<T>(this HashSet<T> s, IEnumerable<T> o) { var r = new HashSet<T>(s); r.UnionWith(o); return r; }
+    public static void formUnion<T>(this HashSet<T> s, IEnumerable<T> o) => s.UnionWith(o);
+    public static string trimmingCharacters(this string s, CharacterSet @in) => s.Trim(@in.chars.ToCharArray());
+    public static List<string> components(this string s, CharacterSet separatedBy) => s.Split(separatedBy.chars.ToCharArray()).ToList();
+    public static List<string> components(this string s, string separatedBy) => s.Split(separatedBy).ToList();
+}
+
+public static class SwSet2
+{
+    public static void remove<T>(this HashSet<T> s, T x) => s.Remove(x);
 }
