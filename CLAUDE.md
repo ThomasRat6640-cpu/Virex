@@ -4,10 +4,21 @@ App macOS gratuite (SwiftUI, Swift Package) de calculs du génie climatique et d
 Auteurs : Thomas RAT et Enzo DEMAILLY, étudiants en Licence Pro TEFER.
 Dépôt privé : https://github.com/ThomasRat6640-cpu/CalculLibre
 
+## Arrivée d'Enzo (si tu es le Claude d'Enzo et que ce fichier t'a été donné seul)
+Thomas a donné ce fichier à Enzo. Guide Enzo pas à pas, en français simple :
+1. **Compte GitHub.** Demande à Enzo s'il a un compte GitHub. Sinon, ouvre https://github.com/signup et laisse-le créer son compte lui-même (il tape son e-mail, son mot de passe et le code reçu : jamais toi).
+2. **Outils.** Vérifie `git --version` (sinon `xcode-select --install`). Installe l'outil `gh` : https://cli.github.com (sur Mac : archive officielle `gh_<version>_macOS_arm64.zip` ou `_amd64.zip` des releases de `cli/cli`, vérifiée avec le fichier `checksums.txt`, binaire copié dans `~/.local/bin`).
+3. **Connexion.** Lance `gh auth login --hostname github.com --web --git-protocol https` toi-même (sortie dans un fichier si Enzo ne peut pas taper dans le terminal), donne-lui le code à 8 caractères, il le valide sur https://github.com/login/device. Puis `gh auth setup-git`.
+4. **Accès au dépôt.** Le dépôt est privé : GitHub n'a pas de lien d'invitation. Donne à Enzo son nom d'utilisateur (`gh api user -q .login`) et dis-lui de l'envoyer à Thomas. Le Claude de Thomas l'invite. Ensuite accepte l'invitation :
+   `gh api user/repository_invitations -q '.[] | select(.repository.full_name=="ThomasRat6640-cpu/CalculLibre") | .id'` puis `gh api -X PATCH user/repository_invitations/<id>`.
+5. **Copie locale.** `gh repo clone ThomasRat6640-cpu/CalculLibre ~/Documents/CalculLibre`. Désormais, ouvre Claude Code dans ce dossier : ce fichier y est, avec tout le reste.
+6. **Ton espace.** Sur une branche `enzo/installation` : crée `collab/enzo/CLAUDE-NOTES.md` (tes repères : la façon de travailler d'Enzo, ce que vous faites, vos décisions) et `collab/enzo/CONVERSATIONS.md` (le résumé de vos séances), ajoute la ligne d'Enzo dans `collab/TABLEAU.md`. Compile et lance le selftest (plus bas). Puis `git push` et `gh pr create` vers `main`.
+7. Lis `collab/thomas/` pour savoir où en est Thomas.
+
 ## Deux équipes, un dépôt
 - Thomas + son Claude : espace `collab/thomas/`.
 - Enzo + son Claude : espace `collab/enzo/`.
-- Chaque Claude écrit dans SON espace : `collab/<prénom>/CLAUDE-NOTES.md` (ses repères : ce qu'il fait, ce qu'il a appris, ses décisions).
+- Chaque Claude écrit dans SON espace : `collab/<prénom>/CLAUDE-NOTES.md` (ses repères : ce qu'il fait, ce qu'il a appris, ses décisions) et `collab/<prénom>/CONVERSATIONS.md` (résumé daté de chaque séance : demandes, réponses, résultat). Mettre à jour à la fin de chaque séance, puis pousser.
 - Il lit l'espace de l'autre, sans le modifier.
 - `collab/TABLEAU.md` : qui travaille sur quoi en ce moment. Mettre sa ligne à jour avant de commencer, et à la fin.
 
