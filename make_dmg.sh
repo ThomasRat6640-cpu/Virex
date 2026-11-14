@@ -36,6 +36,12 @@ cat > "$APP/Contents/Info.plist" <<PL
 <key>NSHumanReadableCopyright</key><string>Thomas RAT et Enzo DEMAILLY, Licence Pro TEFER</string>
 </dict></plist>
 PL
+# Vérifications avant signature : cœur embarqué, aucun chemin de développement, selftest depuis l'app finie.
+[ -f "$APP/Contents/Frameworks/libCalculLibreCore.dylib" ] || { echo "ERREUR : cœur absent de Contents/Frameworks"; exit 1; }
+if strings "$APP/Contents/MacOS/CalculLibre" | grep -q "$PWD"; then echo "ERREUR : chemin du dépôt présent dans le binaire"; exit 1; fi
+ST=$(mktemp -d)
+"$APP/Contents/MacOS/CalculLibre" --selftest "$ST" || { echo "ERREUR : selftest échoué depuis l'app"; exit 1; }
+rm -rf "$ST"
 xattr -cr "$APP"
 codesign --force --deep -s - "$APP"
 ln -s /Applications "$STAGE/Applications"

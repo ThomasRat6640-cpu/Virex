@@ -3,6 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+VERSION=${1:-1.0}
 BUILD=$HOME/Library/Developer/CalculLibre-build   # hors iCloud (codesign refuse les xattr)
 ARCHS="arm64 x64" core/build_native.sh   # cœur de calcul commun (C#)
 swift build -c release --scratch-path "$BUILD"
@@ -21,8 +22,8 @@ cat > "$APP/Contents/Info.plist" <<PL
 <key>CFBundleIdentifier</key><string>fr.calcullibre.app</string>
 <key>CFBundleExecutable</key><string>CalculLibre</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>$VERSION</string>
+<key>CFBundleVersion</key><string>$VERSION</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleDevelopmentRegion</key><string>fr</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
@@ -30,6 +31,12 @@ cat > "$APP/Contents/Info.plist" <<PL
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PL
+# Vérifications avant signature : cœur embarqué, aucun chemin de développement, selftest depuis l'app finie.
+[ -f "$APP/Contents/Frameworks/libCalculLibreCore.dylib" ] || { echo "ERREUR : cœur absent de Contents/Frameworks"; exit 1; }
+if strings "$APP/Contents/MacOS/CalculLibre" | grep -q "$PWD"; then echo "ERREUR : chemin du dépôt présent dans le binaire"; exit 1; fi
+ST=$(mktemp -d)
+"$APP/Contents/MacOS/CalculLibre" --selftest "$ST" || { echo "ERREUR : selftest échoué depuis l'app"; exit 1; }
+rm -rf "$ST"
 xattr -cr "$APP"
 codesign --force --deep -s - "$APP"
 mkdir -p "$HOME/Applications"

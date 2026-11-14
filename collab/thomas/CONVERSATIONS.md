@@ -59,3 +59,8 @@ Résumé des séances, du plus ancien au plus récent.
   - app Mac : plus aucun calcul en Swift, appels au cœur (bibliothèque native embarquée) ; selftest 111/0 ; références régénérées par l'app identiques ;
   - `windows/` : projet WinUI 3 relié au cœur ; vérification automatique GitHub (tests du cœur sur Windows et macOS, compilation Windows) ;
   - CLAUDE.md : architecture, règle d'or, décision figée, outils Mac/Windows, « quand l'autre modifie quelque chose ».
+
+## 2026-11-14 — Analyse REA de l'app livrée
+- Demande : analyser l'app avec REA (binaires livrés) et proposer des corrections.
+- Constats : app installée et DMG 1.0 antérieurs au passage au cœur C# ; le pont chargeait aussi en release une variable d'environnement et le chemin du dépôt (écrit dans le binaire) ; signature ad hoc sans runtime renforcé.
+- Fait (branche thomas/release-coeur) : chemins de dev limités au build debug ; build_app.sh et make_dmg.sh vérifient le cœur embarqué, l'absence du chemin du dépôt et lancent le selftest depuis l'app finie ; version en paramètre. App 1.1 reconstruite (111 calculateurs, 0 échec) et DMG 1.1 fabriqué.
