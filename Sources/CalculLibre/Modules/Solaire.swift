@@ -2,7 +2,7 @@ import Foundation
 import AppKit
 
 enum SolaireModules {
-    static let all: [any Calculator] = [SolCESI(), SolCircuitPrimaire(), SolVaseExpansion()]
+    static let all: [any Calculator] = [SolSimulation(), SolCESI(), SolCircuitPrimaire(), SolVaseExpansion()]
 }
 
 // MARK: - Données climatiques (moyennes mensuelles approchées)
@@ -424,6 +424,343 @@ extension Fig {
             Sk.text("eau froide", CGPoint(x: tank.maxX + 8, y: tank.minY + 14), size: 7.5, color: Sk.blue)
             Sk.arrow(CGPoint(x: tank.maxX, y: tank.maxY - 10), CGPoint(x: tank.maxX + 46, y: tank.maxY - 10), Sk.red, w: 1.4)
             Sk.text(collective ? "vers les logements" : "eau chaude", CGPoint(x: tank.maxX + 8, y: tank.maxY - 6), size: 7.5, color: Sk.red)
+        }
+    }
+}
+
+// MARK: - Simulation horaire (SimSol amélioré)
+
+/// Énergies d'appoint : rendement ou COP, prix (€/kWh d'énergie finale), émissions (kg CO2/kWh final).
+private struct Appoint { let id, nom: String; let rendement, prix, co2: Double }
+private let appoints: [Appoint] = [
+    Appoint(id: "elec", nom: "Résistance électrique", rendement: 1.0, prix: 0.25, co2: 0.065),
+    Appoint(id: "gaz", nom: "Chaudière gaz à condensation", rendement: 0.92, prix: 0.12, co2: 0.227),
+    Appoint(id: "pac", nom: "Pompe à chaleur (COP saisonnier 3)", rendement: 3.0, prix: 0.25, co2: 0.065),
+    Appoint(id: "granules", nom: "Chaudière à granulés", rendement: 0.88, prix: 0.09, co2: 0.030),
+    Appoint(id: "fioul", nom: "Chaudière fioul (ancienne installation)", rendement: 0.85, prix: 0.13, co2: 0.324),
+]
+
+/// Suite pseudo-aléatoire déterministe : indice de clarté relatif des jours (moyenne 1).
+private func clarteJour(_ j: Int) -> Double {
+    var x = UInt64(j &* 2654435761 &+ 97)
+    x ^= x >> 13; x = x &* 0x5bd1e995; x ^= x >> 15
+    let u = Double(x % 10_000) / 10_000          // 0…1
+    return 0.35 + 1.3 * u                          // 0,35 … 1,65, moyenne 1
+}
+
+/// Profil de puisage journalier (part de la consommation par heure, total 1).
+private let profilPuisage: [Double] = {
+    let p: [Double] = [0, 0, 0, 0, 0, 0, 3, 10, 9, 4, 2, 3, 6, 4, 2, 2, 2, 3, 6, 10, 9, 7, 3, 1]
+    let s = p.reduce(0, +); return p.map { $0 / s }
+}()
+
+private struct ResultatSim {
+    var mois = [(besoinECS: Double, besoinChauf: Double, solaire: Double, appoint: Double, capteurs: Double, irr: Double)](repeating: (0, 0, 0, 0, 0, 0), count: 12)
+    var heuresStagnation = 0
+    var tMax = 0.0
+    var jourHiver: [(g: Double, haut: Double, bas: Double)] = []
+    var jourEte: [(g: Double, haut: Double, bas: Double)] = []
+    var pertesBallon = 0.0
+}
+
+struct SolSimulation: Calculator {
+    let id = "sol.simulation"
+    let title = "Simulation solaire heure par heure"
+    let category = Cat.solaire
+    let summary = "Simulation annuelle heure par heure d'un chauffe-eau solaire ou d'un système combiné chauffage + eau chaude : ballon stratifié, régulation différentielle, appoint, surchauffe, économies d'énergie et de CO2."
+    let references = ["Modèle de simulation horaire inspiré de SimSol (CSTB) et de TRNSYS : capteur NF EN ISO 9806, ballon stratifié à 8 couches, régulation différentielle",
+                      "NF EN 12976 et NF EN 12977 (performances des systèmes solaires), NF DTU 65.12 (mise en œuvre)",
+                      "Rayonnement horaire : Collares-Pereira et Rabl, fraction diffuse d'Erbs, ciel isotrope de Liu et Jordan",
+                      "Facteurs d'émission : base carbone ADEME (valeurs arrondies)"]
+    let limits = ["Année type reconstituée à partir de moyennes mensuelles et d'une alternance de jours clairs et couverts : pour un dossier, comparer avec un fichier météo horaire réel",
+                  "Échangeur solaire en bas de ballon, appoint dans le tiers haut, mitigeur thermostatique en sortie",
+                  "Chauffage (système combiné) : déperditions proportionnelles à l'écart à 18 °C, émetteurs alimentés par le ballon dès qu'il est assez chaud",
+                  "Prix et émissions indicatifs, à adapter au contrat d'énergie"]
+
+    var collapsedGroups: [String] { ["Économie", "Ballon et régulation"] }
+
+    var fields: [Field] {[
+        .choice("systeme", "Système", [Choice("cesi", "Chauffe-eau solaire (eau chaude seule)"), Choice("ssc", "Système solaire combiné (chauffage + eau chaude)")], "cesi", group: "Installation"),
+        .choice("site", "Site", sitesSol.map { Choice($0.id, $0.nom) }, "lyon", group: "Installation"),
+        .number("npers", "Nombre de personnes", unit: "pers.", 4, min: 1, step: 1, group: "Eau chaude"),
+        .number("lpers", "Consommation par personne", unit: "L/j", 50, min: 5, max: 200, step: 5, group: "Eau chaude"),
+        .number("tecs", "Température de l'eau chaude au robinet", unit: "°C", 50, min: 40, max: 65, step: 5, group: "Eau chaude"),
+        .number("deper", "Déperditions du logement", unit: "W/K", 120, min: 20, max: 1000, step: 10, group: "Chauffage (système combiné)",
+                help: "Maison RT 2012 ≈ 80 à 120 W/K ; maison des années 1980 ≈ 200 à 300 W/K"),
+        .choice("emetteur", "Émetteurs", [Choice("pc", "Plancher chauffant (35 °C)"), Choice("bt", "Radiateurs basse température (45 °C)"), Choice("rad", "Radiateurs classiques (60 °C)")], "pc", group: "Chauffage (système combiné)"),
+        .choice("capteur", "Type de capteur", capteurs.map { Choice($0.id, $0.nom) }, "plan", group: "Capteurs"),
+        .number("eta0", "η0 si « Autre »", unit: "", 0.78, min: 0.3, max: 0.95, step: 0.01, group: "Capteurs"),
+        .number("a1", "a1 si « Autre »", unit: "W/(m²·K)", 3.6, min: 0.5, max: 20, step: 0.1, group: "Capteurs"),
+        .number("a2", "a2 si « Autre »", unit: "W/(m²·K²)", 0.014, min: 0, max: 0.1, step: 0.001, group: "Capteurs"),
+        .number("surface", "Surface de capteurs", unit: "m²", 4.6, min: 0.5, step: 0.1, group: "Capteurs"),
+        .number("pente", "Inclinaison", unit: "°", 45, min: 0, max: 90, step: 5, group: "Capteurs"),
+        .number("azimut", "Écart par rapport au sud", unit: "°", 0, min: 0, max: 90, step: 5, group: "Capteurs"),
+        .number("ballon", "Volume du ballon", unit: "L", 300, min: 80, step: 50, group: "Ballon et régulation"),
+        .number("consigne", "Consigne d'appoint (haut du ballon)", unit: "°C", 55, min: 45, max: 70, step: 5, group: "Ballon et régulation"),
+        .number("tlocal", "Température du local du ballon", unit: "°C", 15, min: 0, max: 25, step: 1, group: "Ballon et régulation"),
+        .number("tmax", "Température maximale du ballon", unit: "°C", 85, min: 60, max: 95, step: 5, group: "Ballon et régulation"),
+        .choice("appoint", "Énergie d'appoint", appoints.map { Choice($0.id, $0.nom) }, "elec", group: "Économie"),
+        .number("cout", "Coût de l'installation solaire (aides déduites)", unit: "€", 4500, min: 0, step: 500, group: "Économie"),
+    ]}
+
+    func isVisible(_ f: Field, _ i: Inputs) -> Bool {
+        if ["eta0", "a1", "a2"].contains(f.id) { return i.str("capteur") == "autre" }
+        if ["deper", "emetteur"].contains(f.id) { return i.str("systeme") == "ssc" }
+        return true
+    }
+
+    private func simuler(site: SiteSol, A: Double, eta0: Double, a1: Double, a2: Double, pente: Double, azimut: Double,
+                         V: Double, vj: Double, tecs: Double, consigne: Double, tlocal: Double, tmax: Double,
+                         ssc: Bool, H: Double, tDepart: Double) -> ResultatSim {
+        var res = ResultatSim()
+        let nN = 8
+        let mN = V / Double(nN)                       // kg par couche
+        var T = [Double](repeating: 20, count: nN)    // 0 = bas, nN-1 = haut
+        let ua = (0.8 + 0.0035 * V) / Double(nN)      // W/K par couche
+        let rad = Double.pi / 180, phi = site.lat * rad, b = pente * rad, gam = azimut * rad
+        let cp = 4186.0
+        let debitCapt = 25.0 * A / 3600               // kg/s (25 L/h par m²)
+        let nHaut = nN - 3                            // couches 5…7 : zone d'appoint
+        var jour = 0
+        for m in 0..<12 {
+            for _ in 0..<Int(joursMois[m]) {
+                let n = jour + 1
+                let d = 23.45 * sin(rad * 360 * Double(284 + n) / 365) * rad
+                let ws = acos(max(-1, min(1, -tan(phi) * tan(d))))
+                let i0 = 1367 * (1 + 0.033 * cos(rad * 360 * Double(n) / 365))
+                let h0 = 24 / Double.pi * i0 / 1000 * (cos(phi) * cos(d) * sin(ws) + ws * sin(phi) * sin(d))   // kWh/m²/j
+                let kt = min(0.78, max(0.05, site.h[m] / max(h0, 0.01) * clarteJour(jour)))
+                let hJour = kt * h0
+                let fdJ = kt < 0.715 ? max(0.25, 1 - 2.272 * kt + 9.473 * kt * kt - 21.856 * pow(kt, 3) + 14.648 * pow(kt, 4)) : 0.18
+                let aCP = 0.409 + 0.5016 * sin(ws - 1.047), bCP = 0.6609 - 0.4767 * sin(ws - 1.047)
+                for h in 0..<24 {
+                    let w = (Double(h) + 0.5 - 12) * 15 * rad
+                    var G = 0.0, Gh = 0.0
+                    if abs(w) < ws {
+                        let denom = sin(ws) - ws * cos(ws)
+                        let rt = Double.pi / 24 * (aCP + bCP * cos(w)) * (cos(w) - cos(ws)) / denom
+                        let rd = Double.pi / 24 * (cos(w) - cos(ws)) / denom
+                        Gh = max(0, rt * hJour * 1000)                        // W/m²
+                        let gd = min(Gh, rd * fdJ * hJour * 1000)
+                        let cz = cos(phi) * cos(d) * cos(w) + sin(phi) * sin(d)
+                        let sinz = (1 - cz * cz).squareRoot()
+                        let azs = sinz > 1e-6 ? (w > 0 ? 1.0 : -1.0) * acos(max(-1, min(1, (cz * sin(phi) - sin(d)) / (sinz * cos(phi))))) : 0
+                        let ct = cz * cos(b) + sinz * sin(b) * cos(azs - gam)
+                        let rb = cz > 0.087 ? max(0, ct) / cz : 0
+                        G = (Gh - gd) * rb + gd * (1 + cos(b)) / 2 + Gh * 0.2 * (1 - cos(b)) / 2
+                    }
+                    let ta = site.ta[m] + 4.5 * cos(2 * Double.pi * (Double(h) - 15) / 24)
+                    let tef = eauFroide(m)
+                    res.mois[m].irr += G / 1000
+
+                    // 1. Capteurs → bas du ballon (régulation différentielle, arrêt au-delà de Tmax)
+                    var qCapt = 0.0
+                    if G > 50 && T[nN - 1] < tmax {
+                        let tin = T[0]
+                        var tm = tin + 3
+                        for _ in 0..<3 {
+                            let eta = eta0 - a1 * (tm - ta) / G - a2 * pow(tm - ta, 2) / G
+                            qCapt = max(0, eta * G * A) * 0.95                 // pertes de liaison
+                            tm = tin + qCapt / (2 * debitCapt * cp)
+                        }
+                        if qCapt < 20 { qCapt = 0 }
+                    } else if G > 300 && T[nN - 1] >= tmax { res.heuresStagnation += 1 }
+                    if qCapt > 0 {
+                        // Chaleur déposée dans les couches basses plus froides que la sortie capteur (stratification)
+                        let tout = T[0] + qCapt / (debitCapt * cp)
+                        _ = tout
+                        let reste = 0.0
+                        T[0] += qCapt * 3600 / (mN * cp)   // échangeur en bas ; la convection redistribue vers le haut
+                        res.mois[m].capteurs += (qCapt * 3600 - reste) / 3.6e6
+                    }
+
+                    // 2. Puisage d'eau chaude (mitigeur) : volume chaud tiré en haut, eau froide en bas
+                    let vDraw = vj * profilPuisage[h]
+                    let besoinECS = vDraw * cp * (tecs - tef) / 3.6e6       // kWh
+                    res.mois[m].besoinECS += besoinECS
+                    if vDraw > 0 {
+                        var vChaud = T[nN - 1] > tecs ? vDraw * (tecs - tef) / (T[nN - 1] - tef) : vDraw
+                        while vChaud > 1e-6 {
+                            let part = min(vChaud, mN)
+                            for k in stride(from: nN - 1, to: 0, by: -1) { T[k] = (T[k] * (mN - part) + T[k - 1] * part) / mN }
+                            T[0] = (T[0] * (mN - part) + tef * part) / mN
+                            vChaud -= part
+                        }
+                    }
+
+                    // 3. Chauffage (système combiné) : soutirage dans la zone médiane du ballon
+                    var besoinCh = 0.0
+                    if ssc, ta < 16, [9, 10, 11, 0, 1, 2, 3, 4].contains(m) {
+                        besoinCh = H * (18 - ta) / 1000                          // kWh dans l'heure
+                        res.mois[m].besoinChauf += besoinCh
+                        var dispo = 0.0
+                        for k in 2..<nHaut where T[k] > tDepart + 3 { dispo += (T[k] - (tDepart - 5)) * mN * cp / 3.6e6 }
+                        let pris = min(dispo, besoinCh)
+                        if dispo > 0 {
+                            let ratio = pris / dispo
+                            for k in 2..<nHaut where T[k] > tDepart + 3 { T[k] -= (T[k] - (tDepart - 5)) * ratio }
+                        }
+                        res.mois[m].appoint += besoinCh - pris                 // appoint direct sur le chauffage
+                    }
+
+                    // 4. Pertes thermiques du ballon
+                    for k in 0..<nN {
+                        let dq = ua * (T[k] - tlocal) * 3600
+                        T[k] -= dq / (mN * cp); res.pertesBallon += dq / 3.6e6
+                    }
+
+                    // 5. Appoint : couches hautes ramenées à la consigne
+                    for k in nHaut..<nN where T[k] < consigne {
+                        let dq = (consigne - T[k]) * mN * cp
+                        T[k] = consigne; res.mois[m].appoint += dq / 3.6e6
+                    }
+
+                    // 6. Mélange des couches inversées (convection naturelle)
+                    var change = true
+                    while change {
+                        change = false
+                        for k in 0..<(nN - 1) where T[k] > T[k + 1] + 0.01 {
+                            let moy = (T[k] + T[k + 1]) / 2; T[k] = moy; T[k + 1] = moy; change = true
+                        }
+                    }
+                    res.tMax = max(res.tMax, T[nN - 1])
+                    if jour == 16 { res.jourHiver.append((G, T[nN - 1], T[0])) }
+                    if jour == 196 { res.jourEte.append((G, T[nN - 1], T[0])) }
+                }
+                jour += 1
+            }
+        }
+        // Part solaire = appoint évité par rapport à un ballon classique de même volume maintenu à la consigne (NF EN 12977).
+        let uaTot = 0.8 + 0.0035 * V
+        for m in 0..<12 {
+            let ref = res.mois[m].besoinECS + res.mois[m].besoinChauf + uaTot * (consigne - tlocal) * joursMois[m] * 24 / 1000
+            res.mois[m].solaire = max(0, ref - res.mois[m].appoint)
+        }
+        return res
+    }
+
+    func compute(_ i: Inputs) -> CalcResult {
+        let n = i.num("npers"), lp = i.num("lpers"), tecs = i.num("tecs"), A = i.num("surface"), V = i.num("ballon")
+        let consigne = max(i.num("consigne"), tecs)
+        guard n > 0, lp > 0, A > 0, V > 0 else { return .failure("Besoins, surface et volume doivent être positifs.") }
+        guard let site = sitesSol.first(where: { $0.id == i.str("site") }) ?? sitesSol.first else { return .failure("Site inconnu.") }
+        let c = capteurs.first { $0.id == i.str("capteur") } ?? capteurs[0]
+        let eta0 = c.id == "autre" ? i.num("eta0") : c.eta0
+        let a1 = c.id == "autre" ? i.num("a1") : c.a1, a2 = c.id == "autre" ? i.num("a2") : c.a2
+        let ssc = i.str("systeme") == "ssc"
+        let tDep: Double = ["pc": 35, "bt": 45, "rad": 60][i.str("emetteur")] ?? 35
+        let vj = n * lp
+        let s = simuler(site: site, A: A, eta0: eta0, a1: a1, a2: a2, pente: i.num("pente"), azimut: i.num("azimut"),
+                        V: V, vj: vj, tecs: tecs, consigne: consigne, tlocal: i.num("tlocal"), tmax: i.num("tmax"),
+                        ssc: ssc, H: i.num("deper"), tDepart: tDep)
+        let besoinECS = s.mois.reduce(0) { $0 + $1.besoinECS }, besoinCh = s.mois.reduce(0) { $0 + $1.besoinChauf }
+        let besoin = besoinECS + besoinCh
+        let solaire = s.mois.reduce(0) { $0 + $1.solaire }
+        let appointTot = s.mois.reduce(0) { $0 + $1.appoint }
+        let capt = s.mois.reduce(0) { $0 + $1.capteurs }, irr = s.mois.reduce(0) { $0 + $1.irr }
+        let sansSolaire = besoin + (0.8 + 0.0035 * V) * (consigne - i.num("tlocal")) * 8.76
+        let f = sansSolaire > 0 ? min(1, solaire / sansSolaire) : 0
+        let rendCapt = irr > 0 ? capt / (irr * A) : 0
+        let ap = appoints.first { $0.id == i.str("appoint") } ?? appoints[0]
+        // Économie : énergie d'appoint évitée par rapport à la même installation sans solaire (besoins + pertes d'un ballon classique).
+        let evite = max(0, sansSolaire - appointTot)
+        let finalEvite = evite / ap.rendement
+        let euros = finalEvite * ap.prix, co2 = finalEvite * ap.co2
+        let retour = euros > 0 ? i.num("cout") / euros : .infinity
+
+        // Comparaison avec la méthode mensuelle f-chart (eau chaude seule)
+        var fchart: Double?
+        if !ssc {
+            let cesi = SolCESI()
+            var vals = cesi.defaults
+            for k in ["npers", "lpers", "site", "pente", "azimut", "capteur", "eta0", "a1", "a2", "surface", "ballon"] { if let v = i.values[k] { vals[k] = v } }
+            vals["tecs"] = .number(tecs); vals["pertes"] = .number(10)
+            let rr = cesi.compute(Inputs(values: vals, fields: cesi.fields))
+            if let v = rr.keyResults.first?.value { fchart = NumberField.parse(v) }
+        }
+
+        var r = CalcResult()
+        r.keyResults = [
+            KeyResult(label: ssc ? "Couverture solaire (chauffage + eau chaude)" : "Couverture solaire de l'eau chaude", value: Fmt.n(f * 100, 0), unit: "%", highlight: true),
+            KeyResult(label: "Énergie solaire utile", value: Fmt.n(solaire, 0), unit: "kWh/an"),
+            KeyResult(label: "Énergie d'appoint", value: Fmt.n(appointTot, 0), unit: "kWh/an"),
+            KeyResult(label: "Économie", value: Fmt.n(euros, 0), unit: "€/an"),
+            KeyResult(label: "CO2 évité", value: Fmt.n(co2, 0), unit: "kg/an"),
+            KeyResult(label: "Temps de retour", value: retour.isFinite ? Fmt.n(retour, 1) : "—", unit: "ans"),
+            KeyResult(label: "Rendement moyen des capteurs", value: Fmt.n(rendCapt * 100, 0), unit: "%"),
+            KeyResult(label: "Productivité", value: Fmt.n(capt / A, 0), unit: "kWh/m²/an"),
+        ]
+        r.checks = [
+            Check(label: "Heures de surchauffe (capteurs à l'arrêt, ballon plein)", computed: "\(s.heuresStagnation) h/an",
+                  limit: "≤ 150 h/an conseillé", status: s.heuresStagnation <= 150 ? .ok : .warning),
+            Check(label: "Température maximale atteinte dans le ballon", computed: Fmt.u(s.tMax, "°C", 0),
+                  limit: "≤ " + Fmt.u(i.num("tmax"), "°C", 0), status: s.tMax <= i.num("tmax") + 0.5 ? .ok : .warning),
+        ]
+        if let fc = fchart {
+            r.checks.append(Check(label: "Écart avec la méthode mensuelle f-chart", computed: "\(Fmt.n(f * 100, 0)) % / \(Fmt.n(fc, 0)) %",
+                                  limit: "écart ≤ 15 points (la méthode mensuelle ignore la zone d'appoint)", status: abs(f * 100 - fc) <= 15 ? .ok : .warning))
+        }
+        r.tables = [ResultTable(title: "Bilan mensuel simulé", headers: ssc ? ["Mois", "Eau chaude", "Chauffage", "Solaire", "Appoint", "Couverture"] : ["Mois", "Besoins", "Solaire", "Appoint", "Couverture"],
+                                rows: s.mois.enumerated().map { k, x in
+                                    let b = x.besoinECS + x.besoinChauf
+                                    let ref = b + (0.8 + 0.0035 * V) * (consigne - i.num("tlocal")) * joursMois[k] * 24 / 1000
+                                    let fc = ref > 0 ? min(100, x.solaire / ref * 100) : 0
+                                    return ssc ? [nomsMois[k], Fmt.n(x.besoinECS, 0), Fmt.n(x.besoinChauf, 0), Fmt.n(x.solaire, 0), Fmt.n(x.appoint, 0), Fmt.pct(fc, 0)]
+                                               : [nomsMois[k], Fmt.n(b, 0), Fmt.n(x.solaire, 0), Fmt.n(x.appoint, 0), Fmt.pct(fc, 0)]
+                                } + [ssc ? ["Année", Fmt.n(besoinECS, 0), Fmt.n(besoinCh, 0), Fmt.n(solaire, 0), Fmt.n(appointTot, 0), Fmt.pct(f * 100, 0)]
+                                         : ["Année", Fmt.n(besoin, 0), Fmt.n(solaire, 0), Fmt.n(appointTot, 0), Fmt.pct(f * 100, 0)]], highlightRow: 12)]
+        r.figures = [
+            Fig.monthly(title: "Besoins et apport solaire simulés", months: nomsMois, needs: s.mois.map { $0.besoinECS + $0.besoinChauf }, solar: s.mois.map { min($0.solaire, $0.besoinECS + $0.besoinChauf) }),
+            Fig.typicalDays(winter: s.jourHiver, summer: s.jourEte, consigne: consigne),
+            Fig.solarSchema(collectors: Int((A / c.surface).rounded(.up)), tank: V, collective: false),
+        ]
+        r.steps = [
+            Step(label: "Année type", formula: "8 760 pas horaires ; irradiation journalière = moyenne du mois × indice de clarté du jour",
+                 substituted: "\(site.nom), capteurs \(Fmt.n(i.num("pente"), 0))°, écart au sud \(Fmt.n(i.num("azimut"), 0))°", result: "irradiation sur les capteurs : \(Fmt.n(irr, 0)) kWh/m²/an"),
+            Step(label: "Capteur (chaque heure)", formula: "Q = A × (η0 G − a1 (Tm − Ta) − a2 (Tm − Ta)²) × 0,95, si Q > 0 et ballon < Tmax",
+                 substituted: "η0 = \(Fmt.n(eta0, 2)) ; a1 = \(Fmt.n(a1, 2)) ; a2 = \(Fmt.n(a2, 3)) ; A = \(Fmt.n(A, 1)) m²", result: "énergie captée : \(Fmt.n(capt, 0)) kWh/an"),
+            Step(label: "Ballon stratifié", formula: "8 couches ; échangeur en bas, appoint dans les 3 couches hautes, puisage en haut, eau froide en bas",
+                 substituted: "V = \(Fmt.n(V, 0)) L ; consigne \(Fmt.n(consigne, 0)) °C ; pertes \(Fmt.n(0.8 + 0.0035 * V, 2)) W/K", result: "pertes du ballon : \(Fmt.n(s.pertesBallon, 0)) kWh/an"),
+            Step(label: "Couverture", formula: "f = énergie solaire utile / besoins", substituted: "\(Fmt.n(solaire, 0)) / \(Fmt.n(besoin, 0))", result: "f = \(Fmt.n(f * 100, 1)) %"),
+            Step(label: "Économie (\(ap.nom.lowercased()))", formula: "énergie finale évitée = appoint évité / rendement ; € = énergie × prix ; CO2 = énergie × facteur",
+                 substituted: "rendement \(Fmt.n(ap.rendement, 2)) ; \(Fmt.n(ap.prix, 2)) €/kWh ; \(Fmt.n(ap.co2, 3)) kg/kWh", result: "\(Fmt.n(euros, 0)) €/an ; \(Fmt.n(co2, 0)) kg CO2/an"),
+        ]
+        r.notes = ["Ce calcul refait le principe de SimSol avec des équipements actuels : capteurs selon NF EN ISO 9806, ballon stratifié, appoints modernes (PAC, granulés) et système combiné.",
+                   "Le cas d'origine est toujours possible : choisir « plan vitré non sélectif » et un appoint électrique ou fioul."]
+        if ssc && tDep >= 60 { r.notes.append("Radiateurs classiques à 60 °C : le solaire couvre peu le chauffage. Un plancher chauffant à 35 °C double environ l'apport sur le chauffage.") }
+        return r
+    }
+}
+
+extension Fig {
+    /// Courbes d'une journée d'hiver et d'une journée d'été : rayonnement et températures du ballon.
+    static func typicalDays(winter: [(g: Double, haut: Double, bas: Double)], summer: [(g: Double, haut: Double, bas: Double)], consigne: Double) -> Figure {
+        Figure(title: "Journées types : 17 janvier et 16 juillet", aspect: 2.0,
+               legend: ["Orange : rayonnement sur les capteurs (échelle de droite). Rouge : haut du ballon. Bleu : bas du ballon. Pointillé : consigne d'appoint."]) { r in
+            guard winter.count == 24, summer.count == 24 else { return }
+            let half = (r.width - 30) / 2
+            for (k, (titre, data)) in [("Hiver", winter), ("Été", summer)].enumerated() {
+                let plot = CGRect(x: r.minX + 34 + CGFloat(k) * (half + 4), y: r.minY + 26, width: half - 44, height: r.height - 50)
+                Sk.text(titre, CGPoint(x: plot.midX, y: plot.maxY + 6), size: 9, bold: true, h: .center)
+                let tmax = 100.0, gmax = 1100.0
+                for t in stride(from: 0.0, through: tmax, by: 20) {
+                    let y = plot.minY + CGFloat(t / tmax) * plot.height
+                    Sk.line(CGPoint(x: plot.minX, y: y), CGPoint(x: plot.maxX, y: y), Sk.faint, w: 0.4)
+                    Sk.text("\(Int(t))°", CGPoint(x: plot.minX - 4, y: y), size: 6.5, color: Sk.soft, h: .right, v: .middle)
+                    Sk.text("\(Int(t / tmax * gmax))", CGPoint(x: plot.maxX + 3, y: y), size: 6, color: Sk.orange, v: .middle)
+                }
+                func X(_ h: Int) -> CGFloat { plot.minX + CGFloat(h) / 23 * plot.width }
+                let yc = plot.minY + CGFloat(consigne / tmax) * plot.height
+                Sk.line(CGPoint(x: plot.minX, y: yc), CGPoint(x: plot.maxX, y: yc), Sk.soft, w: 0.6, dash: [3, 2])
+                var g: [CGPoint] = [CGPoint(x: X(0), y: plot.minY)]
+                for h in 0..<24 { g.append(CGPoint(x: X(h), y: plot.minY + CGFloat(min(data[h].g, gmax) / gmax) * plot.height)) }
+                g.append(CGPoint(x: X(23), y: plot.minY))
+                Sk.path(g, close: true, fill: Sk.orange.withAlphaComponent(0.22), stroke: Sk.orange, w: 1)
+                Sk.path((0..<24).map { CGPoint(x: X($0), y: plot.minY + CGFloat(min(data[$0].haut, tmax) / tmax) * plot.height) }, stroke: Sk.red, w: 1.6)
+                Sk.path((0..<24).map { CGPoint(x: X($0), y: plot.minY + CGFloat(min(data[$0].bas, tmax) / tmax) * plot.height) }, stroke: Sk.blue, w: 1.6)
+                Sk.rect(plot, fill: nil, stroke: Sk.ink, w: 0.6)
+                for h in stride(from: 0, through: 24, by: 6) { Sk.text("\(h) h", CGPoint(x: plot.minX + CGFloat(h) / 23 * plot.width, y: plot.minY - 4), size: 6.5, color: Sk.soft, h: .center, v: .top) }
+            }
         }
     }
 }
