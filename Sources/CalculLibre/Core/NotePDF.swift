@@ -57,7 +57,7 @@ enum NotePDF {
         r.section("1", "Hypothèses et données d'entrée")
         let groups = orderedGroups(inputs.fields)
         for g in groups {
-            let rows = inputs.fields.filter { $0.group == g }.map { fld -> [String] in
+            let rows = inputs.fields.filter { $0.group == g && calculator.isVisible($0, inputs) }.map { fld -> [String] in
                 [fld.label, displayValue(fld, inputs)]
             }
             if rows.isEmpty { continue }
@@ -76,6 +76,7 @@ enum NotePDF {
                 r.conformityBadge(result.globalStatus)
             }
             for t in result.tables { r.dataTable(t) }
+            for fg in result.figures { r.figure(fg) }
             for c in result.charts { r.psychroChart(c) }
         }
 
@@ -496,6 +497,33 @@ enum NotePDF {
                 y = box.minY
             }
             y -= 14
+        }
+
+        mutating func figure(_ fg: Figure) {
+            let h = (contentW / fg.aspect).rounded()
+            var lh: CGFloat = 0
+            for l in fg.legend { lh += height(l, width: contentW - 8, font: f(8)) + 1 }
+            ensure(h + 26 + lh)
+            subTitle(fg.title)
+            let box = CGRect(x: margin, y: y - h, width: contentW, height: h)
+            NSGraphicsContext.saveGraphicsState()
+            NSBezierPath(rect: box).addClip()
+            NSColor.white.setFill(); NSBezierPath(rect: box).fill()
+            let k = contentW / Figure.designWidth
+            let t = NSAffineTransform()
+            t.translateX(by: box.minX, yBy: box.minY)
+            t.scale(by: k)
+            t.concat()
+            fg.draw(CGRect(origin: .zero, size: fg.designSize))
+            NSGraphicsContext.restoreGraphicsState()
+            rule.setStroke()
+            let fr = NSBezierPath(rect: box); fr.lineWidth = 0.5; fr.stroke()
+            y = box.minY - 6
+            for l in fg.legend {
+                let hh = drawWrapped(l, x: margin + 4, y: y, width: contentW - 8, font: f(8), color: inkSoft)
+                y -= hh + 1
+            }
+            y -= 10
         }
 
         mutating func psychroChart(_ c: PsychroChart) {

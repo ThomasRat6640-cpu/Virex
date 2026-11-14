@@ -151,6 +151,7 @@ struct EscalierDroit: Calculator {
             usage == "erp" ? "ERP accessible : h ≤ 16 cm, g ≥ 28 cm, emmarchement ≥ 1,20 m (1,40 m sans mur ni garde-corps), main courante des deux côtés, nez de marche contrastés et première/dernière marche visuellement contrastées (arrêté du 20 avril 2017, art. 7-1)."
                             : "Habitation : h ≈ 17 à 18 cm et g ≈ 25 à 28 cm donnent un escalier confortable ; garde-corps ≥ 1,00 m (NF P 01-012).",
         ]
+        r.figures = [Fig.stairProfile(n: Int(n), h: h, g: g, thickness: ep, infos: ["\(Int(n)) hauteurs de \(Fmt.n(h * 100, 1)) cm", "Blondel 2h + g = \(Fmt.n((2 * h + g) * 100, 1)) cm"])]
         return r
     }
 }

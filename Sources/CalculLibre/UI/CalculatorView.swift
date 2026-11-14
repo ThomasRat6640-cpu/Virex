@@ -3,6 +3,8 @@ import AppKit
 import PDFKit
 import UniformTypeIdentifiers
 
+// MARK: - Page d'un calculateur
+
 struct CalculatorView: View {
     @EnvironmentObject var store: Store
     let calculator: any Calculator
@@ -13,43 +15,61 @@ struct CalculatorView: View {
     @State private var objet = ""
     @State private var indice = "A"
     @State private var comment = ""
-    @State private var showPreview = false
+    @State private var showNote = false
     @State private var showSave = false
     @State private var savedID: UUID?
+    @State private var collapsed: Set<String> = []
+    @State private var loaded = false
 
     private var inputs: Inputs { Inputs(values: values, fields: calculator.fields) }
-    private var result: CalcResult { calculator.compute(inputs) }
 
     var body: some View {
-        HSplitView {
-            form
-                .frame(minWidth: 340, idealWidth: 400, maxWidth: 520)
-            ScrollView { ResultView(calculator: calculator, result: result).padding(20) }
-                .frame(minWidth: 380, maxWidth: .infinity)
-                .background(Color(nsColor: .textBackgroundColor))
+        let inp = inputs
+        let result = calculator.compute(inp)
+        HStack(spacing: 0) {
+            ScrollView {
+                InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
+                    .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 20)
+            }
+            .frame(width: 430)
+            ScrollView {
+                ResultColumn(calculator: calculator, result: result)
+                    .padding(.leading, 10).padding(.trailing, 24).padding(.vertical, 20)
+                    .frame(maxWidth: 900, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+        .background(Theme.page)
         .navigationTitle(calculator.title)
         .navigationSubtitle(calculator.category.name)
         .toolbar {
-            ToolbarItemGroup {
+            ToolbarItemGroup(placement: .primaryAction) {
                 Button { values = calculator.defaults } label: { Label("Réinitialiser", systemImage: "arrow.counterclockwise") }
                     .help("Revenir aux valeurs par défaut")
+                Button { store.toggleFavorite(calculator.id) } label: {
+                    Label("Favori", systemImage: store.isFavorite(calculator.id) ? "star.fill" : "star")
+                }
+                .help(store.isFavorite(calculator.id) ? "Retirer des favoris" : "Ajouter aux favoris")
                 Button { showSave = true } label: { Label("Enregistrer", systemImage: "folder.badge.plus") }
-                    .help("Enregistrer dans un projet")
-                Button { showPreview = true } label: { Label("Note de calcul", systemImage: "doc.richtext") }
-                    .help("Aperçu de la note de calcul PDF")
+                    .help("Enregistrer ce calcul dans un projet")
                 Button { NotePrinting.print(pdfData()) } label: { Label("Imprimer", systemImage: "printer") }
-                    .keyboardShortcut("p")
-                Button { exportPDF() } label: { Label("Exporter PDF", systemImage: "square.and.arrow.up") }
-                    .keyboardShortcut("e")
+                    .keyboardShortcut("p").help("Imprimer la note de calcul (⌘P)")
+                Button { exportPDF() } label: { Label("Exporter", systemImage: "square.and.arrow.up") }
+                    .keyboardShortcut("e").help("Exporter la note de calcul en PDF (⌘E)")
+                Button { showNote = true } label: { Label("Note de calcul", systemImage: "doc.richtext").labelStyle(.titleAndIcon) }
+                    .help("Aperçu de la note de calcul")
             }
         }
-        .sheet(isPresented: $showPreview) {
-            PDFPreviewSheet(data: pdfData(), suggestedName: fileName,
-                            onPrint: { NotePrinting.print(pdfData()) })
+        .sheet(isPresented: $showNote) {
+            NoteSheet(objet: $objet, indice: $indice, comment: $comment, placeholder: calculator.title,
+                      projectName: store.project(projectID)?.name, suggestedName: fileName,
+                      makePDF: { pdfData() })
         }
-        .sheet(isPresented: $showSave) { SaveSheet(onSave: saveTo) }
+        .sheet(isPresented: $showSave) { SaveSheet(defaultProject: projectID, onSave: saveTo) }
         .onAppear {
+            guard !loaded else { return }
+            loaded = true
+            collapsed = Set(calculator.collapsedGroups)
             if let s = saved {
                 values = calculator.defaults.merging(s.values) { _, n in n }
                 objet = s.title; indice = s.indice; comment = s.comment; savedID = s.id
@@ -59,57 +79,19 @@ struct CalculatorView: View {
         }
     }
 
-    // MARK: Formulaire
-
-    private var form: some View {
-        Form {
-            Section {
-                Text(calculator.summary).font(.callout).foregroundStyle(.secondary)
-            }
-            ForEach(groups, id: \.self) { g in
-                Section(g) {
-                    ForEach(calculator.fields.filter { $0.group == g }) { f in
-                        FieldRow(field: f, value: binding(f))
-                    }
-                }
-            }
-            Section("Note de calcul") {
-                TextField("Objet", text: $objet, prompt: Text(calculator.title))
-                TextField("Indice", text: $indice)
-                TextField("Observations", text: $comment, axis: .vertical).lineLimit(2...5)
-                if let pid = projectID, let p = store.project(pid) {
-                    LabeledContent("Affaire", value: p.name)
-                }
-            }
-        }
-        .formStyle(.grouped)
-    }
-
-    private var groups: [String] {
-        var seen: [String] = []
-        for f in calculator.fields where !seen.contains(f.group) { seen.append(f.group) }
-        return seen
-    }
-
-    private func binding(_ f: Field) -> Binding<Value> {
-        Binding(get: { values[f.id] ?? f.defaultValue }, set: { values[f.id] = $0 })
-    }
-
     // MARK: PDF
 
-    private var currentProject: Project? { store.project(projectID) }
-
     private func pdfData() -> Data {
-        var affaire = currentProject?.name ?? ""
-        if let c = currentProject?.client, !c.isEmpty { affaire += " — " + c }
-        let ctx = NotePDF.Context(company: store.company, affaire: affaire, indice: indice,
-                                  objet: objet, comment: comment)
-        return NotePDF.data(calculator: calculator, inputs: inputs, result: result, ctx: ctx)
+        let project = store.project(projectID)
+        var affaire = project?.name ?? ""
+        if let c = project?.client, !c.isEmpty { affaire += " — " + c }
+        let ctx = NotePDF.Context(company: store.company, affaire: affaire, indice: indice, objet: objet, comment: comment)
+        let inp = inputs
+        return NotePDF.data(calculator: calculator, inputs: inp, result: calculator.compute(inp), ctx: ctx)
     }
 
     private var fileName: String {
-        let base = (objet.isEmpty ? calculator.title : objet)
-            .replacingOccurrences(of: "/", with: "-")
+        let base = (objet.isEmpty ? calculator.title : objet).replacingOccurrences(of: "/", with: "-")
         return "Note de calcul - \(base) - ind \(indice).pdf"
     }
 
@@ -129,214 +111,243 @@ struct CalculatorView: View {
     }
 }
 
+// MARK: - Colonne de saisie
+
+struct InputColumn: View {
+    let calculator: any Calculator
+    let inputs: Inputs
+    @Binding var values: [String: Value]
+    @Binding var collapsed: Set<String>
+
+    var body: some View {
+        let tint = calculator.category.tint
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 14) {
+                IconTile(symbol: calculator.category.symbol, tint: tint, size: 48)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(calculator.category.name.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(tint).kerning(0.5)
+                    Text(calculator.title).font(.system(size: 21, weight: .bold, design: .rounded))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Text(calculator.summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 2)
+
+            ForEach(groups, id: \.self) { g in
+                let fs = calculator.fields.filter { $0.group == g && calculator.isVisible($0, inputs) }
+                if !fs.isEmpty {
+                    GroupCard(title: g, tint: tint, isCollapsed: collapsed.contains(g), toggle: {
+                        if collapsed.contains(g) { collapsed.remove(g) } else { collapsed.insert(g) }
+                    }) {
+                        ForEach(Array(fs.enumerated()), id: \.element.id) { k, f in
+                            if k > 0 { Divider().opacity(0.6) }
+                            FieldRow(field: f, tint: tint, value: Binding(get: { values[f.id] ?? f.defaultValue }, set: { values[f.id] = $0 }))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var groups: [String] {
+        var seen: [String] = []
+        for f in calculator.fields where !seen.contains(f.group) { seen.append(f.group) }
+        return seen
+    }
+}
+
+struct GroupCard<Content: View>: View {
+    let title: String
+    let tint: Color
+    let isCollapsed: Bool
+    let toggle: () -> Void
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: toggle) {
+                HStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 2).fill(tint).frame(width: 4, height: 15)
+                    Text(title).font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(isCollapsed ? "Afficher ce groupe" : "Replier ce groupe")
+            if !isCollapsed {
+                VStack(alignment: .leading, spacing: 9) { content() }.padding(.top, 12)
+            }
+        }
+        .card(padding: 14)
+    }
+}
+
 // MARK: - Ligne de saisie
 
 struct FieldRow: View {
     let field: Field
+    let tint: Color
     @Binding var value: Value
 
     var body: some View {
         switch field.kind {
         case .number(let unit, let mn, let mx, let step):
-            LabeledContent {
-                HStack(spacing: 6) {
-                    TextField("", value: Binding(get: { value.number }, set: { value = .number($0) }),
-                              format: .number.locale(Locale(identifier: "fr_FR")).grouping(.never))
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 90)
-                    if let step {
-                        Stepper("", value: Binding(get: { value.number }, set: { value = .number(clamp($0, mn, mx)) }),
-                                step: step).labelsHidden()
-                    }
-                    Text(unit).foregroundStyle(.secondary).frame(minWidth: 44, alignment: .leading)
+            HStack(alignment: .center, spacing: 8) {
+                label
+                Spacer(minLength: 6)
+                NumberField(value: Binding(get: { value.number }, set: { value = .number($0) }), unit: unit, tint: tint)
+                    .frame(width: unit.count > 6 ? 168 : 138)
+                if let step {
+                    Stepper("", onIncrement: { bump(step, mn, mx) }, onDecrement: { bump(-step, mn, mx) })
+                        .labelsHidden().controlSize(.small)
                 }
-            } label: { label }
+            }
         case .choice(let cs):
-            Picker(selection: Binding(get: { value.text }, set: { value = .text($0) })) {
-                ForEach(cs) { c in Text(c.label).tag(c.id) }
-            } label: { label }
+            VStack(alignment: .leading, spacing: 5) {
+                label
+                Picker("", selection: Binding(get: { value.text }, set: { value = .text($0) })) {
+                    ForEach(cs) { c in Text(c.label).tag(c.id) }
+                }
+                .labelsHidden()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         case .toggle:
             Toggle(isOn: Binding(get: { value.bool }, set: { value = .bool($0) })) { label }
+                .toggleStyle(.switch).controlSize(.small).tint(tint)
+                .frame(maxWidth: .infinity, alignment: .leading)
         case .text:
-            TextField(text: Binding(get: { value.text }, set: { value = .text($0) })) { label }
+            VStack(alignment: .leading, spacing: 5) {
+                label
+                TextField("", text: Binding(get: { value.text }, set: { value = .text($0) })).textFieldStyle(.roundedBorder)
+            }
         }
     }
 
     private var label: some View {
-        Text(field.label).help(field.help ?? "")
-    }
-
-    private func clamp(_ v: Double, _ a: Double?, _ b: Double?) -> Double {
-        var r = v
-        if let a { r = max(a, r) }
-        if let b { r = min(b, r) }
-        return r
-    }
-}
-
-// MARK: - Résultats à l'écran
-
-struct ResultView: View {
-    let calculator: any Calculator
-    let result: CalcResult
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            if let e = result.error {
-                Label(e, systemImage: "exclamationmark.octagon.fill")
-                    .foregroundStyle(.red).font(.headline)
-                    .padding().frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-            }
-            if !result.keyResults.isEmpty {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 10)], spacing: 10) {
-                    ForEach(result.keyResults, id: \.self) { k in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(k.label).font(.caption).foregroundStyle(.secondary)
-                            Text(k.unit.isEmpty ? k.value : "\(k.value) \(k.unit)")
-                                .font(k.highlight ? .title.bold() : .title3.bold())
-                                .foregroundStyle(k.highlight ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                                .textSelection(.enabled)
-                        }
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(k.highlight ? AnyShapeStyle(.tint.opacity(0.1)) : AnyShapeStyle(.quaternary.opacity(0.5)),
-                                    in: RoundedRectangle(cornerRadius: 8))
-                    }
-                }
-            }
-            if !result.checks.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("Vérifications").font(.headline)
-                        Spacer()
-                        StatusBadge(status: result.globalStatus)
-                    }
-                    ForEach(result.checks, id: \.self) { c in
-                        HStack {
-                            Image(systemName: icon(c.status)).foregroundStyle(color(c.status))
-                            Text(c.label)
-                            Spacer()
-                            Text(c.computed).bold().monospacedDigit()
-                            Text(c.limit).foregroundStyle(.secondary).monospacedDigit()
-                        }
-                        .font(.callout)
-                        Divider()
-                    }
-                }
-            }
-            ForEach(result.tables, id: \.self) { t in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(t.title).font(.headline)
-                    Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 4) {
-                        GridRow { ForEach(t.headers, id: \.self) { Text($0).font(.caption.bold()).foregroundStyle(.secondary) } }
-                        Divider()
-                        ForEach(Array(t.rows.enumerated()), id: \.offset) { i, row in
-                            GridRow {
-                                ForEach(Array(row.enumerated()), id: \.offset) { _, c in
-                                    Text(c).font(.callout.monospacedDigit())
-                                        .fontWeight(t.highlightRow == i ? .bold : .regular)
-                                        .foregroundStyle(t.highlightRow == i ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            ForEach(result.charts, id: \.self) { c in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(c.title).font(.headline)
-                    Image(nsImage: PsychroRenderer.image(c))
-                        .resizable().aspectRatio(820.0 / 520.0, contentMode: .fit)
-                        .frame(maxWidth: 900)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.quaternary))
-                    ForEach(Array(PsychroRenderer.legend(c).enumerated()), id: \.offset) { k, l in
-                        Text(l).font(.callout.monospacedDigit()).foregroundStyle(Color(nsColor: PsychroRenderer.color(k))).textSelection(.enabled)
-                    }
-                }
-            }
-            if !result.steps.isEmpty {
-                DisclosureGroup("Justification (\(result.steps.count) étapes)") {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(result.steps, id: \.self) { s in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(s.label).font(.callout.bold())
-                                Text(s.formula).font(.callout.monospaced()).foregroundStyle(.secondary)
-                                if !s.substituted.isEmpty { Text(s.substituted).font(.callout.monospaced()) }
-                                if !s.result.isEmpty { Text(s.result).font(.callout.monospaced().bold()) }
-                            }
-                            .textSelection(.enabled)
-                        }
-                    }.padding(.top, 6)
-                }
-                .font(.headline)
-            }
-            if !result.notes.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(result.notes, id: \.self) { Label($0, systemImage: "info.circle").font(.callout) }
-                }.foregroundStyle(.secondary)
-            }
-            if !calculator.references.isEmpty || !calculator.limits.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    if !calculator.references.isEmpty {
-                        Text("Références : " + calculator.references.joined(separator: " · "))
-                    }
-                    ForEach(calculator.limits, id: \.self) { Text("Limite : " + $0) }
-                }
-                .font(.caption).foregroundStyle(.tertiary)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(field.label).font(.callout).fixedSize(horizontal: false, vertical: true)
+            if let h = field.help, !h.isEmpty {
+                Text(h).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private func icon(_ s: Status) -> String {
-        switch s { case .ok: "checkmark.circle.fill"; case .warning: "exclamationmark.triangle.fill"
-        case .fail: "xmark.octagon.fill"; case .info: "info.circle" }
-    }
-    private func color(_ s: Status) -> Color {
-        switch s { case .ok: .green; case .warning: .orange; case .fail: .red; case .info: .secondary }
+    private func bump(_ d: Double, _ mn: Double?, _ mx: Double?) {
+        var v = ((value.number + d) * 1e6).rounded() / 1e6
+        if let mn { v = max(mn, v) }
+        if let mx { v = min(mx, v) }
+        value = .number(v)
     }
 }
 
-struct StatusBadge: View {
-    let status: Status
+/// Champ numérique : mise à jour à chaque frappe, virgule ou point acceptés, unité affichée dans le champ.
+struct NumberField: View {
+    @Binding var value: Double
+    let unit: String
+    let tint: Color
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
     var body: some View {
-        Text(status.label.uppercased())
-            .font(.caption.bold())
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .foregroundStyle(.white)
-            .background(bg, in: Capsule())
+        HStack(spacing: 5) {
+            TextField("", text: $text)
+                .textFieldStyle(.plain)
+                .multilineTextAlignment(.trailing)
+                .font(.body.monospacedDigit().weight(.medium))
+                .focused($focused)
+            if !unit.isEmpty { Text(unit).font(.callout).foregroundStyle(.secondary).lineLimit(1).fixedSize() }
+        }
+        .padding(.horizontal, 9)
+        .frame(height: 29)
+        .background(Theme.field, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
+            .strokeBorder(focused ? tint : (valid ? Theme.stroke : Theme.fail), lineWidth: focused ? 1.6 : 1))
+        .onAppear { text = Self.format(value) }
+        .onChange(of: text) { if let v = Self.parse(text), v != value { value = v } }
+        .onChange(of: value) { if Self.parse(text) != value { text = Self.format(value) } }
+        .onChange(of: focused) { if !focused { text = Self.format(value) } }
     }
-    private var bg: Color {
-        switch status { case .ok: .green; case .warning: .orange; case .fail: .red; case .info: .gray }
+
+    private var valid: Bool { Self.parse(text) != nil }
+
+    static func parse(_ s: String) -> Double? {
+        let t = s.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-")
+            .replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "\u{202F}", with: "").replacingOccurrences(of: "\u{00A0}", with: "")
+        guard let v = Double(t), v.isFinite else { return nil }
+        return v
+    }
+
+    static func format(_ v: Double) -> String {
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: "fr_FR")
+        f.numberStyle = .decimal
+        f.usesGroupingSeparator = false
+        f.maximumFractionDigits = 6
+        return f.string(from: NSNumber(value: v)) ?? "\(v)"
     }
 }
 
-// MARK: - Aperçu, impression, enregistrement
+// MARK: - Aperçu de la note, impression, enregistrement
 
-struct PDFPreviewSheet: View {
-    let data: Data
-    let suggestedName: String
-    var onPrint: () -> Void
+struct NoteSheet: View {
+    @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
+    @Binding var objet: String
+    @Binding var indice: String
+    @Binding var comment: String
+    let placeholder: String
+    let projectName: String?
+    let suggestedName: String
+    var makePDF: () -> Data
 
     var body: some View {
-        VStack(spacing: 0) {
-            PDFKitView(data: data)
-            Divider()
-            HStack {
-                Button("Fermer") { dismiss() }.keyboardShortcut(.cancelAction)
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Note de calcul").font(.title2.bold())
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Objet").font(.callout.weight(.medium))
+                    TextField(placeholder, text: $objet).textFieldStyle(.roundedBorder)
+                }
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Indice").font(.callout.weight(.medium))
+                    TextField("A", text: $indice).textFieldStyle(.roundedBorder).frame(width: 70)
+                }
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Observations").font(.callout.weight(.medium))
+                    TextField("Remarques imprimées en fin de note", text: $comment, axis: .vertical)
+                        .lineLimit(4...8).textFieldStyle(.roundedBorder)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Affaire").font(.callout.weight(.medium))
+                    Text(projectName ?? "Calcul non rattaché à un projet").font(.callout).foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("En-tête").font(.callout.weight(.medium))
+                    Text(store.company.name).font(.callout).foregroundStyle(.secondary)
+                    SettingsLink { Text("Modifier mon entreprise…") }.buttonStyle(.link).font(.callout)
+                }
                 Spacer()
-                Button("Exporter PDF…") {
+                Button { NotePrinting.print(makePDF()) } label: { Label("Imprimer…", systemImage: "printer").frame(maxWidth: .infinity) }
+                    .controlSize(.large).buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                Button {
                     let p = NSSavePanel()
                     p.allowedContentTypes = [.pdf]
                     p.nameFieldStringValue = suggestedName
-                    if p.runModal() == .OK, let u = p.url { try? data.write(to: u) }
-                }
-                Button("Imprimer…") { onPrint() }.keyboardShortcut(.defaultAction)
-            }.padding(12)
+                    if p.runModal() == .OK, let u = p.url { try? makePDF().write(to: u) }
+                } label: { Label("Exporter en PDF…", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity) }
+                    .controlSize(.large)
+                Button { dismiss() } label: { Text("Fermer").frame(maxWidth: .infinity) }
+                    .controlSize(.large).keyboardShortcut(.cancelAction)
+            }
+            .padding(20)
+            .frame(width: 290)
+            Divider()
+            PDFKitView(data: makePDF())
         }
-        .frame(width: 720, height: 860)
+        .frame(width: 1020, height: 800)
     }
 }
 
@@ -350,7 +361,9 @@ struct PDFKitView: NSViewRepresentable {
         v.document = PDFDocument(data: data)
         return v
     }
-    func updateNSView(_ v: PDFView, context: Context) { v.document = PDFDocument(data: data) }
+    func updateNSView(_ v: PDFView, context: Context) {
+        if v.document?.dataRepresentation() != data { v.document = PDFDocument(data: data) }
+    }
 }
 
 enum NotePrinting {
@@ -369,20 +382,28 @@ enum NotePrinting {
 struct SaveSheet: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
+    var defaultProject: UUID?
     var onSave: (UUID) -> Void
     @State private var selection: UUID?
     @State private var newName = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Enregistrer dans un projet").font(.headline)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                IconTile(symbol: "folder.badge.plus", tint: Theme.brand, size: 40)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Enregistrer dans un projet").font(.title3.bold())
+                    Text("Vous retrouverez ce calcul avec ses valeurs.").font(.callout).foregroundStyle(.secondary)
+                }
+            }
             if !store.projects.isEmpty {
-                Picker("Projet", selection: $selection) {
+                Picker("Projet existant", selection: $selection) {
                     Text("—").tag(UUID?.none)
                     ForEach(store.projects) { Text($0.name).tag(Optional($0.id)) }
                 }
             }
-            TextField("…ou nouveau projet", text: $newName)
+            TextField(store.projects.isEmpty ? "Nom du nouveau projet" : "…ou nom d'un nouveau projet", text: $newName)
+                .textFieldStyle(.roundedBorder)
             HStack {
                 Spacer()
                 Button("Annuler") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -397,8 +418,8 @@ struct SaveSheet: View {
                 .disabled(selection == nil && newName.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
-        .padding(20)
-        .frame(width: 380)
-        .onAppear { selection = store.projects.last?.id }
+        .padding(22)
+        .frame(width: 420)
+        .onAppear { selection = defaultProject ?? store.projects.last?.id }
     }
 }

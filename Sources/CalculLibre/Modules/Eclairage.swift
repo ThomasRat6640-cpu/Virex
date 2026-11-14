@@ -128,6 +128,7 @@ struct EclairageInterieur: Calculator {
             r.tables = [ResultTable(title: "Exigences NF EN 12464-1 du local", headers: ["Em", "U0", "UGR max", "Ra min"],
                                     rows: [[Fmt.u(loc.em, "lx", 0), Fmt.n(loc.u0, 2), Fmt.n(loc.ugr, 0), Fmt.n(loc.ra, 0)]])]
         }
+        r.figures = [Fig.gridPlan(title: "Implantation des luminaires", a: a, b: b, nx: Int(best.nx), ny: Int(best.ny), itemLabel: "luminaires")]
         r.notes = ["Efficacité lumineuse du luminaire : \(Fmt.n(efficacite, 0)) lm/W.",
                    "Distance des luminaires aux murs : environ la moitié de l'entraxe."]
         return r

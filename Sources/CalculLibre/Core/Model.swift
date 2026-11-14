@@ -148,6 +148,8 @@ struct CalcResult {
     var notes: [String] = []
     /// Diagrammes de l'air humide (Carrier) affichés et imprimés.
     var charts: [PsychroChart] = []
+    /// Schémas (plans, coupes, schémas statiques) affichés et imprimés.
+    var figures: [Figure] = []
     var error: String? = nil
 
     var globalStatus: Status {
@@ -181,10 +183,16 @@ protocol Calculator {
     var limits: [String] { get }
     var fields: [Field] { get }
     func compute(_ i: Inputs) -> CalcResult
+    /// Champ utile pour la saisie en cours ? Un champ masqué n'est ni affiché ni imprimé.
+    func isVisible(_ field: Field, _ i: Inputs) -> Bool
+    /// Groupes de champs repliés à l'ouverture.
+    var collapsedGroups: [String] { get }
 }
 
 extension Calculator {
     var limits: [String] { [] }
+    func isVisible(_ field: Field, _ i: Inputs) -> Bool { true }
+    var collapsedGroups: [String] { [] }
     var defaults: [String: Value] { Dictionary(uniqueKeysWithValues: fields.map { ($0.id, $0.defaultValue) }) }
 }
 

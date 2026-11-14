@@ -1,6 +1,5 @@
 import SwiftUI
 import AppKit
-import PDFKit
 import UniformTypeIdentifiers
 
 @main
@@ -9,6 +8,7 @@ struct CalculLibreApp: App {
 
     init() {
         SelfTest.runIfRequested()
+        Snapshot.runIfRequested()
         // Lancé hors bundle (swift run) : forcer une app au premier plan avec menu.
         NSApplication.shared.setActivationPolicy(.regular)
     }
@@ -17,8 +17,9 @@ struct CalculLibreApp: App {
         WindowGroup("CalculLibre") {
             RootView()
                 .environmentObject(store)
-                .frame(minWidth: 1100, minHeight: 700)
+                .frame(minWidth: 1120, minHeight: 700)
         }
+        .defaultSize(width: 1400, height: 880)
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .newItem) {}
@@ -27,7 +28,7 @@ struct CalculLibreApp: App {
         Settings {
             CompanySettingsView()
                 .environmentObject(store)
-                .frame(width: 520)
+                .frame(width: 540)
         }
     }
 }
@@ -36,62 +37,51 @@ struct CalculLibreApp: App {
 
 enum SidebarItem: Hashable {
     case home
+    case favorites
     case category(String)
     case project(UUID)
 }
 
+/// Ouverture d'un calculateur (vierge ou enregistré dans un projet).
+struct CalcRoute: Hashable {
+    var calcID: String
+    var savedID: UUID? = nil
+    var projectID: UUID? = nil
+}
+
 struct RootView: View {
     @EnvironmentObject var store: Store
-    @State private var sidebar: SidebarItem? = .home
-    @State private var selectedCalc: String?
-    @State private var openedSaved: SavedCalc?
-    @State private var openedProject: UUID?
+    @State private var sidebar: SidebarItem?
+    @State private var path: [CalcRoute]
     @State private var search = ""
     @State private var newProjectName = ""
     @State private var askingProject = false
 
+    init(initialSidebar: SidebarItem = .home, initialPath: [CalcRoute] = []) {
+        _sidebar = State(initialValue: initialSidebar)
+        _path = State(initialValue: initialPath)
+    }
+
     var body: some View {
         NavigationSplitView {
-            List(selection: $sidebar) {
-                Label("Tous les calculateurs", systemImage: "square.grid.2x2").tag(SidebarItem.home)
-                ForEach(poles, id: \.self) { pole in
-                    Section(pole) {
-                        ForEach(Cat.all.filter { $0.pole == pole }) { c in
-                            let n = Catalog.inCategory(c).count
-                            if n > 0 {
-                                Label(c.name, systemImage: c.symbol)
-                                    .badge(n)
-                                    .tag(SidebarItem.category(c.id))
-                            }
+            sidebarList
+                .navigationSplitViewColumnWidth(min: 225, ideal: 245, max: 320)
+        } detail: {
+            NavigationStack(path: $path) {
+                rootContent
+                    .navigationDestination(for: CalcRoute.self) { rt in
+                        if let c = Catalog.calculator(rt.calcID) {
+                            CalculatorView(calculator: c, saved: store.savedCalc(rt.savedID, in: rt.projectID), projectID: rt.projectID)
+                                .id(rt)
+                        } else {
+                            ContentUnavailableView("Calculateur introuvable", systemImage: "questionmark.circle")
                         }
                     }
-                }
-                Section("Projets") {
-                    ForEach(store.projects) { p in
-                        Label(p.name, systemImage: "folder").tag(SidebarItem.project(p.id))
-                            .contextMenu {
-                                Button("Supprimer le projet", role: .destructive) {
-                                    store.projects.removeAll { $0.id == p.id }
-                                }
-                            }
-                    }
-                    Button { askingProject = true } label: { Label("Nouveau projet", systemImage: "plus") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary)
-                }
-            }
-            .navigationSplitViewColumnWidth(min: 220, ideal: 250)
-        } content: {
-            contentColumn
-                .navigationSplitViewColumnWidth(min: 260, ideal: 300)
-        } detail: {
-            if let id = selectedCalc, let calc = Catalog.calculator(id) {
-                CalculatorView(calculator: calc, saved: openedSaved, projectID: openedProject)
-                    .id(id + (openedSaved?.id.uuidString ?? ""))
-            } else {
-                WelcomeView()
             }
         }
         .searchable(text: $search, placement: .sidebar, prompt: "Rechercher un calcul")
+        .onChange(of: sidebar) { path = [] }
+        .onChange(of: search) { if !search.isEmpty { path = [] } }
         .alert("Nouveau projet", isPresented: $askingProject) {
             TextField("Nom de l'affaire", text: $newProjectName)
             Button("Créer") {
@@ -100,119 +90,99 @@ struct RootView: View {
                 newProjectName = ""
             }
             Button("Annuler", role: .cancel) { newProjectName = "" }
+        } message: {
+            Text("Un projet regroupe les calculs d'une même affaire.")
         }
     }
 
-    private var poles: [String] {
-        var seen: [String] = []
-        for c in Cat.all where !seen.contains(c.pole) { seen.append(c.pole) }
-        return seen
+    private func open(_ id: String) {
+        store.touchRecent(id)
+        path.append(CalcRoute(calcID: id))
     }
 
-    @ViewBuilder private var contentColumn: some View {
-        switch sidebar {
-        case .project(let pid):
-            if let p = store.project(pid) {
-                ProjectView(project: p) { saved in
-                    openedSaved = saved
-                    openedProject = pid
-                    selectedCalc = saved.calculatorID
-                }
-            }
-        case .category(let cid):
-            calcList(Catalog.all.filter { $0.category.id == cid })
-        default:
-            calcList(Catalog.all)
-        }
-    }
+    // MARK: Barre latérale
 
-    private func calcList(_ calcs: [any Calculator]) -> some View {
-        let q = search.lowercased()
-        let filtered = q.isEmpty ? calcs : Catalog.all.filter {
-            $0.title.lowercased().contains(q) || $0.summary.lowercased().contains(q)
-                || $0.references.joined().lowercased().contains(q)
-        }
-        return List(selection: Binding(get: { selectedCalc }, set: { v in
-            openedSaved = nil; openedProject = nil; selectedCalc = v
-        })) {
-            ForEach(filtered, id: \.id) { c in
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(c.title).font(.headline)
-                    Text(c.summary).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                    if let r = c.references.first {
-                        Text(r).font(.caption2).foregroundStyle(.tint).lineLimit(1)
-                    }
-                }
-                .padding(.vertical, 3)
-                .tag(c.id)
-            }
-        }
-        .overlay { if filtered.isEmpty { ContentUnavailableView.search(text: search) } }
-    }
-}
-
-struct WelcomeView: View {
-    var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "function").font(.system(size: 54)).foregroundStyle(.tint)
-            Text("CalculLibre").font(.largeTitle.bold())
-            Text("\(Catalog.all.count) calculateurs du bâtiment — CVC, plomberie, électricité, structure, enveloppe.\nNotes de calcul PDF imprimables, gratuites et sans abonnement.")
-                .multilineTextAlignment(.center).foregroundStyle(.secondary)
-            Text("Choisissez un calculateur dans la liste. Renseignez votre entreprise dans Réglages (⌘,) pour l'en-tête des notes.")
-                .font(.callout).foregroundStyle(.tertiary).multilineTextAlignment(.center)
-        }
-        .padding(40)
-        .frame(maxWidth: 560)
-    }
-}
-
-// MARK: - Projets
-
-struct ProjectView: View {
-    @EnvironmentObject var store: Store
-    let project: Project
-    var open: (SavedCalc) -> Void
-
-    var body: some View {
-        List {
+    private var sidebarList: some View {
+        List(selection: $sidebar) {
             Section {
-                TextField("Client", text: binding(\.client))
-                TextField("Adresse du chantier", text: binding(\.site))
-            } header: { Text(project.name).font(.title3.bold()) }
-            Section("Calculs (\(project.calcs.count))") {
-                if project.calcs.isEmpty {
-                    Text("Aucun calcul. Ouvrez un calculateur puis « Enregistrer dans un projet ».")
-                        .font(.callout).foregroundStyle(.secondary)
-                }
-                ForEach(project.calcs) { c in
-                    Button { open(c) } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(c.title).font(.headline)
-                            Text("\(Catalog.calculator(c.calculatorID)?.title ?? c.calculatorID) · indice \(c.indice) · \(c.date.formatted(date: .abbreviated, time: .omitted))")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }.buttonStyle(.plain)
-                    .contextMenu {
-                        Button("Dupliquer (variante)") { duplicate(c) }
-                        Button("Supprimer", role: .destructive) { delete(c) }
+                Label("Accueil", systemImage: "house").tag(SidebarItem.home)
+                Label("Favoris", systemImage: "star").badge(store.favorites.count).tag(SidebarItem.favorites)
+            }
+            ForEach(Theme.poles, id: \.self) { pole in
+                Section(pole) {
+                    ForEach(Cat.all.filter { $0.pole == pole && !Catalog.inCategory($0).isEmpty }) { c in
+                        Label { Text(c.name) } icon: { Image(systemName: c.symbol).foregroundStyle(c.tint) }
+                            .badge(Catalog.inCategory(c).count)
+                            .tag(SidebarItem.category(c.id))
                     }
                 }
             }
+            Section("Projets") {
+                ForEach(store.projects) { p in
+                    Label(p.name, systemImage: "folder").badge(p.calcs.count).tag(SidebarItem.project(p.id))
+                        .contextMenu {
+                            Button("Supprimer le projet", role: .destructive) {
+                                if sidebar == .project(p.id) { sidebar = .home }
+                                store.projects.removeAll { $0.id == p.id }
+                            }
+                        }
+                }
+                Button { askingProject = true } label: { Label("Nouveau projet", systemImage: "plus.circle") }
+                    .buttonStyle(.plain).foregroundStyle(.secondary)
+            }
+        }
+        .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom) {
+            SettingsLink {
+                Label("Mon entreprise", systemImage: "building.2")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 16).padding(.vertical, 10)
         }
     }
 
-    private func binding(_ kp: WritableKeyPath<Project, String>) -> Binding<String> {
-        Binding(get: { store.project(project.id)?[keyPath: kp] ?? "" }, set: { v in
-            if let i = store.projects.firstIndex(where: { $0.id == project.id }) { store.projects[i][keyPath: kp] = v }
-        })
+    // MARK: Contenu
+
+    @ViewBuilder private var rootContent: some View {
+        let q = search.trimmingCharacters(in: .whitespaces)
+        if !q.isEmpty {
+            CalculatorGridPage(title: "Résultats pour « \(q) »", subtitle: nil, symbol: "magnifyingglass", tint: Theme.brand,
+                               calculators: Catalog.search(q), showCategory: true, emptyText: "Aucun calculateur ne correspond à cette recherche.", open: open)
+        } else {
+            switch sidebar {
+            case .category(let cid):
+                if let c = Cat.all.first(where: { $0.id == cid }) {
+                    CalculatorGridPage(title: c.name, subtitle: c.pole, symbol: c.symbol, tint: c.tint,
+                                       calculators: Catalog.inCategory(c), showCategory: false, emptyText: "", open: open)
+                }
+            case .favorites:
+                CalculatorGridPage(title: "Favoris", subtitle: nil, symbol: "star.fill", tint: Theme.warn,
+                                   calculators: store.favorites.compactMap { Catalog.calculator($0) }, showCategory: true,
+                                   emptyText: "Aucun favori pour l'instant. Ouvrez un calculateur, puis cliquez sur l'étoile dans la barre d'outils.", open: open)
+            case .project(let pid):
+                if let p = store.project(pid) {
+                    ProjectView(project: p) { saved in
+                        path.append(CalcRoute(calcID: saved.calculatorID, savedID: saved.id, projectID: pid))
+                    }
+                }
+            default:
+                HomeView(openCategory: { sidebar = .category($0) }, open: open)
+            }
+        }
     }
-    private func duplicate(_ c: SavedCalc) {
-        var d = c; d.id = UUID(); d.title += " (variante)"; d.date = Date()
-        store.save(calc: d, in: project.id)
-    }
-    private func delete(_ c: SavedCalc) {
-        if let i = store.projects.firstIndex(where: { $0.id == project.id }) {
-            store.projects[i].calcs.removeAll { $0.id == c.id }
+}
+
+extension Catalog {
+    /// Recherche sans tenir compte des accents ni de la casse.
+    static func search(_ query: String) -> [any Calculator] {
+        func norm(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR")) }
+        let words = norm(query).split(separator: " ").map(String.init)
+        guard !words.isEmpty else { return [] }
+        return all.filter { c in
+            let hay = norm(c.title + " " + c.summary + " " + c.category.name + " " + c.references.joined(separator: " "))
+            return words.allSatisfy { hay.contains($0) }
         }
     }
 }
@@ -224,7 +194,7 @@ struct CompanySettingsView: View {
 
     var body: some View {
         Form {
-            Section("En-tête des notes de calcul") {
+            Section {
                 TextField("Raison sociale", text: $store.company.name)
                 TextField("Métier · département", text: $store.company.trade)
                 TextField("Adresse", text: $store.company.address)
@@ -232,6 +202,10 @@ struct CompanySettingsView: View {
                 TextField("E-mail", text: $store.company.email)
                 TextField("SIRET", text: $store.company.siret)
                 TextField("Rédacteur", text: $store.company.author)
+            } header: {
+                Text("En-tête des notes de calcul")
+            } footer: {
+                Text("Ces informations sont imprimées en haut de chaque note de calcul. Elles restent sur ce Mac.")
             }
             Section("Logo") {
                 HStack {

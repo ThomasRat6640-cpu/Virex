@@ -4,6 +4,7 @@ enum Cat {
     // Génie climatique
     static let chauffage   = Category(id: "chauffage", name: "Chauffage", symbol: "flame", pole: "Génie climatique")
     static let ventilation = Category(id: "ventilation", name: "Ventilation & Clim", symbol: "wind", pole: "Génie climatique")
+    static let froid       = Category(id: "froid", name: "Froid & Chambres froides", symbol: "snowflake", pole: "Génie climatique")
     static let gaz         = Category(id: "gaz", name: "Gaz", symbol: "flame.circle", pole: "Génie climatique")
     // Plomberie
     static let plomberie   = Category(id: "plomberie", name: "Plomberie & Sanitaire", symbol: "drop", pole: "Plomberie")
@@ -22,7 +23,7 @@ enum Cat {
     // Utilitaires
     static let donnees     = Category(id: "donnees", name: "Données & Conversions", symbol: "tablecells", pole: "Données & Utilitaires")
 
-    static let all: [Category] = [chauffage, ventilation, gaz, plomberie, electricite, eclairage,
+    static let all: [Category] = [chauffage, ventilation, froid, gaz, plomberie, electricite, eclairage,
                                   beton, acierBois, mecanique, escaliers, isolation, acoustique, renovation, donnees]
 }
 

@@ -277,8 +277,11 @@ enum PsychroRenderer {
         }
     }
 
+    /// Taille de conception de l'image à l'écran (les textes sont pensés pour cette largeur).
+    static let imageSize = CGSize(width: 640, height: 410)
+
     /// Image du diagramme (écran).
-    static func image(_ c: PsychroChart, size: CGSize = CGSize(width: 820, height: 520)) -> NSImage {
-        NSImage(size: size, flipped: false) { r in draw(c, in: r); return true }
+    static func image(_ c: PsychroChart) -> NSImage {
+        NSImage(size: imageSize, flipped: false) { r in draw(c, in: r); return true }
     }
 }

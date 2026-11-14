@@ -959,8 +959,8 @@ private let denrees: [Denree] = [
 
 struct VentChambreFroide: Calculator {
     let id = "vent.chambre-froide"
-    let title = "Puissance frigorifique d'une chambre froide"
-    let category = Cat.ventilation
+    let title = "Chambre froide — bilan simplifié (U unique)"
+    let category = Cat.froid
     let summary = "Bilan journalier d'une chambre froide positive ou négative : parois, refroidissement et congélation des denrées, renouvellement d'air, éclairage, personnel, puis puissance selon le temps de marche."
     let references = ["ASHRAE Handbook — Refrigeration 2018, chap. 24 « Refrigerated-Facility Loads » (éq. 1 à 9, tableau 1)",
                       "ASHRAE Handbook — Refrigeration 2018, chap. 19 (propriétés thermiques des denrées)",

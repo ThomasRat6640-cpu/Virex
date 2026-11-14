@@ -192,6 +192,7 @@ struct IsoParoiRU: Calculator {
             Step(label: "Coefficient de transmission surfacique", formula: "U = 1 / RT",
                  substituted: "U = 1 / \(Fmt.n(Rt, 3))", result: "U = \(Fmt.n(U, 3)) W/(m²·K)"),
         ]
+        r.figures = [Fig.wallProfile(title: "Coupe de la paroi (profil indicatif pour 20 °C dedans, 0 °C dehors)", layers: couches.map { Fig.Layer(name: $0.nom, e: $0.e, r: $0.R) }, rsi: rs.rsi, rse: rs.rse, ti: 20, te: 0)]
         r.notes = ["Seuils RT existant : murs 2,9 ; toiture-terrasse 3,3 ; rampants 4,4 ; combles perdus 4,8 ; planchers bas 2,7 m²·K/W (arrêté du 22 mars 2017).",
                    "Seuils des aides (R de l'isolant) : murs 3,7 ; rampants 6 ; combles perdus 7 ; planchers bas 3 ; toiture-terrasse 4,5 m²·K/W.",
                    "En construction neuve, la RE2020 n'impose pas de R par paroi : l'exigence porte sur le Bbio et le ratio de ponts thermiques ; U ≈ 0,20 à 0,25 W/(m²·K) pour un mur est un ordre de grandeur courant."]

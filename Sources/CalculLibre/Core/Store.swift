@@ -37,6 +37,9 @@ struct Project: Codable, Identifiable, Equatable {
 final class Store: ObservableObject {
     @Published var company = Company() { didSet { save() } }
     @Published var projects: [Project] = [] { didSet { save() } }
+    /// Identifiants des calculateurs favoris et récemment ouverts.
+    @Published var favorites: [String] = [] { didSet { save() } }
+    @Published var recents: [String] = [] { didSet { save() } }
 
     private let url: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -45,23 +48,34 @@ final class Store: ObservableObject {
         return dir.appendingPathComponent("donnees.json")
     }()
 
-    private struct Snapshot: Codable { var company: Company; var projects: [Project] }
+    private struct Snapshot: Codable {
+        var company: Company
+        var projects: [Project]
+        var favorites: [String]?
+        var recents: [String]?
+    }
     private var loading = false
+    private let persistent: Bool
 
-    init() {
+    /// `inMemory` : aucune lecture ni écriture sur disque (captures d'écran, tests).
+    init(inMemory: Bool = false) {
+        persistent = !inMemory
+        guard persistent else { return }
         loading = true
         if let d = try? Data(contentsOf: url), let s = try? JSONDecoder().decode(Snapshot.self, from: d) {
             company = s.company
             projects = s.projects
+            favorites = s.favorites ?? []
+            recents = s.recents ?? []
         }
         loading = false
     }
 
     private func save() {
-        guard !loading else { return }
+        guard !loading, persistent else { return }
         let enc = JSONEncoder()
         enc.outputFormatting = .prettyPrinted
-        if let d = try? enc.encode(Snapshot(company: company, projects: projects)) {
+        if let d = try? enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents)) {
             try? d.write(to: url, options: .atomic)
         }
     }
@@ -82,4 +96,21 @@ final class Store: ObservableObject {
     }
 
     func project(_ id: UUID?) -> Project? { projects.first { $0.id == id } }
+
+    func savedCalc(_ id: UUID?, in projectID: UUID?) -> SavedCalc? {
+        guard let id else { return nil }
+        return project(projectID)?.calcs.first { $0.id == id }
+    }
+
+    func isFavorite(_ id: String) -> Bool { favorites.contains(id) }
+
+    func toggleFavorite(_ id: String) {
+        if favorites.contains(id) { favorites.removeAll { $0 == id } } else { favorites.append(id) }
+    }
+
+    func touchRecent(_ id: String) {
+        var r = recents.filter { $0 != id }
+        r.insert(id, at: 0)
+        recents = Array(r.prefix(6))
+    }
 }

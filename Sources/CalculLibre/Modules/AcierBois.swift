@@ -209,6 +209,7 @@ struct PoutreAcier: Calculator {
                                     return [q.nom, Fmt.n(q.G, 1), Fmt.pct(w.med / w.mrd * 100, 0), Fmt.pct(w.wTot / limTot * 100, 0), conforme(q) ? "Conforme" : "Non conforme"]
                                 }, highlightRow: nil)]
         r.tables[0].highlightRow = hl
+        r.figures = [Fig.beam(span: "L = \(Fmt.n(L)) m", load: "qu = \(Fmt.n(1.35 * v.gTot + 1.5 * Q, 2)) kN/m (ELU)", moment: "MEd = \(Fmt.n(v.med, 1)) kN·m", shear: "VEd = \(Fmt.n(v.ved, 1)) kN", deflection: "flèche \(Fmt.n(v.wTot, 1)) mm", section: .i(name: p.nom, h: p.h, b: p.b, tw: p.tw, tf: p.tf))]
         r.notes = ["Poids propre du profil inclus dans G.", "Vérifier aussi les appuis (écrasement de l'âme) et les assemblages."]
         return r
     }
@@ -744,6 +745,7 @@ struct TerrasseBois: Calculator {
             Step(label: "Portée maximale (recherche par pas de 5 cm, classe de service 3)", formula: "max L tel que flexion, cisaillement et flèches ≤ 100 %",
                  substituted: "", result: "L max = \(Fmt.n(Lmax * 100, 0)) cm ; guide de pose \(Fmt.n(lPose * 100, 0)) cm → \(Fmt.n(travées, 0)) travées de \(Fmt.n(la / travées * 100, 0)) cm"),
         ] + stepsBois(v, c: c, b: bl, h: hl, L: la / travées, cs: 3)
+        r.figures = [Fig.deckPlan(lg: lg, la: la, nLamb: Int(nLamb), plotsPerLamb: Int(plotsParLamb))]
         r.notes = ["Pente des lames ≥ 1 % dans le sens de la longueur pour l'écoulement de l'eau.",
                    "Lambourdes en bois de classe d'emploi 4 (contact avec l'humidité) ; vide d'air sous lambourdes ventilé."]
         return r
