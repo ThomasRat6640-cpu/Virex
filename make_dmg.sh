@@ -6,13 +6,15 @@ export DEVELOPER_DIR=/Library/Developer/CommandLineTools
 VERSION=${1:-1.0}
 ARM=$HOME/Library/Developer/CalculLibre-build
 X86=$HOME/Library/Developer/CalculLibre-build-x86
+core/build_native.sh   # cœur de calcul commun (C#), universel
 swift build -c release --scratch-path "$ARM"
 swift build -c release --triple x86_64-apple-macosx14.0 --scratch-path "$X86"
 
 STAGE=$HOME/Library/Developer/CalculLibre-dmg
 rm -rf "$STAGE"; mkdir -p "$STAGE"
 APP=$STAGE/CalculLibre.app
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
+cp core/out/libCalculLibreCore.dylib "$APP/Contents/Frameworks/"
 lipo -create "$ARM/release/CalculLibre" "$X86/x86_64-apple-macosx/release/CalculLibre" -output "$APP/Contents/MacOS/CalculLibre"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PL

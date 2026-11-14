@@ -2,5 +2,6 @@
 
 | Qui | Sujet | Branche / issue | État |
 |---|---|---|---|
-| Thomas | Édition simple des schémas P&ID | à créer | prévu |
-| Enzo | (à remplir par le Claude d'Enzo) | | |
+| Thomas | Cœur commun C# (calculs + P&ID) et app Mac branchée dessus | thomas/coeur-commun | PR ouverte, à relire |
+| Thomas | Édition simple des schémas P&ID (côté Mac) | à créer | prévu |
+| Enzo | Interface Windows WinUI 3 (`windows/`) | enzo/… | à démarrer |

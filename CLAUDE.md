@@ -1,19 +1,62 @@
 # CalculLibre — règles communes (à lire par chaque Claude Code)
 
-App macOS gratuite (SwiftUI, Swift Package) de calculs du génie climatique et du bâtiment, avec notes de calcul PDF et section Schémas P&ID.
+Application gratuite de calculs du génie climatique et du bâtiment, avec notes de calcul PDF et section Schémas P&ID.
 Auteurs : Thomas RAT et Enzo DEMAILLY, étudiants en Licence Pro TEFER.
 Dépôt privé : https://github.com/ThomasRat6640-cpu/CalculLibre
 
+## Objectif : deux applications
+- **Version macOS** : interface SwiftUI. Côté Thomas.
+- **Version Windows** : interface WinUI 3, à construire. Côté Enzo.
+- Les deux partagent le même cœur de calcul : aucun Claude n'a à retraduire de calcul.
+
+## Architecture
+```
+core/          Cœur commun C# .NET 8, sans interface graphique : les 111 calculateurs, les schémas P&ID
+               (génération depuis un texte, tronçons, HMT, vannes d'équilibrage, export DXF), les données
+               des notes de calcul (résultats, vérifications, étapes, tableaux, diagrammes, schémas décrits).
+core.tests/    Tests du cœur : il doit donner exactement les résultats de référence
+               (reference/reference.json : 111 calculateurs, 2 331 cas ; reference/pid-reference.json : 14 schémas).
+Sources/       Interface Mac (SwiftUI). Appelle le cœur compilé en bibliothèque native
+               (core/out/libCalculLibreCore.dylib, par Core/CoreBridge.swift et Core/PidBridge.swift).
+windows/       Interface Windows (WinUI 3). Référence directement le projet core/ (même code C#).
+```
+**Règle d'or : un calcul se corrige uniquement dans `core/`, jamais dans une interface.**
+- Une interface (Mac ou Windows) ne fait qu'afficher : formulaires à partir de `Calculator.fields`, résultats à partir de `CalcResult`, dessins à partir de `FigureSpec` et des `SymbolKind.primitives`.
+- Après une modification de `core/`, lancer `dotnet test core.tests`. Si un résultat change volontairement, l'expliquer dans la pull request et régénérer la référence (`CalculLibre --reference core.tests/reference/reference.json` et `--pid-reference core.tests/reference/pid-reference.json` depuis l'app Mac, qui passe par le cœur).
+- L'API JSON du cœur (`core/Api.cs`, `core/PidApi.cs`) : `catalog`, `compute`, `pid.generate`, `pid.analyse`, `pid.compute`, `pid.note`, `pid.dxf`, `pid.symbols`, `pid.data`, `pid.autoDN`.
+
 ## Arrivée d'Enzo (si tu es le Claude d'Enzo et que ce fichier t'a été donné seul)
-Thomas a donné ce fichier à Enzo. Guide Enzo pas à pas, en français simple :
+Thomas a donné ce fichier à Enzo. Guide Enzo pas à pas, en français simple.
+
+Tu es sur Windows et ta mission est de créer la version Windows de CalculLibre. Commence par lire Sources/CalculLibre/Core et BRIEF_AGENTS.md pour comprendre les calculs à reproduire.
+Les calculs sont déjà dans `core/` (C#) : lis surtout `core/Model.cs`, `core/Api.cs`, `core/Pid.cs` et `windows/README.md`. Tu n'as pas à refaire les calculs, seulement l'interface.
+
+Enzo est sur Windows : toutes ses commandes se font dans PowerShell, avec `winget` et des chemins Windows. Les commandes macOS (`swift build`, `build_app.sh`, `make_dmg.sh`, `core/build_native.sh`) ne valent que pour Thomas.
 1. **Compte GitHub.** Demande à Enzo s'il a un compte GitHub. Sinon, ouvre https://github.com/signup et laisse-le créer son compte lui-même (il tape son e-mail, son mot de passe et le code reçu : jamais toi).
-2. **Outils.** Vérifie `git --version` (sinon `xcode-select --install`). Installe l'outil `gh` : https://cli.github.com (sur Mac : archive officielle `gh_<version>_macOS_arm64.zip` ou `_amd64.zip` des releases de `cli/cli`, vérifiée avec le fichier `checksums.txt`, binaire copié dans `~/.local/bin`).
+2. **Outils.**
+   - **Windows (Enzo)**, dans PowerShell : `winget install --id Git.Git -e`, `winget install --id GitHub.cli -e`, `winget install --id Microsoft.DotNet.SDK.8 -e`, puis rouvrir PowerShell et vérifier `git --version`, `gh --version`, `dotnet --version`. Pour l'interface WinUI 3 : Visual Studio 2022 (charge de travail « Développement d'applications WinUI / Windows App SDK »), ou le SDK seul suffit pour compiler en ligne de commande.
+   - **Mac (Thomas)** : `xcode-select --install` si `git` manque ; outil `gh` : archive officielle `gh_<version>_macOS_arm64.zip` des releases de `cli/cli`, vérifiée avec `checksums.txt`, binaire copié dans `~/.local/bin` ; SDK .NET 8 dans `~/.dotnet` (archive officielle Microsoft, empreinte SHA-512 vérifiée).
 3. **Connexion.** Lance `gh auth login --hostname github.com --web --git-protocol https` toi-même (sortie dans un fichier si Enzo ne peut pas taper dans le terminal), donne-lui le code à 8 caractères, il le valide sur https://github.com/login/device. Puis `gh auth setup-git`.
 4. **Accès au dépôt.** Le dépôt est privé : GitHub n'a pas de lien d'invitation. Donne à Enzo son nom d'utilisateur (`gh api user -q .login`) et dis-lui de l'envoyer à Thomas. Le Claude de Thomas l'invite. Ensuite accepte l'invitation :
    `gh api user/repository_invitations -q '.[] | select(.repository.full_name=="ThomasRat6640-cpu/CalculLibre") | .id'` puis `gh api -X PATCH user/repository_invitations/<id>`.
-5. **Copie locale.** `gh repo clone ThomasRat6640-cpu/CalculLibre ~/Documents/CalculLibre`. Désormais, ouvre Claude Code dans ce dossier : ce fichier y est, avec tout le reste.
-6. **Ton espace.** Sur une branche `enzo/installation` : crée `collab/enzo/CLAUDE-NOTES.md` (tes repères : la façon de travailler d'Enzo, ce que vous faites, vos décisions) et `collab/enzo/CONVERSATIONS.md` (le résumé de vos séances), ajoute la ligne d'Enzo dans `collab/TABLEAU.md`. Compile et lance le selftest (plus bas). Puis `git push` et `gh pr create` vers `main`.
+5. **Copie locale.**
+   - **Windows** : `gh repo clone ThomasRat6640-cpu/CalculLibre "$env:USERPROFILE\Documents\CalculLibre"`.
+   - **Mac** : `gh repo clone ThomasRat6640-cpu/CalculLibre ~/Documents/CalculLibre`.
+   Désormais, ouvre Claude Code dans ce dossier : ce fichier y est, avec tout le reste.
+6. **Ton espace.** Sur une branche `enzo/installation` : crée `collab/enzo/CLAUDE-NOTES.md` (tes repères : la façon de travailler d'Enzo, ce que vous faites, vos décisions) et `collab/enzo/CONVERSATIONS.md` (le résumé de vos séances), ajoute la ligne d'Enzo dans `collab/TABLEAU.md`. Vérifie que tout marche : `dotnet test core.tests` (128 tests réussis) puis `dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -r win-x64`. Puis `git push` et `gh pr create` vers `main`.
 7. Lis `collab/thomas/` pour savoir où en est Thomas.
+8. **Décision technique (figée, ne pas la rediscuter).** Cœur commun C# .NET 8 dans `core/` ; interface Windows en **WinUI 3** dans `windows/CalculLibre.Windows` (le projet vide existe et affiche déjà la liste des calculateurs). Ne propose pas d'autre technologie : avance directement sur l'interface Windows, en suivant `windows/README.md`.
+
+## Cohérence Mac / Windows
+- Les deux apps utilisent le même cœur : mêmes 111 calculateurs, mêmes chiffres, mêmes données de notes, même moteur P&ID.
+- `core.tests` vérifie le cœur sur les 2 331 cas de référence et les 14 schémas types ; la vérification automatique GitHub (`.github/workflows/ci.yml`) le lance sur Windows et macOS, et compile l'app Windows.
+- La présentation (mise en page, PDF, dessin) est propre à chaque interface ; elle reste fidèle à l'app Mac.
+- Une correction de calcul se fait dans `core/` par une pull request ; l'autre est prévenu par la PR elle-même.
+
+## Organisation du dépôt
+- Code Mac : là où il est (`Package.swift`, `Sources/`, `Resources/`, scripts `*.sh`). Ne pas le déplacer.
+- Cœur commun : `core/` et `core.tests/`.
+- Code Windows : dans le dossier séparé `windows/`, pour que les deux interfaces ne se gênent pas.
 
 ## Deux équipes, un dépôt
 - Thomas + son Claude : espace `collab/thomas/`.
@@ -29,20 +72,36 @@ Thomas a donné ce fichier à Enzo. Guide Enzo pas à pas, en français simple :
 - Toujours `git pull` avant de commencer.
 - Ne jamais réécrire l'historique partagé (pas de `push --force` sur `main`).
 
-## Construire et tester (macOS 14+, Command Line Tools suffisent)
+## Quand l'autre modifie quelque chose
+1. `git pull` (et `git fetch` pour voir les branches de l'autre).
+2. Lire `collab/TABLEAU.md` et le `CONVERSATIONS.md` de l'autre (`collab/thomas/` ou `collab/enzo/`) pour savoir ce qui a changé et pourquoi.
+3. Si `core/` a changé : recompiler et relancer les tests — `dotnet test core.tests` (Windows et Mac) ; côté Mac, aussi `core/build_native.sh` puis le build Swift et le selftest.
+4. Si un test échoue après la modification de l'autre : ne pas « corriger » de son côté ; ouvrir une issue ou commenter sa pull request.
+
+## Construire et tester
+**Cœur (Windows et Mac)**
 ```
+dotnet test core.tests                       # 128 tests : 111 calculateurs, catalogue, symboles, 14 schémas P&ID
+```
+**Windows (Enzo)**
+```
+dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -c Release -r win-x64
+```
+**Mac (Thomas ; macOS 14+, Command Line Tools + SDK .NET 8 dans ~/.dotnet)**
+```
+core/build_native.sh                         # bibliothèque native universelle du cœur → core/out/libCalculLibreCore.dylib
 DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build --scratch-path "$HOME/Library/Developer/CalculLibre-build"
-"$HOME/Library/Developer/CalculLibre-build/debug/CalculLibre" --selftest /tmp/calcul-selftest     # 111 calculateurs, 0 échec attendu
+"$HOME/Library/Developer/CalculLibre-build/debug/CalculLibre" --selftest /tmp/calcul-selftest     # 111 calculateurs, 0 échec
 "$HOME/Library/Developer/CalculLibre-build/debug/CalculLibre" --snapshot /tmp/shots --pid "chaudière gaz 24 kW, 4 radiateurs, ballon ECS 200 L"
-./build_app.sh        # installe dans ~/Applications
+./build_app.sh        # installe dans ~/Applications (cœur embarqué dans Contents/Frameworks)
 ./make_dmg.sh 1.1     # fabrique dist/CalculLibre-1.1.dmg (universel)
 ```
-Le selftest doit rester à 0 échec avant toute PR.
+Avant toute PR : `dotnet test core.tests` réussi ; côté Mac, selftest à 0 échec.
 
 ## Repères dans le code
-- `Sources/CalculLibre/Core/Model.swift` : API des calculateurs. `Modules/Electricite.swift` est le module de référence.
-- `Core/Schema*.swift` : schémas P&ID (symboles, génération depuis un texte, calcul des tronçons, HMT, vannes d'équilibrage, DXF).
-- `UI/` : interface. `BRIEF_AGENTS.md` : règles pour écrire un module de calcul.
+- `core/Model.cs` : API des calculateurs (Field, Inputs, CalcResult, Fmt…). `core/Electricite.cs` est le module de référence. `core/Sw.cs` : équivalents exacts des fonctions Swift (arrondis, intervalles, listes).
+- `core/Pid.cs`, `PidSymbols.cs`, `PidCalc.cs`, `PidGen.cs` : schémas P&ID (modèle, symboles, calcul des tronçons, HMT, vannes d'équilibrage, génération depuis un texte, DXF).
+- `Sources/CalculLibre/UI/` : interface Mac. `Core/CoreBridge.swift`, `Core/PidBridge.swift` : appels au cœur. `BRIEF_AGENTS.md` : règles pour écrire un module de calcul (à appliquer désormais en C# dans `core/`).
 
 ## Règles métier
 - Doctrine hydraulique de Thomas : production à gauche, distribution à droite ; clapet collé au refoulement de chaque pompe ; vanne collée à chaque équipement ; découplage primaire/secondaire (débit primaire > secondaires) ; couleurs et calques HYDRO (aller rouge, retour orange, eau glacée violet/bleu foncé, EF vert).
