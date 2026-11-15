@@ -29,6 +29,23 @@ dotnet test core.tests        # le cœur doit rester identique à la référence
   (`PidView.cs`). Le plan est dessiné avec son cadre et son cartouche (`PidDraw.Plan`) à l'écran, dans la note PDF et dans
   un « Plan PDF » A3 (`NotePdf.WritePlan`) ; l'export AutoCAD reçoit le même modèle (`DXFExport.data(s, modele:)`).
   Le contenu est mis en forme par le cœur (`CartoucheModele`, `DXFExport.cartouche`) : rien n'est décidé dans l'interface.
+- Schémas enregistrés dans les projets (`SavedSchema` dans `Store.cs`) : rouverts tels quels, avec leur texte et leur cartouche.
+- Lecture d'un plan papier (`PlanPapier.cs`) : photo, scan ou PDF envoyé à l'API Claude d'Anthropic (kit officiel `Anthropic`,
+  modèle `claude-opus-5-5`, même consigne que le Mac : `consigneLecturePlan` du cœur). Chacun utilise sa propre clé, rangée dans
+  le coffre d'identifiants de Windows (`CleIA`). Rien n'est envoyé sans une confirmation de l'utilisateur.
+- Mise à jour (`Maj.cs`) : cherche une version plus récente dans les versions publiées sur GitHub, télécharge
+  `CalculLibre-Setup-<version>.exe` avec une barre de progression, vérifie son empreinte SHA-256, lance l'installation.
+
+## Fabriquer le fichier d'installation
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\make_installer.ps1     # → dist\CalculLibre-Setup-<version>.exe
+```
+Prérequis : Inno Setup 6 (`winget install --id JRSoftware.InnoSetup -e`). Le script lance les tests du cœur, publie l'application
+autonome (rien d'autre à installer chez l'utilisateur) et fabrique l'installateur (`installer\CalculLibre.iss`, installation
+sans droits d'administrateur). Pour publier une version : augmenter `<Version>` dans le `.csproj`, lancer le script, puis
+joindre le `.exe` à une version GitHub (son nom doit rester `CalculLibre-Setup-<version>.exe`).
+Limites : le fichier n'est pas signé (Windows affiche un avertissement SmartScreen au premier lancement) ; tant que le dépôt
+est privé, l'application ne peut pas lire la page des versions, donc elle ne propose pas de mise à jour.
 
 ## Contrôler les dessins et les notes
 ```powershell

@@ -106,7 +106,9 @@ public sealed partial class MainWindow : Window
 
     internal void MontrerAccueil() => Afficher(new HomeView(this), accueil);
     internal void MontrerCategorie(Category cat) => Afficher(new CategoryView(cat, c => MontrerCalculateur(c)), itemsCategorie[cat.id]);
-    internal void MontrerSchemas(string? description = null) => Afficher(new PidView(this, description), schemas);
+    /// Page des schémas ; depuis un projet, avec le schéma enregistré.
+    internal void MontrerSchemas(string? description = null, Project? projet = null, SavedSchema? enregistre = null)
+        => Afficher(new PidView(this, description, projet, enregistre), projet != null ? projets : schemas, projet != null ? () => MontrerProjets(projet) : null);
     internal void MontrerProjets(Project? ouvert = null, string? creer = null) => Afficher(new ProjectsView(this, ouvert, creer), projets);
     internal void MontrerProfil() => Afficher(new ProfilView(this), profil);
 

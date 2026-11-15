@@ -43,7 +43,7 @@ sealed class ProjectsView : UserControl
         {
             var texte = new StackPanel { Spacing = 3 };
             var t1 = Ui.Text($"{p.KindEmoji}  {p.Name}", 15, bold: true);
-            string detail = string.Join("  ·  ", new[] { p.KindLabel, p.ClientLine, p.Calcs.Count == 1 ? "1 calcul" : $"{p.Calcs.Count} calculs" }.Where(s => s.Length > 0));
+            string detail = string.Join("  ·  ", new[] { p.KindLabel, p.ClientLine, p.Calcs.Count == 1 ? "1 calcul" : $"{p.Calcs.Count} calculs", p.Schemas.Count == 1 ? "1 schéma" : $"{p.Schemas.Count} schémas" }.Where(s => s.Length > 0));
             var t2 = Ui.Text(detail, 13, color: Ui.Secondaire);
             t1.IsTextSelectionEnabled = t2.IsTextSelectionEnabled = false;
             texte.Children.Add(t1); texte.Children.Add(t2);
@@ -77,7 +77,7 @@ sealed class ProjectsView : UserControl
         var supprimer = new Button { Content = "Supprimer le projet" };
         supprimer.Click += async (_, _) =>
         {
-            string msg = p.Calcs.Count > 0 ? $"Le projet « {p.Name} » et ses {p.Calcs.Count} calcul(s) enregistré(s) seront supprimés. Cette action est définitive."
+            string msg = p.Calcs.Count + p.Schemas.Count > 0 ? $"Le projet « {p.Name} », ses {p.Calcs.Count} calcul(s) et ses {p.Schemas.Count} schéma(s) enregistrés seront supprimés. Cette action est définitive."
                                            : $"Le projet « {p.Name} » sera supprimé. Cette action est définitive.";
             if (!await Dialogues.Confirmer(XamlRoot, "Supprimer le projet ?", msg, "Supprimer")) return;
             Store.D.Projects.RemoveAll(x => x.Id == p.Id);
@@ -86,6 +86,39 @@ sealed class ProjectsView : UserControl
         };
         actions.Children.Add(modifier); actions.Children.Add(supprimer);
         page.Children.Add(actions);
+
+        // Schémas P&ID enregistrés
+        var titreSchemas = Ui.Text("Schémas enregistrés", 18, bold: true);
+        titreSchemas.Margin = new Thickness(0, 14, 0, 0);
+        page.Children.Add(titreSchemas);
+        if (p.Schemas.Count == 0)
+            page.Children.Add(Ui.Card(Ui.Text("Aucun schéma dans ce projet. Dessine un schéma dans « Schémas P&ID », puis clique sur « Enregistrer dans un projet ».", 14, color: Ui.Secondaire)));
+        foreach (var sc in p.Schemas.OrderByDescending(x => x.Date))
+        {
+            var ligne = new Grid { ColumnSpacing = 8 };
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var texte = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            texte.Children.Add(Ui.Text("🧩  " + sc.Titre, 14, bold: true));
+            texte.Children.Add(Ui.Text(string.Join("  ·  ", new[] { sc.Texte.Length > 90 ? sc.Texte[..90] + "…" : sc.Texte, sc.Date.ToString("dd/MM/yyyy") }.Where(x => x.Length > 0)), 12, color: Ui.Secondaire));
+            ligne.Children.Add(texte);
+            var ouvrir = new Button { Content = "Ouvrir" };
+            ouvrir.Click += (_, _) => fenetre.MontrerSchemas(projet: p, enregistre: sc);
+            Grid.SetColumn(ouvrir, 1);
+            ligne.Children.Add(ouvrir);
+            var retirer = new Button { Content = "Supprimer" };
+            retirer.Click += async (_, _) =>
+            {
+                if (!await Dialogues.Confirmer(XamlRoot, "Supprimer ce schéma ?", $"« {sc.Titre} » sera retiré du projet. Cette action est définitive.", "Supprimer")) return;
+                p.Schemas.RemoveAll(x => x.Id == sc.Id);
+                Store.Save();
+                Fiche(p);
+            };
+            Grid.SetColumn(retirer, 2);
+            ligne.Children.Add(retirer);
+            page.Children.Add(Ui.Card(ligne, 12));
+        }
 
         var titre = Ui.Text("Calculs enregistrés", 18, bold: true);
         titre.Margin = new Thickness(0, 14, 0, 0);

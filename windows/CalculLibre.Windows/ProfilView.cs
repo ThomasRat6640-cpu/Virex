@@ -63,6 +63,46 @@ sealed class ProfilView : UserControl
         page.Children.Add(nouveau);
         ListerCartouches();
 
+        // Clé d'accès pour la lecture des plans papier (service en ligne, payant à l'usage)
+        page.Children.Add(Sous("Clé d'accès IA (lecture de plan papier)"));
+        page.Children.Add(Ui.Text("Pour lire une photo ou un PDF de plan, l'appli utilise le service Claude d'Anthropic, payant à l'usage. Chacun utilise sa propre clé. Elle est rangée dans le coffre d'identifiants de Windows, jamais dans un fichier.", 13, color: Ui.Secondaire));
+        var etatCle = Ui.Text(CleIA.Presente ? "Une clé est enregistrée." : "Aucune clé enregistrée.", 13, bold: true);
+        var cle = new PasswordBox { Header = "Nouvelle clé", PlaceholderText = "Colle ta clé ici", HorizontalAlignment = HorizontalAlignment.Stretch };
+        var ligneCle = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var garder = new Button { Content = "Enregistrer la clé" };
+        garder.Click += (_, _) =>
+        {
+            if (cle.Password.Trim().Length == 0) return;
+            try { CleIA.Enregistrer(cle.Password); cle.Password = ""; etatCle.Text = "Une clé est enregistrée."; }
+            catch (Exception e) { etatCle.Text = "Enregistrement impossible : " + e.Message; }
+        };
+        var effacer = new Button { Content = "Effacer la clé" };
+        effacer.Click += (_, _) => { try { CleIA.Enregistrer(""); } catch (Exception) { } etatCle.Text = "Aucune clé enregistrée."; };
+        ligneCle.Children.Add(garder); ligneCle.Children.Add(effacer);
+        page.Children.Add(etatCle);
+        page.Children.Add(cle);
+        page.Children.Add(ligneCle);
+
+        // Version et mises à jour
+        page.Children.Add(Sous("Version"));
+        var etatMaj = new StackPanel { Spacing = 6 };
+        var ligneMaj = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        ligneMaj.Children.Add(Ui.Text($"CalculLibre {Maj.CouranteTexte}", 14, bold: true));
+        var verifier = new Button { Content = "Vérifier les mises à jour" };
+        verifier.Click += async (_, _) =>
+        {
+            verifier.IsEnabled = false;
+            etatMaj.Children.Clear();
+            etatMaj.Children.Add(Ui.Text("Recherche…", 13, color: Ui.Secondaire));
+            var n = await Maj.Chercher();
+            etatMaj.Children.Clear();
+            etatMaj.Children.Add(n != null ? Maj.Bandeau(n, fenetre) : Ui.Text("Aucune mise à jour trouvée. Tu as la dernière version publiée, ou la page des versions n'est pas joignable.", 13, color: Ui.Secondaire));
+            verifier.IsEnabled = true;
+        };
+        ligneMaj.Children.Add(verifier);
+        page.Children.Add(ligneMaj);
+        page.Children.Add(etatMaj);
+
         var chemin = Ui.Text("Données enregistrées dans : " + Store.Fichier, 11, color: Ui.Secondaire);
         chemin.Margin = new Thickness(0, 18, 0, 0);
         page.Children.Add(chemin);

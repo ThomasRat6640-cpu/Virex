@@ -58,8 +58,23 @@ sealed class SavedCalc
     public string Comment { get; set; } = "";
 }
 
+/// Un schéma P&ID enregistré dans un projet : gardé tel quel (JSON du cœur), avec le texte qui l'a produit.
+sealed class SavedSchema
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+    public string Titre { get; set; } = "";
+    /// Description saisie (ou lue sur un plan papier).
+    public string Texte { get; set; } = "";
+    /// Schéma au format du cœur (Pid.toJson).
+    public string Json { get; set; } = "";
+    /// Cartouche choisi pour ce plan : "" standard, "aucun", ou l'identifiant d'un modèle.
+    public string Cartouche { get; set; } = "";
+    public DateTime Date { get; set; } = DateTime.Now;
+}
+
 sealed class Project
 {
+    public List<SavedSchema> Schemas { get; set; } = [];
     public static readonly (string id, string label, string emoji)[] Kinds =
         [("industriel", "Site industriel", "🏭"), ("commercial", "Commerce, tertiaire", "🏬"), ("particulier", "Particulier", "🏠")];
 
@@ -204,6 +219,16 @@ static class Store
     }
 
     public static Project? Project(string? id) => D.Projects.FirstOrDefault(p => p.Id == id);
+
+    /// Ajoute ou remplace un schéma dans un projet.
+    public static void SaveSchema(SavedSchema schema, string projectId)
+    {
+        var p = Project(projectId);
+        if (p == null) return;
+        int k = p.Schemas.FindIndex(c => c.Id == schema.Id);
+        if (k >= 0) p.Schemas[k] = schema; else p.Schemas.Add(schema);
+        Save();
+    }
 
     /// Ajoute ou remplace un calcul dans un projet.
     public static void SaveCalc(SavedCalc calc, string projectId)

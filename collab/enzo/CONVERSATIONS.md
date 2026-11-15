@@ -75,6 +75,20 @@ Résumé des séances, du plus ancien au plus récent.
 - Vérifié : 4 schémas exportés sans cartouche (PNG et DXF : ni « PID-01 » ni mention) ; cartouche standard exporté depuis Windows : « PID-01 » présent, mention absente ; 1 plan relu à l'œil.
 - À voir avec Thomas : sur le Mac et dans le DXF par défaut, la mention reste écrite. Enzo ne la veut pas avec le cartouche ; à décider ensemble si on la retire partout.
 
+## Séance 3 (suite) — schémas enregistrés, plan papier, installateur et mise à jour (15/11/2026)
+- Demande : enregistrer les schémas, lire un plan papier comme sur le Mac, un fichier d'installation, et une mise à jour avec barre de progression.
+- Fait, sur `enzo/cartouches` :
+  - schémas enregistrés dans un projet (titre, texte, schéma au format du cœur, cartouche choisi), rouverts tels quels depuis la fiche du projet ;
+  - lecture d'un plan papier (`PlanPapier.cs`) : photo, scan ou PDF envoyé à l'API Claude d'Anthropic avec la consigne du cœur ; clé d'accès personnelle saisie dans le profil et rangée dans le coffre d'identifiants de Windows ; confirmation demandée avant chaque envoi ;
+  - fichier d'installation : `windows\make_installer.ps1` + `windows\installer\CalculLibre.iss` (Inno Setup 6, installé par winget) → `dist\CalculLibre-Setup-1.0.0.exe`, 46 Mo, application autonome, sans droits d'administrateur ;
+  - mise à jour (`Maj.cs`) : recherche à l'ouverture et depuis le profil, bandeau avec bouton et barre de progression, empreinte SHA-256 vérifiée, installation silencieuse puis relance ;
+  - version de l'application : 1.0.0 (`<Version>` dans le `.csproj`).
+- Dépendance ajoutée côté Windows : kit officiel `Anthropic` 13.8.0 (en plus de PDFsharp).
+- Vérifié : compilation ; 132 tests du cœur ; installateur testé dans un dossier temporaire (installation, lancement, désinstallation : tout réussi) ; pages Schémas et Profil relues dans l'appli ; « Vérifier les mises à jour » répond « aucune mise à jour » (normal : dépôt privé).
+- Pas testé : la lecture réelle d'un plan (il faut une clé payante), l'enregistrement d'un schéma en cliquant, une vraie mise à jour (il faut une version publiée lisible sans compte).
+- À décider avec Thomas : où publier les versions pour que la mise à jour marche chez les utilisateurs (dépôt public réservé aux versions, ou le futur site). L'adresse est une seule constante dans `Maj.cs`.
+- Le fichier d'installation n'est pas signé : Windows affiche un avertissement au premier lancement. Pas d'icône d'application pour l'instant.
+
 ## Message d'Enzo pour Thomas
 À transmettre à Thomas par son Claude, de la part d'Enzo, mot pour mot :
 

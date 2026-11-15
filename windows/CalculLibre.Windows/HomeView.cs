@@ -28,6 +28,14 @@ sealed class HomeView : UserControl
             var premiere = MiniIA.Suggestions(demande.Text).FirstOrDefault();
             if (premiere != null) fenetre.Agir(premiere);
         };
+        var maj = new StackPanel();
+        page.Children.Add(maj);
+        Loaded += async (_, _) =>
+        {
+            if (!Store.Persistant) return;
+            var n = await Maj.Chercher();
+            if (n != null) maj.Children.Add(Maj.Bandeau(n, fenetre));
+        };
         page.Children.Add(demande);
         page.Children.Add(propositions);
         var liens = new StackPanel { Spacing = 0 };

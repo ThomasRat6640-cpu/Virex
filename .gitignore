@@ -9,3 +9,4 @@ core.tests/obj/
 core/out/
 windows/**/bin/
 windows/**/obj/
+windows/publish/

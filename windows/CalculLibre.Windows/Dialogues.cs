@@ -42,6 +42,19 @@ static class Fichiers
         catch (Exception) { return null; }
     }
 
+    /// Demande un fichier parmi les extensions données. Rend son chemin, ou null si l'utilisateur annule.
+    public static async Task<string?> Choisir(Window fenetre, string[] extensions)
+    {
+        try
+        {
+            var choix = new global::Windows.Storage.Pickers.FileOpenPicker();
+            foreach (var e in extensions) choix.FileTypeFilter.Add(e);
+            WinRT.Interop.InitializeWithWindow.Initialize(choix, WinRT.Interop.WindowNative.GetWindowHandle(fenetre));
+            return (await choix.PickSingleFileAsync())?.Path;
+        }
+        catch (Exception) { return null; }
+    }
+
     /// Ouvre un fichier avec l'application associée de Windows.
     public static void Ouvrir(string chemin)
     {
@@ -152,6 +165,37 @@ static class Dialogues
         if (existant == null) Store.D.Cartouches.Add(c);
         Store.Save();
         return c;
+    }
+
+    /// Choix du projet et du titre pour enregistrer un schéma. Rend le projet et le schéma (sans son contenu), ou null si annulé.
+    public static async Task<(Project projet, SavedSchema schema)?> EnregistrerSchema(XamlRoot racine, string titreDefaut, Project? projet, SavedSchema? existant)
+    {
+        var noms = Store.D.Projects.Select(x => $"{x.KindEmoji}  {x.Name}").ToList();
+        noms.Add("➕  Nouveau projet…");
+        var choix = new ComboBox { Header = "Projet", ItemsSource = noms, MinWidth = 380,
+                                   SelectedIndex = projet != null ? Math.Max(0, Store.D.Projects.FindIndex(x => x.Id == projet.Id)) : 0 };
+        var nouveau = Champ("Nom du nouveau projet", "");
+        var titre = Champ("Titre du schéma", existant?.Titre ?? titreDefaut);
+        void Adapter() => nouveau.Visibility = choix.SelectedIndex == noms.Count - 1 ? Visibility.Visible : Visibility.Collapsed;
+        choix.SelectionChanged += (_, _) => Adapter();
+        Adapter();
+        var p = new StackPanel { Spacing = 10 };
+        foreach (var x in new FrameworkElement[] { choix, nouveau, titre }) p.Children.Add(x);
+        if (!await Montrer(racine, existant == null ? "Enregistrer le schéma" : "Mettre à jour le schéma", p, "Enregistrer")) return null;
+
+        Project cible;
+        if (choix.SelectedIndex == noms.Count - 1 || choix.SelectedIndex < 0)
+        {
+            cible = new Project { Name = nouveau.Text.Trim().Length > 0 ? nouveau.Text.Trim() : "Projet sans nom" };
+            Store.D.Projects.Add(cible);
+        }
+        else cible = Store.D.Projects[choix.SelectedIndex];
+        // Changement de projet : le schéma quitte l'ancien
+        if (existant != null && projet != null && projet.Id != cible.Id) projet.Schemas.RemoveAll(c => c.Id == existant.Id);
+        var schema = existant ?? new SavedSchema();
+        schema.Titre = titre.Text.Trim().Length > 0 ? titre.Text.Trim() : titreDefaut;
+        schema.Date = DateTime.Now;
+        return (cible, schema);
     }
 
     /// Choix du projet et du titre pour enregistrer un calcul. Rend le projet et le calcul (sans ses valeurs), ou null si annulé.

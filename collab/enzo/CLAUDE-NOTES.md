@@ -32,6 +32,10 @@
 - PDF, profil, projets et mini IA faits le 15/11/2026 (`NotePdf.cs`, `Store.cs`, `ProfilView.cs`, `ProjectsView.cs`, `Dialogues.cs`, `MiniIA.cs`). Pour relire un PDF : `--snapshot <dossier> <préfixe>` rend ses pages en PNG.
 - Interface Windows, reste à faire : éditeur de schéma P&ID, à faire après la fusion de `thomas/schemas-pro` (qui refond le moteur P&ID du cœur). Voir `windows/README.md`.
 - Dépendance ajoutée côté Windows : PDFsharp 6.1.1 (MIT). À signaler à Thomas dans la PR.
+- Fait le 15/11/2026 sur `enzo/cartouches` : schémas enregistrés, lecture de plan papier (`PlanPapier.cs`, kit `Anthropic`), installateur (`windows\make_installer.ps1`, Inno Setup 6 installé sur le PC d'Enzo), mise à jour (`Maj.cs`).
+- Les scripts `.ps1` et `.iss` doivent rester en UTF-8 avec BOM, sinon PowerShell 5.1 et Inno Setup lisent mal les accents.
+- Mise à jour : ne marchera chez les utilisateurs que si les versions sont publiées à une adresse lisible sans compte. À décider avec Thomas (une constante à changer dans `Maj.cs`).
+- Reste : éditeur de schéma, icône de l'application, signature du fichier d'installation.
 
 ### Idées d'Enzo (15/11/2026), à discuter avec Thomas
 - **Android** : l'appli Android sera faite, mais à la fin. Elle réutilisera le même cœur C# (par ex. .NET MAUI). Non prévue par le CLAUDE.md actuel.
