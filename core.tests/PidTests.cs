@@ -114,6 +114,16 @@ public class PidTests
         var dxf = DXFExport.data(s, modele: modele);
         Assert.Contains("CH-12", dxf);
         Assert.DoesNotContain("PID-01", dxf);
+
+        // Options : plan sans la mention « à valider », plan sans cartouche. Par défaut, les deux sont présents.
+        const string mention = "valider par un professionnel";
+        Assert.Contains(mention, DXFExport.data(s));
+        Assert.Contains(mention, dxf);
+        Assert.DoesNotContain(mention, DXFExport.data(s, modele: new CartoucheModele { mention = false }));
+        var sans = DXFExport.data(s, modele: new CartoucheModele { visible = false });
+        Assert.DoesNotContain("PID-01", sans);
+        Assert.Contains("NOMENCLATURE", DXFExport.data(s));
+        Assert.Equal(DXFExport.data(s).Contains("NOMENCLATURE\n"), sans.Contains("NOMENCLATURE\n"));   // légende et nomenclature conservées
     }
 
     static void Check(string texte, string what, JsonNode? exp, JsonNode? got)

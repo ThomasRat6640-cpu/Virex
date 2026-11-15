@@ -108,13 +108,15 @@ sealed class PidView : UserControl
             sortie.Children.Add(entete);
 
             // Choix du cartouche : le même à l'écran, dans les PDF et dans l'export AutoCAD
-            var noms = new List<string> { "Cartouche standard" };
+            var noms = new List<string> { "Cartouche standard", "Sans cartouche" };
             noms.AddRange(Store.D.Cartouches.Select(x => x.Nom));
-            choix = new ComboBox { Header = "Cartouche du plan", ItemsSource = noms, MinWidth = 280,
-                                   SelectedIndex = 1 + Store.D.Cartouches.FindIndex(x => x.Id == Store.D.CartoucheChoisi) };
+            int deja = Store.D.Cartouches.FindIndex(x => x.Id == Store.D.CartoucheChoisi);
+            choix = new ComboBox { Header = "Cartouche du plan (facultatif)", ItemsSource = noms, MinWidth = 280,
+                                   SelectedIndex = deja >= 0 ? deja + 2 : (Store.D.CartoucheChoisi == "aucun" ? 1 : 0) };
             choix.SelectionChanged += (_, _) =>
             {
-                Store.D.CartoucheChoisi = choix.SelectedIndex > 0 && choix.SelectedIndex <= Store.D.Cartouches.Count ? Store.D.Cartouches[choix.SelectedIndex - 1].Id : "";
+                int k = choix.SelectedIndex - 2;
+                Store.D.CartoucheChoisi = k >= 0 && k < Store.D.Cartouches.Count ? Store.D.Cartouches[k].Id : (choix.SelectedIndex == 1 ? "aucun" : "");
                 Store.Save();
                 DessinerPlan(calc);
             };
@@ -142,11 +144,12 @@ sealed class PidView : UserControl
     readonly StackPanel blocPlan = new() { Spacing = 6 };
     ComboBox? choix;
 
-    /// Cartouche personnalisé choisi, ou null pour le cartouche standard.
-    CartoucheModele? Modele()
+    /// Cartouche choisi dans la liste : standard, aucun, ou un modèle personnalisé.
+    CartoucheModele Modele()
     {
-        int k = (choix?.SelectedIndex ?? 0) - 1;
-        return k >= 0 && k < Store.D.Cartouches.Count ? Store.D.Cartouches[k].VersCoeur() : null;
+        int i = choix?.SelectedIndex ?? 0, k = i - 2;
+        if (k >= 0 && k < Store.D.Cartouches.Count) return Store.D.Cartouches[k].VersCoeur();
+        return i == 1 ? Cartouche.Aucun : Cartouche.Standard;
     }
 
     void DessinerPlan(PidCalc.SchemaResults calc)

@@ -66,3 +66,16 @@ Résumé des séances, du plus ancien au plus récent.
 - Vérifié : 4 plans types exportés avec un cartouche d'essai (PNG, PDF A3, DXF) ; le DXF contient bien les valeurs personnalisées et plus « PID-01 » ; 1 plan PDF relu à l'œil ; dans l'appli, la page Schémas montre la liste des cartouches et les 3 boutons, le profil montre la section « Mes cartouches ». Pas testé : ouverture du DXF dans AutoCAD, boîte de création d'un cartouche en cliquant.
 - Les nouveaux symboles de Thomas se dessinent sans changement côté Windows (ils passent par `SymbolKind.primitives`).
 - Pour Thomas : le Mac peut utiliser le même modèle en passant `"modele"` à `pid.cartouche` et `pid.dxf`.
+
+## Séance 3 (suite) — cartouche facultatif, mention retirée (15/11/2026)
+- Demande d'Enzo : ne pas écrire « à valider par un professionnel » avec le cartouche ; pouvoir aussi choisir un schéma sans cartouche (le cartouche est facultatif).
+- Fait, sur `enzo/cartouches` :
+  - cœur : `CartoucheModele` reçoit deux options, `visible` (faux = plan sans cartouche ; le cadre, la légende et la nomenclature restent) et `mention` (faux = la phrase « à valider par un professionnel » n'est pas écrite). Les deux valent vrai par défaut : sans modèle, le DXF de référence est inchangé. `pid.cartouche` et `pid.dxf` les lisent dans `"modele"`. 132 tests réussis ;
+  - Windows : la liste propose « Cartouche standard », « Sans cartouche » et les modèles créés. La mention n'est plus écrite, ni à l'écran, ni dans les PDF, ni dans le DXF exporté depuis Windows. Sans cartouche : schéma seul, sans cadre, à l'écran et en PDF.
+- Vérifié : 4 schémas exportés sans cartouche (PNG et DXF : ni « PID-01 » ni mention) ; cartouche standard exporté depuis Windows : « PID-01 » présent, mention absente ; 1 plan relu à l'œil.
+- À voir avec Thomas : sur le Mac et dans le DXF par défaut, la mention reste écrite. Enzo ne la veut pas avec le cartouche ; à décider ensemble si on la retire partout.
+
+## Message d'Enzo pour Thomas
+À transmettre à Thomas par son Claude, de la part d'Enzo, mot pour mot :
+
+> « Petit connard va, espion !!! »

@@ -78,6 +78,11 @@ static class Snapshot
                     string dxf = DXFExport.data(s, modele: perso.VersCoeur());
                     File.WriteAllText(Path.Combine(dossier, $"pid-plan{k + 1}.dxf"), dxf);
                     journal.Add($"dxf : pid-plan{k + 1}.dxf, cartouche personnalisé présent : {dxf.Contains($"ESSAI-{k + 1:00}") && dxf.Contains("1/50") && !dxf.Contains("PID-01")}");
+                    // Sans cartouche : schéma seul à l'écran, DXF sans cartouche ni mention
+                    await Enregistrer(PidDraw.Vue(PidDraw.Plan(s, res, Cartouche.Aucun)), hote, Path.Combine(dossier, $"pid-sans{k + 1}.png"), journal);
+                    string nu = DXFExport.data(s, modele: Cartouche.Aucun), std = DXFExport.data(s, modele: Cartouche.Standard);
+                    journal.Add($"dxf sans cartouche : pas de PID-01 {!nu.Contains("PID-01")}, pas de mention {!nu.Contains("valider par un professionnel")} ; "
+                              + $"standard : PID-01 {std.Contains("PID-01")}, pas de mention {!std.Contains("valider par un professionnel")}");
                     var note = new PidCalc.SchemaNote(s);
                     string pdf = Path.Combine(dossier, "pdf", $"pid-schema{k + 1}.pdf");
                     Directory.CreateDirectory(Path.Combine(dossier, "pdf"));

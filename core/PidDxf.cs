@@ -14,6 +14,10 @@ public sealed class CartoucheModele
 {
     public string titre = "";
     public List<(string titre, string valeur)> cases = [];
+    /// Faux : plan sans cartouche (le cadre, la légende et la nomenclature restent).
+    public bool visible = true;
+    /// Faux : la mention « à valider par un professionnel » n'est pas écrite sur le plan.
+    public bool mention = true;
     public CartoucheModele() { }
     public CartoucheModele(string titre, List<(string titre, string valeur)> cases) { this.titre = titre; this.cases = cases; }
 }
@@ -299,7 +303,8 @@ public static class DXFExport
         Rect(marge, marge, W - 2 * marge, H - 2 * marge, LC);
         double yb = marge, yt = marge + bande, xc0 = W - marge - largCartouche;
         L(new(marge, yt), new(W - marge, yt), LC);
-        L(new(xc0, yb), new(xc0, yt), LC);
+        bool avecCartouche = modele?.visible != false;
+        if (avecCartouche) L(new(xc0, yb), new(xc0, yt), LC);
         void Case(double x, double y, double w, double h, string titre, string valeur, double hv = 2.4)
         {
             Rect(x, y, w, h, LC);
@@ -307,6 +312,8 @@ public static class DXFExport
             Text(valeur, new(x + 1.2, y + 1.6), hv, LC);
         }
         var ct = cartouche(s, date, fmt, modele);
+        if (avecCartouche)
+        {
         Rect(xc0, yt - 12, largCartouche, 12, LC);
         Text(ct.titre, new(xc0 + largCartouche / 2, yt - 8), 3.5, LC, 1);
         Rect(xc0, yt - 26, largCartouche, 14, LC);
@@ -316,6 +323,7 @@ public static class DXFExport
         double cw = largCartouche / 4;
         for (int i = 0; i < ct.cases.Count; i++)
             Case(xc0 + (i % 4) * cw, yb + (i < 4 ? 9 : 0), cw, 9, ct.cases[i].titre, ct.cases[i].valeur, ct.cases[i].valeur.Length > 22 ? 1.6 : 2.2);
+        }
 
         // Légende : couleurs des fluides présents, puis conventions de dessin
         const string LL = "0-LEGENDE";
@@ -344,7 +352,7 @@ public static class DXFExport
         L(new(xv, yv + 0.7), new(xv + 5.1, yv + 0.7), LL); Arc(new(xv + 6, yv + 0.7), 0.9, 0, 180, LL); L(new(xv + 6.9, yv + 0.7), new(xv + 12, yv + 0.7), LL);
         L(new(xv + 6, yv - 1), new(xv + 6, yv + 2.8), LL);
         Text("Croisement sans raccordement", new(xv + 14, yv), 1.7, LL); yv -= 4;
-        Text("Schéma de principe : à valider par un professionnel avant exécution.", new(xl, yb + 1.6), 1.4, LL);
+        if (modele?.mention != false) Text("Schéma de principe : à valider par un professionnel avant exécution.", new(xl, yb + 1.6), 1.4, LL);
 
         // Nomenclature : quantités par type d'organe, si la feuille est assez large
         const string LN = "0-NOMENCLATURE";

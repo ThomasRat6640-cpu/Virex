@@ -122,13 +122,18 @@ sealed class Cartouche
         new() { Titre = "N° de plan", Valeur = "PID-01" }, new() { Titre = "Indice / Folio", Valeur = "A - 1/1" },
     ];
 
-    public CartoucheModele VersCoeur() => new(Titre, Cases.Select(c => (c.Titre, c.Valeur)).ToList());
+    public CartoucheModele VersCoeur() => new(Titre, Cases.Select(c => (c.Titre, c.Valeur)).ToList()) { mention = false };
+
+    /// Cartouche standard du cœur, sans la mention « à valider par un professionnel ».
+    public static CartoucheModele Standard => new() { mention = false };
+    /// Plan sans cartouche.
+    public static CartoucheModele Aucun => new() { visible = false, mention = false };
 }
 
 sealed class Donnees
 {
     public List<Cartouche> Cartouches { get; set; } = [];
-    /// Identifiant du cartouche choisi la dernière fois ("" = cartouche standard).
+    /// Identifiant du cartouche choisi la dernière fois ("" = cartouche standard, "aucun" = sans cartouche).
     public string CartoucheChoisi { get; set; } = "";
     public Company Company { get; set; } = new();
     public Profile Profile { get; set; } = new();

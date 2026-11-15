@@ -23,6 +23,8 @@ dotnet test core.tests        # le cœur doit rester identique à la référence
 - Profil et entreprise (`ProfilView.cs`), projets et calculs enregistrés (`ProjectsView.cs`, `Dialogues.cs`), données dans
   `%AppData%\CalculLibre\donnees.json` (`Store.cs`).
 - Mini IA de l'accueil (`MiniIA.cs`, portage de `Assistant.swift` ; à déplacer dans `core/` si les deux apps doivent la partager).
+- Cartouche facultatif : sur chaque schéma, on choisit « Cartouche standard », « Sans cartouche » ou un modèle personnalisé.
+  La mention « à valider par un professionnel » n'est pas écrite depuis Windows (`CartoucheModele.mention = false`).
 - Cartouches personnalisés : modèles créés dans le profil (`Store.cs`, `Dialogues.ModeleCartouche`), choisis sur chaque schéma
   (`PidView.cs`). Le plan est dessiné avec son cadre et son cartouche (`PidDraw.Plan`) à l'écran, dans la note PDF et dans
   un « Plan PDF » A3 (`NotePdf.WritePlan`) ; l'export AutoCAD reçoit le même modèle (`DXFExport.data(s, modele:)`).

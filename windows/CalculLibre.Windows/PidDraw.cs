@@ -36,6 +36,13 @@ static class PidDraw
         var b = SchemaGeo.bounds(s).insetBy(-10, -10);
         double aspect = Math.Max(1.1, Math.Min(2.4, b.width / Math.Max(b.height, 1)));
         double u = Math.Max(0.6, Math.Min(1.4, designWidth / 520));
+        if (modele?.visible == false)
+        {
+            // Sans cartouche : le schéma seul, sans cadre
+            var nu = new Sk(designWidth, hauteur ?? Math.Round(designWidth / aspect));
+            try { Draw(nu, nu.bounds, s, results); } catch (Exception) { }
+            return nu;
+        }
         var sk = new Sk(designWidth, hauteur ?? Math.Round(designWidth / aspect + 4 * 14 * u + 14));
         try
         {
@@ -69,7 +76,6 @@ static class PidDraw
             double tv = (v.Length > 16 ? 4 : 5.2) * u;
             sk.text(Sk.fitted(v, cw - 4 * u, tv, true), new P(x + 2 * u, y + 0.8 * u), tv, Sk.ink, bold: true);
         }
-        sk.text("Schéma de principe : à valider par un professionnel avant exécution.", new P(r.minX + 4 * u, r.minY + 3 * u), 4 * u, Sk.soft);
         return new R(r.minX + 4, box.maxY + 4, r.width - 8, r.height - h - 8);
     }
 
