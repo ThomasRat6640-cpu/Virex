@@ -21,3 +21,13 @@
 - Vérifié : tests, compilation, dessins et PDF relus avec `--snapshot <dossier> elec-`.
 - Pas fait : liste modifiable non testée clic par clic ; écran Mac ; enregistrement dans un projet ; cartouche ; DXF.
 - Suite : étape 2, câblage électrique de chaufferie. Thomas doit valider les valeurs par défaut des circuits.
+
+## 15/11/2026 — Schémas électriques (étape 2 : câblage de chaufferie)
+- Demande : continuer avec le câblage électrique de chaufferie.
+- Idée retenue : le câblage se déduit du schéma P&ID (même texte). Les liaisons de régulation du schéma disent quel régulateur câble quel appareil.
+- Fait (issue 6, branche `ethan/cablage-chaufferie`, PR 8 en brouillon, bâtie sur la PR 7) :
+  - Cœur : `core/ElecCablage.cs`, opération `elec.cablage`, 5 tests dans `core.tests/CablageTests.cs` (146 tests réussis).
+  - Windows : onglet « Câblage de chaufferie » (`CablageView.cs`, `CablageDraw.cs`), schéma PDF, note PDF, lien vers le schéma hydraulique et vers le tableau électrique.
+- Vérifié : tests, compilation, dessins et PDF relus avec `--snapshot <dossier> elec-`.
+- Pas fait : boutons non testés clic par clic ; écran Mac ; enregistrement dans un projet ; cartouche ; DXF ; thermostats d'ambiance.
+- Suite : faire valider par Thomas les câbles conseillés et le câblage de l'aquastat.

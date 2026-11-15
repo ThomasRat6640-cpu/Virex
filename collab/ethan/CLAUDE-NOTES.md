@@ -27,7 +27,10 @@
 - Contrôle du dessin : `CalculLibre.exe --snapshot <dossier> elec-` (PNG et PDF des 3 exemples).
 - Si l'app est ouverte, la compilation Release échoue (fichier bloqué) : fermer l'app ou compiler en Debug.
 
+- Câblage de chaufferie : `core/ElecCablage.cs` part d'un `Schema` P&ID. Ajouter un appareil à câbler = une ligne dans `Cablage.Regle`.
+- Ordre de fusion : PR 4 (Thomas), branches d'Enzo, puis PR 7, puis PR 8.
+
 ## À faire
-- Étape 2 de l'issue 6 : câblage électrique de chaufferie (régulateur, sondes, circulateurs, vannes 3 voies).
-- Schémas électriques : enregistrement dans un projet, cartouche, export DXF.
+- Faire valider par Thomas : valeurs par défaut des circuits, câbles conseillés, câblage de l'aquastat.
+- Schémas électriques : enregistrement dans un projet, cartouche, export DXF, thermostats d'ambiance.
 - Une branche `ethan/<sujet>` et une PR par sujet. Les calculs se corrigent uniquement dans `core/`.
