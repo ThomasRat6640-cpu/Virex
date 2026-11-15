@@ -6,4 +6,5 @@
 | Thomas | Édition simple des schémas P&ID (côté Mac) | à créer | prévu |
 | Enzo | Interface Windows WinUI 3 (`windows/`) | enzo/… | à démarrer |
 | Ethan | Installation sur PC Windows (outils, tests du cœur, compilation), espace `collab/ethan/`, crédits | `ethan/installation` | PR ouverte, à relire |
-| Ethan | Premier sujet à choisir avec Thomas et Enzo | à créer | à définir |
+| Ethan | Schémas électriques : unifilaire de tableau (touche `core/` : `Elec.cs`, 9 tests ajoutés ; page Windows) | `ethan/schema-electrique`, issue 6, bâtie sur `enzo/cartouches` | PR 7 en brouillon, à relire après la fusion d'enzo/cartouches |
+| Ethan | Schémas électriques : câblage de chaufferie | issue 6, à créer | prévu |

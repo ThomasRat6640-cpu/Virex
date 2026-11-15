@@ -19,6 +19,15 @@
 - Le sujet d'Ethan n'est pas encore choisi : à voir avec Thomas et Enzo.
 - Crédits : « Thomas RAT, Enzo DEMAILLY et Ethan DILLY » (demande de Thomas).
 
+- Schémas électriques (issue 6) : bâtis sur `enzo/cartouches`, car la section Schémas Windows n'est pas sur `main`. PR 7 à fusionner après celles de Thomas et d'Enzo.
+- Schémas électriques : valeurs par défaut des circuits = hypothèses affichées, à faire valider par Thomas.
+
+## Repères schémas électriques
+- Tout le calcul est dans `core/Elec.cs` (`generer`, `compute`, `note`). L'interface ne fait que dessiner (`ElecDraw.cs`).
+- Contrôle du dessin : `CalculLibre.exe --snapshot <dossier> elec-` (PNG et PDF des 3 exemples).
+- Si l'app est ouverte, la compilation Release échoue (fichier bloqué) : fermer l'app ou compiler en Debug.
+
 ## À faire
-- Choisir un premier sujet avec Thomas et Enzo, puis ouvrir une issue `[ethan]`.
+- Étape 2 de l'issue 6 : câblage électrique de chaufferie (régulateur, sondes, circulateurs, vannes 3 voies).
+- Schémas électriques : enregistrement dans un projet, cartouche, export DXF.
 - Une branche `ethan/<sujet>` et une PR par sujet. Les calculs se corrigent uniquement dans `core/`.
