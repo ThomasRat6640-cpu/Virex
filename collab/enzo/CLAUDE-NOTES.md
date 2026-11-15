@@ -35,4 +35,5 @@
 - **Android** : l'appli Android sera faite, mais à la fin. Elle réutilisera le même cœur C# (par ex. .NET MAUI). Non prévue par le CLAUDE.md actuel.
 - **Vente** : créer un site où les gens achètent l'application (20 €), avec en plus une version gratuite d'essai, temporaire ou limitée. Attention : le README présente aujourd'hui l'appli comme « gratuite » et « logiciel libre » ; il faudra choisir et mettre les textes d'accord.
 - **Plan du réseau ECS** : à partir des calculs ECS et des données saisies, générer un plan du réseau au format AutoCAD, exportable en AutoCAD (DXF) et en PDF, en choisissant les données à afficher sur le plan.
+- **Cartouche personnalisé** : pouvoir créer son propre cartouche dans les paramètres (pour soi-même), et l'inclure sur les plans et les exports.
 - **Export de tout plan** : tout plan ou schéma de l'appli doit pouvoir s'exporter en PDF et en AutoCAD par un petit bouton (le DXF existe déjà pour les schémas P&ID ; le PDF reste à faire).
