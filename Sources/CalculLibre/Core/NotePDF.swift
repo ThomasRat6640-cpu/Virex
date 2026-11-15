@@ -280,7 +280,7 @@ enum NotePDF {
         func drawFooter() {
             let yy = margin - 14
             line(from: CGPoint(x: margin, y: yy + 12), to: CGPoint(x: pageW - margin, y: yy + 12))
-            draw("CalculLibre — logiciel gratuit créé par Thomas RAT et Enzo DEMAILLY", at: CGPoint(x: margin, y: yy), font: f(7.5), color: inkSoft)
+            draw("CalculLibre — logiciel gratuit créé par Thomas RAT, Enzo DEMAILLY et Ethan DILLY", at: CGPoint(x: margin, y: yy), font: f(7.5), color: inkSoft)
             let p = "Page \(page)"
             let w = (p as NSString).size(withAttributes: [.font: f(7.5)]).width
             draw(p, at: CGPoint(x: pageW - margin - w, y: yy), font: f(7.5), color: inkSoft)

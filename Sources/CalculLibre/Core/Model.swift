@@ -239,7 +239,7 @@ func checkGE(_ label: String, _ v: Double, _ limit: Double, unit: String = "", d
 
 /// Auteurs de l'application.
 enum Credits {
-    static let authors = "Thomas RAT et Enzo DEMAILLY"
+    static let authors = "Thomas RAT, Enzo DEMAILLY et Ethan DILLY"
     static let school = "Étudiants en Licence Pro TEFER"
     static let line = "Application créée par \(authors), \(school.prefix(1).lowercased() + school.dropFirst())"
 }
