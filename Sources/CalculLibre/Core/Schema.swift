@@ -382,7 +382,9 @@ enum SchemaRenderer {
 
     static func figure(_ s: Schema, title: String = "Schéma de principe", results: [UUID: PipeResult] = [:], cartouche: Bool = true) -> Figure {
         let b = SchemaGeo.bounds(s).insetBy(dx: -10, dy: -10)
-        let aspect = max(1.1, min(2.4, b.width / max(b.height, 1)))
+        // Un schéma large est couché sur une pleine page (bas du plan à droite), comme un plan dans un dossier : il reste lisible.
+        let couche = cartouche && b.width / max(b.height, 1) > 1.5
+        let aspect = couche ? 0.78 : max(1.1, min(2.4, b.width / max(b.height, 1)))
         var legend: [String] = []
         let roles = Set(s.pipes.map(\.role))
         let couleurs = PipeRole.allCases.filter { roles.contains($0) }.map { r -> String in
@@ -393,7 +395,14 @@ enum SchemaRenderer {
         if !couleurs.isEmpty { legend.append("Traits — " + couleurs.joined(separator: " ; ") + ".") }
         return Figure(title: title, aspect: aspect, legend: legend) { cadre in
             NSColor.white.setFill(); cadre.fill()
-            let r = cartouche ? drawCartouche(s, in: cadre) : cadre
+            var page = cadre
+            if couche {
+                NSGraphicsContext.saveGraphicsState()
+                let tr = NSAffineTransform(); tr.translateX(by: cadre.maxX, yBy: cadre.minY); tr.rotate(byDegrees: 90); tr.concat()
+                page = CGRect(x: 0, y: 0, width: cadre.height, height: cadre.width)
+            }
+            defer { if couche { NSGraphicsContext.restoreGraphicsState() } }
+            let r = cartouche ? drawCartouche(s, in: page) : page
             let sc = min(r.width / b.width, r.height / b.height)
             draw(s, in: r, origin: CGPoint(x: b.midX - r.width / 2 / sc, y: b.midY - r.height / 2 / sc), scale: sc, results: results)
         }

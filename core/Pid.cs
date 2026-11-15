@@ -279,10 +279,13 @@ public static class SchemaGeo
     }
 
     /// Titre, proportions et légende du schéma imprimé (le dessin est fait par l'interface).
-    public static FigureSpec figure(Schema s, string title = "Schéma de principe")
+    /// `plan` : le schéma est présenté comme un plan, avec cadre et cartouche ; s'il est large, il est couché sur une pleine page
+    /// (rapport 0,78, bas du plan à droite) pour rester lisible. Sinon c'est une simple figure dans le texte.
+    public static FigureSpec figure(Schema s, string title = "Schéma de principe", bool plan = false)
     {
         var b = bounds(s).insetBy(-10, -10);
-        double aspect = Math.Max(1.1, Math.Min(2.4, b.width / Math.Max(b.height, 1)));
+        double naturel = b.width / Math.Max(b.height, 1);
+        double aspect = plan && naturel > 1.5 ? 0.78 : Math.Max(1.1, Math.Min(2.4, naturel));
         var legend = new List<string>();
         var roles = s.pipes.Select(p => p.role).ToHashSet();
         var couleurs = PipeRole.allCases.Where(roles.Contains).Select(r =>
@@ -292,6 +295,6 @@ public static class SchemaGeo
             return $"{n} : {r.rawValue.ToLowerInvariant()}";
         }).ToList();
         if (couleurs.Count > 0) legend.Add("Traits — " + string.Join(" ; ", couleurs) + ".");
-        return new FigureSpec { title = title, aspect = aspect, legend = legend, kind = "pid", args = new JsonObject { ["schema"] = Pid.toJson(s) } };
+        return new FigureSpec { title = title, aspect = aspect, legend = legend, kind = "pid", args = new JsonObject { ["schema"] = Pid.toJson(s), ["plan"] = plan } };
     }
 }

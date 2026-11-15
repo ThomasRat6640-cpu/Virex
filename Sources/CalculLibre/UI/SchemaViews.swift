@@ -426,6 +426,13 @@ struct SchemaEditorView: View {
                 } else if it.kind != .noeud {
                     LabeledContent("Perte de charge") { NumberField(value: $store.schemas[i].items[k].dp, unit: "kPa", tint: Theme.brand).frame(width: 130) }
                 }
+                if [.radiateur, .plancher, .batterieChaude, .batterieFroide, .ballon, .echangeur, .capteurSolaire].contains(it.kind) {
+                    Divider()
+                    Text("Puissance de cet émetteur").font(.callout.weight(.semibold))
+                    Text("D'après les déperditions de la pièce ou le besoin. Le débit et la puissance à installer en découlent.").font(.caption).foregroundStyle(.secondary)
+                    LabeledContent("Puissance") { NumberField(value: $store.schemas[i].items[k].puissance, unit: "kW", tint: Theme.brand).frame(width: 130) }
+                    LabeledContent("Écart aller / retour") { NumberField(value: $store.schemas[i].items[k].deltaT, unit: "K", tint: Theme.brand).frame(width: 130) }
+                }
                 if it.kind == .pompe {
                     Divider()
                     Text("Rénovation : pressions relevées").font(.callout.weight(.semibold))

@@ -24,7 +24,7 @@ public static class PidApi
         Api.Extensions["pid.note"] = q =>
         {
             var n = new SchemaNote(schema(q));
-            return new JsonObject { ["result"] = Api.result(n.compute(new Inputs([], []))), ["summary"] = n.summary, ["references"] = strs(n.references), ["limits"] = strs(n.limits) };
+            return new JsonObject { ["result"] = Api.result(n.compute(new Inputs([], []))), ["summary"] = n.summary, ["hypotheses"] = new JsonArray(n.hypotheses().Select(x => (JsonNode)strs(x)).ToArray()), ["references"] = strs(n.references), ["limits"] = strs(n.limits) };
         };
         Api.Extensions["pid.check"] = q => strs(SchemaGenerator.controler(schema(q)));
         Api.Extensions["pid.planPrompt"] = _ => JsonValue.Create(SchemaGenerator.consigneLecturePlan)!;

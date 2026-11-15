@@ -87,3 +87,14 @@ Résumé des séances, du plus ancien au plus récent.
 - Plan papier (accord de Thomas pour une IA en ligne) : bouton « Depuis un plan papier… » dans l'écran des schémas. La photo, le scan ou le PDF part à l'API Claude d'Anthropic, qui rend une description dans les mots du générateur ; Thomas la relit, puis « Dessiner ». Ce que l'IA voit sans pouvoir le dire s'affiche en « à ajouter à la main ». Clé d'accès personnelle dans le trousseau du Mac. Consigne de lecture dans le cœur (`pid.planPrompt`) pour Windows.
 - Non vérifié : l'appel réel à l'IA (aucune clé enregistrée). Essai possible : `CalculLibre --plan <fichier>`.
 - Reste : pompe solaire non calculée (le capteur n'est pas un terminal), plusieurs générateurs, modèles tirés de la schémathèque.
+
+## Séance 12 — symboles refaits et note de calcul des schémas (15/11/2026, même branche)
+- Demande : mettre à jour l'app installée ; la note de calcul d'un schéma doit donner la puissance, les pertes de charge, la HMT de la pompe et l'équilibrage, puis s'imprimer en PDF ; symboles jugés très laids : filtre à tamis, groupe de sécurité, disconnecteur, vase d'expansion, ballons, plancher chauffant, échangeur à plaques, bouteille de découplage.
+- Fait :
+  - 9 symboles redessinés (`core/PidSymbols.cs`) : filtre en Y avec vidange, groupe de sécurité (vanne, clapet, soupape, entonnoir), disconnecteur (2 clapets et décharge), vase à membrane, ballons à fonds bombés sur pieds, plancher en serpentin, échangeur à plaques, bouteille cylindrique ;
+  - note de calcul : bilan de puissance (somme des émetteurs, ECS, puissance à installer), données d'entrée du schéma, vitesses résumées en une ligne, tableau des tronçons coupé en deux (relevé, pertes de charge), schéma couché sur une pleine page avec cartouche ;
+  - tous les tableaux des notes PDF : largeur des colonnes selon le contenu (vaut aussi pour les 111 calculateurs) ;
+  - Mac : puissance et écart de température saisissables sur chaque émetteur ;
+  - app installée dans `~/Applications` par `./build_app.sh`.
+- Vérifié : 131 tests, selftest 111/0, note PDF relue page par page, planche des symboles.
+- Non vérifié : les nouveaux écrans dans l'app ouverte (Thomas doit la quitter et la relancer).

@@ -29,6 +29,12 @@
 - Champs ajoutés à un organe : `pAmont`, `pAval` (bar, pompe), `reglages` (abaque texte). Les ajouter aussi côté Windows.
 - Piège de test : `Pid.fromJson(Pid.toJson(s))` en mémoire perd les entiers (rotation) ; passer par une chaîne JSON.
 
+## Note de calcul des schémas (15/11/2026)
+- Contrôler la note sans ouvrir l'app : `--snapshot <dossier> --pid "<texte>"` écrit `pid-note.pdf`. Pas de `pdftoppm` sur ce Mac : convertir les pages avec un petit programme PDFKit.
+- `SchemaCalc.tables(s, r, note: true)` : version imprimée (tronçons en deux tableaux). `SchemaGeo.figure(s, plan: true)` : schéma en plan, couché si large (rapport 0,78).
+- Après `./build_app.sh`, si l'app est ouverte, Thomas doit la quitter et la relancer pour voir la nouvelle version.
+- Thomas juge les symboles à l'œil : toujours lui montrer une planche avant de dire que c'est bon.
+
 ## À faire / idées
 - Plan papier : `Sources/CalculLibre/Core/PlanPapier.swift` (appel HTTP à l'API Messages, modèle `claude-opus-5-5`, clé dans le trousseau, jamais dans le dépôt). L'IA ne dessine pas : elle rend un texte pour le générateur. Prochaine étape possible : qu'elle rende aussi la topologie (qui est relié à quoi).
 - Pompe de la boucle solaire non calculée.

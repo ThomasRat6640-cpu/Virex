@@ -195,6 +195,8 @@ struct SchemaNote: Calculator {
     private let note: [String: Any]
     init(schema: Schema) { self.schema = schema; note = PidJSON.call("pid.note", schema) as? [String: Any] ?? [:] }
     var summary: String { note["summary"] as? String ?? "" }
+    /// Données d'entrée du schéma (libellé, valeur), fournies par le cœur.
+    var hypotheses: [[String]] { note["hypotheses"] as? [[String]] ?? [] }
     var references: [String] { note["references"] as? [String] ?? [] }
     var limits: [String] { note["limits"] as? [String] ?? [] }
     var fields: [Field] { [] }
