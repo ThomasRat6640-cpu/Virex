@@ -19,6 +19,8 @@ sealed class CablageView : UserControl
     readonly TextBox texte;
     readonly StackPanel sortie = new() { Spacing = 14 };
     readonly StackPanel resultats = new() { Spacing = 14 };
+    readonly StackPanel etat = new() { Spacing = 6 };
+    readonly Button lire = new() { Content = "Lire un schéma hydraulique (PDF)…" };
     Schema? schema;
 
     public CablageView(MainWindow fenetre, string? description = null)
@@ -27,7 +29,7 @@ sealed class CablageView : UserControl
         var page = new StackPanel { Spacing = 12, Padding = new Thickness(32, 28, 32, 32), MaxWidth = 1150, HorizontalAlignment = HorizontalAlignment.Left };
         page.Children.Add(Ui.Text("Schémas électriques", 28, bold: true));
         page.Children.Add(ElecView.Onglets(fenetre, cablage: true));
-        page.Children.Add(Ui.Text("Décris ta chaufferie comme pour un schéma P&ID. Le câblage électrique en est déduit : un câble par sonde, circulateur, vanne motorisée et générateur, avec ses bornes sur le régulateur.", 14, color: Ui.Secondaire));
+        page.Children.Add(Ui.Text("Décris ta chaufferie comme pour un schéma P&ID, ou fais lire un schéma hydraulique en PDF. Le câblage électrique en est déduit : un câble par sonde, circulateur, vanne motorisée et générateur, avec ses bornes sur le régulateur.", 14, color: Ui.Secondaire));
 
         texte = new TextBox
         {
@@ -39,9 +41,14 @@ sealed class CablageView : UserControl
         };
         page.Children.Add(texte);
 
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var generer = new Button { Content = "Dessiner le câblage", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
         generer.Click += (_, _) => Generer();
-        page.Children.Add(generer);
+        lire.Click += async (_, _) => await LireSchema();
+        actions.Children.Add(generer);
+        actions.Children.Add(lire);
+        page.Children.Add(actions);
+        page.Children.Add(etat);
 
         page.Children.Add(Ui.Text("Exemples", 13, bold: true, color: Ui.Secondaire));
         foreach (var e in exemples)
@@ -92,6 +99,53 @@ sealed class CablageView : UserControl
             sortie.Children.Add(resultats);
         }
         catch (Exception e) { sortie.Children.Add(Ui.Info(false, "Câblage impossible", e.Message)); }
+    }
+
+    /// Fait lire un schéma hydraulique (PDF, photo ou scan) par l'IA en ligne, puis dessine le câblage de ce qu'elle a lu.
+    /// Même lecture que « Lire un plan papier » des schémas P&ID (PlanPapier), avec la même clé d'accès.
+    async Task LireSchema()
+    {
+        etat.Children.Clear();
+        if (!CleIA.Presente)
+        {
+            var info = new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Informational, Title = "Clé d'accès IA nécessaire",
+                                     Message = "La lecture d'un schéma passe par un service en ligne payant à l'usage. Ajoute ta clé d'accès dans ton profil." };
+            var aller = new Button { Content = "Ouvrir mon profil" };
+            aller.Click += (_, _) => fenetre.MontrerProfil();
+            info.ActionButton = aller;
+            etat.Children.Add(info);
+            return;
+        }
+        var fichier = await Fichiers.Choisir(fenetre, [".pdf", ".jpg", ".jpeg", ".png"]);
+        if (fichier == null) return;
+        if (!await Dialogues.Confirmer(XamlRoot, "Envoyer ce schéma à l'IA ?",
+                $"« {Path.GetFileName(fichier)} » sera envoyé au service Claude d'Anthropic pour être lu. Ce service est payant à l'usage, facturé sur ta clé d'accès. Rien d'autre n'est envoyé.", "Envoyer"))
+            return;
+        var attente = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        attente.Children.Add(new ProgressRing { IsActive = true, Width = 20, Height = 20 });
+        attente.Children.Add(Ui.Text("Lecture du schéma en cours… Cela peut prendre une minute.", 13));
+        etat.Children.Add(attente);
+        lire.IsEnabled = false;
+        try
+        {
+            var lu = await PlanPapier.Lire(fichier);
+            etat.Children.Clear();
+            texte.Text = lu.Description;
+            var bloc = new StackPanel { Spacing = 4 };
+            bloc.Children.Add(Ui.Text($"Lu dans « {Path.GetFileName(fichier)} »", 13, bold: true));
+            bloc.Children.Add(Ui.Text("La description lue est dans la case du haut. Corrige-la si besoin, puis clique sur « Dessiner le câblage ».", 13, color: Ui.Secondaire));
+            if (lu.AVerifier.Count > 0)
+            {
+                var titre = Ui.Text("À vérifier sur le schéma (vu par l'IA, pas câblé)", 13, bold: true);
+                titre.Margin = new Thickness(0, 6, 0, 0);
+                bloc.Children.Add(titre);
+                foreach (var l in lu.AVerifier) bloc.Children.Add(Ui.Text("• " + l, 13, color: Ui.Secondaire));
+            }
+            etat.Children.Add(Ui.Card(bloc, 12));
+            Generer();
+        }
+        catch (Exception e) { etat.Children.Clear(); etat.Children.Add(Ui.Info(false, "Lecture impossible", e.Message)); }
+        finally { lire.IsEnabled = true; }
     }
 
     /// Le schéma seul, sur une feuille A3 en paysage.
