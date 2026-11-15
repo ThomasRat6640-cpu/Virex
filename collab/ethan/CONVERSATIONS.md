@@ -31,3 +31,8 @@
 - Vérifié : tests, compilation, dessins et PDF relus avec `--snapshot <dossier> elec-`.
 - Pas fait : boutons non testés clic par clic ; écran Mac ; enregistrement dans un projet ; cartouche ; DXF ; thermostats d'ambiance.
 - Suite : faire valider par Thomas les câbles conseillés et le câblage de l'aquastat.
+
+## 15/11/2026 — Câblage de chaufferie : lecture d'un schéma hydraulique en PDF
+- Demande : pouvoir ajouter un schéma hydraulique en PDF pour dessiner le schéma électrique à partir de lui.
+- Fait (PR 8) : bouton « Lire un schéma hydraulique (PDF)… » dans `CablageView.cs`. Il réutilise `PlanPapier.Lire` d'Enzo : même clé d'accès, même confirmation avant l'envoi.
+- Vérifié : compilation. Pas vérifié : la lecture en ligne elle-même (pas de clé d'accès sur le poste d'Ethan pendant la séance).
