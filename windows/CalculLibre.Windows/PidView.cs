@@ -96,19 +96,37 @@ sealed class PidView : UserControl
             entete.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             entete.Children.Add(ResultsView.Titre(s.name));
             var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var plan = new Button { Content = "Plan PDF" };
+            plan.Click += async (_, _) => await PlanPDF();
             var pdf = new Button { Content = "Note de calcul PDF" };
             pdf.Click += async (_, _) => await NotePDF();
             var dxf = new Button { Content = "Exporter en DXF (AutoCAD)" };
             dxf.Click += async (_, _) => await ExporterDXF();
-            boutons.Children.Add(pdf); boutons.Children.Add(dxf);
+            boutons.Children.Add(plan); boutons.Children.Add(pdf); boutons.Children.Add(dxf);
             Grid.SetColumn(boutons, 1);
             entete.Children.Add(boutons);
             sortie.Children.Add(entete);
 
-            var bloc = new StackPanel { Spacing = 6 };
-            bloc.Children.Add(PidDraw.View(s, calc));
-            foreach (var l in SchemaGeo.figure(s).legend) bloc.Children.Add(Ui.Text(l, 12, color: Ui.Secondaire));
-            sortie.Children.Add(Ui.Card(bloc, 12));
+            // Choix du cartouche : le même à l'écran, dans les PDF et dans l'export AutoCAD
+            var noms = new List<string> { "Cartouche standard" };
+            noms.AddRange(Store.D.Cartouches.Select(x => x.Nom));
+            choix = new ComboBox { Header = "Cartouche du plan", ItemsSource = noms, MinWidth = 280,
+                                   SelectedIndex = 1 + Store.D.Cartouches.FindIndex(x => x.Id == Store.D.CartoucheChoisi) };
+            choix.SelectionChanged += (_, _) =>
+            {
+                Store.D.CartoucheChoisi = choix.SelectedIndex > 0 && choix.SelectedIndex <= Store.D.Cartouches.Count ? Store.D.Cartouches[choix.SelectedIndex - 1].Id : "";
+                Store.Save();
+                DessinerPlan(calc);
+            };
+            var ligneCartouche = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+            ligneCartouche.Children.Add(choix);
+            var gerer = new HyperlinkButton { Content = "Créer ou modifier mes cartouches", VerticalAlignment = VerticalAlignment.Bottom };
+            gerer.Click += (_, _) => fenetre.MontrerProfil();
+            ligneCartouche.Children.Add(gerer);
+            sortie.Children.Add(ligneCartouche);
+
+            sortie.Children.Add(Ui.Card(blocPlan, 12));
+            DessinerPlan(calc);
 
             // Calculs : mêmes données que la note du Mac (SchemaNote du cœur)
             var note = new PidCalc.SchemaNote(s);
@@ -119,6 +137,38 @@ sealed class PidView : UserControl
         {
             sortie.Children.Add(new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Error, Title = "Schéma impossible", Message = e.Message });
         }
+    }
+
+    readonly StackPanel blocPlan = new() { Spacing = 6 };
+    ComboBox? choix;
+
+    /// Cartouche personnalisé choisi, ou null pour le cartouche standard.
+    CartoucheModele? Modele()
+    {
+        int k = (choix?.SelectedIndex ?? 0) - 1;
+        return k >= 0 && k < Store.D.Cartouches.Count ? Store.D.Cartouches[k].VersCoeur() : null;
+    }
+
+    void DessinerPlan(PidCalc.SchemaResults calc)
+    {
+        blocPlan.Children.Clear();
+        if (schema == null) return;
+        blocPlan.Children.Add(PidDraw.Vue(PidDraw.Plan(schema, calc, Modele())));
+        foreach (var l in SchemaGeo.figure(schema).legend) blocPlan.Children.Add(Ui.Text(l, 12, color: Ui.Secondaire));
+    }
+
+    /// Le plan seul, sur une feuille A3 en paysage, avec son cadre et son cartouche.
+    async Task PlanPDF()
+    {
+        if (schema == null) return;
+        var chemin = await Fichiers.Enregistrer(fenetre, schema.name + " - plan", "Document PDF", ".pdf");
+        if (chemin == null) return;
+        try
+        {
+            NotePdf.WritePlan(chemin, schema.name, PidDraw.Plan(schema, PidCalc.SchemaCalc.compute(schema), Modele(), format: "A3", designWidth: 1150, hauteur: 800));
+            sortie.Children.Insert(0, Ui.Info(true, "Plan enregistré", chemin, chemin));
+        }
+        catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }
     }
 
     async Task NotePDF()
@@ -132,7 +182,7 @@ sealed class PidView : UserControl
         {
             var note = new PidCalc.SchemaNote(schema);
             NotePdf.Write(chemin, schema.name, "Schémas P&ID", note.summary, [], note.compute(new Inputs([], [])), note.references, note.limits, ctx, Store.Header,
-                          schema: PidDraw.Sketch(schema, PidCalc.SchemaCalc.compute(schema)));
+                          schema: PidDraw.Plan(schema, PidCalc.SchemaCalc.compute(schema), Modele()));
             sortie.Children.Insert(0, Ui.Info(true, "Note de calcul enregistrée", chemin, chemin));
         }
         catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }
@@ -145,7 +195,7 @@ sealed class PidView : UserControl
         if (chemin == null) return;
         try
         {
-            File.WriteAllText(chemin, DXFExport.data(schema));
+            File.WriteAllText(chemin, DXFExport.data(schema, modele: Modele()));
             sortie.Children.Insert(0, Ui.Info(true, "DXF enregistré", chemin));
         }
         catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "Enregistrement impossible", e.Message)); }

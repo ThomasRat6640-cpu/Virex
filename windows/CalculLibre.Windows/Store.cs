@@ -95,8 +95,41 @@ sealed class Project
     }
 }
 
+/// Une case d'un cartouche : son libellé et sa valeur.
+sealed class CaseCartouche
+{
+    public string Titre { get; set; } = "";
+    public string Valeur { get; set; } = "";
+}
+
+/// Modèle de cartouche créé par l'utilisateur, à choisir sur chaque plan. Le contenu est mis en forme par le cœur (CartoucheModele).
+sealed class Cartouche
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+    /// Nom du modèle dans la liste (« Mon entreprise », « Chantier X »…).
+    public string Nom { get; set; } = "";
+    /// Titre écrit en haut du cartouche ; vide = titre standard du schéma.
+    public string Titre { get; set; } = "";
+    /// 8 cases, 2 rangées de 4. Une valeur peut contenir {fluide}, {temperature}, {format}, {date}, {objet}.
+    public List<CaseCartouche> Cases { get; set; } = [];
+
+    /// Les 8 cases du cartouche standard, comme point de départ d'un nouveau modèle.
+    public static List<CaseCartouche> CasesStandard(string auteur) =>
+    [
+        new() { Titre = "Fluide", Valeur = "{fluide}" }, new() { Titre = "Température / type", Valeur = "{temperature}" },
+        new() { Titre = "Format", Valeur = "{format}" }, new() { Titre = "Échelle", Valeur = "Sans (schéma)" },
+        new() { Titre = "Date", Valeur = "{date}" }, new() { Titre = "Dessiné par", Valeur = auteur.Length > 0 ? auteur : "CalculLibre" },
+        new() { Titre = "N° de plan", Valeur = "PID-01" }, new() { Titre = "Indice / Folio", Valeur = "A - 1/1" },
+    ];
+
+    public CartoucheModele VersCoeur() => new(Titre, Cases.Select(c => (c.Titre, c.Valeur)).ToList());
+}
+
 sealed class Donnees
 {
+    public List<Cartouche> Cartouches { get; set; } = [];
+    /// Identifiant du cartouche choisi la dernière fois ("" = cartouche standard).
+    public string CartoucheChoisi { get; set; } = "";
     public Company Company { get; set; } = new();
     public Profile Profile { get; set; } = new();
     public List<Project> Projects { get; set; } = [];

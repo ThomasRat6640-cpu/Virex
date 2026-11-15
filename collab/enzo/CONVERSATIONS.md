@@ -57,3 +57,12 @@ Résumé des séances, du plus ancien au plus récent.
 - Vérifié : 115 PDF générés sans erreur (111 calculs + 4 schémas) ; 4 pages relues à l'œil (chambre froide, schéma chaudière) ; dans l'appli : accueil, proposition de la mini IA, pages Projets et Profil, boutons d'un calcul. Les boîtes de dialogue (note, enregistrement, projet), le choix de fichier et le logo n'ont pas été testés en cliquant.
 - Pas fait : éditeur de schéma P&ID. Raison : la branche `thomas/schemas-pro` refond le moteur P&ID du cœur (symboles, cartouche, DXF, tronçons en tableau) et n'est pas encore fusionnée ; l'éditeur se fera sur cette base.
 - À prévoir quand `thomas/schemas-pro` sera fusionnée : relire `PidDraw.cs` (nouveaux symboles, cartouche `pid.cartouche`) et relancer `--snapshot`.
+
+## Séance 3 (suite) — cartouches personnalisés (15/11/2026)
+- Demande : plusieurs cartouches à créer soi-même, à choisir sur chaque schéma, qui sortent aussi dans les exports AutoCAD et PDF. Thomas avait un cartouche fixe et bloquait sur les champs modifiables.
+- Fait, sur une nouvelle branche `enzo/cartouches` bâtie sur `thomas/schemas-pro` (fusionnée dans la mienne, sans conflit) :
+  - cœur : `CartoucheModele` (titre + 8 cases, avec les mots `{fluide}`, `{temperature}`, `{format}`, `{date}`, `{objet}`) ; `DXFExport.cartouche` et `DXFExport.data` l'acceptent en option ; l'API JSON `pid.cartouche` et `pid.dxf` acceptent `"modele"`. Sans modèle, rien ne change (référence DXF identique). 1 test ajouté : 132 tests réussis ;
+  - Windows : modèles de cartouches dans le profil (créer, modifier, supprimer) ; liste « Cartouche du plan » sur chaque schéma ; cadre et cartouche dessinés à l'écran, dans la note PDF et dans un nouveau « Plan PDF » A3 paysage ; export AutoCAD avec le cartouche choisi.
+- Vérifié : 4 plans types exportés avec un cartouche d'essai (PNG, PDF A3, DXF) ; le DXF contient bien les valeurs personnalisées et plus « PID-01 » ; 1 plan PDF relu à l'œil ; dans l'appli, la page Schémas montre la liste des cartouches et les 3 boutons, le profil montre la section « Mes cartouches ». Pas testé : ouverture du DXF dans AutoCAD, boîte de création d'un cartouche en cliquant.
+- Les nouveaux symboles de Thomas se dessinent sans changement côté Windows (ils passent par `SymbolKind.primitives`).
+- Pour Thomas : le Mac peut utiliser le même modèle en passant `"modele"` à `pid.cartouche` et `pid.dxf`.

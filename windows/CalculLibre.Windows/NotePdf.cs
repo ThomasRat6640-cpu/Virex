@@ -105,6 +105,26 @@ static class NotePdf
         n.Enregistrer(chemin);
     }
 
+    /// Plan seul sur une feuille A3 en paysage : le dessin (cadre, cartouche, schéma) occupe la page.
+    public static void WritePlan(string chemin, string titre, Sk sk)
+    {
+        var doc = new PdfDocument();
+        doc.Info.Title = titre;
+        doc.Info.Creator = "CalculLibre";
+        var p = doc.AddPage();
+        p.Size = PdfSharp.PageSize.A3;
+        p.Orientation = PdfSharp.PageOrientation.Landscape;
+        using (var g = XGraphics.FromPdfPage(p))
+        {
+            double L = p.Width.Point, H = p.Height.Point, marge = 20;
+            double k = Math.Min((L - 2 * marge) / sk.bounds.width, (H - 2 * marge) / sk.bounds.height);
+            g.TranslateTransform((L - sk.bounds.width * k) / 2, (H - sk.bounds.height * k) / 2);
+            g.ScaleTransform(k);
+            foreach (var op in sk.pdf) { try { op(g); } catch (Exception) { } }
+        }
+        doc.Save(chemin);
+    }
+
     /// Mise en page : curseur vertical, saut de page automatique, en-tête courant et numéro de page.
     sealed class Rendu
     {

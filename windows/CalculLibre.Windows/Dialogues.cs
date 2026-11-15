@@ -116,6 +116,44 @@ static class Dialogues
         return pr;
     }
 
+    /// Création ou modification d'un modèle de cartouche. Rend null si annulé.
+    public static async Task<Cartouche?> ModeleCartouche(XamlRoot racine, Cartouche? existant)
+    {
+        var c = existant ?? new Cartouche { Cases = Cartouche.CasesStandard(Store.Header.Author) };
+        while (c.Cases.Count < 8) c.Cases.Add(new CaseCartouche());
+        var nom = Champ("Nom du modèle (pour le retrouver dans la liste)", c.Nom);
+        var titre = Champ("Titre du cartouche (vide = titre standard du schéma)", c.Titre);
+        var p = new StackPanel { Spacing = 10 };
+        p.Children.Add(nom);
+        p.Children.Add(titre);
+        p.Children.Add(new TextBlock
+        {
+            Text = "Les 8 cases (2 rangées de 4). Dans une valeur, ces mots sont remplacés par les données du schéma : {fluide}, {temperature}, {format}, {date}, {objet}.",
+            TextWrapping = TextWrapping.Wrap, MaxWidth = 440, FontSize = 12, Foreground = Ui.Secondaire,
+        });
+        var lignes = new List<(TextBox titre, TextBox valeur)>();
+        for (int k = 0; k < 8; k++)
+        {
+            var g = new Grid { ColumnSpacing = 8 };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+            var t = new TextBox { Header = k == 0 ? "Libellé" : null, Text = c.Cases[k].Titre, PlaceholderText = $"Case {k + 1}" };
+            var v = new TextBox { Header = k == 0 ? "Valeur" : null, Text = c.Cases[k].Valeur };
+            Grid.SetColumn(v, 1);
+            g.Children.Add(t); g.Children.Add(v);
+            p.Children.Add(g);
+            lignes.Add((t, v));
+        }
+        p.MinWidth = 440;
+        if (!await Montrer(racine, existant == null ? "Nouveau cartouche" : "Modifier le cartouche", p, "Enregistrer")) return null;
+        c.Nom = nom.Text.Trim().Length > 0 ? nom.Text.Trim() : "Cartouche sans nom";
+        c.Titre = titre.Text.Trim();
+        for (int k = 0; k < 8; k++) { c.Cases[k].Titre = lignes[k].titre.Text.Trim(); c.Cases[k].Valeur = lignes[k].valeur.Text.Trim(); }
+        if (existant == null) Store.D.Cartouches.Add(c);
+        Store.Save();
+        return c;
+    }
+
     /// Choix du projet et du titre pour enregistrer un calcul. Rend le projet et le calcul (sans ses valeurs), ou null si annulé.
     public static async Task<(Project projet, SavedCalc calcul)?> EnregistrerCalcul(XamlRoot racine, string titreDefaut, string calculatorId, Project? projet, SavedCalc? existant)
     {

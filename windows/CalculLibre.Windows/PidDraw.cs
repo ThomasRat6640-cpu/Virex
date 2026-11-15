@@ -28,10 +28,58 @@ static class PidDraw
         return sk;
     }
 
+    /// Plan : le schéma dans un cadre, avec le cartouche en bas à droite. Le contenu du cartouche vient du cœur
+    /// (DXFExport.cartouche), le même que dans l'export AutoCAD. `modele` : cartouche personnalisé, nul = standard.
+    /// `hauteur` : hauteur imposée (feuille) ; sinon elle suit les proportions du schéma.
+    public static Sk Plan(Schema s, PidCalc.SchemaResults? results, CartoucheModele? modele, string format = "Note de calcul", double designWidth = 900, double? hauteur = null)
+    {
+        var b = SchemaGeo.bounds(s).insetBy(-10, -10);
+        double aspect = Math.Max(1.1, Math.Min(2.4, b.width / Math.Max(b.height, 1)));
+        double u = Math.Max(0.6, Math.Min(1.4, designWidth / 520));
+        var sk = new Sk(designWidth, hauteur ?? Math.Round(designWidth / aspect + 4 * 14 * u + 14));
+        try
+        {
+            var zone = Cartouche(sk, sk.bounds.insetBy(3, 3), DXFExport.cartouche(s, format: format, modele: modele));
+            Draw(sk, zone, s, results);
+        }
+        catch (Exception) { }
+        return sk;
+    }
+
+    /// Cadre et cartouche du plan (même disposition que sur le Mac). Renvoie la zone laissée au dessin.
+    static R Cartouche(Sk sk, R r, (string titre, List<string> objet, List<(string titre, string valeur)> cases) c)
+    {
+        double u = Math.Max(0.6, Math.Min(1.4, r.width / 520));
+        double w = Math.Min(r.width, 300 * u), rang = 14 * u, h = 4 * rang;
+        var box = new R(r.maxX - w, r.minY, w, h);
+        sk.rect(r, null, Sk.ink, 0.8);
+        sk.rect(box, Sk.white, Sk.ink, 0.8);
+        sk.line(new P(r.minX, box.maxY), new P(box.minX, box.maxY), Sk.ink, 0.8);
+        for (int k = 1; k <= 3; k++) sk.line(new P(box.minX, box.minY + k * rang), new P(box.maxX, box.minY + k * rang), Sk.ink, 0.5);
+        sk.text(Sk.fitted(c.titre, w - 8 * u, 7 * u, true), new P(box.midX, box.maxY - rang / 2), 7 * u, Sk.ink, bold: true, h: HA.center, v: VA.middle);
+        double to = (c.objet.Count > 1 ? 4.6 : 6) * u;
+        sk.text(Sk.fitted(string.Join(" ", c.objet), w - 8 * u, to), new P(box.midX, box.maxY - 1.5 * rang), to, Sk.ink, h: HA.center, v: VA.middle);
+        double cw = w / 4;
+        for (int k = 0; k < c.cases.Count && k < 8; k++)
+        {
+            double x = box.minX + (k % 4) * cw, y = box.minY + (k < 4 ? rang : 0);
+            if (k % 4 > 0) sk.line(new P(x, y), new P(x, y + rang), Sk.ink, 0.5);
+            sk.text(Sk.fitted(c.cases[k].titre, cw - 4 * u, 3.2 * u), new P(x + 2 * u, y + rang - 0.8 * u), 3.2 * u, Sk.soft, v: VA.top);
+            string v = c.cases[k].valeur;
+            double tv = (v.Length > 16 ? 4 : 5.2) * u;
+            sk.text(Sk.fitted(v, cw - 4 * u, tv, true), new P(x + 2 * u, y + 0.8 * u), tv, Sk.ink, bold: true);
+        }
+        sk.text("Schéma de principe : à valider par un professionnel avant exécution.", new P(r.minX + 4 * u, r.minY + 3 * u), 4 * u, Sk.soft);
+        return new R(r.minX + 4, box.maxY + 4, r.width - 8, r.height - h - 8);
+    }
+
     /// Vue du schéma, ajustée à la largeur disponible.
     public static FrameworkElement View(Schema s, PidCalc.SchemaResults? results = null, double designWidth = 900, double maxWidth = 1100)
+        => Vue(Sketch(s, results, designWidth), maxWidth);
+
+    /// Vue d'un dessin déjà fait (schéma seul ou plan avec cartouche).
+    public static FrameworkElement Vue(Sk sk, double maxWidth = 1100)
     {
-        var sk = Sketch(s, results, designWidth);
         return new Border
         {
             Background = new SolidColorBrush(Sk.white),

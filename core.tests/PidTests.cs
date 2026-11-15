@@ -87,6 +87,35 @@ public class PidTests
         Check(texte, "bounds", c["bounds"], new JsonArray(b.minX, b.minY, b.width, b.height));
     }
 
+    /// Cartouche personnalisé : il remplace le titre et les cases données, garde les autres, et ne change rien quand il est absent.
+    [Fact]
+    public void CartouchePersonnalise()
+    {
+        var (s, _) = SchemaGenerator.generer("chaudière gaz 24 kW, 4 radiateurs");
+        s.created = 0;
+        var standard = DXFExport.cartouche(s, format: "A3");
+        Assert.Equal(8, standard.cases.Count);
+        Assert.Equal("PID-01", standard.cases[6].valeur);
+
+        var modele = new CartoucheModele("PLAN D'EXÉCUTION", [("Fluide", "{fluide}"), ("", "ignorée"), ("Format", "{format}"), ("Échelle", "1/50"),
+                                                             ("Date", "{date}"), ("Dessiné par", "E. Demailly"), ("N° de plan", "CH-12")]);
+        var perso = DXFExport.cartouche(s, format: "A3", modele: modele);
+        Assert.Equal("PLAN D'EXÉCUTION", perso.titre);
+        Assert.Equal(standard.cases[0], perso.cases[0]);          // {fluide} remplacé par le fluide du schéma
+        Assert.Equal(standard.cases[1], perso.cases[1]);          // case sans libellé : celle du cœur
+        Assert.Equal(("Format", "A3"), perso.cases[2]);
+        Assert.Equal(("Échelle", "1/50"), perso.cases[3]);
+        Assert.Equal(("Date", "01/01/2001"), perso.cases[4]);
+        Assert.Equal(("Dessiné par", "E. Demailly"), perso.cases[5]);
+        Assert.Equal(("N° de plan", "CH-12"), perso.cases[6]);
+        Assert.Equal(standard.cases[7], perso.cases[7]);          // case absente du modèle : celle du cœur
+
+        Assert.Equal(DXFExport.data(s), DXFExport.data(s, modele: null));
+        var dxf = DXFExport.data(s, modele: modele);
+        Assert.Contains("CH-12", dxf);
+        Assert.DoesNotContain("PID-01", dxf);
+    }
+
     static void Check(string texte, string what, JsonNode? exp, JsonNode? got)
     {
         var d = ReferenceTests.Diff(exp, got, what);

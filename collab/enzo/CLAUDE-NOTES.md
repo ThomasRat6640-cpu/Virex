@@ -37,5 +37,5 @@
 - **Android** : l'appli Android sera faite, mais à la fin. Elle réutilisera le même cœur C# (par ex. .NET MAUI). Non prévue par le CLAUDE.md actuel.
 - **Vente** : créer un site où les gens achètent l'application (20 €), avec en plus une version gratuite d'essai, temporaire ou limitée. Attention : le README présente aujourd'hui l'appli comme « gratuite » et « logiciel libre » ; il faudra choisir et mettre les textes d'accord.
 - **Plan du réseau ECS** : à partir des calculs ECS et des données saisies, générer un plan du réseau au format AutoCAD, exportable en AutoCAD (DXF) et en PDF, en choisissant les données à afficher sur le plan.
-- **Cartouches personnalisés** : pouvoir créer plusieurs cartouches dans les paramètres (pour soi-même), et choisir lequel utiliser à chaque plan ou export.
+- **Cartouches personnalisés** : pouvoir créer plusieurs cartouches dans les paramètres (pour soi-même), et choisir lequel utiliser à chaque plan ou export. → Fait le 15/11/2026 sur la branche `enzo/cartouches` (bâtie sur `thomas/schemas-pro`, touche le cœur : `CartoucheModele`). Reste possible : logo dans le cartouche, plus de 8 cases.
 - **Export de tout plan** : tout plan ou schéma de l'appli doit pouvoir s'exporter en PDF et en AutoCAD par un petit bouton (pour les schémas P&ID, le DXF et la note PDF existent ; un PDF du plan seul, avec cartouche, reste à faire).

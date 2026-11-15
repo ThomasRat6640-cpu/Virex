@@ -65,6 +65,19 @@ static class Snapshot
                 {
                     var (s, _) = PidGen.SchemaGenerator.generer(textes[k]);
                     await Enregistrer(PidDraw.View(s, PidCalc.SchemaCalc.compute(s)), hote, Path.Combine(dossier, $"pid-schema{k + 1}.png"), journal);
+                    // Plan avec un cartouche personnalisé : écran (PNG), plan PDF A3 et export AutoCAD
+                    var perso = new Cartouche { Nom = "Essai", Titre = "PLAN D'EXÉCUTION — ESSAI", Cases = Cartouche.CasesStandard("Rédacteur d'essai") };
+                    perso.Cases[6].Valeur = $"ESSAI-{k + 1:00}";
+                    perso.Cases[3].Valeur = "1/50";
+                    var res = PidCalc.SchemaCalc.compute(s);
+                    await Enregistrer(PidDraw.Vue(PidDraw.Plan(s, res, perso.VersCoeur())), hote, Path.Combine(dossier, $"pid-plan{k + 1}.png"), journal);
+                    Directory.CreateDirectory(Path.Combine(dossier, "pdf"));
+                    string planPdf = Path.Combine(dossier, "pdf", $"pid-plan{k + 1}.pdf");
+                    NotePdf.WritePlan(planPdf, s.name, PidDraw.Plan(s, res, perso.VersCoeur(), format: "A3", designWidth: 1150, hauteur: 800));
+                    if (prefixe.Length > 0) await PagesEnPng(planPdf, journal);
+                    string dxf = DXFExport.data(s, modele: perso.VersCoeur());
+                    File.WriteAllText(Path.Combine(dossier, $"pid-plan{k + 1}.dxf"), dxf);
+                    journal.Add($"dxf : pid-plan{k + 1}.dxf, cartouche personnalisé présent : {dxf.Contains($"ESSAI-{k + 1:00}") && dxf.Contains("1/50") && !dxf.Contains("PID-01")}");
                     var note = new PidCalc.SchemaNote(s);
                     string pdf = Path.Combine(dossier, "pdf", $"pid-schema{k + 1}.pdf");
                     Directory.CreateDirectory(Path.Combine(dossier, "pdf"));

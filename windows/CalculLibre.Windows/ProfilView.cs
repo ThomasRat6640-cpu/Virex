@@ -55,11 +55,58 @@ sealed class ProfilView : UserControl
         blocEntreprise.Visibility = p.HasCompany ? Visibility.Visible : Visibility.Collapsed;
         page.Children.Add(blocEntreprise);
 
+        page.Children.Add(Sous("Mes cartouches"));
+        page.Children.Add(Ui.Text("Crée autant de cartouches que tu veux. Sur chaque schéma, tu choisis lequel utiliser : il apparaît à l'écran, dans le PDF et dans l'export AutoCAD.", 13, color: Ui.Secondaire));
+        page.Children.Add(cartouches);
+        var nouveau = new Button { Content = "Nouveau cartouche" };
+        nouveau.Click += async (_, _) => { if (await Dialogues.ModeleCartouche(XamlRoot, null) != null) ListerCartouches(); };
+        page.Children.Add(nouveau);
+        ListerCartouches();
+
         var chemin = Ui.Text("Données enregistrées dans : " + Store.Fichier, 11, color: Ui.Secondaire);
         chemin.Margin = new Thickness(0, 18, 0, 0);
         page.Children.Add(chemin);
         Content = new ScrollViewer { Content = page };
         Loaded += async (_, _) => await MontrerLogo();
+    }
+
+    readonly StackPanel cartouches = new() { Spacing = 6 };
+
+    void ListerCartouches()
+    {
+        cartouches.Children.Clear();
+        if (Store.D.Cartouches.Count == 0)
+        {
+            cartouches.Children.Add(Ui.Text("Aucun cartouche personnalisé : les plans utilisent le cartouche standard.", 13, color: Ui.Secondaire));
+            return;
+        }
+        foreach (var c in Store.D.Cartouches)
+        {
+            var ligne = new Grid { ColumnSpacing = 8 };
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var texte = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            texte.Children.Add(Ui.Text(c.Nom, 14, bold: true));
+            texte.Children.Add(Ui.Text(string.Join("  ·  ", c.Cases.Where(x => x.Titre.Length > 0).Take(8).Select(x => $"{x.Titre} : {x.Valeur}")), 12, color: Ui.Secondaire));
+            ligne.Children.Add(texte);
+            var modifier = new Button { Content = "Modifier" };
+            modifier.Click += async (_, _) => { if (await Dialogues.ModeleCartouche(XamlRoot, c) != null) ListerCartouches(); };
+            Grid.SetColumn(modifier, 1);
+            ligne.Children.Add(modifier);
+            var supprimer = new Button { Content = "Supprimer" };
+            supprimer.Click += async (_, _) =>
+            {
+                if (!await Dialogues.Confirmer(XamlRoot, "Supprimer ce cartouche ?", $"Le modèle « {c.Nom} » sera supprimé. Cette action est définitive.", "Supprimer")) return;
+                Store.D.Cartouches.RemoveAll(x => x.Id == c.Id);
+                if (Store.D.CartoucheChoisi == c.Id) Store.D.CartoucheChoisi = "";
+                Store.Save();
+                ListerCartouches();
+            };
+            Grid.SetColumn(supprimer, 2);
+            ligne.Children.Add(supprimer);
+            cartouches.Children.Add(Ui.Card(ligne, 12));
+        }
     }
 
     static TextBlock Sous(string s)

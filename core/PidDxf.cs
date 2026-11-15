@@ -6,6 +6,18 @@ using static CalculLibre.Core.PidCalc;
 
 namespace CalculLibre.Core;
 
+/// Modèle de cartouche créé par l'utilisateur : son titre et ses 8 cases (2 rangées de 4).
+/// Un titre vide garde le titre du cœur ; une case absente ou sans libellé garde la case du cœur.
+/// Dans une valeur, ces mots entre accolades sont remplacés par les données du schéma :
+/// {fluide}, {temperature} (ou le type en froid), {format}, {date}, {objet}.
+public sealed class CartoucheModele
+{
+    public string titre = "";
+    public List<(string titre, string valeur)> cases = [];
+    public CartoucheModele() { }
+    public CartoucheModele(string titre, List<(string titre, string valeur)> cases) { this.titre = titre; this.cases = cases; }
+}
+
 public static class DXFExport
 {
     static readonly (string nom, double w, double h)[] formats = [("A4", 297, 210), ("A3", 420, 297), ("A2", 594, 420), ("A1", 841, 594), ("A0", 1189, 841)];
@@ -45,7 +57,8 @@ public static class DXFExport
     static string dateDe(Schema s) => new DateTime(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(s.created).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
     /// Contenu du cartouche, le même pour le plan DXF et pour les interfaces : titre, objet (1 ou 2 lignes), 8 cases (2 rangées de 4).
-    public static (string titre, List<string> objet, List<(string titre, string valeur)> cases) cartouche(Schema s, string? date = null, string? format = null)
+    /// `modele` : cartouche personnalisé (nul = cartouche standard, inchangé).
+    public static (string titre, List<string> objet, List<(string titre, string valeur)> cases) cartouche(Schema s, string? date = null, string? format = null, CartoucheModele? modele = null)
     {
         bool hydro = s.kind == SchemaKind.hydraulique;
         string fluide = (hydro ? Fluides.hydrauliques : Fluides.frigorigenes).Where(f => f.id == s.fluide).Select(f => f.nom).FirstOrDefault() ?? s.fluide;
@@ -56,15 +69,31 @@ public static class DXFExport
             var l2 = nom[cut..].Trim(); if (l2.Length > 58) l2 = l2[..57] + "…";
             objet = [nom[..cut], l2];
         }
-        return (hydro ? "SCHÉMA DE PRINCIPE HYDRAULIQUE" : "SCHÉMA DE PRINCIPE FRIGORIFIQUE", objet,
+        string titre = hydro ? "SCHÉMA DE PRINCIPE HYDRAULIQUE" : "SCHÉMA DE PRINCIPE FRIGORIFIQUE";
+        string temperature = hydro ? $"{Fmt.n(s.temperature, 0)} °C" : "Détente directe";
+        string fmt = format ?? "Note de calcul", jour = date ?? dateDe(s);
+        List<(string titre, string valeur)> cases =
         [
-            ("Fluide", fluide), (hydro ? "Température moyenne" : "Type", hydro ? $"{Fmt.n(s.temperature, 0)} °C" : "Détente directe"),
-            ("Format", format ?? "Note de calcul"), ("Échelle", "Sans (schéma)"),
-            ("Date", date ?? dateDe(s)), ("Dessiné avec", "CalculLibre"), ("N° de plan", "PID-01"), ("Indice / Folio", "A - 1/1"),
-        ]);
+            ("Fluide", fluide), (hydro ? "Température moyenne" : "Type", temperature),
+            ("Format", fmt), ("Échelle", "Sans (schéma)"),
+            ("Date", jour), ("Dessiné avec", "CalculLibre"), ("N° de plan", "PID-01"), ("Indice / Folio", "A - 1/1"),
+        ];
+        if (modele != null)
+        {
+            if (modele.titre.Trim().Length > 0) titre = modele.titre.Trim();
+            for (int k = 0; k < cases.Count && k < modele.cases.Count; k++)
+            {
+                var c = modele.cases[k];
+                if (c.titre.Trim().Length == 0) continue;
+                string v = c.valeur.Replace("{fluide}", fluide).Replace("{temperature}", temperature).Replace("{format}", fmt)
+                                   .Replace("{date}", jour).Replace("{objet}", nom);
+                cases[k] = (c.titre.Trim(), v.Trim());
+            }
+        }
+        return (titre, objet, cases);
     }
 
-    public static string data(Schema s, string? date = null)
+    public static string data(Schema s, string? date = null, CartoucheModele? modele = null)
     {
         var inv = CultureInfo.InvariantCulture;
         string F(double v) => v.ToString("F3", inv);
@@ -277,7 +306,7 @@ public static class DXFExport
             Text(titre, new(x + 1.2, y + h - 2.4), 1.3, LC);
             Text(valeur, new(x + 1.2, y + 1.6), hv, LC);
         }
-        var ct = cartouche(s, date, fmt);
+        var ct = cartouche(s, date, fmt, modele);
         Rect(xc0, yt - 12, largCartouche, 12, LC);
         Text(ct.titre, new(xc0 + largCartouche / 2, yt - 8), 3.5, LC, 1);
         Rect(xc0, yt - 26, largCartouche, 14, LC);

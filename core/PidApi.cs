@@ -30,11 +30,19 @@ public static class PidApi
         Api.Extensions["pid.planPrompt"] = _ => JsonValue.Create(SchemaGenerator.consigneLecturePlan)!;
         Api.Extensions["pid.cartouche"] = q =>
         {
-            var c = DXFExport.cartouche(schema(q), q["date"]?.GetValue<string>());
+            var c = DXFExport.cartouche(schema(q), q["date"]?.GetValue<string>(), modele: modele(q));
             return new JsonObject { ["titre"] = c.titre, ["objet"] = strs(c.objet),
                 ["cases"] = new JsonArray(c.cases.Select(x => (JsonNode)new JsonObject { ["titre"] = x.titre, ["valeur"] = x.valeur }).ToArray()) };
         };
-        Api.Extensions["pid.dxf"] = q => JsonValue.Create(DXFExport.data(schema(q)))!;
+        Api.Extensions["pid.dxf"] = q => JsonValue.Create(DXFExport.data(schema(q), modele: modele(q)))!;
+    }
+
+    /// Cartouche personnalisé facultatif : { "modele": { "titre": "...", "cases": [ { "titre": "...", "valeur": "..." }, … ] } }.
+    static CartoucheModele? modele(JsonObject q)
+    {
+        if (q["modele"] is not JsonObject m) return null;
+        string S(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
+        return new CartoucheModele(S(m["titre"]), (m["cases"] as JsonArray ?? []).Select(x => (S(x?["titre"]), S(x?["valeur"]))).ToList());
     }
 
     static Schema schema(JsonObject q) => Pid.fromJson(q["schema"] as JsonObject ?? new JsonObject());
