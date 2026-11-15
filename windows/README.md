@@ -28,4 +28,3 @@ Enregistre en PNG les diagrammes et schémas de chaque calculateur (valeurs par 
 - Accueil : mini IA ; projets ; profil — comme l'app Mac.
 - Note de calcul PDF (calculateurs et schémas).
 - Éditeur de schéma P&ID : déplacer, ajouter ou supprimer un organe, modifier un tronçon (pour l'instant : génération depuis le texte seulement).
-- Section Schémas P&ID : `PidGen.SchemaGenerator.generer`, `PidCalc.SchemaCalc.compute`, `DXFExport.data`.
