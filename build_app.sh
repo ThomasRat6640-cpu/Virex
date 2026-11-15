@@ -4,10 +4,12 @@ set -e
 cd "$(dirname "$0")"
 export DEVELOPER_DIR=/Library/Developer/CommandLineTools
 BUILD=$HOME/Library/Developer/CalculLibre-build   # hors iCloud (codesign refuse les xattr)
+ARCHS="arm64 x64" core/build_native.sh   # cœur de calcul commun (C#)
 swift build -c release --scratch-path "$BUILD"
 APP=$BUILD/CalculLibre.app
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
+cp core/out/libCalculLibreCore.dylib "$APP/Contents/Frameworks/"
 cp "$BUILD/release/CalculLibre" "$APP/Contents/MacOS/"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PL

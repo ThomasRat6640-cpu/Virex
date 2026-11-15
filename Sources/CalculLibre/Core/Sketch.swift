@@ -11,6 +11,10 @@ struct Figure {
     var legend: [String] = []
     /// Dessin dans le rectangle fourni (repère AppKit : origine en bas à gauche).
     var draw: (CGRect) -> Void
+    /// Description du schéma (type + paramètres) : c'est ce que fournit le cœur de calcul.
+    var kind: String = ""
+    var args: [String: Any] = [:]
+    func spec(_ k: String, _ a: [String: Any]) -> Figure { var f = self; f.kind = k; f.args = a; return f }
 
     /// Largeur de conception : les tailles de texte sont pensées pour cette largeur.
     static let designWidth: CGFloat = 500

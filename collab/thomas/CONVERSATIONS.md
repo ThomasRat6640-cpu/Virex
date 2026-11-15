@@ -49,4 +49,13 @@ Résumé des séances, du plus ancien au plus récent.
   - dépôt GitHub privé https://github.com/ThomasRat6640-cpu/CalculLibre ;
   - espace commun : `CLAUDE.md` (règles + arrivée d'Enzo), `collab/thomas/`, `collab/TABLEAU.md`.
 - Windows : impossible sans refaire l'interface (SwiftUI = Mac seulement). À décider.
-- En attente : le nom GitHub d'Enzo pour l'inviter.
+- Enzo invité comme collaborateur du dépôt.
+
+## Séance 9 — cœur commun Mac / Windows (14/11/2026)
+- Demande : deux apps (Mac pour Thomas, Windows pour Enzo) avec un cœur de calcul commun en C# .NET 8 ; tests d'équivalence avec le Swift ; interface Mac branchée sur le cœur ; projet WinUI 3 vide ; CLAUDE.md réécrit ; travail autonome sur une branche et pull request.
+- Fait :
+  - référence générée depuis le Swift (111 calculateurs, 2 331 cas ; 14 schémas P&ID, symboles, DXF) ;
+  - 16 modules et le moteur P&ID portés en C# dans `core/` (convertisseur Swift → C# puis corrections) ; 128 tests réussis ;
+  - app Mac : plus aucun calcul en Swift, appels au cœur (bibliothèque native embarquée) ; selftest 111/0 ; références régénérées par l'app identiques ;
+  - `windows/` : projet WinUI 3 relié au cœur ; vérification automatique GitHub (tests du cœur sur Windows et macOS, compilation Windows) ;
+  - CLAUDE.md : architecture, règle d'or, décision figée, outils Mac/Windows, « quand l'autre modifie quelque chose ».
