@@ -70,4 +70,5 @@ Résumé des séances, du plus ancien au plus récent.
   - générateur : fautes de frappe corrigées, « chiller » reconnu, chauffe-eau seul sans chaudière, groupe froid à gauche avec soupape, station solaire sous le schéma, liaisons de régulation à côté des tuyaux, contrôle de la doctrine (`pid.check`) ;
   - référence régénérée : 57 symboles, 17 schémas ; 131 tests réussis ; selftest 111/0.
 - Non vérifié : ouverture du DXF dans AutoCAD (contrôlé seulement avec un lecteur DXF). Aperçus dans `dist/apercus/` (non versionné).
-- Reste : plusieurs ballons ou plusieurs générateurs, cartouche dans la vue Mac et le PDF, champs du cartouche modifiables (n° de plan, auteur).
+- Suite (même jour) : cadre et cartouche aussi sur le schéma de la note de calcul PDF (Mac). Le contenu vient du cœur (`pid.cartouche`), le Mac ne fait que le dessiner. Pas de cartouche sur le petit schéma des calculateurs solaires ni dans l'éditeur.
+- Reste : plusieurs ballons ou plusieurs générateurs, champs du cartouche modifiables (n° de plan, auteur).

@@ -33,7 +33,7 @@ extension Fig {
     /// Schéma de principe d'un chauffe-eau solaire.
     static func solarSchema(collectors: Int, tank vol: Double, collective: Bool) -> Figure {
         let (s, _) = SchemaGenerator.generer("ballon eau chaude sanitaire solaire \(Fmt.n(Double(collectors) * 2.3, 1).replacingOccurrences(of: ",", with: ".")) m2" + (collective ? " collectif" : ""))
-        return SchemaRenderer.figure(s, title: "Schéma de principe (ballon \(Fmt.n(vol, 0)) L, appoint électrique)")
+        return SchemaRenderer.figure(s, title: "Schéma de principe (ballon \(Fmt.n(vol, 0)) L, appoint électrique)", cartouche: false)
             .spec("solarSchema", ["collectors": collectors, "tank": vol, "collective": collective])
     }
 }

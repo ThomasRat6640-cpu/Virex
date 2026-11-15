@@ -20,11 +20,12 @@
 ## Schémas P&ID (15/11/2026, branche thomas/schemas-pro)
 - Plan DXF : `core/PidDxf.cs` (mm papier, cadre, cartouche, légende, nomenclature). Date du cartouche = `created` du schéma ; les tests la fixent à 0.
 - Changer un symbole ou le générateur change la référence : la régénérer avec `--pid-reference` ET `--reference` (les calculateurs solaires embarquent un schéma).
+- Cartouche : contenu dans `DXFExport.cartouche` (API `pid.cartouche`), dessiné par `SchemaRenderer.drawCartouche` côté Mac ; aperçu de la figure imprimée : `--snapshot <dossier> --pid "<texte>"` écrit `pid-note.png`.
 - Contrôler un DXF sans AutoCAD : `ezdxf` (Python) le lit et le dessine avec matplotlib ; il affiche les accents `\U+00E9` tels quels, AutoCAD les décode.
 - Nouveau symbole : l'ajouter dans `core/PidSymbols.cs` (et `allCases`), dans l'énumération `SymbolKind` de `Sources/CalculLibre/Core/Schema.swift`, et dans `groupes()` de `PidCalc.cs` s'il n'est pas traversant.
 
 ## À faire / idées
-- Schémas : plusieurs ballons tampons, plusieurs générateurs en parallèle, cartouche dans la vue Mac et le PDF, champs du cartouche modifiables.
+- Schémas : plusieurs ballons tampons, plusieurs générateurs en parallèle, champs du cartouche modifiables.
 - Édition plus simple : poser un symbole sur un tuyau en cliquant, supprimer un organe et recoller, ⌘Z, ⌘D.
 - Régulation sur les schémas eau glacée.
 - Logique ECS à valider par Thomas (pompe de charge ou vanne de priorité).

@@ -4,7 +4,7 @@ import AppKit
 // Moteur P&ID : tout est calculé par le cœur C# (core/Pid*.cs). Ici, seulement la conversion vers les types de l'interface.
 // Règle d'or : un calcul ou un symbole se corrige dans core/, jamais ici.
 
-private enum PidJSON {
+enum PidJSON {
     static func encode(_ s: Schema) -> Any {
         let enc = JSONEncoder()
         guard let d = try? enc.encode(s), let o = try? JSONSerialization.jsonObject(with: d) else { return [:] }

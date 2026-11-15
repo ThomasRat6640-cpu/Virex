@@ -23,7 +23,7 @@ windows/       Interface Windows (WinUI 3). Référence directement le projet co
 **Règle d'or : un calcul se corrige uniquement dans `core/`, jamais dans une interface.**
 - Une interface (Mac ou Windows) ne fait qu'afficher : formulaires à partir de `Calculator.fields`, résultats à partir de `CalcResult`, dessins à partir de `FigureSpec` et des `SymbolKind.primitives`.
 - Après une modification de `core/`, lancer `dotnet test core.tests`. Si un résultat change volontairement, l'expliquer dans la pull request et régénérer la référence (`CalculLibre --reference core.tests/reference/reference.json` et `--pid-reference core.tests/reference/pid-reference.json` depuis l'app Mac, qui passe par le cœur).
-- L'API JSON du cœur (`core/Api.cs`, `core/PidApi.cs`) : `catalog`, `compute`, `pid.generate`, `pid.analyse`, `pid.compute`, `pid.note`, `pid.dxf`, `pid.check`, `pid.symbols`, `pid.data`, `pid.autoDN`.
+- L'API JSON du cœur (`core/Api.cs`, `core/PidApi.cs`) : `catalog`, `compute`, `pid.generate`, `pid.analyse`, `pid.compute`, `pid.note`, `pid.dxf`, `pid.cartouche`, `pid.check`, `pid.symbols`, `pid.data`, `pid.autoDN`.
 
 ## Arrivée d'Enzo (si tu es le Claude d'Enzo et que ce fichier t'a été donné seul)
 Thomas a donné ce fichier à Enzo. Guide Enzo pas à pas, en français simple.

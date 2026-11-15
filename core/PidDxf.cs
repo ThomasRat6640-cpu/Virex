@@ -44,6 +44,26 @@ public static class DXFExport
     /// Date du cartouche : celle du schéma (secondes depuis 2001, comme côté Swift).
     static string dateDe(Schema s) => new DateTime(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(s.created).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
+    /// Contenu du cartouche, le même pour le plan DXF et pour les interfaces : titre, objet (1 ou 2 lignes), 8 cases (2 rangées de 4).
+    public static (string titre, List<string> objet, List<(string titre, string valeur)> cases) cartouche(Schema s, string? date = null, string? format = null)
+    {
+        bool hydro = s.kind == SchemaKind.hydraulique;
+        string fluide = (hydro ? Fluides.hydrauliques : Fluides.frigorigenes).Where(f => f.id == s.fluide).Select(f => f.nom).FirstOrDefault() ?? s.fluide;
+        var nom = s.name.Trim(); List<string> objet = [nom];
+        if (nom.Length > 58)
+        {
+            int cut = nom.LastIndexOf(' ', 58); if (cut < 20) cut = 58;
+            var l2 = nom[cut..].Trim(); if (l2.Length > 58) l2 = l2[..57] + "…";
+            objet = [nom[..cut], l2];
+        }
+        return (hydro ? "SCHÉMA DE PRINCIPE HYDRAULIQUE" : "SCHÉMA DE PRINCIPE FRIGORIFIQUE", objet,
+        [
+            ("Fluide", fluide), (hydro ? "Température moyenne" : "Type", hydro ? $"{Fmt.n(s.temperature, 0)} °C" : "Détente directe"),
+            ("Format", format ?? "Note de calcul"), ("Échelle", "Sans (schéma)"),
+            ("Date", date ?? dateDe(s)), ("Dessiné avec", "CalculLibre"), ("N° de plan", "PID-01"), ("Indice / Folio", "A - 1/1"),
+        ]);
+    }
+
     public static string data(Schema s, string? date = null)
     {
         var inv = CultureInfo.InvariantCulture;
@@ -257,29 +277,16 @@ public static class DXFExport
             Text(titre, new(x + 1.2, y + h - 2.4), 1.3, LC);
             Text(valeur, new(x + 1.2, y + 1.6), hv, LC);
         }
-        bool hydro = s.kind == SchemaKind.hydraulique;
-        string fluide = (hydro ? Fluides.hydrauliques : Fluides.frigorigenes).Where(f => f.id == s.fluide).Select(f => f.nom).FirstOrDefault() ?? s.fluide;
+        var ct = cartouche(s, date, fmt);
         Rect(xc0, yt - 12, largCartouche, 12, LC);
-        Text(hydro ? "SCHÉMA DE PRINCIPE HYDRAULIQUE" : "SCHÉMA DE PRINCIPE FRIGORIFIQUE", new(xc0 + largCartouche / 2, yt - 8), 3.5, LC, 1);
+        Text(ct.titre, new(xc0 + largCartouche / 2, yt - 8), 3.5, LC, 1);
         Rect(xc0, yt - 26, largCartouche, 14, LC);
         Text("Objet", new(xc0 + 1.2, yt - 14.4), 1.3, LC);
-        var nom = s.name.Trim(); var l1 = nom; var l2 = "";
-        if (nom.Length > 58)
-        {
-            int cut = nom.LastIndexOf(' ', 58); if (cut < 20) cut = 58;
-            l1 = nom[..cut]; l2 = nom[cut..].Trim(); if (l2.Length > 58) l2 = l2[..57] + "…";
-        }
-        if (l2.Length == 0) Text(l1, new(xc0 + largCartouche / 2, yt - 21.5), 3.0, LC, 1);
-        else { Text(l1, new(xc0 + largCartouche / 2, yt - 19), 2.6, LC, 1); Text(l2, new(xc0 + largCartouche / 2, yt - 24), 2.6, LC, 1); }
+        if (ct.objet.Count == 1) Text(ct.objet[0], new(xc0 + largCartouche / 2, yt - 21.5), 3.0, LC, 1);
+        else { Text(ct.objet[0], new(xc0 + largCartouche / 2, yt - 19), 2.6, LC, 1); Text(ct.objet[1], new(xc0 + largCartouche / 2, yt - 24), 2.6, LC, 1); }
         double cw = largCartouche / 4;
-        Case(xc0, yb + 9, cw, 9, "Fluide", fluide, fluide.Length > 22 ? 1.6 : 2.2);
-        Case(xc0 + cw, yb + 9, cw, 9, hydro ? "Température moyenne" : "Type", hydro ? $"{Fmt.n(s.temperature, 0)} °C" : "Détente directe");
-        Case(xc0 + 2 * cw, yb + 9, cw, 9, "Format", fmt);
-        Case(xc0 + 3 * cw, yb + 9, cw, 9, "Échelle", "Sans (schéma)");
-        Case(xc0, yb, cw, 9, "Date", date ?? dateDe(s));
-        Case(xc0 + cw, yb, cw, 9, "Dessiné avec", "CalculLibre");
-        Case(xc0 + 2 * cw, yb, cw, 9, "N° de plan", "PID-01");
-        Case(xc0 + 3 * cw, yb, cw, 9, "Indice / Folio", "A - 1/1");
+        for (int i = 0; i < ct.cases.Count; i++)
+            Case(xc0 + (i % 4) * cw, yb + (i < 4 ? 9 : 0), cw, 9, ct.cases[i].titre, ct.cases[i].valeur, ct.cases[i].valeur.Length > 22 ? 1.6 : 2.2);
 
         // Légende : couleurs des fluides présents, puis conventions de dessin
         const string LL = "0-LEGENDE";

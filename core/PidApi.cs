@@ -27,6 +27,12 @@ public static class PidApi
             return new JsonObject { ["result"] = Api.result(n.compute(new Inputs([], []))), ["summary"] = n.summary, ["references"] = strs(n.references), ["limits"] = strs(n.limits) };
         };
         Api.Extensions["pid.check"] = q => strs(SchemaGenerator.controler(schema(q)));
+        Api.Extensions["pid.cartouche"] = q =>
+        {
+            var c = DXFExport.cartouche(schema(q), q["date"]?.GetValue<string>());
+            return new JsonObject { ["titre"] = c.titre, ["objet"] = strs(c.objet),
+                ["cases"] = new JsonArray(c.cases.Select(x => (JsonNode)new JsonObject { ["titre"] = x.titre, ["valeur"] = x.valeur }).ToArray()) };
+        };
         Api.Extensions["pid.dxf"] = q => JsonValue.Create(DXFExport.data(schema(q)))!;
     }
 
