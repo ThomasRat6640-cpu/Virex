@@ -87,12 +87,17 @@ struct SchemaItem: Codable, Identifiable, Equatable {
     var deltaT: Double = 0
     /// Indication écrite près du symbole : tarage, volume, réglage.
     var info: String = ""
+    /// Rénovation : pressions relevées avant et après la pompe en marche (bar). 0 et 0 = pas de relevé.
+    var pAmont: Double = 0
+    var pAval: Double = 0
+    /// Abaque de réglage du fabricant : « position=Kv ; position=Kv… ».
+    var reglages: String = ""
 
     init(kind: SymbolKind, x: Double, y: Double, rotation: Int = 0, label: String, dp: Double, kvs: Double?, mirror: Bool = false, puissance: Double = 0, deltaT: Double = 0, info: String = "") {
         self.kind = kind; self.x = x; self.y = y; self.rotation = rotation; self.label = label; self.dp = dp; self.kvs = kvs
         self.mirror = mirror; self.puissance = puissance; self.deltaT = deltaT; self.info = info
     }
-    enum CodingKeys: String, CodingKey { case id, kind, x, y, rotation, label, dp, kvs, mirror, puissance, deltaT, info }
+    enum CodingKeys: String, CodingKey { case id, kind, x, y, rotation, label, dp, kvs, mirror, puissance, deltaT, info, pAmont, pAval, reglages }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id); kind = try c.decode(SymbolKind.self, forKey: .kind)
@@ -105,6 +110,9 @@ struct SchemaItem: Codable, Identifiable, Equatable {
         puissance = try c.decodeIfPresent(Double.self, forKey: .puissance) ?? 0
         deltaT = try c.decodeIfPresent(Double.self, forKey: .deltaT) ?? 0
         info = try c.decodeIfPresent(String.self, forKey: .info) ?? ""
+        pAmont = try c.decodeIfPresent(Double.self, forKey: .pAmont) ?? 0
+        pAval = try c.decodeIfPresent(Double.self, forKey: .pAval) ?? 0
+        reglages = try c.decodeIfPresent(String.self, forKey: .reglages) ?? ""
     }
 
     /// Terminal : reçoit un débit fixé par sa puissance.

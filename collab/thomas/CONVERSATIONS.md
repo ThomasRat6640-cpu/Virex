@@ -72,3 +72,17 @@ Résumé des séances, du plus ancien au plus récent.
 - Non vérifié : ouverture du DXF dans AutoCAD (contrôlé seulement avec un lecteur DXF). Aperçus dans `dist/apercus/` (non versionné).
 - Suite (même jour) : cadre et cartouche aussi sur le schéma de la note de calcul PDF (Mac). Le contenu vient du cœur (`pid.cartouche`), le Mac ne fait que le dessiner. Pas de cartouche sur le petit schéma des calculateurs solaires ni dans l'éditeur.
 - Reste : plusieurs ballons ou plusieurs générateurs, champs du cartouche modifiables (n° de plan, auteur).
+
+## Séance 11 — pertes de charge fiables, rénovation, abaque (15/11/2026, même branche thomas/schemas-pro)
+- Demande : tableau de pertes de charge précis comme un tableur (repère, tube, DN, longueur, coudes, tés, vannes, équipements) pour trouver la pompe et régler l'équilibrage ; sur les radiateurs, pas de vanne d'équilibrage mais un té de réglage à la sortie ; saisir l'abaque du fabricant pour sortir le réglage ; ne pas annoncer une puissance ou une HMT inventée ; mode rénovation (HMT = pression après la pompe − pression avant) ; CTA et batteries chaudes et froides cohérentes ; dessiner un plan papier envoyé ; s'inspirer de schémas de chauffage central et d'une schémathèque de fabricant.
+- Fait dans `core/` :
+  - équilibrage des radiateurs par le té de réglage (plus de vanne d'équilibrage au pied des colonnes) ; tableau « Tés de réglage des radiateurs » ;
+  - abaque saisi sur une vanne ou un té (`reglages` : « position=Kv ; … ») : le tableau donne la position de réglage ;
+  - rénovation : `pAmont` / `pAval` sur la pompe, HMT relevée et écart avec la HMT calculée, même sans réseau décrit ;
+  - tableau des tronçons : colonnes Tube, Vannes, Autres ζ ;
+  - puissance non donnée : plus affichée sur le générateur, dite « à calculer » ;
+  - batteries chaudes (CTA, aérotherme) dessinées sur une production de chaleur ; derrière un découplage, une pompe par colonne de radiateurs.
+- Fait côté Mac : saisie des tronçons en tableau dans la feuille « Tableau » (recalcul à chaque frappe), pressions relevées sur la pompe, abaque sur les vannes.
+- Non vérifié à l'écran : la feuille « Tableau » et les nouveaux champs (compilés, pas regardés dans l'app).
+- En attente de Thomas : dessiner depuis un plan papier demande une IA en ligne (clé d'accès, coût à l'usage). À décider.
+- Reste : pompe solaire non calculée (le capteur n'est pas un terminal), plusieurs générateurs, modèles tirés de la schémathèque.

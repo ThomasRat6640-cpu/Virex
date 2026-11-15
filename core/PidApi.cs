@@ -68,9 +68,9 @@ public static class PidApi
             ["longueur"] = c.longueur, ["coudes"] = c.coudes, ["dpTuyaux"] = c.dpTuyaux, ["dpOrganes"] = c.dpOrganes, ["ecart"] = c.ecart,
             ["ta"] = c.ta?.id, ["kvReglage"] = N(c.kvReglage) }).ToArray()),
         ["pompes"] = new JsonArray(r.pompes.Select(p => (JsonNode)new JsonObject { ["pompe"] = p.pompe.id, ["label"] = p.pompe.label, ["debit"] = p.debit,
-            ["hmt"] = p.hmt, ["dp"] = p.dp, ["indice"] = p.indice }).ToArray()),
+            ["hmt"] = p.hmt, ["dp"] = p.dp, ["indice"] = p.indice, ["hmtMesuree"] = N(p.hmtMesuree) }).ToArray()),
         ["ta"] = new JsonArray(r.ta.Select(t => (JsonNode)new JsonObject { ["item"] = t.item.id, ["debit"] = t.debit, ["kvNecessaire"] = t.kvNecessaire,
-            ["modele"] = t.modele, ["kvs"] = t.kvs, ["ouverture"] = t.ouverture, ["dpVanne"] = t.dpVanne }).ToArray()),
+            ["modele"] = t.modele, ["kvs"] = t.kvs, ["ouverture"] = t.ouverture, ["dpVanne"] = t.dpVanne, ["reglage"] = t.reglage }).ToArray()),
         ["hmt"] = r.hmt, ["dpIndice"] = r.dpIndice, ["debitPompe"] = r.debitPompe, ["alertes"] = strs(r.alertes),
     };
 }

@@ -22,6 +22,8 @@ public static partial class PidGen
             public Production? production = null;
             public string combustible = "";
             public double? puissance = null;
+            /// Faux si la puissance n'est pas dans le texte : elle se calcule (déperditions, besoins), on ne l'affiche pas.
+            public bool puissanceDonnee = true;
             public List<Emetteur> radiateurs = [];
             public List<Emetteur> planchers = [];
             public List<Emetteur> batteries = [];
@@ -269,7 +271,8 @@ public static partial class PidGen
             var nTerm = c.radiateurs.count() + c.planchers.count() + c.batteries.count();
             var pTot = c.puissance ?? max(Double(max(nTerm, 1)) * 1.5 + (c.ecs ? 6 : 0), 10);
             if ((c.puissance == null) && (c.production != null)) {
-                c.hypotheses.append($"Puissance de production non précisée : {(Fmt.n(pTot, 0))} kW.");
+                c.puissanceDonnee = false;
+                c.hypotheses.append($"Puissance de production non donnée : elle se calcule (déperditions, besoins d'eau chaude). Débits provisoires établis avec {(Fmt.n(pTot, 0))} kW.");
             }
             c.puissance = pTot;
             var sansP = c.radiateurs.filter(a0 => a0.kW == 0).count();
@@ -281,7 +284,7 @@ public static partial class PidGen
                     if (!(c.radiateurs [i].kW == 0)) continue;
                     c.radiateurs [i].kW = v_;
                 }
-                c.hypotheses.append($"Puissance des radiateurs non précisée : {(Fmt.n(v_ * 1000, 0))} W chacun (écrire « séjour 2500 W, chambre 1200 W… » pour des valeurs réelles).");
+                c.hypotheses.append($"Puissance des radiateurs non donnée : {(Fmt.n(v_ * 1000, 0))} W chacun en attendant le calcul des déperditions (écrire « séjour 2500 W, chambre 1200 W… » pour des valeurs réelles).");
             }
             var pcSansP = c.planchers.filter(a0 => a0.kW == 0).count();
             if (pcSansP > 0) {
@@ -303,19 +306,19 @@ public static partial class PidGen
                 c.hypotheses.append("Puissance des batteries non précisée : réparties sur la puissance de production.");
             }
             if ((c.production) is {} p) {
-                c.lignes.append($"Production : {(p.rawValue)}{(c.combustible.isEmpty() ? "" : $" {(c.combustible)}")} de {(Fmt.n(pTot, 0))} kW, régime {(Fmt.n(c.regimeDepart, 0))}/{(Fmt.n(c.regimeRetour, 0))} °C");
+                c.lignes.append($"Production : {(p.rawValue)}{(c.combustible.isEmpty() ? "" : $" {(c.combustible)}")}{(c.puissanceDonnee ? $" de {(Fmt.n(pTot, 0))} kW" : " (puissance à calculer)")}, régime {(Fmt.n(c.regimeDepart, 0))}/{(Fmt.n(c.regimeRetour, 0))} °C");
             }
             if ((c.decouplage) is {} d) {
                 c.lignes.append($"Découplage : {(d.nom.lowercased())}");
             }
             if (!c.radiateurs.isEmpty()) {
-                c.lignes.append($"{(c.radiateurs.count())} radiateur{(c.radiateurs.count() > 1 ? "s" : "")} ({(Fmt.n(c.radiateurs.reduce(0.0, (a0, a1) => a0 + a1.kW) * 1000, 0))} W) en colonnes bitube sur {(c.etages)} niveau{(c.etages > 1 ? "x" : "")} : robinet thermostatique et té de réglage sur chaque radiateur, vanne d'équilibrage au pied de chaque colonne");
+                c.lignes.append($"{(c.radiateurs.count())} radiateur{(c.radiateurs.count() > 1 ? "s" : "")} ({(Fmt.n(c.radiateurs.reduce(0.0, (a0, a1) => a0 + a1.kW) * 1000, 0))} W) en colonnes bitube sur {(c.etages)} niveau{(c.etages > 1 ? "x" : "")} : robinet thermostatique à l'entrée, té de réglage à la sortie de chaque radiateur (c'est lui qui équilibre), vanne d'isolement au pied de chaque colonne");
             }
             if (!c.planchers.isEmpty()) {
                 c.lignes.append($"{(c.planchers.count())} circuit{(c.planchers.count() > 1 ? "s" : "")} plancher chauffant : pompe, clapet, vanne 3 voies, sonde de départ, aquastat de sécurité");
             }
             if (!c.batteries.isEmpty()) {
-                c.lignes.append($"{(c.batteries.count())} batterie{(c.batteries.count() > 1 ? "s" : "")} : vanne + vanne d'équilibrage à l'aller, vanne 2 voies motorisée + thermomètre + vanne au retour");
+                c.lignes.append($"{(c.batteries.count())} batterie{(c.batteries.count() > 1 ? "s" : "")} {(c.production == Production.groupeFroid ? "froide" : "chaude")}{(c.batteries.count() > 1 ? "s" : "")} : vanne + vanne d'équilibrage à l'aller, vanne 2 voies motorisée + thermomètre + vanne au retour");
             }
             if (c.ecs) {
                 c.lignes.append($"Ballon ECS de {(Fmt.n(c.ballonL, 0))} L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique en sortie{(c.bouclageECS ? ", bouclage" : "")}");
@@ -510,7 +513,7 @@ public static partial class PidGen
                 b.link(new Ref(id: e, port: 1), new Ref(id: er, port: 0), PipeRole.retour);
             } else {
                 SymbolKind k = c.production == Production.pac ? SymbolKind.pac : SymbolKind.chaudiere;
-                var g = b.put(k, 40, yA - 12, rot: 90, label: c.production == Production.pac ? $"PAC {(Fmt.n(c.puissance ?? 0, 0))} kW" : $"Chaudière {(Fmt.n(c.puissance ?? 0, 0))} kW");
+                var g = b.put(k, 40, yA - 12, rot: 90, label: (c.production == Production.pac ? "PAC" : "Chaudière") + (c.puissanceDonnee ? $" {(Fmt.n(c.puissance ?? 0, 0))} kW" : ""));
                 departProd = new Ref(id: g, port: 1);
                 retourProd = new Ref(id: g, port: 0);
             }
@@ -570,8 +573,9 @@ public static partial class PidGen
                 b.link(new Ref(id: aNoeuds.last()!, port: 0), new Ref(id: nA, port: 0), PipeRole.aller);
                 aNoeuds.append(nA);
                 List<Org> orgs = [new Org.o(SymbolKind.vanne)];
-                if (pompeParCircuit && k == 0) {
-                    orgs = [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P rad"), new Org.o(SymbolKind.clapet)];
+                if (pompeParCircuit) {
+                    // Derrière un découplage, chaque colonne est un circuit avec sa pompe et son clapet
+                    orgs = [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, colonnes.count() > 1 ? $"P rad {(k + 1)}" : "P rad"), new Org.o(SymbolKind.clapet)];
                 }
                 var (bas, _, yb) = b.chaine(new Ref(id: nA, port: 0), cx, yA, Dir.haut, orgs, PipeRole.aller, pas: 40);
                 var prevA = bas;
@@ -594,7 +598,7 @@ public static partial class PidGen
                 foreach (var i in stride(nRet.count() - 1, 0, - 1)) {
                     b.link(new Ref(id: nRet [i], port: 0), new Ref(id: nRet [i - 1], port: 0), PipeRole.retour);
                 }
-                var (pied, _, _) = b.chaine(new Ref(id: nRet [0], port: 0), cx + largeur, yA - 4, Dir.bas, [new Org.o(SymbolKind.vanneTA), new Org.o(SymbolKind.vanne)], PipeRole.retour, pas: 42);
+                var (pied, _, _) = b.chaine(new Ref(id: nRet [0], port: 0), cx + largeur, yA - 4, Dir.bas, [new Org.espace(42), new Org.o(SymbolKind.vanne)], PipeRole.retour, pas: 42);
                 var nR = b.noeud(cx + largeur, yR);
                 b.link(pied, new Ref(id: nR, port: 0), PipeRole.retour);
                 rNoeuds.append(nR);
@@ -622,6 +626,22 @@ public static partial class PidGen
                 b.link(new Ref(id: vr, port: 1), new Ref(id: nR, port: 0), PipeRole.retour);
                 rNoeuds.append(nR);
                 x += 130;
+            }
+            foreach (var bat in c.batteries) {
+                // Batterie chaude : vanne + vanne d'équilibrage à l'aller, vanne 2 voies motorisée + thermomètre + vanne au retour
+                var cx = x;
+                var nA = b.noeud(cx, yA);
+                b.link(new Ref(id: aNoeuds.last()!, port: 0), new Ref(id: nA, port: 0), PipeRole.aller);
+                aNoeuds.append(nA);
+                List<Org> orgsBat = pompeParCircuit ? [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P bat"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanneTA)] : [new Org.espace(40), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanneTA)];
+                var (h, _, yh) = b.chaine(new Ref(id: nA, port: 0), cx, yA, Dir.haut, orgsBat, PipeRole.aller, pas: 40);
+                var bt = b.put(SymbolKind.batterieChaude, cx + 40, yh + 70, label: bat.nom, kW: bat.kW, dT: dT, info: $"{(Fmt.n(bat.kW, 1))} kW");
+                b.link(h, new Ref(id: bt, port: 0), PipeRole.aller);
+                var (r, _, _) = b.chaine(new Ref(id: bt, port: 1), cx + 80, yh + 30, Dir.bas, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanne2VMot), new Org.pique(SymbolKind.thermometre), new Org.o(SymbolKind.vanne)], PipeRole.retour, pas: 34);
+                var nR = b.noeud(cx + 80, yR);
+                b.link(r, new Ref(id: nR, port: 0), PipeRole.retour);
+                rNoeuds.append(nR);
+                x += 190;
             }
             UUID? ballon = default;
             if (c.ecs) {
@@ -756,7 +776,7 @@ public static partial class PidGen
             var tx = 460.0;
             var ty = (yBas + yHaut) / 2;
             // Groupe froid à gauche, raccords vers la droite : retour en haut (ligne ty + 34), départ froid en bas (ligne ty - 34)
-            var gf = b.put(SymbolKind.groupeFroid, 40, ty, rot: 90, label: $"Groupe froid {(Fmt.n(c.puissance ?? 0, 0))} kW");
+            var gf = b.put(SymbolKind.groupeFroid, 40, ty, rot: 90, label: "Groupe froid" + (c.puissanceDonnee ? $" {(Fmt.n(c.puissance ?? 0, 0))} kW" : ""));
             b.s.items.last()!.mirror = true;
             var tp = b.put(SymbolKind.ballonTampon, tx, ty, label: "Tampon EG");
             var pg = b.port(new Ref(id: gf, port: 1));

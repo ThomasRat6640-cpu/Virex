@@ -24,7 +24,14 @@
 - Contrôler un DXF sans AutoCAD : `ezdxf` (Python) le lit et le dessine avec matplotlib ; il affiche les accents `\U+00E9` tels quels, AutoCAD les décode.
 - Nouveau symbole : l'ajouter dans `core/PidSymbols.cs` (et `allCases`), dans l'énumération `SymbolKind` de `Sources/CalculLibre/Core/Schema.swift`, et dans `groupes()` de `PidCalc.cs` s'il n'est pas traversant.
 
+## Pertes de charge (15/11/2026)
+- Règles de Thomas : la puissance se calcule (déperditions, besoins), la HMT sort du tableau des pertes de charge ou d'un relevé de pressions ; ne jamais les annoncer sans base. Radiateur = té de réglage à la sortie, jamais de vanne d'équilibrage.
+- Champs ajoutés à un organe : `pAmont`, `pAval` (bar, pompe), `reglages` (abaque texte). Les ajouter aussi côté Windows.
+- Piège de test : `Pid.fromJson(Pid.toJson(s))` en mémoire perd les entiers (rotation) ; passer par une chaîne JSON.
+
 ## À faire / idées
+- Dessin depuis un plan papier : attend la décision de Thomas (IA en ligne).
+- Pompe de la boucle solaire non calculée.
 - Schémas : plusieurs ballons tampons, plusieurs générateurs en parallèle, champs du cartouche modifiables.
 - Édition plus simple : poser un symbole sur un tuyau en cliquant, supprimer un organe et recoller, ⌘Z, ⌘D.
 - Régulation sur les schémas eau glacée.

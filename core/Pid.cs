@@ -88,6 +88,10 @@ public sealed class SchemaItem
     public bool mirror = false;
     public double puissance = 0, deltaT = 0;
     public string info = "";
+    /// Rénovation : pressions relevées de part et d'autre de la pompe (bar). 0 et 0 = pas de relevé.
+    public double pAmont = 0, pAval = 0;
+    /// Abaque de réglage du fabricant, saisi tel que lu sur la documentation : « position=Kv ; position=Kv… » (ex. « 1=0,35 ; 2=0,8 ; 3=1,6 »).
+    public string reglages = "";
     public SchemaItem(SymbolKind kind, double x, double y, int rotation = 0, string label = "", double dp = 0, double? kvs = null, bool mirror = false, double puissance = 0, double deltaT = 0, string info = "")
     { this.kind = kind; this.x = x; this.y = y; this.rotation = rotation; this.label = label; this.dp = dp; this.kvs = kvs; this.mirror = mirror; this.puissance = puissance; this.deltaT = deltaT; this.info = info; }
     /// Terminal : reçoit un débit fixé par sa puissance.
@@ -144,7 +148,8 @@ public static class Pid
         ["id"] = s.id, ["name"] = s.name, ["kind"] = s.kind.rawValue(), ["fluide"] = s.fluide, ["temperature"] = s.temperature, ["created"] = s.created,
         ["items"] = new JsonArray(s.items.Select(i => (JsonNode)new JsonObject {
             ["id"] = i.id, ["kind"] = i.kind.rawValue, ["x"] = i.x, ["y"] = i.y, ["rotation"] = i.rotation, ["label"] = i.label, ["dp"] = i.dp,
-            ["kvs"] = i.kvs, ["mirror"] = i.mirror, ["puissance"] = i.puissance, ["deltaT"] = i.deltaT, ["info"] = i.info }).ToArray()),
+            ["kvs"] = i.kvs, ["mirror"] = i.mirror, ["puissance"] = i.puissance, ["deltaT"] = i.deltaT, ["info"] = i.info,
+            ["pAmont"] = i.pAmont, ["pAval"] = i.pAval, ["reglages"] = i.reglages }).ToArray()),
         ["pipes"] = new JsonArray(s.pipes.Select(p => (JsonNode)new JsonObject {
             ["id"] = p.id, ["from"] = p.from, ["fromPort"] = p.fromPort, ["to"] = p.to, ["toPort"] = p.toPort, ["label"] = p.label, ["role"] = p.role.rawValue,
             ["materiau"] = p.materiau, ["dn"] = p.dn, ["longueur"] = p.longueur, ["puissance"] = p.puissance, ["deltaT"] = p.deltaT, ["debitManuel"] = p.debitManuel,
@@ -172,7 +177,8 @@ public static class Pid
             {
                 var k = SymbolKind.from(S(n["kind"], "")); if (k == null) continue;
                 s.items.Add(new SchemaItem(k, D(n["x"], 0), D(n["y"], 0), I(n["rotation"], 0), S(n["label"], ""), D(n["dp"], 0), DN(n["kvs"]),
-                                           B(n["mirror"], false), D(n["puissance"], 0), D(n["deltaT"], 0), S(n["info"], "")) { id = S(n["id"], newUUID()) });
+                                           B(n["mirror"], false), D(n["puissance"], 0), D(n["deltaT"], 0), S(n["info"], ""))
+                    { id = S(n["id"], newUUID()), pAmont = D(n["pAmont"], 0), pAval = D(n["pAval"], 0), reglages = S(n["reglages"], "") });
             }
         if (o["pipes"] is JsonArray ps)
             foreach (var n in ps.OfType<JsonObject>())

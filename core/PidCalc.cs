@@ -107,6 +107,8 @@ public static partial class PidCalc
         public double kvs;
         public double ouverture;
         public double dpVanne;
+        /// Position de réglage lue sur l'abaque saisi (vide si pas d'abaque).
+        public string reglage = "";
         public TAResult(SchemaItem item, double debit, double kvNecessaire, string modele, double kvs, double ouverture, double dpVanne) {
             this.item = item;
             this.debit = debit;
@@ -152,6 +154,8 @@ public static partial class PidCalc
         public double hmt;
         public double dp;
         public string indice;
+        /// Rénovation : HMT tirée des pressions relevées (aval − amont), en mCE. Null si pas de relevé.
+        public double? hmtMesuree = null;
         public PompeResult(SchemaItem pompe, double debit, double hmt, double dp, string indice) {
             this.pompe = pompe;
             this.debit = debit;
@@ -302,6 +306,40 @@ public static partial class PidCalc
         public static double debitTerminal(SchemaItem it, FluideProps fl) {
             var dT = it.deltaT > 0 ? it.deltaT : 10;
             return it.puissance * 3600 / (fl.rho / 1000 * fl.cp * dT);
+        }
+        /// Rénovation : HMT = pression aval − pression amont de la pompe en marche (bar → mCE du fluide).
+        public static double? hmtRelevee(SchemaItem pompe, FluideProps fl) {
+            return pompe.pAval > pompe.pAmont ? (pompe.pAval - pompe.pAmont) * 100000 / (fl.rho * 9.81) : null;
+        }
+        /// Abaque du fabricant saisi en texte : « position=Kv ; position=Kv… ». Renvoie les points triés par Kv.
+        public static List<(double pos, double kv)> abaque(string texte) {
+            List<(double pos, double kv)> pts = [];
+            foreach (var morceau in texte.Split(';', '\n', '|')) {
+                var p = morceau.Split('=', ':');
+                if (p.Length == 2 && double.TryParse(p[0].Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pos)
+                    && double.TryParse(p[1].Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var kv) && kv > 0) {
+                    pts.Add((pos, kv));
+                }
+            }
+            return pts.OrderBy(a0 => a0.kv).ToList();
+        }
+        /// Position de réglage pour un Kv voulu, par interpolation entre deux points de l'abaque.
+        public static string position(List<(double pos, double kv)> ab, double kv) {
+            if (ab.Count == 0) {
+                return "";
+            }
+            if (kv <= ab[0].kv) {
+                return (kv < ab[0].kv * 0.95 ? "< " : "") + Fmt.n(ab[0].pos, 1);
+            }
+            if (kv >= ab[^1].kv) {
+                return kv > ab[^1].kv * 1.05 ? $"vanne trop petite (Kv maxi {Fmt.n(ab[^1].kv, 2)})" : Fmt.n(ab[^1].pos, 1);
+            }
+            for (int k = 0; k < ab.Count - 1; k++) {
+                if (kv <= ab[k + 1].kv) {
+                    return Fmt.n(ab[k].pos + (ab[k + 1].pos - ab[k].pos) * (kv - ab[k].kv) / (ab[k + 1].kv - ab[k].kv), 1);
+                }
+            }
+            return "";
         }
         public static double dpOrgane(SchemaItem it, double q) {
             if (((it.kvs) is {} kvs) && (kvs > 0)) {
@@ -514,7 +552,8 @@ public static partial class PidCalc
                             continue;
                         }
                         var q = it.id == c.t.id ? c.q : (debitItem.getV(iid) ?? c.q);
-                        if (it.kind == SymbolKind.vanneTA) {
+                        // Organe d'équilibrage : le té de réglage à la sortie d'un radiateur, sinon la vanne d'équilibrage
+                        if ((it.kind == SymbolKind.vanneTA && ch.ta?.kind != SymbolKind.teReglage) || (it.kind == SymbolKind.teReglage && c.t.kind == SymbolKind.radiateur)) {
                             ch.ta = it;
                             ch.dpOrganes += dpOrgane(it, q: q);
                         } else {
@@ -537,18 +576,25 @@ public static partial class PidCalc
                         } else if (res.chemins.contains(a0 => a0.pompe.id == p.id && estPrio(a0))) {
                             pv.label += " (chauffage)";
                         }
-                        res.pompes.append(new PompeResult(pompe: pv, debit: q, hmt: ind.dpTotal * 1000 / (fl.rho * 9.81), dp: ind.dpTotal, indice: ind.terminal.label));
+                        res.pompes.append(new PompeResult(pompe: pv, debit: q, hmt: ind.dpTotal * 1000 / (fl.rho * 9.81), dp: ind.dpTotal, indice: ind.terminal.label) { hmtMesuree = hmtRelevee(p, fl) });
                         foreach (var k in res.chemins.indices()) {
                             if (!(res.chemins [k].pompe.id == p.id && estPrio(res.chemins [k]) == cas)) continue;
                             res.chemins [k].ecart = ind.dpTotal - res.chemins [k].dpTotal;
                             if ((res.chemins [k].ta) is {} ta) {
                                 var q_ = res.chemins [k].debit;
                                 var dpOuvert = dpOrgane(ta, q: q_);
-                                var dpVoulu = max(3, dpOuvert + res.chemins [k].ecart);
+                                // Vanne d'équilibrage : 3 kPa au moins pour pouvoir mesurer le débit ; té de réglage : pas de minimum
+                                var dpVoulu = ta.kind == SymbolKind.teReglage ? max(dpOuvert, dpOuvert + res.chemins [k].ecart) : max(3, dpOuvert + res.chemins [k].ecart);
                                 var kv = q_ / 1000 / (dpVoulu / 100).squareRoot();
                                 res.chemins [k].kvReglage = kv;
                             }
                         }
+                    }
+                }
+                // Rénovation sans calcul : une pompe dont on a relevé les pressions donne sa HMT même si le réseau n'est pas décrit
+                foreach (var p in s.items.filter(a0 => a0.kind == SymbolKind.pompe && !res.pompes.contains(x => x.pompe.id == a0.id))) {
+                    if ((hmtRelevee(p, fl)) is {} hm) {
+                        res.pompes.append(new PompeResult(pompe: p, debit: 0, hmt: 0, dp: 0, indice: "—") { hmtMesuree = hm });
                     }
                 }
                 if ((res.pompes.maxBy((a0, a1) => a0.hmt < a1.hmt)) is {} top) {
@@ -563,7 +609,14 @@ public static partial class PidCalc
                     }
                     vusTA.insert(ta.id);
                     var modele = gammeTA.firstV(a0 => a0.Item2 >= kv * 1.1) ?? gammeTA[^1];
-                    res.ta.append(new TAResult(item: ta, debit: ch.debit, kvNecessaire: kv, modele: modele.Item1, kvs: modele.Item2, ouverture: min(100, kv / modele.Item2 * 100), dpVanne: pow(ch.debit / 1000 / kv, 2) * 100));
+                    var ab = abaque(ta.reglages);
+                    if (ta.kind == SymbolKind.teReglage) {
+                        modele = ("Té de réglage", ta.kvs ?? 1.6);
+                    }
+                    if (!ab.isEmpty()) {
+                        modele = ("Abaque saisi", ab.Max(a0 => a0.kv));
+                    }
+                    res.ta.append(new TAResult(item: ta, debit: ch.debit, kvNecessaire: kv, modele: modele.Item1, kvs: modele.Item2, ouverture: min(100, kv / modele.Item2 * 100), dpVanne: pow(ch.debit / 1000 / kv, 2) * 100) { reglage = position(ab, kv) });
                 }
                 foreach (var it in s.items) {
                     if (!(it.kind != SymbolKind.noeud && it.kind != SymbolKind.pompe)) continue;
@@ -609,21 +662,25 @@ public static partial class PidCalc
                 if (!((r.pipes.get(pp.id)) is {} x)) {
                     continue;
                 }
-                rows.append([pp.label, new[] { PipeRole.retour, PipeRole.egRetour, PipeRole.aspiration }.ToList().contains(pp.role) ? "Retour" : (new[] { PipeRole.aller, PipeRole.egAller, PipeRole.refoulement }.ToList().contains(pp.role) ? "Aller" : pp.role.rawValue), deA(pp, s, x), pp.dn, Fmt.n(pp.longueur, 1), $"{(pp.coudes)}", $"{(pp.tesPassage)}", $"{(pp.tesDerivation)}", hydro ? Fmt.n(x.debit / 1000, 2) : Fmt.n(x.masse, 0), Fmt.n(x.vitesse, 2) + (x.ok ? "" : " ⚠"), Fmt.n(x.r, 0), Fmt.n(x.dpLin, 2), Fmt.n(x.zeta, 1), Fmt.n(x.dpSing, 2), Fmt.n(x.dpTuyau, 2)]);
+                rows.append([pp.label, new[] { PipeRole.retour, PipeRole.egRetour, PipeRole.aspiration }.ToList().contains(pp.role) ? "Retour" : (new[] { PipeRole.aller, PipeRole.egAller, PipeRole.refoulement }.ToList().contains(pp.role) ? "Aller" : pp.role.rawValue), deA(pp, s, x), Tubes.materiaux.Where(m => m.id == pp.materiau).Select(m => m.nom.Split(" (")[0]).FirstOrDefault() ?? pp.materiau, pp.dn, Fmt.n(pp.longueur, 1), $"{(pp.coudes)}", $"{(pp.tesPassage)}", $"{(pp.tesDerivation)}", $"{(pp.vannes)}", Fmt.n(pp.zetaAutre, 1), hydro ? Fmt.n(x.debit / 1000, 2) : Fmt.n(x.masse, 0), Fmt.n(x.vitesse, 2) + (x.ok ? "" : " ⚠"), Fmt.n(x.r, 0), Fmt.n(x.dpLin, 2), Fmt.n(x.zeta, 1), Fmt.n(x.dpSing, 2), Fmt.n(x.dpTuyau, 2)]);
             }
-            var t = new[] { new ResultTable(title: "Tronçons", headers: ["Repère", "Circuit", "De → à", "DN", "L (m)", "Coudes", "Tés passage", "Tés dériv.", hydro ? "Débit (m³/h)" : "Débit (kg/h)", "v (m/s)", "R (Pa/m)", "ΔP lin. (kPa)", "Σζ", "ΔP sing. (kPa)", "ΔP (kPa)"], rows: rows) }.ToList();
+            var t = new[] { new ResultTable(title: "Tronçons", headers: ["Repère", "Circuit", "De → à", "Tube", "DN", "L (m)", "Coudes", "Tés passage", "Tés dériv.", "Vannes", "Autres ζ", hydro ? "Débit (m³/h)" : "Débit (kg/h)", "v (m/s)", "R (Pa/m)", "ΔP lin. (kPa)", "Σζ", "ΔP sing. (kPa)", "ΔP (kPa)"], rows: rows) }.ToList();
             if (!r.chemins.isEmpty()) {
                 var indices = new HashSet<string>(r.pompes.map((a0 => a0.indice)));
                 t.append(new ResultTable(title: "Chemins par terminal (le plus défavorable fixe la HMT)", headers: ["Terminal", "Pompe", "Débit (m³/h)", "Tronçons parcourus", "L (m)", "Coudes", "ΔP tuyaux", "ΔP organes", "ΔP total (kPa)", "À dissiper (kPa)", "Kv de réglage"], rows: r.chemins.map(c => { var tr = c.pipes.compactMap(id => s.pipes.first(a0 => a0.id == id)?.label).joined("+"); return new[] { c.terminal.label + (indices.contains(c.terminal.label) ? " ★" : ""), c.pompe.label, Fmt.n(c.debit / 1000, 2), tr, Fmt.n(c.longueur, 1), $"{(c.coudes)}", Fmt.n(c.dpTuyaux, 2), Fmt.n(c.dpOrganes, 2), Fmt.n(c.dpTotal, 2), Fmt.n(c.ecart, 2), c.kvReglage.map(a0 => Fmt.n(a0, 2)) ?? "—" }.ToList(); })));
             }
             if (!r.pompes.isEmpty()) {
-                t.append(new ResultTable(title: "Pompes", headers: ["Repère", "Débit (m³/h)", "HMT (mCE)", "ΔP (kPa)", "Chemin indice"], rows: r.pompes.map(a0 => new[] { a0.pompe.label, Fmt.n(a0.debit / 1000, 2), Fmt.n(a0.hmt, 2), Fmt.n(a0.dp, 1), a0.indice }.ToList())));
+                t.append(new ResultTable(title: "Pompes", headers: ["Repère", "Débit (m³/h)", "HMT calculée (mCE)", "ΔP (kPa)", "Chemin indice", "HMT relevée (mCE)", "Écart"], rows: r.pompes.map(a0 => new[] { a0.pompe.label, a0.debit > 0 ? Fmt.n(a0.debit / 1000, 2) : "—", a0.hmt > 0 ? Fmt.n(a0.hmt, 2) : "—", a0.dp > 0 ? Fmt.n(a0.dp, 1) : "—", a0.indice, a0.hmtMesuree is double hm ? Fmt.n(hm, 2) : "—", a0.hmtMesuree is double hm2 && a0.hmt > 0 ? Fmt.pct((hm2 - a0.hmt) / a0.hmt * 100, 0) : "—" }.ToList())));
             }
             if (!r.equip.isEmpty()) {
                 t.append(new ResultTable(title: "Organes et équipements", headers: ["Repère", "Organe", "Débit (m³/h)", "ΔP (kPa)", "Base"], rows: r.equip.map(e => new[] { e.item.label, e.item.kind.nom, Fmt.n(e.debit / 1000, 2), Fmt.n(e.dp, 2), e.item.kvs != null ? $"Kvs {(Fmt.n(e.item.kvs ?? 0, 2))}" : "ΔP saisie" }.ToList())));
             }
-            if (!r.ta.isEmpty()) {
-                t.append(new ResultTable(title: "Vannes d'équilibrage", headers: ["Repère", "Débit (m³/h)", "Kv de réglage", "Taille proposée", "Kvs", "Ouverture ≈"], rows: r.ta.map(a0 => new[] { a0.item.label, Fmt.n(a0.debit / 1000, 2), Fmt.n(a0.kvNecessaire, 2), a0.modele, Fmt.n(a0.kvs, 2), Fmt.pct(a0.ouverture, 0) }.ToList())));
+            foreach (var te in new[] { false, true }) {
+                var lignes = r.ta.filter(a0 => (a0.item.kind == SymbolKind.teReglage) == te);
+                if (lignes.isEmpty()) {
+                    continue;
+                }
+                t.append(new ResultTable(title: te ? "Tés de réglage des radiateurs" : "Vannes d'équilibrage", headers: ["Repère", "Débit (m³/h)", "ΔP à créer (kPa)", "Kv de réglage", te ? "Organe" : "Taille proposée", "Kvs", "Ouverture ≈", "Réglage (abaque)"], rows: lignes.map(a0 => new[] { a0.item.label, Fmt.n(a0.debit / 1000, 3), Fmt.n(a0.dpVanne, 2), Fmt.n(a0.kvNecessaire, 2), a0.modele, Fmt.n(a0.kvs, 2), Fmt.pct(a0.ouverture, 0), a0.reglage.isEmpty() ? "abaque à saisir" : a0.reglage }.ToList())));
             }
             return t;
         }
