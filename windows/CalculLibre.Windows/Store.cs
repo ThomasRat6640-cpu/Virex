@@ -154,6 +154,10 @@ sealed class Donnees
     public Profile Profile { get; set; } = new();
     public List<Project> Projects { get; set; } = [];
     public List<string> Recents { get; set; } = [];
+    /// Lecture des plans et schémas : "claude" (service en ligne) ou "ollama" (IA locale, sur le PC).
+    public string LecturePlans { get; set; } = "claude";
+    /// Modèle d'IA locale choisi la dernière fois dans Ollama.
+    public string ModeleOllama { get; set; } = "";
 }
 
 static class Store
