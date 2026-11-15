@@ -13,11 +13,18 @@
 
 ## Cœur commun (14/11/2026, branche thomas/coeur-commun)
 - Tous les calculs sont dans `core/` (C# .NET 8) : 111 calculateurs + moteur P&ID. L'app Mac les appelle par `libCalculLibreCore.dylib` (NativeAOT, universel arm64 + x86_64).
-- Référence figée : `core.tests/reference/*.json`, générée par l'ancien Swift ; `dotnet test core.tests` = 128 tests.
+- Référence figée : `core.tests/reference/*.json`, générée par l'ancien Swift ; `dotnet test core.tests` = 131 tests (17 schémas P&ID).
 - Pièges Swift → C# déjà réglés dans `core/Sw.cs` : stride sans accumulation, « -0 » de NumberFormatter, arrondi au pair, Optional, intervalles, copies de structures (utiliser `.copy()`).
 - SDK .NET dans `~/.dotnet` (pas dans le PATH par défaut) ; outil gh dans `~/.local/bin`.
 
+## Schémas P&ID (15/11/2026, branche thomas/schemas-pro)
+- Plan DXF : `core/PidDxf.cs` (mm papier, cadre, cartouche, légende, nomenclature). Date du cartouche = `created` du schéma ; les tests la fixent à 0.
+- Changer un symbole ou le générateur change la référence : la régénérer avec `--pid-reference` ET `--reference` (les calculateurs solaires embarquent un schéma).
+- Contrôler un DXF sans AutoCAD : `ezdxf` (Python) le lit et le dessine avec matplotlib ; il affiche les accents `\U+00E9` tels quels, AutoCAD les décode.
+- Nouveau symbole : l'ajouter dans `core/PidSymbols.cs` (et `allCases`), dans l'énumération `SymbolKind` de `Sources/CalculLibre/Core/Schema.swift`, et dans `groupes()` de `PidCalc.cs` s'il n'est pas traversant.
+
 ## À faire / idées
+- Schémas : plusieurs ballons tampons, plusieurs générateurs en parallèle, cartouche dans la vue Mac et le PDF, champs du cartouche modifiables.
 - Édition plus simple : poser un symbole sur un tuyau en cliquant, supprimer un organe et recoller, ⌘Z, ⌘D.
 - Régulation sur les schémas eau glacée.
 - Logique ECS à valider par Thomas (pompe de charge ou vanne de priorité).

@@ -26,6 +26,7 @@ public static class PidApi
             var n = new SchemaNote(schema(q));
             return new JsonObject { ["result"] = Api.result(n.compute(new Inputs([], []))), ["summary"] = n.summary, ["references"] = strs(n.references), ["limits"] = strs(n.limits) };
         };
+        Api.Extensions["pid.check"] = q => strs(SchemaGenerator.controler(schema(q)));
         Api.Extensions["pid.dxf"] = q => JsonValue.Create(DXFExport.data(schema(q)))!;
     }
 

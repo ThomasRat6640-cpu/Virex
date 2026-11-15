@@ -59,3 +59,15 @@ Résumé des séances, du plus ancien au plus récent.
   - app Mac : plus aucun calcul en Swift, appels au cœur (bibliothèque native embarquée) ; selftest 111/0 ; références régénérées par l'app identiques ;
   - `windows/` : projet WinUI 3 relié au cœur ; vérification automatique GitHub (tests du cœur sur Windows et macOS, compilation Windows) ;
   - CLAUDE.md : architecture, règle d'or, décision figée, outils Mac/Windows, « quand l'autre modifie quelque chose ».
+
+## Séance 10 — schémas P&ID plus propres et générateur plus malin (15/11/2026, branche thomas/schemas-pro)
+- Demande : les schémas imprimés ne sont pas beaux, la bibliothèque de symboles est pauvre, pas de cartouche ; rendre le générateur plus poussé (s'inspirer du savoir Hydraulique 2D, des plans du gros chantier P&ID et du site Cloudairy).
+- Constat sur les 4 schémas imprimés : repères de tronçons empilés, pas de cadre ni de cartouche, accents cassés, vannes fermées non noircies, aspiration frigo en orange, pressostat BP marqué HP, liaisons de régulation posées sur les tuyaux, « chiller » compris comme une chaudière, chaudière inventée pour un chauffe-eau solaire seul, station solaire dessinée dans les circuits de chauffage.
+- Cloudairy : page commerciale, aucune méthode décrite. Idées gardées : repères automatiques, contrôle après génération, plan fini (cartouche, légende).
+- Fait (tout dans `core/`, donc Mac et Windows) :
+  - `core/PidDxf.cs` : plan DXF en mm, format choisi seul (A4 à A0), cadre, cartouche, légende, nomenclature, calques HYDRO, ponts, flèches de sens, points de raccordement, repères sans chevauchement, police ISO, accents ;
+  - symboles redessinés selon la charte HYDRO (vanne, filtre en Y, manomètre, chaudière, PAC, groupe froid, pressostat…) et 5 nouveaux (vanne papillon, manchon, compteur d'eau, sonde de pression, contrôleur de débit) ;
+  - générateur : fautes de frappe corrigées, « chiller » reconnu, chauffe-eau seul sans chaudière, groupe froid à gauche avec soupape, station solaire sous le schéma, liaisons de régulation à côté des tuyaux, contrôle de la doctrine (`pid.check`) ;
+  - référence régénérée : 57 symboles, 17 schémas ; 131 tests réussis ; selftest 111/0.
+- Non vérifié : ouverture du DXF dans AutoCAD (contrôlé seulement avec un lecteur DXF). Aperçus dans `dist/apercus/` (non versionné).
+- Reste : plusieurs ballons ou plusieurs générateurs, cartouche dans la vue Mac et le PDF, champs du cartouche modifiables (n° de plan, auteur).

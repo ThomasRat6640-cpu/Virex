@@ -79,6 +79,7 @@ public class PidTests
         var note = Api.result(new SchemaNote(schema: s).compute(new Inputs([], [])));
         foreach (var f in ((JsonArray)note["figures"]!).OfType<JsonObject>()) { f["kind"] = ""; f["args"] = new JsonObject(); }
         Check(texte, "note", c["note"], note);
+        s.created = 0;   // date fixe dans le cartouche (01/01/2001), comme dans la référence
         var dxf = DXFExport.data(s);
         for (int n = 0; n < s.items.Count; n++) dxf = dxf.Replace(s.items[n].id, $"ITEM{n}");
         Assert.True((string)c["dxf"]! == dxf, $"« {texte} » : DXF différent");

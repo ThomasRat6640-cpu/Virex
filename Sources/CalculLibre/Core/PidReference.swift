@@ -18,6 +18,9 @@ enum PidReference {
         "",
         "maison 15 kW, salon 2000 W et chambre 900 W, eau chaude 150 L",
         "géothermie 9 kW, deux planchers, ECS 200 L",
+        "un chiller avec 4 ballon et une distribution a des batterie",
+        "Chauffe-eau solaire 4 m2 avec ballon et appoint électrique",
+        "chaudierre gaz 30 kW avec 3 radiatuers, un plancher chaufant et un balon ecs de 300 L",
     ]
 
     static func pt(_ p: CGPoint) -> [Double] { [Double(p.x), Double(p.y)] }
@@ -87,7 +90,8 @@ enum PidReference {
             let (s, c) = SchemaGenerator.generer(t)
             let r = SchemaCalc.compute(s)
             let note = SchemaNote(schema: s).compute(Inputs(values: [:], fields: []))
-            var dxf = String(decoding: DXFExport.data(s), as: UTF8.self)
+            var daté = s; daté.created = Date(timeIntervalSinceReferenceDate: 0)   // date fixe dans le cartouche (01/01/2001)
+            var dxf = String(decoding: DXFExport.data(daté), as: UTF8.self)
             for (n, it) in s.items.enumerated() { dxf = dxf.replacingOccurrences(of: it.id.uuidString, with: "ITEM\(n)") }
             cases.append(["texte": t,
                           "comprehension": ["lignes": c.lignes, "hypotheses": c.hypotheses, "questions": c.questions],

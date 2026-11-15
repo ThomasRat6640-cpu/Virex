@@ -203,6 +203,8 @@ public static partial class PidCalc
           case "eauFroide":
           case "regulateur":
           case "pressostat":
+          case "sondePression":
+          case "flowSwitch":
           case "vanneNF":
             return [];
           default:

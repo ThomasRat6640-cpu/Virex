@@ -253,7 +253,7 @@ public static class SchemaGeo
     /// Repère à droite : organes posés sur un tuyau vertical et instruments.
     public static bool labelADroite(SchemaItem it)
     {
-        if (new[] { SymbolKind.sonde, SymbolKind.aquastat, SymbolKind.manometre, SymbolKind.thermometre, SymbolKind.purgeur, SymbolKind.soupape, SymbolKind.vase, SymbolKind.pressostat }.Contains(it.kind)) return it.rotation % 180 != 0;
+        if (new[] { SymbolKind.sonde, SymbolKind.aquastat, SymbolKind.manometre, SymbolKind.thermometre, SymbolKind.purgeur, SymbolKind.soupape, SymbolKind.vase, SymbolKind.pressostat, SymbolKind.sondePression, SymbolKind.flowSwitch }.Contains(it.kind)) return it.rotation % 180 != 0;
         if (new[] { SymbolKind.chaudiere, SymbolKind.pac, SymbolKind.ballon, SymbolKind.ballonTampon, SymbolKind.radiateur, SymbolKind.plancher, SymbolKind.regulateur, SymbolKind.bouteilleMelange, SymbolKind.echangeur, SymbolKind.capteurSolaire, SymbolKind.groupeFroid, SymbolKind.nourrice }.Contains(it.kind)) return false;
         return it.rotation % 180 != 0;
     }
@@ -287,70 +287,5 @@ public static class SchemaGeo
         }).ToList();
         if (couleurs.Count > 0) legend.Add("Traits — " + string.Join(" ; ", couleurs) + ".");
         return new FigureSpec { title = title, aspect = aspect, legend = legend, kind = "pid", args = new JsonObject { ["schema"] = Pid.toJson(s) } };
-    }
-}
-
-// MARK: - Export DXF (AutoCAD R12, ASCII), calques de la charte HYDRO
-
-public static class DXFExport
-{
-    public static string data(Schema s)
-    {
-        var o = new StringBuilder();
-        o.Append("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n");
-        o.Append("0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n6\n");
-        (string, int)[] layers = [("0-ROBINETTERIE", 7), ("0-REPERES", 7), ("0-TUYAUX-CHAUD-PRIMAIRE", 1), ("0-TUYAUX-RETOUR-CHAUD", 30), ("0-TUYAUX-ECS-PRIMAIRE", 1), ("0-TUYAUX-EAU-FROIDE", 3), ("0-TUYAUX-EG-GLACEE", 202), ("0-TUYAUX-EG-RETOUR", 174), ("0-TUYAUX-FRIGORIGENE", 30), ("0-IMPULSION", 8)];
-        foreach (var (n, c) in layers) o.Append($"0\nLAYER\n2\n{n}\n70\n0\n62\n{c}\n6\nCONTINUOUS\n");
-        o.Append("0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n");
-        const double k = 5;    // 1 unité de conception = 5 mm
-        string f(double v) => (v * k).ToString("F3", CultureInfo.InvariantCulture);
-        void line(CGPoint a, CGPoint b, string layer) =>
-            o.Append($"0\nLINE\n8\n{layer}\n10\n{f(a.x)}\n20\n{f(a.y)}\n30\n0.0\n11\n{f(b.x)}\n21\n{f(b.y)}\n31\n0.0\n");
-        string layerOf(PipeRole r) => r.name switch
-        {
-            "aller" or "refoulement" => "0-TUYAUX-CHAUD-PRIMAIRE", "retour" => "0-TUYAUX-RETOUR-CHAUD", "aspiration" => "0-TUYAUX-FRIGORIGENE",
-            "ecs" => "0-TUYAUX-ECS-PRIMAIRE", "ef" => "0-TUYAUX-EAU-FROIDE", "egAller" => "0-TUYAUX-EG-GLACEE", "egRetour" => "0-TUYAUX-EG-RETOUR",
-            "liquide" => "0-TUYAUX-FRIGORIGENE", _ => "0-IMPULSION",
-        };
-        void text(string str, CGPoint at, double h, string layerName)
-        {
-            var clean = str.Replace("×", "x").Replace("·", "-");
-            o.Append($"0\nTEXT\n8\n{layerName}\n10\n{f(at.x)}\n20\n{f(at.y)}\n30\n0.0\n40\n{(h * k).ToString("F2", CultureInfo.InvariantCulture)}\n1\n{clean}\n72\n1\n11\n{f(at.x)}\n21\n{f(at.y)}\n31\n0.0\n");
-        }
-        foreach (var pp in s.pipes)
-        {
-            var pts = SchemaGeo.route(s, pp);
-            for (int i = 0; i < Math.Max(0, pts.Count - 1); i++) line(pts[i], pts[i + 1], layerOf(pp.role));
-            if (pts.Count >= 2) text($"{pp.label} {pp.dn}", new CGPoint((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2 + 4), 4, "0-REPERES");
-        }
-        foreach (var it in s.items)
-        {
-            CGPoint T(CGPoint q) { var r = SchemaGeo.rotate(q, it.rotation, mirror: it.mirror); return new CGPoint(it.x + r.x, it.y + r.y); }
-            foreach (var pr in it.kind.primitives)
-            {
-                switch (pr.t)
-                {
-                    case "line": case "dashed": line(T(pr.a), T(pr.b), "0-ROBINETTERIE"); break;
-                    case "poly":
-                        var q = pr.pts.Select(T).ToList();
-                        for (int i = 0; i < Math.Max(0, q.Count - 1); i++) line(q[i], q[i + 1], "0-ROBINETTERIE");
-                        if (pr.closed && q.Count > 0) line(q[^1], q[0], "0-ROBINETTERIE");
-                        break;
-                    case "circle":
-                        var cc = T(pr.c); o.Append($"0\nCIRCLE\n8\nSYMBOLES\n10\n{f(cc.x)}\n20\n{f(cc.y)}\n30\n0.0\n40\n{f(pr.r)}\n");
-                        break;
-                    case "arc":
-                        var ca = T(pr.c);
-                        double s0 = pr.a0, s1 = pr.a1;
-                        if (it.mirror) { s0 = 180 - pr.a1; s1 = 180 - pr.a0; }
-                        o.Append($"0\nARC\n8\nSYMBOLES\n10\n{f(ca.x)}\n20\n{f(ca.y)}\n30\n0.0\n40\n{f(pr.r)}\n50\n{Str(s0 + it.rotation)}\n51\n{Str(s1 + it.rotation)}\n");
-                        break;
-                    case "text": text(pr.s, T(pr.at), pr.size, "0-ROBINETTERIE"); break;
-                }
-            }
-            if (it.kind != SymbolKind.noeud) text(it.label, new CGPoint(it.x + it.kind.half.width + 8, it.y + it.kind.half.height + 4), 4, "0-REPERES");
-        }
-        o.Append("0\nENDSEC\n0\nEOF\n");
-        return o.ToString();
     }
 }

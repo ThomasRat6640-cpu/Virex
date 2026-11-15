@@ -32,6 +32,7 @@ enum SymbolKind: String, Codable, CaseIterable, Identifiable {
     case regulateur, aquastat
     case vanneNF, robinetThermo, teReglage, soupapeDiff, desembouer, compteurCalo
     case nourrice, ballonTampon, batterieChaude, batterieFroide, groupeFroid
+    case vannePapillon, manchette, compteurEau, sondePression, flowSwitch
     case noeud
 
     var id: String { rawValue }
