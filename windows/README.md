@@ -17,14 +17,21 @@ dotnet test core.tests        # le cœur doit rester identique à la référence
   primitives que le Mac (`Sk.cs`), y compris les schémas de principe `pid` et `solarSchema`.
 - Section Schémas P&ID (`PidView.cs`, `PidDraw.cs`) : description en texte → `PidGen.SchemaGenerator.generer`, dessin des
   symboles (`SymbolKind.primitives`) et des tuyaux, calculs par `PidCalc.SchemaNote`, export `DXFExport.data`.
+- Note de calcul PDF (`NotePdf.cs`) pour les calculateurs et les schémas : en-tête de l'entreprise, cartouche, hypothèses,
+  résultats et vérifications, dessins en traits vectoriels, justification, références. Bibliothèque PDFsharp (licence MIT),
+  police Segoe UI de Windows incorporée.
+- Profil et entreprise (`ProfilView.cs`), projets et calculs enregistrés (`ProjectsView.cs`, `Dialogues.cs`), données dans
+  `%AppData%\CalculLibre\donnees.json` (`Store.cs`).
+- Mini IA de l'accueil (`MiniIA.cs`, portage de `Assistant.swift` ; à déplacer dans `core/` si les deux apps doivent la partager).
 
-## Contrôler les dessins
+## Contrôler les dessins et les notes
 ```powershell
 windows\CalculLibre.Windows\bin\Release\net8.0-windows10.0.19041.0\win-x64\CalculLibre.exe --snapshot C:\Temp\dessins
+windows\CalculLibre.Windows\bin\Release\net8.0-windows10.0.19041.0\win-x64\CalculLibre.exe --snapshot C:\Temp\dessins froid.chambre
 ```
-Enregistre en PNG les diagrammes et schémas de chaque calculateur (valeurs par défaut) et un journal `snapshot.txt`.
+Enregistre en PNG les diagrammes et schémas de chaque calculateur (valeurs par défaut), sa note PDF dans `pdf\`, et un journal
+`snapshot.txt`. Avec un préfixe d'identifiant (2e ligne, ou `pid` pour les schémas types), seuls ces calculateurs sont traités
+et chaque page de leur PDF est aussi rendue en PNG. Ce mode n'écrit rien dans les données de l'utilisateur.
 
 ## Ce qu'il reste à faire (Claude d'Enzo)
-- Accueil : mini IA ; projets ; profil — comme l'app Mac.
-- Note de calcul PDF (calculateurs et schémas).
 - Éditeur de schéma P&ID : déplacer, ajouter ou supprimer un organe, modifier un tronçon (pour l'instant : génération depuis le texte seulement).

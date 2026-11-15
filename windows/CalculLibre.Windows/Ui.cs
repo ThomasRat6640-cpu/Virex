@@ -56,6 +56,19 @@ static class Ui
         Child = new TextBlock { Text = s.label(), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White) },
     };
 
+    /// Message de réussite ou d'erreur ; `fichier` : ajoute un bouton pour l'ouvrir.
+    public static InfoBar Info(bool reussite, string titre, string message, string? fichier = null)
+    {
+        var barre = new InfoBar { IsOpen = true, Severity = reussite ? InfoBarSeverity.Success : InfoBarSeverity.Error, Title = titre, Message = message };
+        if (fichier != null)
+        {
+            var ouvrir = new Button { Content = "Ouvrir" };
+            ouvrir.Click += (_, _) => Fichiers.Ouvrir(fichier);
+            barre.ActionButton = ouvrir;
+        }
+        return barre;
+    }
+
     /// Icône d'une catégorie (les noms de symboles du cœur sont ceux du Mac).
     public static string Emoji(Category c) => c.id switch
     {

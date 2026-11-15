@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
+using PdfSharp.Drawing;
 using Color = global::Windows.UI.Color;
 using WPoint = global::Windows.Foundation.Point;
 using WSize = global::Windows.Foundation.Size;
@@ -49,6 +50,8 @@ sealed class Sk
     public readonly R bounds;
     readonly double H;
     Canvas cible;
+    /// Les mêmes tracés, rejouables dans un PDF (repère de conception, y vers le bas).
+    public readonly List<Action<XGraphics>> pdf = [];
 
     public Sk(double width, double height)
     {
@@ -59,6 +62,15 @@ sealed class Sk
     }
 
     static SolidColorBrush B(Color c) => new(c);
+    static XColor XC(Color c) => XColor.FromArgb(c.A, c.R, c.G, c.B);
+    static XPen? Plume(Color? stroke, double w, double[]? dash)
+    {
+        if (stroke == null || !(w > 0)) return null;
+        var p = new XPen(XC(stroke.Value), w) { LineJoin = XLineJoin.Round };
+        if (dash != null && dash.Length > 0) p.DashPattern = dash.Select(x => x / w).ToArray();
+        return p;
+    }
+    static XBrush? Fond(Color? fill) => fill == null ? null : new XSolidBrush(XC(fill.Value));
     WPoint W(P p) => new(p.x, H - p.y);
 
     void Trait(Shape s, Color? stroke, double w, double[]? dash)
@@ -82,7 +94,9 @@ sealed class Sk
         cible.Children.Add(sous);
         var avant = cible;
         cible = sous;
-        try { dessin(); } finally { cible = avant; }
+        XGraphicsState? etat = null;
+        pdf.Add(g => { etat = g.Save(); g.IntersectClip(new XRect(r.minX, H - r.maxY, Math.Max(0, r.width), Math.Max(0, r.height))); });
+        try { dessin(); } finally { cible = avant; pdf.Add(g => { if (etat != null) g.Restore(etat); }); }
     }
 
     public void line(P a, P b, Color? c = null, double w = 0.8, double[]? dash = null)
@@ -90,6 +104,7 @@ sealed class Sk
         var l = new Line { X1 = a.x, Y1 = H - a.y, X2 = b.x, Y2 = H - b.y };
         Trait(l, c ?? ink, w, dash);
         cible.Children.Add(l);
+        pdf.Add(g => { var pen = Plume(c ?? ink, w, dash); if (pen != null) g.DrawLine(pen, a.x, H - a.y, b.x, H - b.y); });
     }
 
     /// Ligne brisée ou contour. `stroke` nul : pas de trait.
@@ -103,6 +118,13 @@ sealed class Sk
         if (fill != null) s.Fill = B(fill.Value);
         Trait(s, stroke, w, dash);
         cible.Children.Add(s);
+        pdf.Add(g =>
+        {
+            var xp = pts.Select(p => new XPoint(p.x, H - p.y)).ToArray();
+            var brush = Fond(fill); var pen = Plume(stroke, w, dash);
+            if (brush != null && xp.Length >= 3) g.DrawPolygon(brush, xp, XFillMode.Alternate);
+            if (pen != null) { if (close) g.DrawPolygon(pen, xp); else g.DrawLines(pen, xp); }
+        });
     }
 
     public void rect(R r, Color? fill, Color? stroke, double w = 0.8, double radius = 0)
@@ -113,6 +135,21 @@ sealed class Sk
         Trait(s, stroke, w, null);
         Canvas.SetLeft(s, r.minX); Canvas.SetTop(s, H - r.maxY);
         cible.Children.Add(s);
+        pdf.Add(g =>
+        {
+            var brush = Fond(fill); var pen = Plume(stroke, w, null);
+            if (brush == null && pen == null) return;
+            if (radius > 0)
+            {
+                if (brush != null) g.DrawRoundedRectangle(brush, r.minX, H - r.maxY, r.width, r.height, 2 * radius, 2 * radius);
+                if (pen != null) g.DrawRoundedRectangle(pen, r.minX, H - r.maxY, r.width, r.height, 2 * radius, 2 * radius);
+            }
+            else
+            {
+                if (brush != null) g.DrawRectangle(brush, r.minX, H - r.maxY, r.width, r.height);
+                if (pen != null) g.DrawRectangle(pen, r.minX, H - r.maxY, r.width, r.height);
+            }
+        });
     }
 
     public void circle(P c, double r, Color? fill, Color? stroke, double w = 0.8)
@@ -123,6 +160,12 @@ sealed class Sk
         Trait(s, stroke, w, null);
         Canvas.SetLeft(s, c.x - r); Canvas.SetTop(s, H - c.y - r);
         cible.Children.Add(s);
+        pdf.Add(g =>
+        {
+            var brush = Fond(fill); var pen = Plume(stroke, w, null);
+            if (brush != null) g.DrawEllipse(brush, c.x - r, H - c.y - r, 2 * r, 2 * r);
+            if (pen != null) g.DrawEllipse(pen, c.x - r, H - c.y - r, 2 * r, 2 * r);
+        });
     }
 
     static TextBlock Bloc(string s, double size, bool bold, Color color)
@@ -152,6 +195,20 @@ sealed class Sk
         Canvas.SetLeft(e, p.x + ox); Canvas.SetTop(e, H - p.y + oy);
         if (angle != 0) e.RenderTransform = new RotateTransform { Angle = -angle, CenterX = -ox, CenterY = -oy };
         cible.Children.Add(e);
+        pdf.Add(g =>
+        {
+            var font = PdfFonts.Get(size, bold);
+            var m = g.MeasureString(s, font);
+            double ht = size * 1.3;
+            double px = h == HA.center ? -m.Width / 2 : h == HA.right ? -m.Width : 0;
+            double py = v == VA.middle ? -ht / 2 : v == VA.top ? 0 : -ht;
+            var etat = g.Save();
+            g.TranslateTransform(p.x, H - p.y);
+            if (angle != 0) g.RotateTransform(-angle);
+            if (bg != null) g.DrawRoundedRectangle(new XSolidBrush(XC(bg.Value)), px - 2, py, m.Width + 4, ht, 4, 4);
+            g.DrawString(s, font, new XSolidBrush(XC(color ?? ink)), px, py + ht * 0.78);
+            g.Restore(etat);
+        });
     }
 
     /// Texte tronqué par « … » pour tenir dans `maxWidth`.
@@ -292,5 +349,32 @@ sealed class Sk
         var raw = e.Select(x => Math.Max(x / sum, minShare)).ToList();
         double s = raw.Sum();
         return raw.Select(x => x / s * total).ToList();
+    }
+}
+
+/// Polices du PDF (Segoe UI de Windows, incorporée dans le fichier pour garder les lettres grecques et les signes).
+static class PdfFonts
+{
+    static readonly Dictionary<(double, bool), XFont> cache = new();
+    static PdfFonts() { try { PdfSharp.Fonts.GlobalFontSettings.FontResolver ??= new Polices(); } catch { } }
+
+    /// Donne à PDFsharp les fichiers de police de Windows (Segoe UI, sinon Arial).
+    sealed class Polices : PdfSharp.Fonts.IFontResolver
+    {
+        static readonly string dossier = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
+        static string Fichier(bool gras)
+        {
+            foreach (var nom in gras ? new[] { "segoeuib.ttf", "arialbd.ttf" } : new[] { "segoeui.ttf", "arial.ttf" })
+                if (File.Exists(System.IO.Path.Combine(dossier, nom))) return nom;
+            return gras ? "arialbd.ttf" : "arial.ttf";
+        }
+        public PdfSharp.Fonts.FontResolverInfo? ResolveTypeface(string familyName, bool isBold, bool isItalic) => new(Fichier(isBold));
+        public byte[]? GetFont(string faceName) => File.ReadAllBytes(System.IO.Path.Combine(dossier, faceName));
+    }
+    public static XFont Get(double size, bool bold = false)
+    {
+        if (!cache.TryGetValue((size, bold), out var f))
+            cache[(size, bold)] = f = new XFont("Segoe UI", Math.Max(1, size), bold ? XFontStyleEx.Bold : XFontStyleEx.Regular);
+        return f;
     }
 }

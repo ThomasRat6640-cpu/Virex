@@ -23,6 +23,7 @@ static class Snapshot
     public static async Task Run(Window fenetre, Grid hote, string dossier, string prefixe)
     {
         var journal = new List<string>();
+        Store.Persistant = false;
         try
         {
             Directory.CreateDirectory(dossier);
@@ -31,6 +32,16 @@ static class Snapshot
                 CalcResult r;
                 try { r = c.compute(new Inputs(c.defaults, c.fields)); }
                 catch (Exception e) { journal.Add($"PLANTAGE {c.id} : {e.Message}"); continue; }
+                // Note de calcul PDF de chaque calculateur
+                try
+                {
+                    Directory.CreateDirectory(Path.Combine(dossier, "pdf"));
+                    NotePdf.Write(Path.Combine(dossier, "pdf", c.id + ".pdf"), c.title, c.category.name, c.summary, NotePdf.Hypotheses(c, c.defaults), r,
+                                  c.references, c.limits, new NoteContext("Affaire d'essai", "A", "Client d'essai"), new Company { Name = "Entreprise d'essai", Author = "Rédacteur d'essai" });
+                }
+                catch (Exception e) { journal.Add($"ÉCHEC PDF {c.id} : {e.Message}"); }
+                // Avec un préfixe : chaque page du PDF est aussi rendue en PNG, pour la relire à l'œil
+                if (prefixe.Length > 0) await PagesEnPng(Path.Combine(dossier, "pdf", c.id + ".pdf"), journal);
                 for (int k = 0; k < r.charts.Count; k++)
                     await Enregistrer(FigureDraw.View(r.charts[k]), hote, Path.Combine(dossier, $"{c.id}-diagramme{k + 1}.png"), journal);
                 for (int k = 0; k < r.figures.Count; k++)
@@ -54,6 +65,13 @@ static class Snapshot
                 {
                     var (s, _) = PidGen.SchemaGenerator.generer(textes[k]);
                     await Enregistrer(PidDraw.View(s, PidCalc.SchemaCalc.compute(s)), hote, Path.Combine(dossier, $"pid-schema{k + 1}.png"), journal);
+                    var note = new PidCalc.SchemaNote(s);
+                    string pdf = Path.Combine(dossier, "pdf", $"pid-schema{k + 1}.pdf");
+                    Directory.CreateDirectory(Path.Combine(dossier, "pdf"));
+                    NotePdf.Write(pdf, s.name, "Schémas P&ID", note.summary, [], note.compute(new Inputs([], [])), note.references, note.limits,
+                                  new NoteContext("Affaire d'essai"), new Company { Name = "Entreprise d'essai", Author = "Rédacteur d'essai" },
+                                  schema: PidDraw.Sketch(s, PidCalc.SchemaCalc.compute(s)));
+                    if (prefixe.Length > 0) await PagesEnPng(pdf, journal);
                 }
                 catch (Exception e) { journal.Add($"PLANTAGE pid {k + 1} : {e.Message}"); }
             }
@@ -61,6 +79,25 @@ static class Snapshot
         catch (Exception e) { journal.Add("ERREUR : " + e); }
         try { File.WriteAllLines(Path.Combine(dossier, "snapshot.txt"), journal); } catch { }
         fenetre.Close();
+    }
+
+    /// Rend les pages d'un PDF en PNG avec le lecteur PDF de Windows.
+    public static async Task PagesEnPng(string pdf, List<string> journal)
+    {
+        try
+        {
+            var fichier = await global::Windows.Storage.StorageFile.GetFileFromPathAsync(pdf);
+            var doc = await global::Windows.Data.Pdf.PdfDocument.LoadFromFileAsync(fichier);
+            for (uint k = 0; k < doc.PageCount && k < 8; k++)
+            {
+                using var page = doc.GetPage(k);
+                using var sortie = File.Create(Path.ChangeExtension(pdf, null) + $"-page{k + 1}.png");
+                using var flux = sortie.AsRandomAccessStream();
+                await page.RenderToStreamAsync(flux, new global::Windows.Data.Pdf.PdfPageRenderOptions { DestinationWidth = 1000 });
+            }
+            journal.Add($"pages : {Path.GetFileName(pdf)} ({doc.PageCount})");
+        }
+        catch (Exception e) { journal.Add($"ÉCHEC pages {Path.GetFileName(pdf)} : {e.Message}"); }
     }
 
     static async Task Enregistrer(FrameworkElement vue, Grid hote, string chemin, List<string> journal)

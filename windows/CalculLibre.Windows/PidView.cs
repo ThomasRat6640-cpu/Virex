@@ -16,13 +16,14 @@ sealed class PidView : UserControl
         "Chambre froide positive 6 kW au R32",
     ];
 
-    readonly Window fenetre;
+    readonly MainWindow fenetre;
     readonly TextBox texte;
     readonly StackPanel sortie = new() { Spacing = 14 };
     readonly StackPanel resultats = new() { Spacing = 14 };
     Schema? schema;
 
-    public PidView(Window fenetre)
+    /// `description` : texte à dessiner tout de suite (demande venue de la mini IA).
+    public PidView(MainWindow fenetre, string? description = null)
     {
         this.fenetre = fenetre;
         var page = new StackPanel { Spacing = 12, Padding = new Thickness(32, 28, 32, 32), MaxWidth = 1150, HorizontalAlignment = HorizontalAlignment.Left };
@@ -55,6 +56,7 @@ sealed class PidView : UserControl
 
         page.Children.Add(sortie);
         Content = new ScrollViewer { Content = page };
+        if (!string.IsNullOrWhiteSpace(description)) { texte.Text = description; Generer(); }
     }
 
     void Generer()
@@ -93,10 +95,14 @@ sealed class PidView : UserControl
             entete.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             entete.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             entete.Children.Add(ResultsView.Titre(s.name));
+            var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var pdf = new Button { Content = "Note de calcul PDF" };
+            pdf.Click += async (_, _) => await NotePDF();
             var dxf = new Button { Content = "Exporter en DXF (AutoCAD)" };
             dxf.Click += async (_, _) => await ExporterDXF();
-            Grid.SetColumn(dxf, 1);
-            entete.Children.Add(dxf);
+            boutons.Children.Add(pdf); boutons.Children.Add(dxf);
+            Grid.SetColumn(boutons, 1);
+            entete.Children.Add(boutons);
             sortie.Children.Add(entete);
 
             var bloc = new StackPanel { Spacing = 6 };
@@ -115,37 +121,33 @@ sealed class PidView : UserControl
         }
     }
 
+    async Task NotePDF()
+    {
+        if (schema == null) return;
+        var ctx = await Dialogues.Note(XamlRoot, "", "A", "", "");
+        if (ctx == null) return;
+        var chemin = await Fichiers.Enregistrer(fenetre, schema.name, "Document PDF", ".pdf");
+        if (chemin == null) return;
+        try
+        {
+            var note = new PidCalc.SchemaNote(schema);
+            NotePdf.Write(chemin, schema.name, "Schémas P&ID", note.summary, [], note.compute(new Inputs([], [])), note.references, note.limits, ctx, Store.Header,
+                          schema: PidDraw.Sketch(schema, PidCalc.SchemaCalc.compute(schema)));
+            sortie.Children.Insert(0, Ui.Info(true, "Note de calcul enregistrée", chemin, chemin));
+        }
+        catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }
+    }
+
     async Task ExporterDXF()
     {
         if (schema == null) return;
-        string contenu = DXFExport.data(schema);
-        string nom = string.Concat(schema.name.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '-' : ch));
-        if (nom.Length == 0) nom = "Schema";
-        string? chemin = null;
+        var chemin = await Fichiers.Enregistrer(fenetre, schema.name, "Dessin DXF", ".dxf");
+        if (chemin == null) return;
         try
         {
-            var choix = new global::Windows.Storage.Pickers.FileSavePicker { SuggestedFileName = nom };
-            choix.FileTypeChoices.Add("Dessin DXF", [".dxf"]);
-            WinRT.Interop.InitializeWithWindow.Initialize(choix, WinRT.Interop.WindowNative.GetWindowHandle(fenetre));
-            var fichier = await choix.PickSaveFileAsync();
-            if (fichier == null) return;   // annulé
-            chemin = fichier.Path;
+            File.WriteAllText(chemin, DXFExport.data(schema));
+            sortie.Children.Insert(0, Ui.Info(true, "DXF enregistré", chemin));
         }
-        catch (Exception)
-        {
-            // Sélecteur indisponible : on enregistre dans Documents\CalculLibre
-            string dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "CalculLibre");
-            Directory.CreateDirectory(dossier);
-            chemin = Path.Combine(dossier, nom + ".dxf");
-        }
-        try
-        {
-            File.WriteAllText(chemin, contenu);
-            sortie.Children.Insert(0, new InfoBar { IsOpen = true, Severity = InfoBarSeverity.Success, Title = "DXF enregistré", Message = chemin });
-        }
-        catch (Exception e)
-        {
-            sortie.Children.Insert(0, new InfoBar { IsOpen = true, Severity = InfoBarSeverity.Error, Title = "Enregistrement impossible", Message = e.Message });
-        }
+        catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "Enregistrement impossible", e.Message)); }
     }
 }

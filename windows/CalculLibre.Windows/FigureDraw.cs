@@ -28,14 +28,17 @@ static class FigureDraw
         Child = new Viewbox { Child = sk.canvas, Stretch = Stretch.Uniform, MaxWidth = maxWidth },
     };
 
-    public static FrameworkElement View(FigureSpec f)
+    /// Le dessin seul (pour l'écran ou pour le PDF).
+    public static Sk Sketch(FigureSpec f)
     {
         double aspect = f.aspect > 0.2 ? f.aspect : 1.7;
         var sk = new Sk(DesignWidth, Math.Round(DesignWidth / aspect));
         try { Draw(sk, sk.bounds, f.kind, f.args); }
         catch (Exception) { /* schéma incomplet : on garde ce qui a pu être tracé */ }
-        return Cadre(sk, 760);
+        return sk;
     }
+
+    public static FrameworkElement View(FigureSpec f) => Cadre(Sketch(f), 760);
 
     public static FrameworkElement View(PsychroChart c)
     {

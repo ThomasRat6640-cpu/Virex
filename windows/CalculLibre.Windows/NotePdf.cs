@@ -1,0 +1,475 @@
+// Note de calcul PDF (A4) : en-tête de l'entreprise, cartouche, hypothèses, résultats et vérifications,
+// justification, références. Même plan que la note du Mac (Sources/CalculLibre/Core/NotePDF.swift).
+// Les données viennent du cœur (CalcResult) ; ici, uniquement la mise en page.
+using CalculLibre.Core;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
+
+namespace CalculLibre.Windows;
+
+/// Renseignements propres à une note : affaire, indice, client, observations.
+sealed record NoteContext(string Affaire = "", string Indice = "A", string Client = "", string Comment = "");
+
+/// Une donnée d'entrée imprimée dans les hypothèses.
+sealed record Hypothese(string Groupe, string Libelle, string Valeur);
+
+static class NotePdf
+{
+    /// Hypothèses d'un calculateur : les champs visibles pour la saisie en cours, groupés comme dans le formulaire.
+    public static List<Hypothese> Hypotheses(Calculator calc, Dictionary<string, Value> values)
+    {
+        var saisie = new Inputs(values, calc.fields);
+        var liste = new List<Hypothese>();
+        foreach (var f in calc.fields)
+        {
+            if (!calc.isVisible(f, saisie)) continue;
+            string v = f.kind switch
+            {
+                FieldKind.number => Fmt.u(saisie.num(f.id), f.unit),
+                FieldKind.choice => saisie.choiceLabel(f.id),
+                FieldKind.toggle => saisie.@bool(f.id) ? "oui" : "non",
+                _ => saisie.str(f.id),
+            };
+            liste.Add(new Hypothese(f.group, f.label, v));
+        }
+        return liste;
+    }
+
+    public static void Write(string chemin, string titre, string categorie, string resume, List<Hypothese> hypotheses, CalcResult r,
+                             List<string> references, List<string> limites, NoteContext ctx, Company entreprise, Sk? schema = null)
+    {
+        var n = new Rendu(titre, ctx, entreprise);
+        n.Titre(categorie, resume);
+
+        if (hypotheses.Count > 0)
+        {
+            n.Section("1", "Hypothèses et données d'entrée");
+            foreach (var groupe in hypotheses.Select(h => h.Groupe).Distinct())
+            {
+                n.SousTitre(groupe);
+                foreach (var h in hypotheses.Where(h => h.Groupe == groupe)) n.Donnee(h.Libelle, h.Valeur);
+            }
+        }
+
+        n.Section(hypotheses.Count > 0 ? "2" : "1", "Résultats et vérifications");
+        if (r.error != null) n.Encadre("Calcul impossible", r.error, Rendu.Rouge);
+        else
+        {
+            foreach (var k in r.keyResults.Where(k => k.highlight)) n.ResultatPrincipal(k.label, k.unit.Length > 0 ? $"{k.value} {k.unit}" : k.value);
+            foreach (var k in r.keyResults.Where(k => !k.highlight)) n.Donnee(k.label, k.unit.Length > 0 ? $"{k.value} {k.unit}" : k.value);
+            if (r.checks.Count > 0)
+            {
+                n.Espace(6);
+                n.Tableau(["Vérification", "Calculé", "Limite", "Statut"], r.checks.Select(c => new List<string> { c.label, c.computed, c.limit, c.status.label() }).ToList(),
+                          poids: [3.2, 1.4, 1.6, 1.1], statuts: r.checks.Select(c => c.status).ToList());
+            }
+            var (texte, couleur) = r.globalStatus switch
+            {
+                Status.ok => ("CONCLUSION : dimensionnement conforme aux vérifications ci-dessus", Rendu.Vert),
+                Status.warning => ("CONCLUSION : conforme, mais taux d'utilisation élevé — à vérifier", Rendu.Orange),
+                Status.fail => ("CONCLUSION : NON CONFORME — redimensionnement nécessaire", Rendu.Rouge),
+                _ => ("CONCLUSION : résultats indicatifs, sans vérification normative", Rendu.Gris),
+            };
+            n.Espace(4);
+            n.Encadre("", texte, couleur);
+
+            if (schema != null) n.Figure("Schéma", schema, []);
+            foreach (var c in r.charts)
+            {
+                var sk = new Sk(PsychroDraw.Width, PsychroDraw.Height);
+                try { PsychroDraw.Draw(sk, c); } catch (Exception) { }
+                n.Figure(c.title, sk, PsychroDraw.Legend(c));
+            }
+            foreach (var f in r.figures)
+            {
+                if (schema != null && f.kind == "pid") continue;   // déjà dessiné, avec ses calculs
+                if (!FigureDraw.Sait(f.kind)) continue;
+                n.Figure(f.title, FigureDraw.Sketch(f), f.legend);
+            }
+            foreach (var t in r.tables) { n.SousTitre(t.title); n.Tableau(t.headers, t.rows, surligne: t.highlightRow); }
+
+            if (r.steps.Count > 0)
+            {
+                n.Section(hypotheses.Count > 0 ? "3" : "2", "Justification du calcul");
+                foreach (var s in r.steps) n.Etape(s);
+            }
+        }
+
+        int num = (hypotheses.Count > 0 ? 3 : 2) + (r.error == null && r.steps.Count > 0 ? 1 : 0);
+        n.Section(num.ToString(), "Références normatives et limites de validité");
+        if (references.Count > 0) { n.SousTitre("Références"); foreach (var x in references) n.Puce(x); }
+        if (limites.Count > 0) { n.SousTitre("Limites de validité"); foreach (var x in limites) n.Puce(x); }
+        if (r.notes.Count > 0) { n.SousTitre("Remarques"); foreach (var x in r.notes) n.Puce(x); }
+        if (ctx.Comment.Trim().Length > 0) { n.SousTitre("Observations du rédacteur"); n.Paragraphe(ctx.Comment.Trim()); }
+        n.Fin();
+        n.Enregistrer(chemin);
+    }
+
+    /// Mise en page : curseur vertical, saut de page automatique, en-tête courant et numéro de page.
+    sealed class Rendu
+    {
+        const double L = 595.28, Ht = 841.89, M = 42, Bas = Ht - M - 16;
+        const double Larg = L - 2 * M;
+        public static readonly XColor Encre = XColor.FromArgb(255, 33, 33, 33), Doux = XColor.FromArgb(255, 105, 105, 105), Trait = XColor.FromArgb(255, 205, 205, 205);
+        public static readonly XColor Vert = XColor.FromArgb(255, 46, 158, 91), Orange = XColor.FromArgb(255, 214, 128, 0), Rouge = XColor.FromArgb(255, 200, 45, 50), Gris = XColor.FromArgb(255, 90, 110, 140);
+        static readonly XColor Bleu = XColor.FromArgb(255, 26, 102, 199);
+
+        readonly PdfDocument doc = new();
+        readonly string titre; readonly NoteContext ctx; readonly Company co;
+        XGraphics g = null!;
+        double y;
+        int page;
+
+        public Rendu(string titre, NoteContext ctx, Company co)
+        {
+            this.titre = titre; this.ctx = ctx; this.co = co;
+            doc.Info.Title = "Note de calcul — " + titre;
+            doc.Info.Author = co.Author;
+            doc.Info.Creator = "CalculLibre";
+            NouvellePage();
+        }
+
+        static XFont F(double size, bool bold = false) => PdfFonts.Get(size, bold);
+        static XSolidBrush B(XColor c) => new(c);
+
+        void NouvellePage()
+        {
+            g?.Dispose();
+            var p = doc.AddPage();
+            p.Size = PdfSharp.PageSize.A4;
+            g = XGraphics.FromPdfPage(p);
+            page++;
+            // Pied de page
+            g.DrawLine(new XPen(Trait, 0.5), M, Ht - M - 4, L - M, Ht - M - 4);
+            g.DrawString("CalculLibre — logiciel gratuit créé par Thomas RAT et Enzo DEMAILLY", F(7.5), B(Doux), M, Ht - M + 7);
+            string num = $"Page {page}";
+            g.DrawString(num, F(7.5), B(Doux), L - M - g.MeasureString(num, F(7.5)).Width, Ht - M + 7);
+            if (page == 1) EnTete(); else EnTeteCourant();
+        }
+
+        void EnTete()
+        {
+            double x = M; y = M;
+            if (co.Logo is { Length: > 0 } logo)
+            {
+                try
+                {
+                    using var img = XImage.FromStream(new MemoryStream(logo));
+                    double h = 46, w = Math.Min(120, h * img.PixelWidth / Math.Max(1, img.PixelHeight));
+                    h = w * img.PixelHeight / Math.Max(1, img.PixelWidth);
+                    g.DrawImage(img, x, y, w, h);
+                    x += w + 12;
+                }
+                catch (Exception) { }
+            }
+            double droite = L - M - 150;
+            g.DrawString(Couper(co.Name, F(14, true), droite - x - 8), F(14, true), B(Encre), x, y + 14);
+            double yy = y + 27;
+            foreach (var ligne in new[] { co.Trade, co.Address, string.Join("  ·  ", new[] { co.Phone, co.Email }.Where(s => s.Length > 0)), co.Siret.Length > 0 ? "SIRET " + co.Siret : "" })
+            {
+                if (ligne.Length == 0) continue;
+                g.DrawString(Couper(ligne, F(8.5), droite - x - 8), F(8.5), B(Doux), x, yy);
+                yy += 11;
+            }
+            g.DrawString("Établi avec CalculLibre", F(8.5, true), B(Encre), droite, y + 13);
+            g.DrawString("logiciel libre et gratuit", F(8), B(Doux), droite, y + 25);
+            y = Math.Max(yy, y + 52) + 2;
+            g.DrawLine(new XPen(Encre, 1), M, y, L - M, y);
+            y += 16;
+        }
+
+        void EnTeteCourant()
+        {
+            y = M;
+            g.DrawString(Couper("Note de calcul — " + titre, F(8.5, true), Larg - 160), F(8.5, true), B(Encre), M, y + 9);
+            string d = string.Join("  ·  ", new[] { ctx.Affaire, "indice " + ctx.Indice }.Where(s => s.Trim().Length > 0));
+            g.DrawString(d, F(8), B(Doux), L - M - g.MeasureString(d, F(8)).Width, y + 9);
+            y += 14;
+            g.DrawLine(new XPen(Trait, 0.6), M, y, L - M, y);
+            y += 12;
+        }
+
+        string Couper(string s, XFont f, double max)
+        {
+            if (g.MeasureString(s, f).Width <= max) return s;
+            while (s.Length > 3 && g.MeasureString(s + "…", f).Width > max) s = s[..^1];
+            return s.TrimEnd() + "…";
+        }
+
+        /// Coupe un texte en lignes qui tiennent dans `max` points.
+        List<string> Lignes(string s, XFont f, double max)
+        {
+            var res = new List<string>();
+            foreach (var para in s.Replace("\r", "").Split('\n'))
+            {
+                string cur = "";
+                foreach (var mot0 in para.Split(' '))
+                {
+                    string mot = mot0;
+                    while (g.MeasureString(mot, f).Width > max && mot.Length > 1)
+                    {
+                        int k = mot.Length - 1;
+                        while (k > 1 && g.MeasureString(mot[..k], f).Width > max) k--;
+                        if (cur.Length > 0) { res.Add(cur); cur = ""; }
+                        res.Add(mot[..k]); mot = mot[k..];
+                    }
+                    string essai = cur.Length == 0 ? mot : cur + " " + mot;
+                    if (g.MeasureString(essai, f).Width <= max) cur = essai;
+                    else { res.Add(cur); cur = mot; }
+                }
+                res.Add(cur);
+            }
+            return res;
+        }
+
+        void Place(double h) { if (y + h > Bas) NouvellePage(); }
+        public void Espace(double h) => y += h;
+
+        void Texte(string s, double x, double larg, XFont f, XColor c, double interligne)
+        {
+            foreach (var l in Lignes(s, f, larg))
+            {
+                Place(interligne);
+                g.DrawString(l, f, B(c), x, y + interligne * 0.76);
+                y += interligne;
+            }
+        }
+
+        public void Titre(string categorie, string resume)
+        {
+            g.DrawString("NOTE DE CALCUL", F(8.5, true), B(Bleu), M, y + 8);
+            y += 13;
+            Texte(titre, M, Larg, F(18, true), Encre, 22);
+            if (categorie.Length > 0) Texte(categorie, M, Larg, F(9, true), Doux, 12);
+            if (resume.Length > 0) Texte(resume, M, Larg, F(9), Doux, 12);
+            y += 8;
+            // Cartouche : affaire, indice, rédacteur, date (+ client)
+            var cases = new List<(string, string, double)>
+            {
+                ("Affaire", ctx.Affaire.Trim().Length == 0 ? "—" : ctx.Affaire, 0.40), ("Indice", ctx.Indice, 0.12),
+                ("Rédacteur", co.Author.Trim().Length == 0 ? "—" : co.Author, 0.28), ("Date", DateTime.Now.ToString("dd/MM/yyyy"), 0.20),
+            };
+            double h = 30, x = M;
+            g.DrawRectangle(new XPen(Encre, 0.7), M, y, Larg, h);
+            foreach (var (nom, val, part) in cases)
+            {
+                double w = Larg * part;
+                if (x > M) g.DrawLine(new XPen(Trait, 0.6), x, y, x, y + h);
+                g.DrawString(nom.ToUpperInvariant(), F(6.5, true), B(Doux), x + 6, y + 10);
+                g.DrawString(Couper(val, F(9.5, true), w - 12), F(9.5, true), B(Encre), x + 6, y + 23);
+                x += w;
+            }
+            y += h;
+            if (ctx.Client.Trim().Length > 0)
+            {
+                g.DrawRectangle(new XPen(Encre, 0.7), M, y, Larg, 18);
+                g.DrawString("CLIENT", F(6.5, true), B(Doux), M + 6, y + 12);
+                g.DrawString(Couper(ctx.Client, F(9), Larg - 60), F(9), B(Encre), M + 48, y + 12.5);
+                y += 18;
+            }
+            y += 14;
+        }
+
+        public void Section(string num, string texte)
+        {
+            y += 8;
+            Place(60);
+            g.DrawRectangle(B(XColor.FromArgb(255, 236, 240, 246)), M, y, Larg, 19);
+            g.DrawRectangle(B(Bleu), M, y, 4, 19);
+            g.DrawString($"{num}.  {texte.ToUpperInvariant()}", F(9.5, true), B(Encre), M + 12, y + 13);
+            y += 27;
+        }
+
+        public void SousTitre(string s)
+        {
+            y += 5;
+            Place(34);
+            Texte(s, M, Larg, F(9.5, true), Bleu, 13);
+            y += 2;
+        }
+
+        /// Ligne « libellé ……… valeur ».
+        public void Donnee(string libelle, string valeur)
+        {
+            double wv = Larg * 0.42, wl = Larg - wv - 10;
+            var ll = Lignes(libelle, F(9), wl); var lv = Lignes(valeur, F(9, true), wv);
+            double h = Math.Max(ll.Count, lv.Count) * 12 + 2;
+            Place(h);
+            for (int k = 0; k < ll.Count; k++) g.DrawString(ll[k], F(9), B(Doux), M + 4, y + 9.5 + k * 12);
+            for (int k = 0; k < lv.Count; k++) g.DrawString(lv[k], F(9, true), B(Encre), M + wl + 10, y + 9.5 + k * 12);
+            y += h;
+            g.DrawLine(new XPen(XColor.FromArgb(255, 232, 232, 232), 0.4), M, y - 0.5, L - M, y - 0.5);
+        }
+
+        public void ResultatPrincipal(string libelle, string valeur)
+        {
+            var lv = Lignes(valeur, F(17, true), Larg - 24);
+            double h = 22 + lv.Count * 21;
+            Place(h + 6);
+            g.DrawRoundedRectangle(new XPen(Bleu, 1), B(XColor.FromArgb(255, 240, 246, 254)), M, y, Larg, h, 8, 8);
+            g.DrawString(Couper(libelle, F(8.5), Larg - 24), F(8.5), B(Doux), M + 12, y + 14);
+            for (int k = 0; k < lv.Count; k++) g.DrawString(lv[k], F(17, true), B(Encre), M + 12, y + 34 + k * 21);
+            y += h + 8;
+        }
+
+        public void Encadre(string titreBloc, string corps, XColor couleur)
+        {
+            var lignes = Lignes(corps, F(9, titreBloc.Length == 0), Larg - 24);
+            double h = lignes.Count * 12 + (titreBloc.Length > 0 ? 24 : 12);
+            Place(h + 4);
+            g.DrawRectangle(B(XColor.FromArgb(28, couleur.R, couleur.G, couleur.B)), M, y, Larg, h);
+            g.DrawRectangle(B(couleur), M, y, 4, h);
+            double yy = y + 6;
+            if (titreBloc.Length > 0) { g.DrawString(titreBloc, F(9.5, true), B(couleur), M + 12, yy + 9); yy += 13; }
+            foreach (var l in lignes) { g.DrawString(l, F(9, titreBloc.Length == 0), B(Encre), M + 12, yy + 9); yy += 12; }
+            y += h + 6;
+        }
+
+        public void Puce(string s)
+        {
+            var lignes = Lignes(s, F(8.8), Larg - 16);
+            for (int k = 0; k < lignes.Count; k++)
+            {
+                Place(11.5);
+                if (k == 0) g.DrawString("•", F(8.8), B(Doux), M + 4, y + 8.8);
+                g.DrawString(lignes[k], F(8.8), B(Encre), M + 14, y + 8.8);
+                y += 11.5;
+            }
+            y += 1.5;
+        }
+
+        public void Paragraphe(string s) { Texte(s, M + 4, Larg - 8, F(9), Encre, 12); y += 3; }
+
+        public void Etape(Step s)
+        {
+            Place(40);
+            Texte(s.label, M + 4, Larg - 8, F(9, true), Encre, 12);
+            if (s.formula.Length > 0) Texte(s.formula, M + 14, Larg - 18, F(9), Encre, 12);
+            if (s.substituted.Length > 0) Texte(s.substituted, M + 14, Larg - 18, F(8.5), Doux, 11.5);
+            if (s.result.Length > 0) Texte("→ " + s.result, M + 14, Larg - 18, F(9, true), Bleu, 12);
+            y += 5;
+        }
+
+        public void Tableau(List<string> entetes, List<List<string>> lignes, double[]? poids = null, int? surligne = null, List<Status>? statuts = null)
+        {
+            int n = Math.Max(entetes.Count, lignes.Count > 0 ? lignes.Max(r => r.Count) : 0);
+            if (n == 0) return;
+            // Largeurs : selon les poids donnés ; sinon chaque colonne reçoit au moins la largeur de son mot le plus long
+            // (un nombre n'est jamais coupé), et le reste est partagé selon la longueur du contenu. La police rétrécit si besoin.
+            var w = new double[n];
+            double taille = 8.4;
+            if (poids != null)
+            {
+                for (int k = 0; k < n; k++) w[k] = k < poids.Length ? poids[k] : 1;
+                double somme = w.Sum();
+                for (int k = 0; k < n; k++) w[k] = w[k] / somme * Larg;
+            }
+            else
+            {
+                var mini = new double[n]; var naturel = new double[n];
+                foreach (var essai in new[] { 8.4, 7.6, 7.0, 6.4, 5.8, 5.2 })
+                {
+                    taille = essai;
+                    var f = F(taille, true);
+                    for (int k = 0; k < n; k++)
+                    {
+                        mini[k] = 0; naturel[k] = 0;
+                        var cellules = lignes.Where(r => k < r.Count).Select(r => r[k]).ToList();
+                        if (k < entetes.Count) cellules.Add(entetes[k]);
+                        foreach (var c in cellules)
+                        {
+                            naturel[k] = Math.Max(naturel[k], g.MeasureString(c, f).Width + 9);
+                            foreach (var mot in c.Split(' ')) mini[k] = Math.Max(mini[k], g.MeasureString(mot, f).Width + 9);
+                        }
+                        naturel[k] = Math.Min(naturel[k], Larg * 0.42);
+                        mini[k] = Math.Min(mini[k], naturel[k]);
+                    }
+                    if (mini.Sum() <= Larg) break;
+                }
+                double reste = Math.Max(0, Larg - mini.Sum()), marge = Enumerable.Range(0, n).Sum(k => naturel[k] - mini[k]);
+                for (int k = 0; k < n; k++) w[k] = mini[k] + (marge > 0 ? Math.Min(reste, marge) * (naturel[k] - mini[k]) / marge : 0);
+                // S'il reste de la place, on l'ajoute partout pour occuper toute la largeur
+                double libre = Larg - w.Sum();
+                if (libre > 0) for (int k = 0; k < n; k++) w[k] += libre / n;
+                else { double s = w.Sum(); for (int k = 0; k < n; k++) w[k] = w[k] / s * Larg; }
+            }
+            double inter = taille + 2.6;
+
+            void Ligne(List<string> cellules, bool entete, bool marque, Status? statut)
+            {
+                var f = F(taille, entete || marque);
+                var cs = Enumerable.Range(0, n).Select(k => Lignes(k < cellules.Count ? cellules[k] : "", f, w[k] - 8)).ToList();
+                double h = cs.Max(c => c.Count) * inter + 5;
+                if (y + h > Bas) { NouvellePage(); if (!entete) Ligne(entetes, true, false, null); }
+                if (entete) g.DrawRectangle(B(XColor.FromArgb(255, 236, 240, 246)), M, y, Larg, h);
+                else if (marque) g.DrawRectangle(B(XColor.FromArgb(255, 222, 235, 252)), M, y, Larg, h);
+                double x = M;
+                for (int k = 0; k < n; k++)
+                {
+                    var couleur = entete ? Doux : Encre;
+                    var police = f;
+                    if (!entete && statut != null && k == n - 1)
+                    {
+                        couleur = statut.Value switch { Status.ok => Vert, Status.warning => Orange, Status.fail => Rouge, _ => Gris };
+                        police = F(taille, true);
+                    }
+                    for (int j = 0; j < cs[k].Count; j++) g.DrawString(cs[k][j], police, B(couleur), x + 4, y + 2.5 + taille * 0.82 + j * inter);
+                    x += w[k];
+                }
+                y += h;
+                g.DrawLine(new XPen(Trait, 0.4), M, y, L - M, y);
+            }
+
+            Place(40);
+            g.DrawLine(new XPen(Trait, 0.4), M, y, L - M, y);
+            if (entetes.Count > 0) Ligne(entetes, true, false, null);
+            for (int k = 0; k < lignes.Count; k++) Ligne(lignes[k], false, k == surligne, statuts != null && k < statuts.Count ? statuts[k] : null);
+            y += 8;
+        }
+
+        /// Schéma ou diagramme : rejoué en traits vectoriels à partir du dessin (Sk).
+        public void Figure(string nom, Sk sk, List<string> legende)
+        {
+            double larg = Math.Min(Larg, sk.bounds.width > 600 ? Larg : 440);
+            double k = larg / sk.bounds.width, h = sk.bounds.height * k;
+            if (h > Bas - M - 60) { k *= (Bas - M - 60) / h; h = sk.bounds.height * k; larg = sk.bounds.width * k; }
+            y += 4;
+            Place(h + 22 + legende.Count * 10);
+            g.DrawString(nom, F(9.5, true), B(Bleu), M, y + 9);
+            y += 15;
+            double x = M + (Larg - larg) / 2;
+            var etat = g.Save();
+            g.TranslateTransform(x, y);
+            g.ScaleTransform(k);
+            g.IntersectClip(new XRect(0, 0, sk.bounds.width, sk.bounds.height));
+            foreach (var op in sk.pdf) { try { op(g); } catch (Exception) { } }
+            g.Restore(etat);
+            g.DrawRectangle(new XPen(Trait, 0.5), x, y, larg, h);
+            y += h + 5;
+            foreach (var l in legende) Texte(l, M + 4, Larg - 8, F(7.8), Doux, 10);
+            y += 6;
+        }
+
+        public void Fin()
+        {
+            y += 10;
+            const string avis = "Cette note de calcul est établie sous la responsabilité de son rédacteur, à partir des hypothèses déclarées ci-dessus. "
+                + "Les résultats ne valent que pour ces hypothèses. Pour tout calcul réglementaire opposable (structure, sécurité incendie, accessibilité), "
+                + "la validation par un bureau d'études ou un ingénieur habilité reste nécessaire.";
+            var lignes = Lignes(avis, F(7.8), Larg - 190);
+            double h = Math.Max(lignes.Count * 10 + 6, 62);
+            Place(h + 4);
+            for (int k = 0; k < lignes.Count; k++) g.DrawString(lignes[k], F(7.8), B(Doux), M, y + 8 + k * 10);
+            double x = L - M - 170;
+            g.DrawRectangle(new XPen(Encre, 0.6), x, y, 170, 60);
+            g.DrawString("Signature du rédacteur", F(7.6), B(Doux), x + 6, y + 11);
+            y += h;
+        }
+
+        public void Enregistrer(string chemin)
+        {
+            g.Dispose();
+            doc.Save(chemin);
+        }
+    }
+}

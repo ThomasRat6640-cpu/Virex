@@ -29,11 +29,13 @@
 ## À faire / idées
 - Dessins faits le 15/11/2026 (`Sk.cs`, `PsychroDraw.cs`, `FigureDraw.cs`). Pour vérifier un dessin : lancer l'exe avec `--snapshot <dossier>` et regarder les PNG.
 - Section Schémas P&ID faite le 15/11/2026 (`PidDraw.cs`, `PidView.cs`) : texte → schéma, calculs, export DXF. Le schéma solaire est dessiné aussi. Pas d'éditeur (déplacer, ajouter un organe) pour l'instant.
-- Interface Windows, reste à faire : note de calcul PDF, éditeur de schéma, projets, profil, mini IA de l'accueil (voir `windows/README.md`).
+- PDF, profil, projets et mini IA faits le 15/11/2026 (`NotePdf.cs`, `Store.cs`, `ProfilView.cs`, `ProjectsView.cs`, `Dialogues.cs`, `MiniIA.cs`). Pour relire un PDF : `--snapshot <dossier> <préfixe>` rend ses pages en PNG.
+- Interface Windows, reste à faire : éditeur de schéma P&ID, à faire après la fusion de `thomas/schemas-pro` (qui refond le moteur P&ID du cœur). Voir `windows/README.md`.
+- Dépendance ajoutée côté Windows : PDFsharp 6.1.1 (MIT). À signaler à Thomas dans la PR.
 
 ### Idées d'Enzo (15/11/2026), à discuter avec Thomas
 - **Android** : l'appli Android sera faite, mais à la fin. Elle réutilisera le même cœur C# (par ex. .NET MAUI). Non prévue par le CLAUDE.md actuel.
 - **Vente** : créer un site où les gens achètent l'application (20 €), avec en plus une version gratuite d'essai, temporaire ou limitée. Attention : le README présente aujourd'hui l'appli comme « gratuite » et « logiciel libre » ; il faudra choisir et mettre les textes d'accord.
 - **Plan du réseau ECS** : à partir des calculs ECS et des données saisies, générer un plan du réseau au format AutoCAD, exportable en AutoCAD (DXF) et en PDF, en choisissant les données à afficher sur le plan.
 - **Cartouches personnalisés** : pouvoir créer plusieurs cartouches dans les paramètres (pour soi-même), et choisir lequel utiliser à chaque plan ou export.
-- **Export de tout plan** : tout plan ou schéma de l'appli doit pouvoir s'exporter en PDF et en AutoCAD par un petit bouton (le DXF existe déjà pour les schémas P&ID ; le PDF reste à faire).
+- **Export de tout plan** : tout plan ou schéma de l'appli doit pouvoir s'exporter en PDF et en AutoCAD par un petit bouton (pour les schémas P&ID, le DXF et la note PDF existent ; un PDF du plan seul, avec cartouche, reste à faire).

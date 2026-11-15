@@ -5,14 +5,71 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace CalculLibre.Windows;
 
-/// Accueil : les catégories du cœur, regroupées par pôle.
+/// Accueil : mini IA, calculs récents, puis les catégories du cœur regroupées par pôle.
 sealed class HomeView : UserControl
 {
-    public HomeView(Action<Category> ouvrir)
+    readonly MainWindow fenetre;
+    readonly StackPanel propositions = new() { Spacing = 6 };
+
+    public HomeView(MainWindow fenetre)
     {
+        this.fenetre = fenetre;
         var page = new StackPanel { Spacing = 8, Padding = new Thickness(32, 28, 32, 32), MaxWidth = 1100, HorizontalAlignment = HorizontalAlignment.Left };
-        page.Children.Add(Ui.Text("CalculLibre", 32, bold: true));
-        page.Children.Add(Ui.Text($"{Catalog.all.Count} calculs techniques du bâtiment, avec leur justification. Choisis une catégorie ou utilise la recherche.", 15, color: Ui.Secondaire));
+        var profil = Store.D.Profile;
+        page.Children.Add(Ui.Text(profil.FirstName.Length > 0 ? $"Bonjour {profil.FirstName}" : "CalculLibre", 32, bold: true));
+        page.Children.Add(Ui.Text($"{Catalog.all.Count} calculs techniques du bâtiment, avec leur justification. Dis ce que tu veux faire, ou choisis une catégorie.", 15, color: Ui.Secondaire));
+
+        // Mini IA : une demande en français → des actions proposées
+        var demande = new TextBox { PlaceholderText = "Que veux-tu faire ? Exemple : dimensionner une chambre froide", FontSize = 16, Margin = new Thickness(0, 12, 0, 0), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Stretch };
+        demande.TextChanged += (_, _) => Proposer(demande.Text);
+        demande.KeyDown += (_, e) =>
+        {
+            if (e.Key != global::Windows.System.VirtualKey.Enter) return;
+            var premiere = MiniIA.Suggestions(demande.Text).FirstOrDefault();
+            if (premiere != null) fenetre.Agir(premiere);
+        };
+        page.Children.Add(demande);
+        page.Children.Add(propositions);
+        var liens = new StackPanel { Spacing = 0 };
+        foreach (var ex in MiniIA.Exemples)
+        {
+            var lien = new HyperlinkButton { Content = ex, Padding = new Thickness(0, 2, 0, 2), FontSize = 13 };
+            lien.Click += (_, _) => { demande.Text = ex; demande.Focus(FocusState.Programmatic); };
+            liens.Children.Add(lien);
+        }
+        page.Children.Add(liens);
+
+        if (!profil.IsComplete)
+        {
+            var info = new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Informational, Title = "Complète ton profil",
+                                     Message = "Ton nom (et ton entreprise si tu en as une) figureront en en-tête des notes de calcul PDF.", Margin = new Thickness(0, 10, 0, 0), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
+            var aller = new Button { Content = "Ouvrir mon profil" };
+            aller.Click += (_, _) => fenetre.MontrerProfil();
+            info.ActionButton = aller;
+            page.Children.Add(info);
+        }
+
+        // Calculs récents
+        var recents = Store.D.Recents.Select(Catalog.calculator).Where(c => c != null).Take(6).ToList();
+        if (recents.Count > 0)
+        {
+            var t = Ui.Text("Récents", 18, bold: true);
+            t.Margin = new Thickness(0, 18, 0, 4);
+            page.Children.Add(t);
+            var grille = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 250, ItemHeight = 56 };
+            foreach (var c in recents)
+            {
+                var nom = Ui.Text($"{Ui.Emoji(c!.category)}  {c.title}", 13, bold: true);
+                nom.IsTextSelectionEnabled = false;
+                nom.TextWrapping = TextWrapping.NoWrap;
+                nom.TextTrimming = TextTrimming.CharacterEllipsis;
+                var b = new Button { Content = nom, Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 6, 12, 6), HorizontalAlignment = HorizontalAlignment.Stretch,
+                                     VerticalAlignment = VerticalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
+                b.Click += (_, _) => fenetre.MontrerCalculateur(c);
+                grille.Children.Add(b);
+            }
+            page.Children.Add(grille);
+        }
 
         foreach (var pole in Cat.all.Select(c => c.pole).Distinct())
         {
@@ -39,7 +96,7 @@ sealed class HomeView : UserControl
                     HorizontalContentAlignment = HorizontalAlignment.Left,
                 };
                 foreach (var t in texte.Children.OfType<TextBlock>()) t.IsTextSelectionEnabled = false;
-                bouton.Click += (_, _) => ouvrir(cat);
+                bouton.Click += (_, _) => fenetre.MontrerCategorie(cat);
                 grille.Children.Add(bouton);
             }
             page.Children.Add(grille);
@@ -49,6 +106,22 @@ sealed class HomeView : UserControl
         credits.Margin = new Thickness(0, 24, 0, 0);
         page.Children.Add(credits);
         Content = new ScrollViewer { Content = page };
+    }
+
+    void Proposer(string texte)
+    {
+        propositions.Children.Clear();
+        foreach (var s in MiniIA.Suggestions(texte))
+        {
+            var bloc = new StackPanel { Spacing = 2 };
+            var t1 = Ui.Text($"{s.Emoji}  {s.Titre}", 14, bold: true);
+            var t2 = Ui.Text(s.Detail, 12, color: Ui.Secondaire);
+            t1.IsTextSelectionEnabled = t2.IsTextSelectionEnabled = false;
+            bloc.Children.Add(t1); bloc.Children.Add(t2);
+            var b = new Button { Content = bloc, Padding = new Thickness(14, 8, 14, 8), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
+            b.Click += (_, _) => fenetre.Agir(s);
+            propositions.Children.Add(b);
+        }
     }
 }
 

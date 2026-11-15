@@ -18,10 +18,19 @@ sealed class CalculatorView : UserControl
     readonly Grid racine = new();
     readonly ScrollViewer zoneFormulaire, zoneResultats;
     bool pret;
+    readonly MainWindow fenetre;
+    Project? projet;
+    SavedCalc? enregistre;
+    readonly StackPanel messages = new() { Spacing = 6 };
+    readonly Button boutonEnregistrer = new();
 
-    public CalculatorView(Calculator calc)
+    /// `projet` et `enregistre` : calcul rouvert depuis un projet, avec ses valeurs.
+    public CalculatorView(Calculator calc, MainWindow fenetre, Project? projet = null, SavedCalc? enregistre = null)
     {
         this.calc = calc;
+        this.fenetre = fenetre;
+        this.projet = projet;
+        this.enregistre = enregistre;
         values = calc.defaults;
 
         // En-tête
@@ -29,6 +38,21 @@ sealed class CalculatorView : UserControl
         entete.Children.Add(Ui.Text($"{Ui.Emoji(calc.category)}  {calc.category.name}", 13, color: Ui.Secondaire));
         entete.Children.Add(Ui.Text(calc.title, 26, bold: true));
         entete.Children.Add(Ui.Text(calc.summary, 14, color: Ui.Secondaire));
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+        var pdf = new Button { Content = "Note de calcul PDF" };
+        pdf.Click += async (_, _) => await NotePDF();
+        boutonEnregistrer.Content = enregistre != null ? "Mettre à jour dans le projet" : "Enregistrer dans un projet";
+        boutonEnregistrer.Click += async (_, _) => await Enregistrer();
+        actions.Children.Add(pdf);
+        actions.Children.Add(boutonEnregistrer);
+        if (projet != null && enregistre != null)
+        {
+            var ou = Ui.Text($"📁 {projet.Name} — {enregistre.Title} (indice {enregistre.Indice})", 12, color: Ui.Secondaire);
+            ou.VerticalAlignment = VerticalAlignment.Center;
+            actions.Children.Add(ou);
+        }
+        entete.Children.Add(actions);
+        entete.Children.Add(messages);
 
         // Formulaire : un bloc repliable par groupe, dans l'ordre des champs
         var formulaire = new StackPanel { Spacing = 10, Padding = new Thickness(28, 0, 12, 32) };
@@ -73,7 +97,39 @@ sealed class CalculatorView : UserControl
         Content = racine;
 
         pret = true;
-        Recalculer();
+        if (enregistre != null) Appliquer(f => enregistre.Values.TryGetValue(f.id, out var v) ? v.ToValue() : f.defaultValue);
+        else Recalculer();
+        Store.TouchRecent(calc.id);
+    }
+
+    async Task NotePDF()
+    {
+        var ctx = await Dialogues.Note(XamlRoot, projet?.Name ?? "", enregistre?.Indice ?? "A", projet?.ClientLine ?? "", enregistre?.Comment ?? "");
+        if (ctx == null) return;
+        var chemin = await Fichiers.Enregistrer(fenetre, enregistre?.Title ?? calc.title, "Document PDF", ".pdf");
+        if (chemin == null) return;
+        messages.Children.Clear();
+        try
+        {
+            CalcResult r;
+            try { r = calc.compute(new Inputs(values, calc.fields)); }
+            catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
+            NotePdf.Write(chemin, enregistre?.Title ?? calc.title, calc.category.name, calc.summary, NotePdf.Hypotheses(calc, values), r, calc.references, calc.limits, ctx, Store.Header);
+            messages.Children.Add(Ui.Info(true, "Note de calcul enregistrée", chemin, chemin));
+        }
+        catch (Exception e) { messages.Children.Add(Ui.Info(false, "PDF impossible", e.Message)); }
+    }
+
+    async Task Enregistrer()
+    {
+        var res = await Dialogues.EnregistrerCalcul(XamlRoot, calc.title, calc.id, projet, enregistre);
+        if (res == null) return;
+        (projet, enregistre) = res.Value;
+        enregistre.Values = values.ToDictionary(kv => kv.Key, kv => StoredValue.From(kv.Value));
+        Store.SaveCalc(enregistre, projet.Id);
+        boutonEnregistrer.Content = "Mettre à jour dans le projet";
+        messages.Children.Clear();
+        messages.Children.Add(Ui.Info(true, "Calcul enregistré", $"« {enregistre.Title} » dans le projet « {projet.Name} »."));
     }
 
     /// Deux colonnes sur un écran large, formulaire au-dessus des résultats sinon.
@@ -145,19 +201,23 @@ sealed class CalculatorView : UserControl
         return bloc;
     }
 
-    void Reinitialiser()
+    void Reinitialiser() => Appliquer(f => f.defaultValue);
+
+    /// Met une valeur dans chaque champ (valeurs par défaut, ou valeurs d'un calcul enregistré), puis recalcule.
+    void Appliquer(Func<Field, Value> valeur)
     {
         pret = false;
         foreach (var f in calc.fields)
         {
-            values[f.id] = f.defaultValue;
+            var v = valeur(f);
+            values[f.id] = v;
             var c = lignes[f.id] is StackPanel sp ? (FrameworkElement)sp.Children[0] : lignes[f.id];
             switch (c)
             {
-                case NumberBox nb: nb.Value = f.defaultValue.asNumber; break;
-                case ComboBox cb: cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(x => x.id == f.defaultValue.asText)); break;
-                case ToggleSwitch ts: ts.IsOn = f.defaultValue.asBool; break;
-                case TextBox tb: tb.Text = f.defaultValue.asText; break;
+                case NumberBox nb: nb.Value = v.asNumber; break;
+                case ComboBox cb: cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(x => x.id == v.asText)); break;
+                case ToggleSwitch ts: ts.IsOn = v.asBool; break;
+                case TextBox tb: tb.Text = v.asText; break;
             }
         }
         pret = true;

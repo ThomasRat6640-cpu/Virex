@@ -18,13 +18,20 @@ static class PidDraw
 
     static Color Couleur(PipeRole r) => r.rgb.Count >= 3 ? Sk.rgb(r.rgb[0], r.rgb[1], r.rgb[2]) : Sk.ink;
 
-    /// Vue du schéma, ajustée à la largeur disponible.
-    public static FrameworkElement View(Schema s, PidCalc.SchemaResults? results = null, double designWidth = 900, double maxWidth = 1100)
+    /// Le dessin seul (pour l'écran ou pour le PDF).
+    public static Sk Sketch(Schema s, PidCalc.SchemaResults? results = null, double designWidth = 900)
     {
         var b = SchemaGeo.bounds(s).insetBy(-10, -10);
         double aspect = Math.Max(1.1, Math.Min(2.4, b.width / Math.Max(b.height, 1)));
         var sk = new Sk(designWidth, Math.Round(designWidth / aspect));
         try { Draw(sk, sk.bounds, s, results); } catch (Exception) { }
+        return sk;
+    }
+
+    /// Vue du schéma, ajustée à la largeur disponible.
+    public static FrameworkElement View(Schema s, PidCalc.SchemaResults? results = null, double designWidth = 900, double maxWidth = 1100)
+    {
+        var sk = Sketch(s, results, designWidth);
         return new Border
         {
             Background = new SolidColorBrush(Sk.white),

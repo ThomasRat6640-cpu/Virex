@@ -45,3 +45,15 @@ Résumé des séances, du plus ancien au plus récent.
 - Vérifié : 4 schémas types exportés en PNG, 2 relus à l'œil (chaudière gaz, chambre froide) ; page ouverte dans l'appli avec l'exemple PAC : compréhension, schéma et tableaux affichés. L'export DXF n'a pas été testé en cliquant.
 - Pas fait : éditeur de schéma, PDF, projets, profil.
 - Idées d'Enzo notées dans `CLAUDE-NOTES.md` : Android à la fin, site de vente (20 €) avec version d'essai, plan du réseau ECS exportable AutoCAD/PDF, bouton d'export PDF + AutoCAD sur tout plan.
+
+## Séance 3 — PDF, profil, projets, mini IA (15/11/2026)
+- Demande : reprendre toute la liste « pas encore fait ».
+- Fait, sur `enzo/interface-windows` :
+  - note de calcul PDF (`NotePdf.cs`, bibliothèque PDFsharp, licence MIT) pour les 111 calculateurs et les schémas P&ID, avec les dessins en traits vectoriels (`Sk` rejoue ses tracés dans le PDF) ;
+  - profil et entreprise avec logo (`ProfilView.cs`), données dans `%AppData%\CalculLibre\donnees.json` (`Store.cs`) ;
+  - projets : création, fiche, calculs enregistrés rouverts avec leurs valeurs, suppression avec confirmation (`ProjectsView.cs`, `Dialogues.cs`) ;
+  - accueil : mini IA (`MiniIA.cs`, portage de `Assistant.swift`), calculs récents, rappel de profil incomplet ;
+  - boutons « Note de calcul PDF » et « Enregistrer dans un projet » sur chaque calcul ; « Note de calcul PDF » sur les schémas.
+- Vérifié : 115 PDF générés sans erreur (111 calculs + 4 schémas) ; 4 pages relues à l'œil (chambre froide, schéma chaudière) ; dans l'appli : accueil, proposition de la mini IA, pages Projets et Profil, boutons d'un calcul. Les boîtes de dialogue (note, enregistrement, projet), le choix de fichier et le logo n'ont pas été testés en cliquant.
+- Pas fait : éditeur de schéma P&ID. Raison : la branche `thomas/schemas-pro` refond le moteur P&ID du cœur (symboles, cartouche, DXF, tronçons en tableau) et n'est pas encore fusionnée ; l'éditeur se fera sur cette base.
+- À prévoir quand `thomas/schemas-pro` sera fusionnée : relire `PidDraw.cs` (nouveaux symboles, cartouche `pid.cartouche`) et relancer `--snapshot`.

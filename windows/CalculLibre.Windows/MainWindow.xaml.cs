@@ -8,14 +8,15 @@ namespace CalculLibre.Windows;
 public sealed partial class MainWindow : Window
 {
     /// Proposition de la barre de recherche (le texte affiché est le titre du calculateur).
-    sealed record Suggestion(Calculator calc)
+    sealed record Trouve(Calculator calc)
     {
         public override string ToString() => calc.title;
     }
 
-    readonly NavigationViewItem accueil;
+    readonly NavigationViewItem accueil, schemas, projets, profil;
     readonly Dictionary<string, NavigationViewItem> itemsCategorie = new();
-    Category? categorieCourante;
+    /// Page vers laquelle revient la flèche « retour » depuis un calcul.
+    Action? retour;
     bool silencieux;
 
     public MainWindow()
@@ -24,10 +25,14 @@ public sealed partial class MainWindow : Window
         SystemBackdrop = new MicaBackdrop();
         AppWindow.Resize(new global::Windows.Graphics.SizeInt32(1320, 860));
 
-        // Menu : accueil, puis les catégories du cœur regroupées par pôle (même ordre que l'app Mac).
+        // Menu : accueil, schémas, projets, puis les catégories du cœur regroupées par pôle (même ordre que l'app Mac).
         accueil = new NavigationViewItem { Content = "Accueil", Icon = new SymbolIcon(Symbol.Home) };
+        schemas = new NavigationViewItem { Content = "Schémas P&ID", Icon = new SymbolIcon(Symbol.Edit) };
+        projets = new NavigationViewItem { Content = "Projets", Icon = new SymbolIcon(Symbol.Folder) };
+        profil = new NavigationViewItem { Content = "Mon profil", Icon = new SymbolIcon(Symbol.Contact) };
         Nav.MenuItems.Add(accueil);
-        Nav.MenuItems.Add(new NavigationViewItem { Content = "Schémas P&ID", Icon = new SymbolIcon(Symbol.Edit), Tag = "pid" });
+        Nav.MenuItems.Add(schemas);
+        Nav.MenuItems.Add(projets);
         foreach (var pole in Cat.all.Select(c => c.pole).Distinct())
         {
             Nav.MenuItems.Add(new NavigationViewItemHeader { Content = pole });
@@ -38,28 +43,29 @@ public sealed partial class MainWindow : Window
                 Nav.MenuItems.Add(item);
             }
         }
+        Nav.FooterMenuItems.Add(profil);
 
         Nav.SelectionChanged += (_, e) =>
         {
             if (silencieux) return;
-            if (e.SelectedItem is NavigationViewItem { Tag: Category cat }) MontrerCategorie(cat);
-            else if (e.SelectedItem is NavigationViewItem { Tag: "pid" }) { categorieCourante = null; Afficher(new PidView(this), retour: false); }
+            var item = e.SelectedItem as NavigationViewItem;
+            if (item?.Tag is Category cat) MontrerCategorie(cat);
+            else if (item == schemas) MontrerSchemas();
+            else if (item == projets) MontrerProjets();
+            else if (item == profil) MontrerProfil();
             else MontrerAccueil();
         };
-        Nav.BackRequested += (_, _) =>
-        {
-            if (categorieCourante != null) MontrerCategorie(categorieCourante); else MontrerAccueil();
-        };
+        Nav.BackRequested += (_, _) => { if (retour != null) retour(); else MontrerAccueil(); };
 
         Recherche.TextChanged += (box, e) =>
         {
             if (e.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
-            box.ItemsSource = Chercher(box.Text).Select(c => new Suggestion(c)).ToList();
+            box.ItemsSource = Chercher(box.Text).Select(c => new Trouve(c)).ToList();
         };
-        Recherche.SuggestionChosen += (_, e) => { if (e.SelectedItem is Suggestion s) MontrerCalculateur(s.calc); };
+        Recherche.SuggestionChosen += (_, e) => { if (e.SelectedItem is Trouve s) MontrerCalculateur(s.calc); };
         Recherche.QuerySubmitted += (box, e) =>
         {
-            if (e.ChosenSuggestion is Suggestion s) { MontrerCalculateur(s.calc); return; }
+            if (e.ChosenSuggestion is Trouve s) { MontrerCalculateur(s.calc); return; }
             var premier = Chercher(e.QueryText).FirstOrDefault();
             if (premier != null) MontrerCalculateur(premier);
         };
@@ -87,38 +93,41 @@ public sealed partial class MainWindow : Window
             .Take(12).ToList();
     }
 
-    void Afficher(UIElement vue, bool retour)
-    {
-        Contenu.Children.Clear();
-        Contenu.Children.Add(vue);
-        Nav.IsBackEnabled = retour;
-    }
-
-    void Selectionner(NavigationViewItem item)
+    void Afficher(UIElement vue, NavigationViewItem item, Action? retourVers = null)
     {
         silencieux = true;
         Nav.SelectedItem = item;
         silencieux = false;
+        Contenu.Children.Clear();
+        Contenu.Children.Add(vue);
+        retour = retourVers;
+        Nav.IsBackEnabled = retourVers != null;
     }
 
-    void MontrerAccueil()
+    internal void MontrerAccueil() => Afficher(new HomeView(this), accueil);
+    internal void MontrerCategorie(Category cat) => Afficher(new CategoryView(cat, c => MontrerCalculateur(c)), itemsCategorie[cat.id]);
+    internal void MontrerSchemas(string? description = null) => Afficher(new PidView(this, description), schemas);
+    internal void MontrerProjets(Project? ouvert = null, string? creer = null) => Afficher(new ProjectsView(this, ouvert, creer), projets);
+    internal void MontrerProfil() => Afficher(new ProfilView(this), profil);
+
+    /// Ouvre un calculateur ; depuis un projet, avec les valeurs du calcul enregistré.
+    internal void MontrerCalculateur(Calculator calc, Project? projet = null, SavedCalc? enregistre = null)
     {
-        categorieCourante = null;
-        Selectionner(accueil);
-        Afficher(new HomeView(cat => MontrerCategorie(cat)), retour: false);
+        Action vers = projet != null ? () => MontrerProjets(projet) : () => MontrerCategorie(calc.category);
+        Afficher(new CalculatorView(calc, this, projet, enregistre), projet != null ? projets : itemsCategorie[calc.category.id], vers);
     }
 
-    void MontrerCategorie(Category cat)
+    /// Exécute une proposition de la mini IA.
+    internal void Agir(Suggestion s)
     {
-        categorieCourante = cat;
-        Selectionner(itemsCategorie[cat.id]);
-        Afficher(new CategoryView(cat, MontrerCalculateur), retour: false);
-    }
-
-    void MontrerCalculateur(Calculator calc)
-    {
-        categorieCourante = calc.category;
-        Selectionner(itemsCategorie[calc.category.id]);
-        Afficher(new CalculatorView(calc), retour: true);
+        switch (s.Action)
+        {
+            case ActionIA.ouvrir: if (Catalog.calculator(s.Arg) is { } c) MontrerCalculateur(c); break;
+            case ActionIA.categorie: if (Cat.all.FirstOrDefault(x => x.id == s.Arg) is { } cat) MontrerCategorie(cat); break;
+            case ActionIA.nouveauProjet: MontrerProjets(creer: s.Arg); break;
+            case ActionIA.profil: MontrerProfil(); break;
+            case ActionIA.schema: MontrerSchemas(s.Arg); break;
+            case ActionIA.schemas: MontrerSchemas(); break;
+        }
     }
 }
