@@ -93,6 +93,23 @@ static class Snapshot
                 }
                 catch (Exception e) { journal.Add($"PLANTAGE pid {k + 1} : {e.Message}"); }
             }
+            // Schémas électriques types : dessin à l'écran (PNG), schéma PDF A3 et note de calcul
+            for (int k = 0; k < ElecView.exemples.Length && "elec-schema".StartsWith(prefixe.Length > 11 ? prefixe[..11] : prefixe); k++)
+            {
+                try
+                {
+                    var (t, _) = Elec.generer(ElecView.exemples[k]);
+                    await Enregistrer(PidDraw.Vue(ElecDraw.Sketch(t, Elec.compute(t))), hote, Path.Combine(dossier, $"elec-schema{k + 1}.png"), journal);
+                    Directory.CreateDirectory(Path.Combine(dossier, "pdf"));
+                    string plan = Path.Combine(dossier, "pdf", $"elec-schema{k + 1}-plan.pdf"), pdf = Path.Combine(dossier, "pdf", $"elec-schema{k + 1}.pdf");
+                    NotePdf.WritePlan(plan, t.name, ElecDraw.Sketch(t, Elec.compute(t)));
+                    NotePdf.Write(pdf, t.name, "Schémas électriques", Elec.summary, [], Elec.note(t), Elec.references, Elec.limits,
+                                  new NoteContext("Affaire d'essai"), new Company { Name = "Entreprise d'essai", Author = "Rédacteur d'essai" },
+                                  schema: ElecDraw.Sketch(t, Elec.compute(t)));
+                    if (prefixe.Length > 0) { await PagesEnPng(plan, journal); await PagesEnPng(pdf, journal); }
+                }
+                catch (Exception e) { journal.Add($"PLANTAGE elec {k + 1} : {e.Message}"); }
+            }
         }
         catch (Exception e) { journal.Add("ERREUR : " + e); }
         try { File.WriteAllLines(Path.Combine(dossier, "snapshot.txt"), journal); } catch { }

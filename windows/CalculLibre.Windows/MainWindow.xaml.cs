@@ -13,7 +13,7 @@ public sealed partial class MainWindow : Window
         public override string ToString() => calc.title;
     }
 
-    readonly NavigationViewItem accueil, schemas, projets, profil;
+    readonly NavigationViewItem accueil, schemas, electriques, projets, profil;
     readonly Dictionary<string, NavigationViewItem> itemsCategorie = new();
     /// Page vers laquelle revient la flèche « retour » depuis un calcul.
     Action? retour;
@@ -28,10 +28,12 @@ public sealed partial class MainWindow : Window
         // Menu : accueil, schémas, projets, puis les catégories du cœur regroupées par pôle (même ordre que l'app Mac).
         accueil = new NavigationViewItem { Content = "Accueil", Icon = new SymbolIcon(Symbol.Home) };
         schemas = new NavigationViewItem { Content = "Schémas P&ID", Icon = new SymbolIcon(Symbol.Edit) };
+        electriques = new NavigationViewItem { Content = "Schémas électriques", Icon = new FontIcon { Glyph = "⚡", FontFamily = new FontFamily("Segoe UI Emoji") } };
         projets = new NavigationViewItem { Content = "Projets", Icon = new SymbolIcon(Symbol.Folder) };
         profil = new NavigationViewItem { Content = "Mon profil", Icon = new SymbolIcon(Symbol.Contact) };
         Nav.MenuItems.Add(accueil);
         Nav.MenuItems.Add(schemas);
+        Nav.MenuItems.Add(electriques);
         Nav.MenuItems.Add(projets);
         foreach (var pole in Cat.all.Select(c => c.pole).Distinct())
         {
@@ -51,6 +53,7 @@ public sealed partial class MainWindow : Window
             var item = e.SelectedItem as NavigationViewItem;
             if (item?.Tag is Category cat) MontrerCategorie(cat);
             else if (item == schemas) MontrerSchemas();
+            else if (item == electriques) MontrerSchemasElectriques();
             else if (item == projets) MontrerProjets();
             else if (item == profil) MontrerProfil();
             else MontrerAccueil();
@@ -109,6 +112,8 @@ public sealed partial class MainWindow : Window
     /// Page des schémas ; depuis un projet, avec le schéma enregistré.
     internal void MontrerSchemas(string? description = null, Project? projet = null, SavedSchema? enregistre = null)
         => Afficher(new PidView(this, description, projet, enregistre), projet != null ? projets : schemas, projet != null ? () => MontrerProjets(projet) : null);
+    /// Page des schémas électriques (unifilaire d'un tableau).
+    internal void MontrerSchemasElectriques(string? description = null) => Afficher(new ElecView(this, description), electriques);
     internal void MontrerProjets(Project? ouvert = null, string? creer = null) => Afficher(new ProjectsView(this, ouvert, creer), projets);
     internal void MontrerProfil() => Afficher(new ProfilView(this), profil);
 
