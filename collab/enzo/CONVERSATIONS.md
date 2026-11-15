@@ -18,3 +18,11 @@ Résumé des séances, du plus ancien au plus récent.
   - `dotnet test core.tests` : 128 tests réussis ; app Windows compilée (Release, win-x64, 0 erreur).
 - Outils optionnels conseillés par Thomas (REA, Console skills) : pas installés pour l'instant, à vérifier avant.
 - Suite : démarrer l'interface Windows sur une branche `enzo/…`.
+
+## Séance 2 (suite) — début de l'interface Windows (15/11/2026)
+- Demande : commencer l'interface Windows (WinUI 3).
+- Fait, sur la branche `enzo/interface-windows` :
+  - menu latéral (accueil + 16 catégories par pôle), recherche sans accents, page d'accueil, liste des calculs d'une catégorie ;
+  - page d'un calculateur : formulaire automatique, recalcul à chaque changement, résultats en texte et tableaux ;
+  - compilation Release win-x64 sans erreur ; appli lancée, une page de calcul ouverte et relue (résultats affichés).
+- Pas encore fait : dessins (diagramme de l'air humide, schémas), PDF, P&ID, projets, profil. Les diagrammes et schémas affichent leur légende et un message « pas encore disponible ».

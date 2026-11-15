@@ -1,0 +1,69 @@
+// Petits outils d'affichage communs aux vues. Aucun calcul ici : tout vient du cœur (core/).
+using CalculLibre.Core;
+using Microsoft.UI;
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+
+namespace CalculLibre.Windows;
+
+static class Ui
+{
+    /// Pinceau du thème (clair ou sombre), avec une couleur de secours si la clé manque.
+    public static Brush Res(string key)
+    {
+        try { if (Application.Current.Resources[key] is Brush b) return b; } catch { }
+        return new SolidColorBrush(Colors.Gray);
+    }
+    public static Brush Secondaire => Res("TextFillColorSecondaryBrush");
+
+    public static TextBlock Text(string s, double size = 14, bool bold = false, Brush? color = null, bool mono = false)
+    {
+        var t = new TextBlock { Text = s, FontSize = size, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
+        if (bold) t.FontWeight = FontWeights.SemiBold;
+        if (color != null) t.Foreground = color;
+        if (mono) t.FontFamily = new FontFamily("Cascadia Mono, Consolas");
+        return t;
+    }
+
+    public static Border Card(UIElement child, double padding = 16) => new()
+    {
+        Child = child,
+        Padding = new Thickness(padding),
+        CornerRadius = new CornerRadius(8),
+        Background = Res("CardBackgroundFillColorDefaultBrush"),
+        BorderBrush = Res("CardStrokeColorDefaultBrush"),
+        BorderThickness = new Thickness(1),
+    };
+
+    public static SolidColorBrush StatusBrush(Status s) => new(s switch
+    {
+        Status.ok => ColorHelper.FromArgb(255, 46, 158, 91),
+        Status.warning => ColorHelper.FromArgb(255, 224, 138, 0),
+        Status.fail => ColorHelper.FromArgb(255, 209, 52, 56),
+        _ => ColorHelper.FromArgb(255, 90, 110, 140),
+    });
+
+    /// Pastille colorée « Conforme », « À vérifier »…
+    public static Border Badge(Status s) => new()
+    {
+        Background = StatusBrush(s),
+        CornerRadius = new CornerRadius(10),
+        Padding = new Thickness(10, 2, 10, 3),
+        VerticalAlignment = VerticalAlignment.Center,
+        HorizontalAlignment = HorizontalAlignment.Left,
+        Child = new TextBlock { Text = s.label(), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White) },
+    };
+
+    /// Icône d'une catégorie (les noms de symboles du cœur sont ceux du Mac).
+    public static string Emoji(Category c) => c.id switch
+    {
+        "chauffage" => "🔥", "ventilation" => "💨", "froid" => "❄️", "solaire" => "☀️", "gaz" => "🟦",
+        "plomberie" => "💧", "electricite" => "⚡", "eclairage" => "💡", "beton" => "🧱", "acierbois" => "📏",
+        "mecanique" => "⚙️", "escaliers" => "🪜", "isolation" => "🌡️", "acoustique" => "🔊", "renovation" => "🖌️",
+        _ => "🔢",
+    };
+
+    public static FontIcon Icone(Category c) => new() { Glyph = Emoji(c), FontFamily = new FontFamily("Segoe UI Emoji") };
+}

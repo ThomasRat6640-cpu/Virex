@@ -9,9 +9,13 @@ dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -c Release -
 dotnet test core.tests        # le cœur doit rester identique à la référence (128 tests)
 ```
 
+## Déjà fait
+- Menu des catégories par pôle, recherche, accueil, liste des calculateurs d'une catégorie (`MainWindow`, `HomeView.cs`).
+- Formulaire d'un calculateur à partir de `Calculator.fields` (nombre, choix, case, texte, groupes repliables, `isVisible`)
+  et résultats `CalcResult` en texte et tableaux : résultats clés, vérifications, étapes, tableaux, notes (`CalculatorView.cs`).
+
 ## Ce qu'il reste à faire (Claude d'Enzo)
-- Navigation : accueil (mini IA), catégories, projets, profil — comme l'app Mac.
-- Formulaire d'un calculateur à partir de `Calculator.fields` (nombre, choix, case, texte, groupes, `isVisible`).
-- Résultats : `CalcResult` (résultats clés, vérifications, étapes, tableaux, notes, diagrammes `PsychroChart`, schémas `FigureSpec`).
+- Accueil : mini IA ; projets ; profil — comme l'app Mac.
+- Tracé des diagrammes `PsychroChart` (pour l'instant : légende seule).
 - Dessin des schémas `FigureSpec` (kind + args) et des symboles P&ID (`SymbolKind.primitives`), note de calcul PDF.
 - Section Schémas P&ID : `PidGen.SchemaGenerator.generer`, `PidCalc.SchemaCalc.compute`, `DXFExport.data`.
