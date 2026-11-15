@@ -44,6 +44,21 @@ public static partial class PidGen
         }
         public static readonly Dictionary<string, int> chiffres = new() { ["un"] = 1, ["une"] = 1, ["deux"] = 2, ["trois"] = 3, ["quatre"] = 4, ["cinq"] = 5, ["six"] = 6, ["sept"] = 7, ["huit"] = 8, ["neuf"] = 9, ["dix"] = 10, ["douze"] = 12 };
         public static readonly List<string> pieces = ["sejour", "salon", "salle a manger", "cuisine", "chambre", "ch", "sdb", "salle de bain", "salle d eau", "wc", "bureau", "entree", "couloir", "palier", "dressing", "buanderie", "cellier", "garage", "veranda", "mezzanine", "atelier"];
+        /// Consigne donnée à l'IA en ligne qui lit un plan papier (photo, scan, PDF) : elle rend une description
+        /// dans les mots que le générateur comprend. La même consigne sert au Mac et à Windows.
+        public const string consigneLecturePlan = """
+            Tu es hydraulicien en génie climatique. On te montre un schéma hydraulique ou frigorifique : croquis à la main, photo de plan ou schéma de fabricant.
+            Lis-le et décris l'installation en français, sur UNE seule ligne, avec uniquement les mots de cette liste, séparés par des virgules :
+            - production : « chaudière gaz », « chaudière fioul », « chaudière granulés », « pompe à chaleur », « sous-station réseau de chaleur », « groupe froid eau glacée » ;
+            - découplage : « bouteille de découplage », « ballon tampon » ;
+            - émetteurs : « N radiateurs » ou un par un « séjour 2500 W », « N circuits plancher chauffant », « CTA nom 30 kW », « aérotherme nom 20 kW », « batterie nom 15 kW » ;
+            - eau chaude : « ballon ECS 300 L », « bouclage », « solaire 4 m2 » ;
+            - régime de température : « 70/50 » ;
+            - froid à détente directe : « chambre froide 6 kW au R32 » (ou R290, R410A, R134a, R744).
+            Règles : n'écris une puissance, un volume ou un régime que s'il est lisible sur le plan. N'invente aucune valeur : une puissance se calcule, elle ne se devine pas. Compte les émetteurs réellement dessinés.
+            Après cette ligne, ajoute au plus 6 lignes qui commencent par « À vérifier : » pour ce que tu vois sur le plan et que la liste ne permet pas de dire (plusieurs chaudières, vanne particulière, échangeur, pompe double, texte illisible…).
+            N'écris rien d'autre : pas d'introduction, pas de titre, pas de mise en forme.
+            """;
         /// Mots du métier reconnus : une faute de frappe proche est ramenée au bon mot (« radiatuer », « balon », « chiler »).
         public static readonly List<string> vocabulaire = ["chaudiere", "chaudieres", "radiateur", "radiateurs", "plancher", "planchers", "chauffant", "ballon", "ballons", "tampon", "bouteille", "decouplage", "echangeur", "solaire", "capteur", "capteurs", "circuit", "circuits", "batterie", "batteries", "groupe", "froid", "froide", "glacee", "chambre", "compresseur", "pompe", "chaleur", "sanitaire", "bouclage", "vanne", "voies", "etage", "etages", "niveau", "niveaux", "condensation", "granule", "granules", "fioul", "chiller", "refroidisseur", "ventilo", "aerotherme", "frigorifique", "melange", "reseau", "boucle"];
         /// Mots courants corrects, à ne jamais « corriger ».

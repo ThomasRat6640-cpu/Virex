@@ -9,6 +9,12 @@ struct SchemasHome: View {
     var open: (UUID) -> Void
     @State private var texte = ""
     @State private var apercu: SchemaGenerator.Comprehension?
+    // Lecture d'un plan papier par l'IA en ligne
+    @State private var lecture = false
+    @State private var aVerifier: [String] = []
+    @State private var erreurPlan: String?
+    @State private var saisieCle = false
+    @State private var cle = ""
 
     private let exemples = [
         "Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS",
@@ -46,6 +52,20 @@ struct SchemasHome: View {
                             ForEach(a.lignes, id: \.self) { Label($0, systemImage: "checkmark").font(.callout).foregroundStyle(.secondary) }
                         }
                         .padding(.horizontal, 6)
+                    }
+                    HStack(spacing: 10) {
+                        Button { choisirPlan() } label: { Label("Depuis un plan papier…", systemImage: "doc.viewfinder") }.disabled(lecture)
+                        Button { cle = ""; saisieCle = true } label: { Label("Clé d'accès IA", systemImage: "key") }.buttonStyle(.borderless)
+                        if lecture { ProgressView().controlSize(.small); Text("Lecture du plan… (jusqu'à 1 minute)").font(.callout).foregroundStyle(.secondary) }
+                    }
+                    Text("Photo, scan ou PDF d'un croquis. Le fichier est envoyé au service en ligne Claude (Anthropic), payant à l'usage avec votre clé. Vous relisez la description avant de dessiner.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    if let e = erreurPlan { Label(e, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.red) }
+                    if !aVerifier.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Vu sur le plan, à ajouter à la main :").font(.callout.weight(.semibold))
+                            ForEach(aVerifier, id: \.self) { Label($0, systemImage: "questionmark.circle").font(.callout).foregroundStyle(.secondary) }
+                        }.padding(.horizontal, 6)
                     }
                     FlowLayout(spacing: 8) {
                         ForEach(exemples, id: \.self) { e in
@@ -88,6 +108,40 @@ struct SchemasHome: View {
         }
         .background(Theme.page)
         .navigationTitle("Schémas P&ID")
+        .sheet(isPresented: $saisieCle) { feuilleCle }
+    }
+
+    /// Choix du fichier, puis lecture par l'IA : la description arrive dans le champ, à relire avant « Dessiner ».
+    private func choisirPlan() {
+        guard CleIA.valeur != nil else { cle = ""; saisieCle = true; return }
+        let p = NSOpenPanel()
+        p.allowedContentTypes = [.image, .pdf]; p.allowsMultipleSelection = false
+        p.message = "Choisissez la photo, le scan ou le PDF du plan"
+        guard p.runModal() == .OK, let url = p.url else { return }
+        lecture = true; erreurPlan = nil; aVerifier = []
+        Task {
+            do {
+                let l = try await PlanPapier.lire(url)
+                texte = l.description; aVerifier = l.aVerifier
+                apercu = SchemaGenerator.analyser(texte)
+            } catch { erreurPlan = error.localizedDescription }
+            lecture = false
+        }
+    }
+
+    private var feuilleCle: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Clé d'accès IA").font(.title3.bold())
+            Text("Pour lire un plan papier, CalculLibre utilise le service en ligne Claude (Anthropic). Il est payant à l'usage : quelques centimes par plan. Créez une clé sur platform.claude.com, puis collez-la ici. Elle reste dans le trousseau de ce Mac.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            SecureField(CleIA.valeur == nil ? "Collez la clé ici" : "Une clé est déjà enregistrée. Collez-en une autre pour la remplacer.", text: $cle).textFieldStyle(.roundedBorder)
+            HStack {
+                if CleIA.valeur != nil { Button("Supprimer la clé", role: .destructive) { CleIA.enregistrer(""); saisieCle = false } }
+                Spacer()
+                Button("Annuler") { saisieCle = false }.keyboardShortcut(.cancelAction)
+                Button("Enregistrer") { CleIA.enregistrer(cle); cle = ""; saisieCle = false }.buttonStyle(.borderedProminent).disabled(cle.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }.padding(20).frame(width: 520)
     }
 
     private func creer() {

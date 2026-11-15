@@ -84,5 +84,6 @@ Résumé des séances, du plus ancien au plus récent.
   - batteries chaudes (CTA, aérotherme) dessinées sur une production de chaleur ; derrière un découplage, une pompe par colonne de radiateurs.
 - Fait côté Mac : saisie des tronçons en tableau dans la feuille « Tableau » (recalcul à chaque frappe), pressions relevées sur la pompe, abaque sur les vannes.
 - Non vérifié à l'écran : la feuille « Tableau » et les nouveaux champs (compilés, pas regardés dans l'app).
-- En attente de Thomas : dessiner depuis un plan papier demande une IA en ligne (clé d'accès, coût à l'usage). À décider.
+- Plan papier (accord de Thomas pour une IA en ligne) : bouton « Depuis un plan papier… » dans l'écran des schémas. La photo, le scan ou le PDF part à l'API Claude d'Anthropic, qui rend une description dans les mots du générateur ; Thomas la relit, puis « Dessiner ». Ce que l'IA voit sans pouvoir le dire s'affiche en « à ajouter à la main ». Clé d'accès personnelle dans le trousseau du Mac. Consigne de lecture dans le cœur (`pid.planPrompt`) pour Windows.
+- Non vérifié : l'appel réel à l'IA (aucune clé enregistrée). Essai possible : `CalculLibre --plan <fichier>`.
 - Reste : pompe solaire non calculée (le capteur n'est pas un terminal), plusieurs générateurs, modèles tirés de la schémathèque.

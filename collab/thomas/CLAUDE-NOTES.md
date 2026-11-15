@@ -30,7 +30,7 @@
 - Piège de test : `Pid.fromJson(Pid.toJson(s))` en mémoire perd les entiers (rotation) ; passer par une chaîne JSON.
 
 ## À faire / idées
-- Dessin depuis un plan papier : attend la décision de Thomas (IA en ligne).
+- Plan papier : `Sources/CalculLibre/Core/PlanPapier.swift` (appel HTTP à l'API Messages, modèle `claude-opus-5-5`, clé dans le trousseau, jamais dans le dépôt). L'IA ne dessine pas : elle rend un texte pour le générateur. Prochaine étape possible : qu'elle rende aussi la topologie (qui est relié à quoi).
 - Pompe de la boucle solaire non calculée.
 - Schémas : plusieurs ballons tampons, plusieurs générateurs en parallèle, champs du cartouche modifiables.
 - Édition plus simple : poser un symbole sur un tuyau en cliquant, supprimer un organe et recoller, ⌘Z, ⌘D.

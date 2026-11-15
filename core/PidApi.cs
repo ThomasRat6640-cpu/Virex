@@ -27,6 +27,7 @@ public static class PidApi
             return new JsonObject { ["result"] = Api.result(n.compute(new Inputs([], []))), ["summary"] = n.summary, ["references"] = strs(n.references), ["limits"] = strs(n.limits) };
         };
         Api.Extensions["pid.check"] = q => strs(SchemaGenerator.controler(schema(q)));
+        Api.Extensions["pid.planPrompt"] = _ => JsonValue.Create(SchemaGenerator.consigneLecturePlan)!;
         Api.Extensions["pid.cartouche"] = q =>
         {
             var c = DXFExport.cartouche(schema(q), q["date"]?.GetValue<string>());
