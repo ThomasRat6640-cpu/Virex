@@ -40,6 +40,23 @@ static class Snapshot
                     await Enregistrer(FigureDraw.View(f), hote, Path.Combine(dossier, $"{c.id}-{f.kind}{k + 1}.png"), journal);
                 }
             }
+            // Schémas P&ID types, avec leurs calculs (flèches de sens, diamètres)
+            string[] textes =
+            [
+                "Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS",
+                "Pompe à chaleur 12 kW, plancher chauffant, bouteille de découplage, ballon ECS",
+                "Chauffe-eau solaire 4 m2 avec ballon et appoint électrique",
+                "Chambre froide positive 6 kW au R32",
+            ];
+            for (int k = 0; k < textes.Length && "pid".StartsWith(prefixe.Length > 3 ? prefixe[..3] : prefixe); k++)
+            {
+                try
+                {
+                    var (s, _) = PidGen.SchemaGenerator.generer(textes[k]);
+                    await Enregistrer(PidDraw.View(s, PidCalc.SchemaCalc.compute(s)), hote, Path.Combine(dossier, $"pid-schema{k + 1}.png"), journal);
+                }
+                catch (Exception e) { journal.Add($"PLANTAGE pid {k + 1} : {e.Message}"); }
+            }
         }
         catch (Exception e) { journal.Add("ERREUR : " + e); }
         try { File.WriteAllLines(Path.Combine(dossier, "snapshot.txt"), journal); } catch { }

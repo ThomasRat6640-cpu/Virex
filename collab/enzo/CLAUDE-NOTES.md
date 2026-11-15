@@ -28,5 +28,11 @@
 
 ## À faire / idées
 - Dessins faits le 15/11/2026 (`Sk.cs`, `PsychroDraw.cs`, `FigureDraw.cs`). Pour vérifier un dessin : lancer l'exe avec `--snapshot <dossier>` et regarder les PNG.
-- Interface Windows, reste à faire : schéma `solarSchema`, note de calcul PDF, section Schémas P&ID, projets, profil, mini IA de l'accueil (voir `windows/README.md`).
-- Idée à discuter avec Thomas : une version Android réutilisant le même cœur C# (par ex. .NET MAUI). Non prévue par le CLAUDE.md actuel.
+- Section Schémas P&ID faite le 15/11/2026 (`PidDraw.cs`, `PidView.cs`) : texte → schéma, calculs, export DXF. Le schéma solaire est dessiné aussi. Pas d'éditeur (déplacer, ajouter un organe) pour l'instant.
+- Interface Windows, reste à faire : note de calcul PDF, éditeur de schéma, projets, profil, mini IA de l'accueil (voir `windows/README.md`).
+
+### Idées d'Enzo (15/11/2026), à discuter avec Thomas
+- **Android** : l'appli Android sera faite, mais à la fin. Elle réutilisera le même cœur C# (par ex. .NET MAUI). Non prévue par le CLAUDE.md actuel.
+- **Vente** : créer un site où les gens achètent l'application (20 €), avec en plus une version gratuite d'essai, temporaire ou limitée. Attention : le README présente aujourd'hui l'appli comme « gratuite » et « logiciel libre » ; il faudra choisir et mettre les textes d'accord.
+- **Plan du réseau ECS** : à partir des calculs ECS et des données saisies, générer un plan du réseau au format AutoCAD, exportable en AutoCAD (DXF) et en PDF, en choisissant les données à afficher sur le plan.
+- **Export de tout plan** : tout plan ou schéma de l'appli doit pouvoir s'exporter en PDF et en AutoCAD par un petit bouton (le DXF existe déjà pour les schémas P&ID ; le PDF reste à faire).

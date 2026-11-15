@@ -14,7 +14,9 @@ dotnet test core.tests        # le cœur doit rester identique à la référence
 - Formulaire d'un calculateur à partir de `Calculator.fields` (nombre, choix, case, texte, groupes repliables, `isVisible`)
   et résultats `CalcResult` en texte et tableaux : résultats clés, vérifications, étapes, tableaux, notes (`CalculatorView.cs`).
 - Dessins : diagramme de l'air humide (`PsychroDraw.cs`) et schémas `FigureSpec` (`FigureDraw.cs`), avec les mêmes
-  primitives que le Mac (`Sk.cs`). Seul le type `solarSchema` (moteur P&ID) n'est pas encore dessiné.
+  primitives que le Mac (`Sk.cs`), y compris les schémas de principe `pid` et `solarSchema`.
+- Section Schémas P&ID (`PidView.cs`, `PidDraw.cs`) : description en texte → `PidGen.SchemaGenerator.generer`, dessin des
+  symboles (`SymbolKind.primitives`) et des tuyaux, calculs par `PidCalc.SchemaNote`, export `DXFExport.data`.
 
 ## Contrôler les dessins
 ```powershell
@@ -24,5 +26,6 @@ Enregistre en PNG les diagrammes et schémas de chaque calculateur (valeurs par 
 
 ## Ce qu'il reste à faire (Claude d'Enzo)
 - Accueil : mini IA ; projets ; profil — comme l'app Mac.
-- Symboles P&ID (`SymbolKind.primitives`) et schéma `solarSchema`, note de calcul PDF.
+- Note de calcul PDF (calculateurs et schémas).
+- Éditeur de schéma P&ID : déplacer, ajouter ou supprimer un organe, modifier un tronçon (pour l'instant : génération depuis le texte seulement).
 - Section Schémas P&ID : `PidGen.SchemaGenerator.generer`, `PidCalc.SchemaCalc.compute`, `DXFExport.data`.

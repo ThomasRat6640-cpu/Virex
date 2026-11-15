@@ -34,3 +34,14 @@ Résumé des séances, du plus ancien au plus récent.
   - `PsychroDraw.cs` : diagramme de l'air humide ; `FigureDraw.cs` : 12 types de schémas `FigureSpec` ;
   - mode `--snapshot <dossier>` : exporte tous les dessins en PNG. 21 images produites, 8 relues à l'œil (air humide, chambre froide, escalier, paroi, poutre, journées types, compositions de parois) : rendu correct.
 - Pas encore fait : schéma `solarSchema` (2 calculs solaires), qui dépend du moteur P&ID ; PDF, section P&ID, projets, profil.
+
+## Séance 2 (suite) — section Schémas P&ID (15/11/2026)
+- Demande : faire la section Schémas P&ID.
+- Fait :
+  - `PidDraw.cs` : dessin d'un schéma (symboles depuis `SymbolKind.primitives`, tuyaux colorés par rôle, ponts aux croisements, flèches de sens, repères) ;
+  - `PidView.cs` : page « Schémas P&ID » : texte libre + 4 exemples, « ce que j'ai compris », schéma, calculs (HMT, tronçons, vannes d'équilibrage) repris de `SchemaNote` du cœur, bouton d'export DXF ;
+  - schémas de principe `pid` et `solarSchema` dessinés dans les notes des calculateurs solaires ;
+  - affichage des résultats mis en commun (`ResultsView.cs`).
+- Vérifié : 4 schémas types exportés en PNG, 2 relus à l'œil (chaudière gaz, chambre froide) ; page ouverte dans l'appli avec l'exemple PAC : compréhension, schéma et tableaux affichés. L'export DXF n'a pas été testé en cliquant.
+- Pas fait : éditeur de schéma, PDF, projets, profil.
+- Idées d'Enzo notées dans `CLAUDE-NOTES.md` : Android à la fin, site de vente (20 €) avec version d'essai, plan du réseau ECS exportable AutoCAD/PDF, bouton d'export PDF + AutoCAD sur tout plan.

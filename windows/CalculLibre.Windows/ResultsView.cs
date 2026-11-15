@@ -1,0 +1,165 @@
+// Affichage d’un CalcResult du cœur : résultats clés, vérifications, dessins, tableaux, justification, remarques.
+using CalculLibre.Core;
+using Microsoft.UI;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+
+namespace CalculLibre.Windows;
+
+static class ResultsView
+{
+    /// Remplit `resultats` avec un CalcResult. `figures` : faux pour ne pas redessiner un schéma déjà affiché.
+    public static void Fill(StackPanel resultats, CalcResult r, List<string> references, List<string> limits, bool figures = true)
+    {
+        resultats.Children.Clear();
+        if (r.error != null)
+        {
+            resultats.Children.Add(new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Error, Title = "Calcul impossible", Message = r.error });
+            return;
+        }
+
+        // Résultats clés : les principaux en grand, les autres en liste
+        foreach (var k in r.keyResults.Where(k => k.highlight))
+        {
+            var bloc = new StackPanel { Spacing = 2 };
+            bloc.Children.Add(Ui.Text(k.label, 13, color: Ui.Secondaire));
+            var valeur = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            valeur.Children.Add(Ui.Text(k.value, k.value.Length > 14 ? 26 : 38, bold: true));
+            if (k.unit.Length > 0)
+            {
+                var unite = Ui.Text(k.unit, 17, color: Ui.Secondaire);
+                unite.VerticalAlignment = VerticalAlignment.Bottom;
+                unite.Margin = new Thickness(0, 0, 0, 6);
+                valeur.Children.Add(unite);
+            }
+            bloc.Children.Add(valeur);
+            if (r.checks.Count > 0)
+            {
+                var badge = Ui.Badge(r.globalStatus);
+                badge.Margin = new Thickness(0, 6, 0, 0);
+                bloc.Children.Add(badge);
+            }
+            resultats.Children.Add(Ui.Card(bloc, 18));
+        }
+        var autres = r.keyResults.Where(k => !k.highlight).ToList();
+        if (autres.Count > 0)
+        {
+            var g = Grille(2);
+            foreach (var k in autres)
+                Ligne(g, [Ui.Text(k.label, 13, color: Ui.Secondaire), Ui.Text(k.unit.Length > 0 ? $"{k.value} {k.unit}" : k.value, 14, bold: true)]);
+            resultats.Children.Add(Ui.Card(g));
+        }
+
+        if (r.checks.Count > 0)
+        {
+            resultats.Children.Add(Titre("Vérifications"));
+            var g = Grille(4, [3, 2, 2, 0]);
+            Ligne(g, [Ui.Text("Vérification", 12, color: Ui.Secondaire), Ui.Text("Calculé", 12, color: Ui.Secondaire), Ui.Text("Limite", 12, color: Ui.Secondaire), Ui.Text("Statut", 12, color: Ui.Secondaire)]);
+            foreach (var c in r.checks)
+                Ligne(g, [Ui.Text(c.label, 13), Ui.Text(c.computed, 13, bold: true), Ui.Text(c.limit, 13), Ui.Badge(c.status)]);
+            resultats.Children.Add(Ui.Card(g));
+        }
+
+        foreach (var c in r.charts)
+        {
+            resultats.Children.Add(Titre(c.title));
+            var bloc = new StackPanel { Spacing = 6 };
+            bloc.Children.Add(FigureDraw.View(c));
+            foreach (var l in PsychroDraw.Legend(c)) bloc.Children.Add(Ui.Text(l, 12, color: Ui.Secondaire));
+            resultats.Children.Add(Ui.Card(bloc, 12));
+        }
+        foreach (var f in figures ? r.figures : new List<FigureSpec>())
+        {
+            resultats.Children.Add(Titre(f.title));
+            var bloc = new StackPanel { Spacing = 6 };
+            if (FigureDraw.Sait(f.kind)) bloc.Children.Add(FigureDraw.View(f));
+            foreach (var l in f.legend) bloc.Children.Add(Ui.Text(l, 12, color: Ui.Secondaire));
+            // Les schémas de principe (moteur P&ID) seront dessinés avec la section Schémas P&ID.
+            if (!FigureDraw.Sait(f.kind)) bloc.Children.Add(Ui.Text("Le dessin de ce schéma n'est pas encore disponible sur Windows.", 12, color: Ui.Secondaire));
+            resultats.Children.Add(Ui.Card(bloc, 12));
+        }
+
+        foreach (var t in r.tables)
+        {
+            resultats.Children.Add(Titre(t.title));
+            int n = Math.Max(t.headers.Count, t.rows.Count > 0 ? t.rows.Max(x => x.Count) : 0);
+            if (n == 0) continue;
+            var g = Grille(n);
+            Ligne(g, t.headers.Select(h => (FrameworkElement)Ui.Text(h, 12, bold: true, color: Ui.Secondaire)).ToList());
+            for (int k = 0; k < t.rows.Count; k++)
+                Ligne(g, t.rows[k].Select(x => (FrameworkElement)Ui.Text(x, 13, bold: k == t.highlightRow)).ToList(), surligne: k == t.highlightRow);
+            resultats.Children.Add(Ui.Card(g, 10));
+        }
+
+        if (r.steps.Count > 0)
+        {
+            resultats.Children.Add(Titre("Justification"));
+            var bloc = new StackPanel { Spacing = 14 };
+            foreach (var s in r.steps)
+            {
+                var etape = new StackPanel { Spacing = 2 };
+                etape.Children.Add(Ui.Text(s.label, 13, bold: true));
+                if (s.formula.Length > 0) etape.Children.Add(Ui.Text(s.formula, 13, mono: true));
+                if (s.substituted.Length > 0) etape.Children.Add(Ui.Text(s.substituted, 13, color: Ui.Secondaire, mono: true));
+                if (s.result.Length > 0) etape.Children.Add(Ui.Text("→ " + s.result, 13, bold: true, mono: true));
+                bloc.Children.Add(etape);
+            }
+            resultats.Children.Add(Ui.Card(bloc));
+        }
+
+        if (r.notes.Count > 0) resultats.Children.Add(Liste("Remarques", r.notes));
+        if (references.Count > 0) resultats.Children.Add(Liste("Références", references));
+        if (limits.Count > 0) resultats.Children.Add(Liste("Limites de validité", limits));
+        resultats.Children.Add(Ui.Text("Aide au dimensionnement, sous la responsabilité de l'utilisateur. " + Credits.line + ".", 11, color: Ui.Secondaire));
+    }
+
+    public static TextBlock Titre(string s)
+    {
+        var t = Ui.Text(s, 17, bold: true);
+        t.Margin = new Thickness(2, 8, 0, -4);
+        return t;
+    }
+
+    public static FrameworkElement Liste(string titre, List<string> lignes)
+    {
+        var bloc = new StackPanel { Spacing = 6 };
+        bloc.Children.Add(Ui.Text(titre, 14, bold: true));
+        foreach (var l in lignes) bloc.Children.Add(Ui.Text("• " + l, 13, color: Ui.Secondaire));
+        return Ui.Card(bloc);
+    }
+
+    /// Grille de n colonnes ; `poids` : largeur relative de chaque colonne (0 = largeur du contenu).
+    static Grid Grille(int n, double[]? poids = null)
+    {
+        var g = new Grid { ColumnSpacing = 12 };
+        for (int k = 0; k < n; k++)
+        {
+            double p = poids != null && k < poids.Length ? poids[k] : 1;
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = p == 0 ? GridLength.Auto : new GridLength(p, GridUnitType.Star) });
+        }
+        return g;
+    }
+
+    static void Ligne(Grid g, List<FrameworkElement> cellules, bool surligne = false)
+    {
+        int row = g.RowDefinitions.Count;
+        g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        if (surligne)
+        {
+            var fond = new Border { Background = new SolidColorBrush(ColorHelper.FromArgb(46, 0, 120, 212)), CornerRadius = new CornerRadius(4), Margin = new Thickness(-6, 0, -6, 0) };
+            Grid.SetRow(fond, row);
+            Grid.SetColumnSpan(fond, Math.Max(1, g.ColumnDefinitions.Count));
+            g.Children.Add(fond);
+        }
+        for (int k = 0; k < cellules.Count && k < g.ColumnDefinitions.Count; k++)
+        {
+            var c = cellules[k];
+            c.Margin = new Thickness(0, 5, 0, 5);
+            c.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetRow(c, row);
+            Grid.SetColumn(c, k);
+            g.Children.Add(c);
+        }
+    }
+}

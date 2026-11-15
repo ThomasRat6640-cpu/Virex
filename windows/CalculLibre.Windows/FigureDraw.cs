@@ -15,7 +15,7 @@ static class FigureDraw
 
     /// Types de schémas que cette interface sait dessiner.
     public static bool Sait(string kind) => kind is "coldRoomPlan" or "wallCompositions" or "wallProfile" or "beam" or "section"
-        or "stairProfile" or "gridPlan" or "deckPlan" or "glaser" or "bars" or "monthly" or "typicalDays";
+        or "stairProfile" or "gridPlan" or "deckPlan" or "glaser" or "bars" or "monthly" or "typicalDays" or "pid" or "solarSchema";
 
     /// Cadre blanc qui s'adapte à la largeur disponible.
     static FrameworkElement Cadre(Sk sk, double maxWidth) => new Border
@@ -71,6 +71,16 @@ static class FigureDraw
             case "bars": Bars(sk, r, a); break;
             case "monthly": Monthly(sk, r, a); break;
             case "typicalDays": TypicalDays(sk, r, a); break;
+            // Schémas de principe : dessinés par le moteur P&ID
+            case "pid": if (a["schema"] is JsonObject js) PidDraw.Draw(sk, r, Pid.fromJson(js)); break;
+            case "solarSchema":
+            {
+                // Même description que Fig.solarSchema dans le cœur
+                var (sch, _) = PidGen.SchemaGenerator.generer("ballon eau chaude sanitaire solaire " + Fmt.n(I(a["collectors"]) * 2.3, 1).Replace(",", ".") + " m2"
+                                                              + (a["collective"]?.ToJsonString() == "true" ? " collectif" : ""));
+                PidDraw.Draw(sk, r, sch);
+                break;
+            }
         }
     }
 

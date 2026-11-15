@@ -27,6 +27,7 @@ public sealed partial class MainWindow : Window
         // Menu : accueil, puis les catégories du cœur regroupées par pôle (même ordre que l'app Mac).
         accueil = new NavigationViewItem { Content = "Accueil", Icon = new SymbolIcon(Symbol.Home) };
         Nav.MenuItems.Add(accueil);
+        Nav.MenuItems.Add(new NavigationViewItem { Content = "Schémas P&ID", Icon = new SymbolIcon(Symbol.Edit), Tag = "pid" });
         foreach (var pole in Cat.all.Select(c => c.pole).Distinct())
         {
             Nav.MenuItems.Add(new NavigationViewItemHeader { Content = pole });
@@ -42,6 +43,7 @@ public sealed partial class MainWindow : Window
         {
             if (silencieux) return;
             if (e.SelectedItem is NavigationViewItem { Tag: Category cat }) MontrerCategorie(cat);
+            else if (e.SelectedItem is NavigationViewItem { Tag: "pid" }) { categorieCourante = null; Afficher(new PidView(this), retour: false); }
             else MontrerAccueil();
         };
         Nav.BackRequested += (_, _) =>
