@@ -241,22 +241,20 @@ sealed class CalculatorView : UserControl
         foreach (var c in r.charts)
         {
             resultats.Children.Add(Titre(c.title));
-            var bloc = new StackPanel { Spacing = 4 };
-            foreach (var p in c.points)
-            {
-                double w = p.w / 1000, hr = Math.Min(100, Psy.hr(p.t, w, c.pressure));
-                bloc.Children.Add(Ui.Text($"{p.label} : {Fmt.n(p.t, 1)} °C — HR {Fmt.n(hr, 0)} % — W {Fmt.n(p.w, 2)} g/kg — h {Fmt.n(Psy.h(p.t, w), 1)} kJ/kg", 13));
-            }
-            bloc.Children.Add(Ui.Text("Le tracé du diagramme de l'air humide n'est pas encore disponible sur Windows.", 12, color: Ui.Secondaire));
-            resultats.Children.Add(Ui.Card(bloc));
+            var bloc = new StackPanel { Spacing = 6 };
+            bloc.Children.Add(FigureDraw.View(c));
+            foreach (var l in PsychroDraw.Legend(c)) bloc.Children.Add(Ui.Text(l, 12, color: Ui.Secondaire));
+            resultats.Children.Add(Ui.Card(bloc, 12));
         }
         foreach (var f in r.figures)
         {
             resultats.Children.Add(Titre(f.title));
-            var bloc = new StackPanel { Spacing = 4 };
-            foreach (var l in f.legend) bloc.Children.Add(Ui.Text(l, 13));
-            bloc.Children.Add(Ui.Text("Le dessin de ce schéma n'est pas encore disponible sur Windows.", 12, color: Ui.Secondaire));
-            resultats.Children.Add(Ui.Card(bloc));
+            var bloc = new StackPanel { Spacing = 6 };
+            if (FigureDraw.Sait(f.kind)) bloc.Children.Add(FigureDraw.View(f));
+            foreach (var l in f.legend) bloc.Children.Add(Ui.Text(l, 12, color: Ui.Secondaire));
+            // Les schémas de principe (moteur P&ID) seront dessinés avec la section Schémas P&ID.
+            if (!FigureDraw.Sait(f.kind)) bloc.Children.Add(Ui.Text("Le dessin de ce schéma n'est pas encore disponible sur Windows.", 12, color: Ui.Secondaire));
+            resultats.Children.Add(Ui.Card(bloc, 12));
         }
 
         foreach (var t in r.tables)

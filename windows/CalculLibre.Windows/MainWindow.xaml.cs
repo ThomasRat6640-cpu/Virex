@@ -62,6 +62,12 @@ public sealed partial class MainWindow : Window
             if (premier != null) MontrerCalculateur(premier);
         };
 
+        // Mode contrôle des dessins (ligne de commande) : pas d'interface, on enregistre les schémas puis on ferme.
+        if (Snapshot.Demande() is var (dossier, prefixe))
+        {
+            Contenu.Loaded += async (_, _) => await Snapshot.Run(this, Contenu, dossier, prefixe);
+            return;
+        }
         Nav.SelectedItem = accueil;
     }
 

@@ -26,3 +26,11 @@ Résumé des séances, du plus ancien au plus récent.
   - page d'un calculateur : formulaire automatique, recalcul à chaque changement, résultats en texte et tableaux ;
   - compilation Release win-x64 sans erreur ; appli lancée, une page de calcul ouverte et relue (résultats affichés).
 - Pas encore fait : dessins (diagramme de l'air humide, schémas), PDF, P&ID, projets, profil. Les diagrammes et schémas affichent leur légende et un message « pas encore disponible ».
+
+## Séance 2 (suite) — dessins (15/11/2026)
+- Demande : tracer les diagrammes et les schémas.
+- Fait :
+  - `Sk.cs` : primitives de dessin identiques à celles du Mac (repère y vers le haut, cotes, hachures, matériaux) ;
+  - `PsychroDraw.cs` : diagramme de l'air humide ; `FigureDraw.cs` : 12 types de schémas `FigureSpec` ;
+  - mode `--snapshot <dossier>` : exporte tous les dessins en PNG. 21 images produites, 8 relues à l'œil (air humide, chambre froide, escalier, paroi, poutre, journées types, compositions de parois) : rendu correct.
+- Pas encore fait : schéma `solarSchema` (2 calculs solaires), qui dépend du moteur P&ID ; PDF, section P&ID, projets, profil.

@@ -27,5 +27,6 @@
 - Techno Windows figée : WinUI 3 sur le cœur C# (`core/`). Aucun calcul dans l'interface.
 
 ## À faire / idées
-- Interface Windows, reste à faire : tracé du diagramme de l'air humide (`PsychroChart`), dessin des schémas `FigureSpec`, note de calcul PDF, section Schémas P&ID, projets, profil, mini IA de l'accueil (voir `windows/README.md`).
+- Dessins faits le 15/11/2026 (`Sk.cs`, `PsychroDraw.cs`, `FigureDraw.cs`). Pour vérifier un dessin : lancer l'exe avec `--snapshot <dossier>` et regarder les PNG.
+- Interface Windows, reste à faire : schéma `solarSchema`, note de calcul PDF, section Schémas P&ID, projets, profil, mini IA de l'accueil (voir `windows/README.md`).
 - Idée à discuter avec Thomas : une version Android réutilisant le même cœur C# (par ex. .NET MAUI). Non prévue par le CLAUDE.md actuel.
