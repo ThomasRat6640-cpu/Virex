@@ -22,6 +22,13 @@ public static class ElecApi
             return new JsonObject { ["results"] = Elec.resultsJson(Elec.compute(t)), ["note"] = Api.result(Elec.note(t)), ["summary"] = Elec.summary,
                                     ["references"] = strs(Elec.references), ["limits"] = strs(Elec.limits) };
         };
+        // { "op": "elec.cablage", "schema": {...schéma P&ID...} } → câblage de la chaufferie + note + texte du tableau électrique
+        Api.Extensions["elec.cablage"] = q =>
+        {
+            var s = Pid.fromJson(q["schema"] as JsonObject ?? new JsonObject());
+            return new JsonObject { ["results"] = Cablage.resultsJson(Cablage.compute(s)), ["note"] = Api.result(Cablage.note(s)), ["summary"] = Cablage.summary,
+                                    ["references"] = strs(Cablage.references), ["limits"] = strs(Cablage.limits), ["tableau"] = Cablage.texteTableau(s) };
+        };
         // { "op": "elec.types" } → types de circuits proposés dans la liste
         Api.Extensions["elec.types"] = _ => new JsonArray(Elec.types.Select(t => (JsonNode)new JsonObject
             { ["id"] = t.id, ["label"] = t.label, ["puissance"] = t.puissance, ["section"] = t.section, ["calibre"] = t.calibre, ["typeA"] = t.typeA }).ToArray());

@@ -29,6 +29,7 @@ sealed class ElecView : UserControl
         this.fenetre = fenetre;
         var page = new StackPanel { Spacing = 12, Padding = new Thickness(32, 28, 32, 32), MaxWidth = 1150, HorizontalAlignment = HorizontalAlignment.Left };
         page.Children.Add(Ui.Text("Schémas électriques", 28, bold: true));
+        page.Children.Add(Onglets(fenetre, cablage: false));
         page.Children.Add(Ui.Text("Décris ton tableau électrique en quelques mots. Le schéma unifilaire est dessiné, puis calculé : disjoncteurs, sections des câbles, chutes de tension, interrupteurs différentiels. Tu peux ensuite corriger chaque circuit dans la liste.", 14, color: Ui.Secondaire));
 
         texte = new TextBox
@@ -56,6 +57,22 @@ sealed class ElecView : UserControl
         page.Children.Add(sortie);
         Content = new ScrollViewer { Content = page };
         if (!string.IsNullOrWhiteSpace(description)) { texte.Text = description; Generer(); }
+    }
+
+    /// Les deux types de schéma électrique : celui qui est affiché est en couleur.
+    internal static FrameworkElement Onglets(MainWindow fenetre, bool cablage)
+    {
+        var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        Button Onglet(string nom, bool actif, Action aller)
+        {
+            var b = new Button { Content = nom };
+            if (actif) b.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
+            else b.Click += (_, _) => aller();
+            return b;
+        }
+        ligne.Children.Add(Onglet("Unifilaire de tableau", !cablage, () => fenetre.MontrerSchemasElectriques()));
+        ligne.Children.Add(Onglet("Câblage de chaufferie", cablage, () => fenetre.MontrerSchemasElectriques(cablage: true)));
+        return ligne;
     }
 
     void Generer()

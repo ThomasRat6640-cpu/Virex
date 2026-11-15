@@ -110,6 +110,23 @@ static class Snapshot
                 }
                 catch (Exception e) { journal.Add($"PLANTAGE elec {k + 1} : {e.Message}"); }
             }
+            // Câblages de chaufferie types, déduits des schémas P&ID
+            for (int k = 0; k < CablageView.exemples.Length && "elec-cablage".StartsWith(prefixe.Length > 12 ? prefixe[..12] : prefixe); k++)
+            {
+                try
+                {
+                    var (s, _) = PidGen.SchemaGenerator.generer(CablageView.exemples[k]);
+                    string titre = "Câblage électrique — " + s.name;
+                    await Enregistrer(PidDraw.Vue(CablageDraw.Sketch(titre, Cablage.compute(s))), hote, Path.Combine(dossier, $"elec-cablage{k + 1}.png"), journal);
+                    Directory.CreateDirectory(Path.Combine(dossier, "pdf"));
+                    string pdf = Path.Combine(dossier, "pdf", $"elec-cablage{k + 1}.pdf");
+                    NotePdf.Write(pdf, titre, "Schémas électriques", Cablage.summary, [], Cablage.note(s), Cablage.references, Cablage.limits,
+                                  new NoteContext("Affaire d'essai"), new Company { Name = "Entreprise d'essai", Author = "Rédacteur d'essai" },
+                                  schema: CablageDraw.Sketch(titre, Cablage.compute(s)));
+                    if (prefixe.Length > 0) await PagesEnPng(pdf, journal);
+                }
+                catch (Exception e) { journal.Add($"PLANTAGE câblage {k + 1} : {e.Message}"); }
+            }
         }
         catch (Exception e) { journal.Add("ERREUR : " + e); }
         try { File.WriteAllLines(Path.Combine(dossier, "snapshot.txt"), journal); } catch { }
