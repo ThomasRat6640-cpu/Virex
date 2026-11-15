@@ -4,7 +4,7 @@ import AppKit
 // Moteur P&ID : tout est calculé par le cœur C# (core/Pid*.cs). Ici, seulement la conversion vers les types de l'interface.
 // Règle d'or : un calcul ou un symbole se corrige dans core/, jamais ici.
 
-private enum PidJSON {
+enum PidJSON {
     static func encode(_ s: Schema) -> Any {
         let enc = JSONEncoder()
         guard let d = try? enc.encode(s), let o = try? JSONSerialization.jsonObject(with: d) else { return [:] }
@@ -195,6 +195,8 @@ struct SchemaNote: Calculator {
     private let note: [String: Any]
     init(schema: Schema) { self.schema = schema; note = PidJSON.call("pid.note", schema) as? [String: Any] ?? [:] }
     var summary: String { note["summary"] as? String ?? "" }
+    /// Données d'entrée du schéma (libellé, valeur), fournies par le cœur.
+    var hypotheses: [[String]] { note["hypotheses"] as? [[String]] ?? [] }
     var references: [String] { note["references"] as? [String] ?? [] }
     var limits: [String] { note["limits"] as? [String] ?? [] }
     var fields: [Field] { [] }

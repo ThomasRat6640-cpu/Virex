@@ -201,7 +201,7 @@ extension Fig {
         case "pid":
             guard let o = a["schema"], let data = try? JSONSerialization.data(withJSONObject: o),
                   let sch = try? JSONDecoder().decode(Schema.self, from: data) else { return nil }
-            return SchemaRenderer.figure(sch, results: SchemaCalc.compute(sch).pipes)
+            return SchemaRenderer.figure(sch, results: SchemaCalc.compute(sch).pipes, cartouche: a["plan"] as? Bool ?? false)
         case "solarSchema": return solarSchema(collectors: i("collectors"), tank: d("tank"), collective: a["collective"] as? Bool ?? false)
         default: return nil
         }

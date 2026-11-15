@@ -6,7 +6,7 @@ le même que celui de l'app Mac. Un calcul faux se corrige dans `core/`, puis le
 ## Compiler (Windows 10/11, SDK .NET 8)
 ```powershell
 dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -c Release -r win-x64
-dotnet test core.tests        # le cœur doit rester identique à la référence (128 tests)
+dotnet test core.tests        # le cœur doit rester identique à la référence (131 tests)
 ```
 
 ## Déjà fait

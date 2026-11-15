@@ -32,6 +32,7 @@ enum SymbolKind: String, Codable, CaseIterable, Identifiable {
     case regulateur, aquastat
     case vanneNF, robinetThermo, teReglage, soupapeDiff, desembouer, compteurCalo
     case nourrice, ballonTampon, batterieChaude, batterieFroide, groupeFroid
+    case vannePapillon, manchette, compteurEau, sondePression, flowSwitch
     case noeud
 
     var id: String { rawValue }
@@ -86,12 +87,17 @@ struct SchemaItem: Codable, Identifiable, Equatable {
     var deltaT: Double = 0
     /// Indication écrite près du symbole : tarage, volume, réglage.
     var info: String = ""
+    /// Rénovation : pressions relevées avant et après la pompe en marche (bar). 0 et 0 = pas de relevé.
+    var pAmont: Double = 0
+    var pAval: Double = 0
+    /// Abaque de réglage du fabricant : « position=Kv ; position=Kv… ».
+    var reglages: String = ""
 
     init(kind: SymbolKind, x: Double, y: Double, rotation: Int = 0, label: String, dp: Double, kvs: Double?, mirror: Bool = false, puissance: Double = 0, deltaT: Double = 0, info: String = "") {
         self.kind = kind; self.x = x; self.y = y; self.rotation = rotation; self.label = label; self.dp = dp; self.kvs = kvs
         self.mirror = mirror; self.puissance = puissance; self.deltaT = deltaT; self.info = info
     }
-    enum CodingKeys: String, CodingKey { case id, kind, x, y, rotation, label, dp, kvs, mirror, puissance, deltaT, info }
+    enum CodingKeys: String, CodingKey { case id, kind, x, y, rotation, label, dp, kvs, mirror, puissance, deltaT, info, pAmont, pAval, reglages }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id); kind = try c.decode(SymbolKind.self, forKey: .kind)
@@ -104,6 +110,9 @@ struct SchemaItem: Codable, Identifiable, Equatable {
         puissance = try c.decodeIfPresent(Double.self, forKey: .puissance) ?? 0
         deltaT = try c.decodeIfPresent(Double.self, forKey: .deltaT) ?? 0
         info = try c.decodeIfPresent(String.self, forKey: .info) ?? ""
+        pAmont = try c.decodeIfPresent(Double.self, forKey: .pAmont) ?? 0
+        pAval = try c.decodeIfPresent(Double.self, forKey: .pAval) ?? 0
+        reglages = try c.decodeIfPresent(String.self, forKey: .reglages) ?? ""
     }
 
     /// Terminal : reçoit un débit fixé par sa puissance.
@@ -346,9 +355,36 @@ enum SchemaRenderer {
     }
 
     /// Figure imprimable.
-    static func figure(_ s: Schema, title: String = "Schéma de principe", results: [UUID: PipeResult] = [:]) -> Figure {
+    /// Cadre et cartouche du plan (contenu fourni par le cœur). Renvoie la zone laissée au dessin.
+    static func drawCartouche(_ s: Schema, in r: CGRect) -> CGRect {
+        guard let c = PidJSON.call("pid.cartouche", s) as? [String: Any], let cases = c["cases"] as? [[String: Any]], cases.count == 8 else { return r }
+        let titre = c["titre"] as? String ?? "", objet = c["objet"] as? [String] ?? []
+        let u = max(0.6, min(1.4, r.width / 520))                       // taille des écritures selon la largeur de la figure
+        let w = min(r.width, 300 * u), rang = 14 * u, h = 4 * rang
+        let box = CGRect(x: r.maxX - w, y: r.minY, width: w, height: h)
+        Sk.rect(r, fill: nil, stroke: Sk.ink, w: 0.8)
+        Sk.rect(box, fill: NSColor.white, stroke: Sk.ink, w: 0.8)
+        Sk.line(CGPoint(x: r.minX, y: box.maxY), CGPoint(x: box.minX, y: box.maxY), Sk.ink, w: 0.8)
+        for k in 1...3 { Sk.line(CGPoint(x: box.minX, y: box.minY + CGFloat(k) * rang), CGPoint(x: box.maxX, y: box.minY + CGFloat(k) * rang), Sk.ink, w: 0.5) }
+        Sk.text(titre, CGPoint(x: box.midX, y: box.maxY - rang / 2), size: 7 * u, color: Sk.ink, bold: true, h: .center, v: .middle)
+        Sk.text(objet.joined(separator: " "), CGPoint(x: box.midX, y: box.maxY - 1.5 * rang), size: (objet.count > 1 ? 4.6 : 6) * u, color: Sk.ink, h: .center, v: .middle)
+        let cw = w / 4
+        for (k, cs) in cases.enumerated() {
+            let x = box.minX + CGFloat(k % 4) * cw, y = box.minY + (k < 4 ? rang : 0)
+            if k % 4 > 0 { Sk.line(CGPoint(x: x, y: y), CGPoint(x: x, y: y + rang), Sk.ink, w: 0.5) }
+            Sk.text(cs["titre"] as? String ?? "", CGPoint(x: x + 2 * u, y: y + rang - 0.8 * u), size: 3.2 * u, color: Sk.soft, v: .top)
+            let v = cs["valeur"] as? String ?? ""
+            Sk.text(v, CGPoint(x: x + 2 * u, y: y + 0.8 * u), size: (v.count > 16 ? 4 : 5.2) * u, color: Sk.ink, bold: true)
+        }
+        Sk.text("Schéma de principe : à valider par un professionnel avant exécution.", CGPoint(x: r.minX + 4 * u, y: r.minY + 3 * u), size: 4 * u, color: Sk.soft)
+        return CGRect(x: r.minX + 4, y: box.maxY + 4, width: r.width - 8, height: r.height - h - 8)
+    }
+
+    static func figure(_ s: Schema, title: String = "Schéma de principe", results: [UUID: PipeResult] = [:], cartouche: Bool = true) -> Figure {
         let b = SchemaGeo.bounds(s).insetBy(dx: -10, dy: -10)
-        let aspect = max(1.1, min(2.4, b.width / max(b.height, 1)))
+        // Un schéma large est couché sur une pleine page (bas du plan à droite), comme un plan dans un dossier : il reste lisible.
+        let couche = cartouche && b.width / max(b.height, 1) > 1.5
+        let aspect = couche ? 0.78 : max(1.1, min(2.4, b.width / max(b.height, 1)))
         var legend: [String] = []
         let roles = Set(s.pipes.map(\.role))
         let couleurs = PipeRole.allCases.filter { roles.contains($0) }.map { r -> String in
@@ -357,7 +393,16 @@ enum SchemaRenderer {
             return "\(n) : \(r.rawValue.lowercased())"
         }
         if !couleurs.isEmpty { legend.append("Traits — " + couleurs.joined(separator: " ; ") + ".") }
-        return Figure(title: title, aspect: aspect, legend: legend) { r in
+        return Figure(title: title, aspect: aspect, legend: legend) { cadre in
+            NSColor.white.setFill(); cadre.fill()
+            var page = cadre
+            if couche {
+                NSGraphicsContext.saveGraphicsState()
+                let tr = NSAffineTransform(); tr.translateX(by: cadre.maxX, yBy: cadre.minY); tr.rotate(byDegrees: 90); tr.concat()
+                page = CGRect(x: 0, y: 0, width: cadre.height, height: cadre.width)
+            }
+            defer { if couche { NSGraphicsContext.restoreGraphicsState() } }
+            let r = cartouche ? drawCartouche(s, in: page) : page
             let sc = min(r.width / b.width, r.height / b.height)
             draw(s, in: r, origin: CGPoint(x: b.midX - r.width / 2 / sc, y: b.midY - r.height / 2 / sc), scale: sc, results: results)
         }

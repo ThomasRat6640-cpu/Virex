@@ -24,7 +24,15 @@ public static class PidApi
         Api.Extensions["pid.note"] = q =>
         {
             var n = new SchemaNote(schema(q));
-            return new JsonObject { ["result"] = Api.result(n.compute(new Inputs([], []))), ["summary"] = n.summary, ["references"] = strs(n.references), ["limits"] = strs(n.limits) };
+            return new JsonObject { ["result"] = Api.result(n.compute(new Inputs([], []))), ["summary"] = n.summary, ["hypotheses"] = new JsonArray(n.hypotheses().Select(x => (JsonNode)strs(x)).ToArray()), ["references"] = strs(n.references), ["limits"] = strs(n.limits) };
+        };
+        Api.Extensions["pid.check"] = q => strs(SchemaGenerator.controler(schema(q)));
+        Api.Extensions["pid.planPrompt"] = _ => JsonValue.Create(SchemaGenerator.consigneLecturePlan)!;
+        Api.Extensions["pid.cartouche"] = q =>
+        {
+            var c = DXFExport.cartouche(schema(q), q["date"]?.GetValue<string>());
+            return new JsonObject { ["titre"] = c.titre, ["objet"] = strs(c.objet),
+                ["cases"] = new JsonArray(c.cases.Select(x => (JsonNode)new JsonObject { ["titre"] = x.titre, ["valeur"] = x.valeur }).ToArray()) };
         };
         Api.Extensions["pid.dxf"] = q => JsonValue.Create(DXFExport.data(schema(q)))!;
     }
@@ -61,9 +69,9 @@ public static class PidApi
             ["longueur"] = c.longueur, ["coudes"] = c.coudes, ["dpTuyaux"] = c.dpTuyaux, ["dpOrganes"] = c.dpOrganes, ["ecart"] = c.ecart,
             ["ta"] = c.ta?.id, ["kvReglage"] = N(c.kvReglage) }).ToArray()),
         ["pompes"] = new JsonArray(r.pompes.Select(p => (JsonNode)new JsonObject { ["pompe"] = p.pompe.id, ["label"] = p.pompe.label, ["debit"] = p.debit,
-            ["hmt"] = p.hmt, ["dp"] = p.dp, ["indice"] = p.indice }).ToArray()),
+            ["hmt"] = p.hmt, ["dp"] = p.dp, ["indice"] = p.indice, ["hmtMesuree"] = N(p.hmtMesuree) }).ToArray()),
         ["ta"] = new JsonArray(r.ta.Select(t => (JsonNode)new JsonObject { ["item"] = t.item.id, ["debit"] = t.debit, ["kvNecessaire"] = t.kvNecessaire,
-            ["modele"] = t.modele, ["kvs"] = t.kvs, ["ouverture"] = t.ouverture, ["dpVanne"] = t.dpVanne }).ToArray()),
+            ["modele"] = t.modele, ["kvs"] = t.kvs, ["ouverture"] = t.ouverture, ["dpVanne"] = t.dpVanne, ["reglage"] = t.reglage }).ToArray()),
         ["hmt"] = r.hmt, ["dpIndice"] = r.dpIndice, ["debitPompe"] = r.debitPompe, ["alertes"] = strs(r.alertes),
     };
 }

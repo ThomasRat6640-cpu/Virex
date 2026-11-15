@@ -9,6 +9,12 @@ struct SchemasHome: View {
     var open: (UUID) -> Void
     @State private var texte = ""
     @State private var apercu: SchemaGenerator.Comprehension?
+    // Lecture d'un plan papier par l'IA en ligne
+    @State private var lecture = false
+    @State private var aVerifier: [String] = []
+    @State private var erreurPlan: String?
+    @State private var saisieCle = false
+    @State private var cle = ""
 
     private let exemples = [
         "Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS",
@@ -46,6 +52,20 @@ struct SchemasHome: View {
                             ForEach(a.lignes, id: \.self) { Label($0, systemImage: "checkmark").font(.callout).foregroundStyle(.secondary) }
                         }
                         .padding(.horizontal, 6)
+                    }
+                    HStack(spacing: 10) {
+                        Button { choisirPlan() } label: { Label("Depuis un plan papier…", systemImage: "doc.viewfinder") }.disabled(lecture)
+                        Button { cle = ""; saisieCle = true } label: { Label("Clé d'accès IA", systemImage: "key") }.buttonStyle(.borderless)
+                        if lecture { ProgressView().controlSize(.small); Text("Lecture du plan… (jusqu'à 1 minute)").font(.callout).foregroundStyle(.secondary) }
+                    }
+                    Text("Photo, scan ou PDF d'un croquis. Le fichier est envoyé au service en ligne Claude (Anthropic), payant à l'usage avec votre clé. Vous relisez la description avant de dessiner.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    if let e = erreurPlan { Label(e, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.red) }
+                    if !aVerifier.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Vu sur le plan, à ajouter à la main :").font(.callout.weight(.semibold))
+                            ForEach(aVerifier, id: \.self) { Label($0, systemImage: "questionmark.circle").font(.callout).foregroundStyle(.secondary) }
+                        }.padding(.horizontal, 6)
                     }
                     FlowLayout(spacing: 8) {
                         ForEach(exemples, id: \.self) { e in
@@ -88,6 +108,40 @@ struct SchemasHome: View {
         }
         .background(Theme.page)
         .navigationTitle("Schémas P&ID")
+        .sheet(isPresented: $saisieCle) { feuilleCle }
+    }
+
+    /// Choix du fichier, puis lecture par l'IA : la description arrive dans le champ, à relire avant « Dessiner ».
+    private func choisirPlan() {
+        guard CleIA.valeur != nil else { cle = ""; saisieCle = true; return }
+        let p = NSOpenPanel()
+        p.allowedContentTypes = [.image, .pdf]; p.allowsMultipleSelection = false
+        p.message = "Choisissez la photo, le scan ou le PDF du plan"
+        guard p.runModal() == .OK, let url = p.url else { return }
+        lecture = true; erreurPlan = nil; aVerifier = []
+        Task {
+            do {
+                let l = try await PlanPapier.lire(url)
+                texte = l.description; aVerifier = l.aVerifier
+                apercu = SchemaGenerator.analyser(texte)
+            } catch { erreurPlan = error.localizedDescription }
+            lecture = false
+        }
+    }
+
+    private var feuilleCle: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Clé d'accès IA").font(.title3.bold())
+            Text("Pour lire un plan papier, CalculLibre utilise le service en ligne Claude (Anthropic). Il est payant à l'usage : quelques centimes par plan. Créez une clé sur platform.claude.com, puis collez-la ici. Elle reste dans le trousseau de ce Mac.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            SecureField(CleIA.valeur == nil ? "Collez la clé ici" : "Une clé est déjà enregistrée. Collez-en une autre pour la remplacer.", text: $cle).textFieldStyle(.roundedBorder)
+            HStack {
+                if CleIA.valeur != nil { Button("Supprimer la clé", role: .destructive) { CleIA.enregistrer(""); saisieCle = false } }
+                Spacer()
+                Button("Annuler") { saisieCle = false }.keyboardShortcut(.cancelAction)
+                Button("Enregistrer") { CleIA.enregistrer(cle); cle = ""; saisieCle = false }.buttonStyle(.borderedProminent).disabled(cle.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }.padding(20).frame(width: 520)
     }
 
     private func creer() {
@@ -157,7 +211,7 @@ struct SchemaEditorView: View {
             .onAppear { let b = SchemaGeo.bounds(s).insetBy(dx: -260, dy: -180); world = CGRect(x: b.minX, y: b.minY, width: max(b.width, 1200), height: max(b.height, 800)) }
             .onChange(of: s) { ajusterMonde(s) }
             .sheet(isPresented: $showNote) { SchemaNoteSheet(schema: s) }
-            .sheet(isPresented: $showTable) { SchemaTableSheet(schema: s, results: res) }
+            .sheet(isPresented: $showTable) { SchemaTableSheet(schemaID: s.id).environmentObject(store) }
             .onDeleteCommand { deleteSelected(i) }
         } else {
             ContentUnavailableView("Schéma introuvable", systemImage: "questionmark")
@@ -372,6 +426,30 @@ struct SchemaEditorView: View {
                 } else if it.kind != .noeud {
                     LabeledContent("Perte de charge") { NumberField(value: $store.schemas[i].items[k].dp, unit: "kPa", tint: Theme.brand).frame(width: 130) }
                 }
+                if [.radiateur, .plancher, .batterieChaude, .batterieFroide, .ballon, .echangeur, .capteurSolaire].contains(it.kind) {
+                    Divider()
+                    Text("Puissance de cet émetteur").font(.callout.weight(.semibold))
+                    Text("D'après les déperditions de la pièce ou le besoin. Le débit et la puissance à installer en découlent.").font(.caption).foregroundStyle(.secondary)
+                    LabeledContent("Puissance") { NumberField(value: $store.schemas[i].items[k].puissance, unit: "kW", tint: Theme.brand).frame(width: 130) }
+                    LabeledContent("Écart aller / retour") { NumberField(value: $store.schemas[i].items[k].deltaT, unit: "K", tint: Theme.brand).frame(width: 130) }
+                }
+                if it.kind == .pompe {
+                    Divider()
+                    Text("Rénovation : pressions relevées").font(.callout.weight(.semibold))
+                    Text("Pompe en marche. La différence donne la HMT réelle, sans calcul.").font(.caption).foregroundStyle(.secondary)
+                    LabeledContent("Avant la pompe") { NumberField(value: $store.schemas[i].items[k].pAmont, unit: "bar", tint: Theme.brand).frame(width: 130) }
+                    LabeledContent("Après la pompe") { NumberField(value: $store.schemas[i].items[k].pAval, unit: "bar", tint: Theme.brand).frame(width: 130) }
+                    if it.pAval > it.pAmont {
+                        Text("HMT relevée ≈ \(Fmt.n((it.pAval - it.pAmont) * 10.2, 1)) mCE (eau)").font(.callout.weight(.semibold)).foregroundStyle(Theme.brand)
+                    }
+                }
+                if it.kind == .vanneTA || it.kind == .teReglage {
+                    Divider()
+                    Text("Abaque du fabricant").font(.callout.weight(.semibold))
+                    Text("Recopiez la documentation : position=Kv, séparés par « ; ». Exemple : 1=0,35 ; 2=0,8 ; 3=1,6").font(.caption).foregroundStyle(.secondary)
+                    TextField("1=0,35 ; 2=0,8 ; 3=1,6", text: $store.schemas[i].items[k].reglages, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(1...4)
+                    Text("Le réglage calculé s'affiche dans le tableau.").font(.caption).foregroundStyle(.secondary)
+                }
                 if let e = res.equip.first(where: { $0.item.id == it.id }) {
                     Divider()
                     Text("Au débit de \(Fmt.n(e.debit, 0)) L/h : ΔP = \(Fmt.n(e.dp, 2)) kPa").font(.callout)
@@ -458,21 +536,58 @@ struct SchemaEditorView: View {
 
 // MARK: - Feuilles
 
+/// Tableau de calcul : saisie des tronçons comme dans un tableur (en haut), résultats recalculés à chaque frappe (en dessous).
 struct SchemaTableSheet: View {
-    let schema: Schema
-    let results: SchemaResults
+    @EnvironmentObject var store: Store
+    let schemaID: UUID
     @Environment(\.dismiss) private var dismiss
+
+    private func saisie(_ i: Int) -> some View {
+        let s = store.schemas[i]
+        let cols = ["Repère", "Tube", "DN", "L (m)", "Coudes", "Tés passage", "Tés dériv.", "Vannes", "Autres ζ"]
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("Saisie des tronçons").font(.headline)
+            Text("Relevez chaque tronçon sur place : tube, diamètre, longueur, coudes, tés, vannes. Le calcul se met à jour tout seul.").font(.caption).foregroundStyle(.secondary)
+            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
+                GridRow { ForEach(cols, id: \.self) { Text($0).font(.caption.weight(.semibold)).foregroundStyle(.secondary) } }
+                ForEach(s.pipes.indices, id: \.self) { k in
+                    if s.pipes[k].role != .signal {
+                        GridRow {
+                            TextField("", text: $store.schemas[i].pipes[k].label).frame(width: 70)
+                            Picker("", selection: Binding(get: { s.pipes[k].materiau }, set: { v in
+                                store.schemas[i].pipes[k].materiau = v
+                                if !(Tubes.liste[v] ?? []).contains(where: { $0.nom == store.schemas[i].pipes[k].dn }) { store.schemas[i].pipes[k].dn = Tubes.liste[v]?.first?.nom ?? "" }
+                            })) { ForEach(Tubes.materiaux, id: \.id) { Text($0.nom).tag($0.id) } }.labelsHidden().frame(width: 190)
+                            Picker("", selection: $store.schemas[i].pipes[k].dn) { ForEach(Tubes.liste[s.pipes[k].materiau] ?? [], id: \.nom) { Text($0.nom).tag($0.nom) } }.labelsHidden().frame(width: 120)
+                            TextField("", value: $store.schemas[i].pipes[k].longueur, format: .number).frame(width: 60)
+                            TextField("", value: $store.schemas[i].pipes[k].coudes, format: .number).frame(width: 50)
+                            TextField("", value: $store.schemas[i].pipes[k].tesPassage, format: .number).frame(width: 50)
+                            TextField("", value: $store.schemas[i].pipes[k].tesDerivation, format: .number).frame(width: 50)
+                            TextField("", value: $store.schemas[i].pipes[k].vannes, format: .number).frame(width: 50)
+                            TextField("", value: $store.schemas[i].pipes[k].zetaAutre, format: .number).frame(width: 60)
+                        }
+                    }
+                }
+            }.textFieldStyle(.roundedBorder)
+        }
+        .padding(14).background(RoundedRectangle(cornerRadius: 10).fill(Color.white))
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        guard let i = store.schemas.firstIndex(where: { $0.id == schemaID }) else { return AnyView(Text("Schéma introuvable")) }
+        let schema = store.schemas[i]
+        let results = SchemaCalc.compute(schema)
+        return AnyView(VStack(alignment: .leading, spacing: 0) {
             HStack { Text("Calcul des tronçons — \(schema.name)").font(.title3.bold()); Spacer(); Button("Fermer") { dismiss() }.keyboardShortcut(.cancelAction) }.padding(16)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    saisie(i)
                     ForEach(Array(SchemaCalc.tables(schema, results).enumerated()), id: \.offset) { _, t in TableCard(table: t, tint: Theme.brand) }
                     if !results.alertes.isEmpty { NotesCard(notes: results.alertes) }
                 }.padding(16)
             }
         }
-        .frame(width: 1100, height: 700).background(Theme.page)
+        .frame(width: 1180, height: 760).background(Theme.page))
     }
 }
 
