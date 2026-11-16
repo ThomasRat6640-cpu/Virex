@@ -198,7 +198,7 @@ public static class Checks
 /// Auteurs de l'application.
 public static class Credits
 {
-    public const string authors = "Thomas RAT et Enzo DEMAILLY";
+    public const string authors = "Thomas RAT, Enzo DEMAILLY et Ethan DILLY";
     public const string school = "Étudiants en Licence Pro TEFER";
     public static string line => $"Application créée par {authors}, étudiants en Licence Pro TEFER";
 }
