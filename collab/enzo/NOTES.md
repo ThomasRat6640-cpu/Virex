@@ -21,7 +21,11 @@ Poste : Windows 11, dépôt dans `Bureau\CalculLibre` (OneDrive), .NET 8.0.428, 
   choix du logo. Projet d'essai « Essai Claude (a supprimer) » laissé dans les données d'Enzo.
 - Aide au choix du matériel, cartouche à 12 cases : attendre la réponse de Thomas (issue #14).
 - Éditeur de schéma P&ID, après fusion de `thomas/schemas-pro` (#4).
-- Signature de l'installateur (certificat payant, à décider), adresse publique des versions (constante dans `Maj.cs`).
+- Signature de l'installateur et adresse publique des versions (constante dans `Maj.cs`) : à se renseigner, rien de décidé.
+  Sans signature : écran SmartScreen « Éditeur inconnu » au 1er lancement. Pistes notées le 16/11 (prix à revérifier) :
+  certificat classique 100-400 €/an (clé matérielle obligatoire, confiance qui se gagne avec le temps) ; Certum open source
+  (pas cher, mais code public exigé) ; Microsoft Store (signé par Microsoft, gratuit pour un particulier depuis 2025 ?,
+  mises à jour incluses, empaquetage à adapter). Idée retenue pour l'instant : rien tant que l'appli reste entre nous, Store ensuite.
 
 ## Bugs
 - Corrigé le 16/11 (19a00c0, recopié sur `enzo/cartouches`) : « Schéma impossible » en rouge au deuxième dessin P&ID (`PidView.cs`).
