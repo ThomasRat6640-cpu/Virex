@@ -127,6 +127,27 @@ sealed class Sk
         });
     }
 
+    /// PDFsharp exige un flux dont le tampon est lisible (sinon UnauthorizedAccessException).
+    static MemoryStream Flux(byte[] d) => new(d, 0, d.Length, false, true);
+
+    /// Image (PNG ou JPEG, ex. logo) centrée dans `r` en gardant ses proportions. Image illisible : rien n'est dessiné.
+    public void image(byte[] donnees, R r)
+    {
+        if (!(r.width > 0) || !(r.height > 0) || donnees.Length == 0) return;
+        double lx, ly;
+        try { using var x = XImage.FromStream(Flux(donnees)); lx = x.PixelWidth; ly = x.PixelHeight; }
+        catch (Exception) { return; }
+        double k = Math.Min(r.width / lx, r.height / ly), w = lx * k, h = ly * k;
+        var zone = new R(r.midX - w / 2, r.midY - h / 2, w, h);
+        var bmp = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage();
+        try { bmp.SetSource(new MemoryStream(donnees).AsRandomAccessStream()); } catch (Exception) { }
+        var img = new Image { Source = bmp, Width = w, Height = h, Stretch = Stretch.Uniform };
+        Canvas.SetLeft(img, zone.minX); Canvas.SetTop(img, H - zone.maxY);
+        cible.Children.Add(img);
+        // Pas de « using » : PDFsharp lit l'image à l'enregistrement du document, après ce tracé.
+        pdf.Add(g => g.DrawImage(XImage.FromStream(Flux(donnees)), zone.minX, H - zone.maxY, w, h));
+    }
+
     public void rect(R r, Color? fill, Color? stroke, double w = 0.8, double radius = 0)
     {
         if (!(r.width > 0) || !(r.height > 0)) return;

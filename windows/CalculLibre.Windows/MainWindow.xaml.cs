@@ -27,6 +27,9 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         SystemBackdrop = new MicaBackdrop();
         AppWindow.Resize(new global::Windows.Graphics.SizeInt32(1320, 860));
+        // Icône de la fenêtre (titre et barre des tâches).
+        var icone = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "CalculLibre.ico");
+        if (File.Exists(icone)) AppWindow.SetIcon(icone);
 
         // Menu : accueil, schémas, projets, puis les catégories du cœur regroupées par pôle (même ordre que l'app Mac).
         accueil = new NavigationViewItem { Content = "Accueil", Icon = new SymbolIcon(Symbol.Home) };

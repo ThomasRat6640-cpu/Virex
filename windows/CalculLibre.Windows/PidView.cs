@@ -185,7 +185,7 @@ sealed class PidView : UserControl
     {
         blocPlan.Children.Clear();
         if (schema == null) return;
-        blocPlan.Children.Add(PidDraw.Vue(PidDraw.Plan(schema, calc, Modele())));
+        blocPlan.Children.Add(PidDraw.Vue(PidDraw.Plan(schema, calc, Modele(), logo: Store.Header.Logo)));
         foreach (var l in SchemaGeo.figure(schema).legend) blocPlan.Children.Add(Ui.Text(l, 12, color: Ui.Secondaire));
     }
 
@@ -258,7 +258,7 @@ sealed class PidView : UserControl
         if (chemin == null) return;
         try
         {
-            NotePdf.WritePlan(chemin, schema.name, PidDraw.Plan(schema, PidCalc.SchemaCalc.compute(schema), Modele(), format: "A3", designWidth: 1150, hauteur: 800));
+            NotePdf.WritePlan(chemin, schema.name, PidDraw.Plan(schema, PidCalc.SchemaCalc.compute(schema), Modele(), format: "A3", designWidth: 1150, hauteur: 800, logo: Store.Header.Logo));
             sortie.Children.Insert(0, Ui.Info(true, "Plan enregistré", chemin, chemin));
         }
         catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }
@@ -275,7 +275,7 @@ sealed class PidView : UserControl
         {
             var note = new PidCalc.SchemaNote(schema);
             NotePdf.Write(chemin, schema.name, "Schémas P&ID", note.summary, [], note.compute(new Inputs([], [])), note.references, note.limits, ctx, Store.Header,
-                          schema: PidDraw.Plan(schema, PidCalc.SchemaCalc.compute(schema), Modele()));
+                          schema: PidDraw.Plan(schema, PidCalc.SchemaCalc.compute(schema), Modele(), logo: Store.Header.Logo));
             sortie.Children.Insert(0, Ui.Info(true, "Note de calcul enregistrée", chemin, chemin));
         }
         catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }

@@ -176,7 +176,7 @@ static class NotePdf
             {
                 try
                 {
-                    using var img = XImage.FromStream(new MemoryStream(logo));
+                    using var img = XImage.FromStream(new MemoryStream(logo, 0, logo.Length, false, true));
                     double h = 46, w = Math.Min(120, h * img.PixelWidth / Math.Max(1, img.PixelHeight));
                     h = w * img.PixelHeight / Math.Max(1, img.PixelWidth);
                     g.DrawImage(img, x, y, w, h);

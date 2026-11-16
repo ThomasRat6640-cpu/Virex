@@ -30,6 +30,7 @@ SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName=CalculLibre
 UninstallDisplayIcon={app}\CalculLibre.exe
+SetupIconFile=..\CalculLibre.Windows\Assets\CalculLibre.ico
 ; Mise à jour : ferme l'application ouverte, puis la relance.
 CloseApplications=yes
 RestartApplications=yes

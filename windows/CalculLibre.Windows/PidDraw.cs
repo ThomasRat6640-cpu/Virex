@@ -31,7 +31,7 @@ static class PidDraw
     /// Plan : le schéma dans un cadre, avec le cartouche en bas à droite. Le contenu du cartouche vient du cœur
     /// (DXFExport.cartouche), le même que dans l'export AutoCAD. `modele` : cartouche personnalisé, nul = standard.
     /// `hauteur` : hauteur imposée (feuille) ; sinon elle suit les proportions du schéma.
-    public static Sk Plan(Schema s, PidCalc.SchemaResults? results, CartoucheModele? modele, string format = "Note de calcul", double designWidth = 900, double? hauteur = null)
+    public static Sk Plan(Schema s, PidCalc.SchemaResults? results, CartoucheModele? modele, string format = "Note de calcul", double designWidth = 900, double? hauteur = null, byte[]? logo = null)
     {
         var b = SchemaGeo.bounds(s).insetBy(-10, -10);
         double aspect = Math.Max(1.1, Math.Min(2.4, b.width / Math.Max(b.height, 1)));
@@ -46,7 +46,7 @@ static class PidDraw
         var sk = new Sk(designWidth, hauteur ?? Math.Round(designWidth / aspect + 4 * 14 * u + 14));
         try
         {
-            var zone = Cartouche(sk, sk.bounds.insetBy(3, 3), DXFExport.cartouche(s, format: format, modele: modele));
+            var zone = Cartouche(sk, sk.bounds.insetBy(3, 3), DXFExport.cartouche(s, format: format, modele: modele), logo);
             Draw(sk, zone, s, results);
         }
         catch (Exception) { }
@@ -54,7 +54,7 @@ static class PidDraw
     }
 
     /// Cadre et cartouche du plan (même disposition que sur le Mac). Renvoie la zone laissée au dessin.
-    static R Cartouche(Sk sk, R r, (string titre, List<string> objet, List<(string titre, string valeur)> cases) c)
+    static R Cartouche(Sk sk, R r, (string titre, List<string> objet, List<(string titre, string valeur)> cases) c, byte[]? logo = null)
     {
         double u = Math.Max(0.6, Math.Min(1.4, r.width / 520));
         double w = Math.Min(r.width, 300 * u), rang = 14 * u, h = 4 * rang;
@@ -63,9 +63,18 @@ static class PidDraw
         sk.rect(box, Sk.white, Sk.ink, 0.8);
         sk.line(new P(r.minX, box.maxY), new P(box.minX, box.maxY), Sk.ink, 0.8);
         for (int k = 1; k <= 3; k++) sk.line(new P(box.minX, box.minY + k * rang), new P(box.maxX, box.minY + k * rang), Sk.ink, 0.5);
-        sk.text(Sk.fitted(c.titre, w - 8 * u, 7 * u, true), new P(box.midX, box.maxY - rang / 2), 7 * u, Sk.ink, bold: true, h: HA.center, v: VA.middle);
+        // Logo : case Ã  gauche du titre et de l'objet (2 rangÃ©es) ; le texte se centre dans la place restante.
+        double gauche = 0;
+        if (logo is { Length: > 0 })
+        {
+            gauche = 2 * rang * 1.6;
+            sk.line(new P(box.minX + gauche, box.minY + 2 * rang), new P(box.minX + gauche, box.maxY), Sk.ink, 0.5);
+            sk.image(logo, new R(box.minX, box.minY + 2 * rang, gauche, 2 * rang).insetBy(2 * u, 2 * u));
+        }
+        double cx = box.midX + gauche / 2, lt = w - gauche - 8 * u;
+        sk.text(Sk.fitted(c.titre, lt, 7 * u, true), new P(cx, box.maxY - rang / 2), 7 * u, Sk.ink, bold: true, h: HA.center, v: VA.middle);
         double to = (c.objet.Count > 1 ? 4.6 : 6) * u;
-        sk.text(Sk.fitted(string.Join(" ", c.objet), w - 8 * u, to), new P(box.midX, box.maxY - 1.5 * rang), to, Sk.ink, h: HA.center, v: VA.middle);
+        sk.text(Sk.fitted(string.Join(" ", c.objet), lt, to), new P(cx, box.maxY - 1.5 * rang), to, Sk.ink, h: HA.center, v: VA.middle);
         double cw = w / 4;
         for (int k = 0; k < c.cases.Count && k < 8; k++)
         {

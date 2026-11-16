@@ -18,7 +18,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Icône du .exe (bureau, barre des tâches) : reprise de Resources/AppIcon.icns de l'app Mac. -->
+    <ApplicationIcon>Assets\CalculLibre.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <Content Include="Assets\CalculLibre.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Anthropic" Version="13.8.0" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.250108002" />

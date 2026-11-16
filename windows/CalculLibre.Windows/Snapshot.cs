@@ -80,10 +80,11 @@ static class Snapshot
                     perso.Cases[6].Valeur = $"ESSAI-{k + 1:00}";
                     perso.Cases[3].Valeur = "1/50";
                     var res = PidCalc.SchemaCalc.compute(s);
-                    await Enregistrer(PidDraw.Vue(PidDraw.Plan(s, res, perso.VersCoeur())), hote, Path.Combine(dossier, $"pid-plan{k + 1}.png"), journal);
+                    var logo = LogoEssai();
+                    await Enregistrer(PidDraw.Vue(PidDraw.Plan(s, res, perso.VersCoeur(), logo: logo)), hote, Path.Combine(dossier, $"pid-plan{k + 1}.png"), journal);
                     Directory.CreateDirectory(Path.Combine(dossier, "pdf"));
                     string planPdf = Path.Combine(dossier, "pdf", $"pid-plan{k + 1}.pdf");
-                    NotePdf.WritePlan(planPdf, s.name, PidDraw.Plan(s, res, perso.VersCoeur(), format: "A3", designWidth: 1150, hauteur: 800));
+                    NotePdf.WritePlan(planPdf, s.name, PidDraw.Plan(s, res, perso.VersCoeur(), format: "A3", designWidth: 1150, hauteur: 800, logo: logo));
                     if (prefixe.Length > 0) await PagesEnPng(planPdf, journal);
                     string dxf = DXFExport.data(s, modele: perso.VersCoeur());
                     File.WriteAllText(Path.Combine(dossier, $"pid-plan{k + 1}.dxf"), dxf);
@@ -126,6 +127,19 @@ static class Snapshot
             journal.Add($"pages : {Path.GetFileName(pdf)} ({doc.PageCount})");
         }
         catch (Exception e) { journal.Add($"ÉCHEC pages {Path.GetFileName(pdf)} : {e.Message}"); }
+    }
+
+    /// Logo d'essai pour les plans : la plus grande image PNG de l'icône de l'appli. Nul si l'icône manque.
+    static byte[]? LogoEssai()
+    {
+        var ico = Path.Combine(AppContext.BaseDirectory, "Assets", "CalculLibre.ico");
+        if (!File.Exists(ico)) return null;
+        var b = File.ReadAllBytes(ico);
+        int n = BitConverter.ToUInt16(b, 4), meilleur = -1, taille = 0;
+        for (int k = 0; k < n; k++) { int t = BitConverter.ToInt32(b, 6 + 16 * k + 8); if (t > taille) { taille = t; meilleur = k; } }
+        if (meilleur < 0) return null;
+        int debut = BitConverter.ToInt32(b, 6 + 16 * meilleur + 12);
+        return b[debut..(debut + taille)];
     }
 
     static async Task Enregistrer(FrameworkElement vue, Grid hote, string chemin, List<string> journal)
