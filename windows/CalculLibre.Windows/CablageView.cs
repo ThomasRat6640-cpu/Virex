@@ -20,8 +20,10 @@ sealed class CablageView : UserControl
     readonly StackPanel sortie = new() { Spacing = 14 };
     readonly StackPanel resultats = new() { Spacing = 14 };
     readonly StackPanel etat = new() { Spacing = 6 };
-    readonly Button lire = new() { Content = "Lire un schéma hydraulique (PDF)…" };
+    readonly Button lire = new() { Content = "📂 Importer un schéma hydraulique (PDF)…" };
     Schema? schema;
+    /// Schéma hydraulique importé depuis les fichiers du PC (gardé tant qu'il n'est pas lu).
+    string? fichierChoisi;
 
     public CablageView(MainWindow fenetre, string? description = null)
     {
@@ -49,7 +51,7 @@ sealed class CablageView : UserControl
         actions.Children.Add(lire);
         // Qui lit le schéma : l'IA locale (Ollama, sur le PC) ou le service en ligne
         var lecteur = new ComboBox { ItemsSource = new[] { "avec l'IA locale (Ollama)", "avec Claude en ligne" }, SelectedIndex = Store.D.LecturePlans == "ollama" ? 0 : 1, MinWidth = 210 };
-        lecteur.SelectionChanged += (_, _) => { Store.D.LecturePlans = lecteur.SelectedIndex == 0 ? "ollama" : "claude"; Store.Save(); etat.Children.Clear(); };
+        lecteur.SelectionChanged += (_, _) => { Store.D.LecturePlans = lecteur.SelectedIndex == 0 ? "ollama" : "claude"; Store.Save(); etat.Children.Clear(); if (fichierChoisi != null) MontrerFichier(fichierChoisi, relancer: true); };
         actions.Children.Add(lecteur);
         page.Children.Add(actions);
         page.Children.Add(etat);
@@ -105,77 +107,117 @@ sealed class CablageView : UserControl
         catch (Exception e) { sortie.Children.Add(Ui.Info(false, "Câblage impossible", e.Message)); }
     }
 
-    /// Fait lire un schéma hydraulique (PDF, photo ou scan) par l'IA en ligne, puis dessine le câblage de ce qu'elle a lu.
-    /// Même lecture que « Lire un plan papier » des schémas P&ID (PlanPapier), avec la même clé d'accès.
+    /// Le bouton ouvre tout de suite les fichiers du PC : on choisit le schéma hydraulique (PDF, photo ou scan),
+    /// puis il est lu par l'IA choisie dans la liste d'à côté et le câblage est dessiné.
     async Task LireSchema()
     {
+        var fichier = await Fichiers.Choisir(fenetre, [".pdf", ".jpg", ".jpeg", ".png"]);
+        if (fichier == null) return;
+        fichierChoisi = fichier;
+        await LireFichier();
+    }
+
+    /// Rappel du fichier importé, avec de quoi en changer ou relancer la lecture.
+    void MontrerFichier(string fichier, bool relancer)
+    {
+        var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var nom = Ui.Text("📄 " + Path.GetFileName(fichier), 13, bold: true);
+        nom.VerticalAlignment = VerticalAlignment.Center;
+        ligne.Children.Add(nom);
+        var ouvrir = new HyperlinkButton { Content = "Ouvrir" };
+        ouvrir.Click += (_, _) => Fichiers.Ouvrir(fichier);
+        ligne.Children.Add(ouvrir);
+        var changer = new HyperlinkButton { Content = "Choisir un autre fichier" };
+        changer.Click += async (_, _) => await LireSchema();
+        ligne.Children.Add(changer);
+        if (relancer)
+        {
+            var encore = new Button { Content = "Relancer la lecture" };
+            encore.Click += async (_, _) => await LireFichier();
+            ligne.Children.Add(encore);
+        }
+        etat.Children.Add(ligne);
+    }
+
+    void Attente(string message)
+    {
+        var attente = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        attente.Children.Add(new ProgressRing { IsActive = true, Width = 20, Height = 20 });
+        attente.Children.Add(Ui.Text(message, 13));
+        etat.Children.Add(attente);
+    }
+
+    /// Lit le fichier importé avec l'IA choisie : locale (Ollama, rien ne sort du PC) ou Claude en ligne (même lecture que
+    /// « Lire un plan papier » des schémas P&ID, avec la même clé d'accès). S'il manque quelque chose, le fichier reste choisi.
+    async Task LireFichier()
+    {
         etat.Children.Clear();
-        if (Store.D.LecturePlans == "ollama") { await LireLocal(); return; }
+        if (fichierChoisi is not { } fichier) return;
+        if (!File.Exists(fichier)) { etat.Children.Add(Ui.Info(false, "Fichier introuvable", fichier)); return; }
+
+        if (Store.D.LecturePlans == "ollama")
+        {
+            var modeles = await PlanLocal.Modeles();
+            if (modeles == null || modeles.Count == 0)
+            {
+                MontrerFichier(fichier, relancer: true);
+                var aide = new StackPanel { Spacing = 4 };
+                aide.Children.Add(Ui.Text(modeles == null ? "Ollama ne répond pas sur ce PC" : "Ollama n'a encore aucun modèle pour lire ce fichier", 14, bold: true));
+                if (modeles == null) aide.Children.Add(Ui.Text("Installe Ollama (gratuit) depuis ollama.com, puis lance-le.", 13));
+                aide.Children.Add(Ui.Text("Télécharge un modèle qui lit les images, dans PowerShell. Par exemple :", 13));
+                aide.Children.Add(Ui.Text("ollama pull gemma3:4b", 13, mono: true));
+                aide.Children.Add(Ui.Text("Puis clique sur « Relancer la lecture » : ton fichier est gardé. Tu peux aussi choisir « avec Claude en ligne » dans la liste.", 13));
+                aide.Children.Add(Ui.Text("Sans carte graphique, la lecture d'un schéma peut prendre plusieurs minutes.", 12, color: Ui.Secondaire));
+                etat.Children.Add(Ui.Card(aide, 12));
+                return;
+            }
+            // Un seul modèle, ou celui déjà choisi : on lit tout de suite. Sinon on demande lequel, une fois.
+            string? modele = modeles.Contains(Store.D.ModeleOllama) ? Store.D.ModeleOllama : modeles.Count == 1 ? modeles[0] : null;
+            if (modele == null)
+            {
+                MontrerFichier(fichier, relancer: false);
+                var choix = new ComboBox { Header = "Modèle local (il doit savoir lire les images)", ItemsSource = modeles, MinWidth = 280, SelectedIndex = 0 };
+                var lancer = new Button { Content = "Lire avec ce modèle", VerticalAlignment = VerticalAlignment.Bottom };
+                lancer.Click += async (_, _) => { Store.D.ModeleOllama = modeles[Math.Max(0, choix.SelectedIndex)]; Store.Save(); await LireFichier(); };
+                var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                ligne.Children.Add(choix);
+                ligne.Children.Add(lancer);
+                etat.Children.Add(ligne);
+                return;
+            }
+            Store.D.ModeleOllama = modele;
+            Store.Save();
+            MontrerFichier(fichier, relancer: false);
+            Attente($"Lecture par « {modele} » sur ce PC… Cela peut prendre plusieurs minutes. Pour un PDF, seule la première page est lue.");
+            lire.IsEnabled = false;
+            try { Lu(fichier, await PlanLocal.Lire(fichier, modele)); }
+            catch (Exception e) { etat.Children.Clear(); MontrerFichier(fichier, relancer: true); etat.Children.Add(Ui.Info(false, "Lecture impossible", e.Message)); }
+            finally { lire.IsEnabled = true; }
+            return;
+        }
+
         if (!CleIA.Presente)
         {
+            MontrerFichier(fichier, relancer: true);
             var info = new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Informational, Title = "Clé d'accès IA nécessaire",
-                                     Message = "La lecture d'un schéma passe par un service en ligne payant à l'usage. Ajoute ta clé d'accès dans ton profil." };
+                                     Message = "La lecture en ligne est payante à l'usage. Ajoute ta clé d'accès dans ton profil, ou choisis « avec l'IA locale (Ollama) » dans la liste. Ton fichier est gardé." };
             var aller = new Button { Content = "Ouvrir mon profil" };
             aller.Click += (_, _) => fenetre.MontrerProfil();
             info.ActionButton = aller;
             etat.Children.Add(info);
             return;
         }
-        var fichier = await Fichiers.Choisir(fenetre, [".pdf", ".jpg", ".jpeg", ".png"]);
-        if (fichier == null) return;
+        MontrerFichier(fichier, relancer: true);
         if (!await Dialogues.Confirmer(XamlRoot, "Envoyer ce schéma à l'IA ?",
                 $"« {Path.GetFileName(fichier)} » sera envoyé au service Claude d'Anthropic pour être lu. Ce service est payant à l'usage, facturé sur ta clé d'accès. Rien d'autre n'est envoyé.", "Envoyer"))
             return;
-        var attente = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        attente.Children.Add(new ProgressRing { IsActive = true, Width = 20, Height = 20 });
-        attente.Children.Add(Ui.Text("Lecture du schéma en cours… Cela peut prendre une minute.", 13));
-        etat.Children.Add(attente);
+        etat.Children.Clear();
+        MontrerFichier(fichier, relancer: false);
+        Attente("Lecture du schéma en cours… Cela peut prendre une minute.");
         lire.IsEnabled = false;
         try { Lu(fichier, await PlanPapier.Lire(fichier)); }
-        catch (Exception e) { etat.Children.Clear(); etat.Children.Add(Ui.Info(false, "Lecture impossible", e.Message)); }
+        catch (Exception e) { etat.Children.Clear(); MontrerFichier(fichier, relancer: true); etat.Children.Add(Ui.Info(false, "Lecture impossible", e.Message)); }
         finally { lire.IsEnabled = true; }
-    }
-
-    /// Lecture par l'IA locale : on vérifie qu'Ollama tourne, on fait choisir le modèle, puis on lit. Rien ne sort du PC.
-    async Task LireLocal()
-    {
-        var modeles = await PlanLocal.Modeles();
-        if (modeles == null || modeles.Count == 0)
-        {
-            var aide = new StackPanel { Spacing = 4 };
-            aide.Children.Add(Ui.Text(modeles == null ? "Ollama ne répond pas sur ce PC" : "Ollama n'a encore aucun modèle", 14, bold: true));
-            aide.Children.Add(Ui.Text("1. Installe Ollama (gratuit) depuis ollama.com, puis lance-le.", 13));
-            aide.Children.Add(Ui.Text("2. Télécharge un modèle qui lit les images, dans PowerShell. Par exemple :", 13));
-            aide.Children.Add(Ui.Text("ollama pull gemma3:4b", 13, mono: true));
-            aide.Children.Add(Ui.Text("3. Reviens ici et reclique sur le bouton.", 13));
-            aide.Children.Add(Ui.Text("Sans carte graphique, la lecture d'un schéma peut prendre plusieurs minutes.", 12, color: Ui.Secondaire));
-            etat.Children.Add(Ui.Card(aide, 12));
-            return;
-        }
-        var choix = new ComboBox { Header = "Modèle local (il doit savoir lire les images)", ItemsSource = modeles, MinWidth = 280,
-                                   SelectedIndex = Math.Max(0, modeles.IndexOf(Store.D.ModeleOllama)) };
-        var choisir = new Button { Content = "Choisir le fichier et lire", VerticalAlignment = VerticalAlignment.Bottom };
-        var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        ligne.Children.Add(choix);
-        ligne.Children.Add(choisir);
-        etat.Children.Add(ligne);
-        choisir.Click += async (_, _) =>
-        {
-            string modele = modeles[Math.Max(0, choix.SelectedIndex)];
-            Store.D.ModeleOllama = modele;
-            Store.Save();
-            var fichier = await Fichiers.Choisir(fenetre, [".pdf", ".jpg", ".jpeg", ".png"]);
-            if (fichier == null) return;
-            etat.Children.Clear();
-            var attente = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-            attente.Children.Add(new ProgressRing { IsActive = true, Width = 20, Height = 20 });
-            attente.Children.Add(Ui.Text($"Lecture du schéma par « {modele} » sur ce PC… Cela peut prendre plusieurs minutes. Pour un PDF, seule la première page est lue.", 13));
-            etat.Children.Add(attente);
-            lire.IsEnabled = false;
-            try { Lu(fichier, await PlanLocal.Lire(fichier, modele)); }
-            catch (Exception e) { etat.Children.Clear(); etat.Children.Add(Ui.Info(false, "Lecture impossible", e.Message)); }
-            finally { lire.IsEnabled = true; }
-        };
     }
 
     /// Affiche ce qui a été lu, puis dessine le câblage.
