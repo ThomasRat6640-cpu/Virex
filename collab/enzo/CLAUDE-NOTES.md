@@ -37,7 +37,8 @@
 - Mise à jour : ne marchera chez les utilisateurs que si les versions sont publiées à une adresse lisible sans compte. À décider avec Thomas (une constante à changer dans `Maj.cs`).
 - Reste : éditeur de schéma, icône de l'application, signature du fichier d'installation.
 - Fait le 16/11/2026 sur `enzo/saisie-rapide` : recalcul à chaque touche, avertissement de bornes, duplication (calcul, schéma, projet). Les nombres ne se valident donc plus à la sortie du champ : ils sont pris à chaque touche.
-- Suite de l'audit, dans l'ordre conseillé : favoris et cas types, hypothèses en haut, logo et cartouche sur les notes, jauges sur les vérifications (touche le cœur), mode terrain, aide au choix du matériel (avec Thomas).
+- Favoris et cas types de l'utilisateur faits le 16/11/2026 (`Favoris`, `CasTypes` dans `Store.cs`). Des cas types fournis d'office demanderaient des valeurs métier dans le cœur.
+- Suite de l'audit, dans l'ordre conseillé : hypothèses en haut, logo et cartouche sur les notes, jauges sur les vérifications (touche le cœur), mode terrain, aide au choix du matériel (avec Thomas).
 - Enzo veut à terme PC, Android et iOS, et vendre l'appli (modèle pas décidé). WinUI 3 ne couvre que Windows : prévoir une interface mobile sur le même cœur.
 
 ### Idées d'Enzo (15/11/2026), à discuter avec Thomas

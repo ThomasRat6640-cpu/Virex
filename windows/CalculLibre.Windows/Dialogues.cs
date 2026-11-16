@@ -83,6 +83,14 @@ static class Dialogues
     public static async Task<bool> Confirmer(XamlRoot racine, string titre, string message, string ok)
         => await Montrer(racine, titre, new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 380 }, ok);
 
+    /// Demande un texte court (un nom). Rend null si annulé ou vide.
+    public static async Task<string?> Nom(XamlRoot racine, string titre, string libelle, string valeur = "")
+    {
+        var champ = Champ(libelle, valeur);
+        if (!await Montrer(racine, titre, champ, "Enregistrer")) return null;
+        return champ.Text.Trim().Length > 0 ? champ.Text.Trim() : null;
+    }
+
     /// Renseignements de la note de calcul avant l'export PDF.
     public static async Task<NoteContext?> Note(XamlRoot racine, string affaire, string indice, string client, string observations)
     {

@@ -145,8 +145,20 @@ sealed class Cartouche
     public static CartoucheModele Aucun => new() { visible = false, mention = false };
 }
 
+/// Cas type : une saisie gardée par l'utilisateur pour un calculateur, à recharger en un clic.
+sealed class CasType
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+    public string CalculatorId { get; set; } = "";
+    public string Nom { get; set; } = "";
+    public Dictionary<string, StoredValue> Values { get; set; } = new();
+}
+
 sealed class Donnees
 {
+    /// Identifiants des calculateurs mis en favoris, dans l'ordre d'ajout.
+    public List<string> Favoris { get; set; } = [];
+    public List<CasType> CasTypes { get; set; } = [];
     public List<Cartouche> Cartouches { get; set; } = [];
     /// Identifiant du cartouche choisi la dernière fois ("" = cartouche standard, "aucun" = sans cartouche).
     public string CartoucheChoisi { get; set; } = "";
@@ -216,6 +228,17 @@ static class Store
         D.Recents.Insert(0, calculatorId);
         if (D.Recents.Count > 8) D.Recents.RemoveRange(8, D.Recents.Count - 8);
         Save();
+    }
+
+    public static bool EstFavori(string calculatorId) => D.Favoris.Contains(calculatorId);
+
+    /// Ajoute ou retire un calculateur des favoris. Rend le nouvel état.
+    public static bool BasculerFavori(string calculatorId)
+    {
+        bool ajoute = !D.Favoris.Remove(calculatorId);
+        if (ajoute) D.Favoris.Add(calculatorId);
+        Save();
+        return ajoute;
     }
 
     public static Project? Project(string? id) => D.Projects.FirstOrDefault(p => p.Id == id);

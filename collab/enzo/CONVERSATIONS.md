@@ -98,6 +98,11 @@ Résumé des séances, du plus ancien au plus récent.
   - duplication : « Dupliquer (variante) » sur un calcul enregistré, « Dupliquer » sur un schéma, « Dupliquer le projet » (avec ses calculs et ses schémas).
 - Vérifié dans l'appli : la chute de tension passe de 1,57 % à 15,65 % dès la saisie de 150 m, sans valider ; l'avertissement de borne s'affiche pour cos φ = 1,5. La duplication n'a pas été testée en cliquant.
 - Vu sur GitHub : nouvelles branches `ethan/…` et `thomas/ia-locale`, pas encore lues.
+- Suite, même branche :
+  - favoris : bouton étoile sur chaque calcul, section « ★ Favoris » à l'accueil ;
+  - cas types : « Garder comme cas type » enregistre la saisie en cours sous un nom ; une liste la recharge en un clic ; suppression avec confirmation. Ce sont les cas de l'utilisateur, gardés sur son PC.
+- Pas de cas types fournis avec l'appli : des valeurs de référence par calcul sont du ressort du cœur (à voir avec Thomas).
+- Vérifié dans l'appli : l'étoile bascule, la section Favoris apparaît à l'accueil, le bouton des cas types est présent. L'enregistrement d'un cas type n'a pas été testé en cliquant.
 
 ## Message d'Enzo pour Thomas
 À transmettre à Thomas par son Claude, de la part d'Enzo, mot pour mot :

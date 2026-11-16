@@ -43,8 +43,11 @@ sealed class CalculatorView : UserControl
         pdf.Click += async (_, _) => await NotePDF();
         boutonEnregistrer.Content = enregistre != null ? "Mettre à jour dans le projet" : "Enregistrer dans un projet";
         boutonEnregistrer.Click += async (_, _) => await Enregistrer();
+        var etoile = new Button { Content = Store.EstFavori(calc.id) ? "★ Favori" : "☆ Mettre en favori" };
+        etoile.Click += (_, _) => etoile.Content = Store.BasculerFavori(calc.id) ? "★ Favori" : "☆ Mettre en favori";
         actions.Children.Add(pdf);
         actions.Children.Add(boutonEnregistrer);
+        actions.Children.Add(etoile);
         if (projet != null && enregistre != null)
         {
             var ou = Ui.Text($"📁 {projet.Name} — {enregistre.Title} (indice {enregistre.Indice})", 12, color: Ui.Secondaire);
@@ -56,6 +59,8 @@ sealed class CalculatorView : UserControl
 
         // Formulaire : un bloc repliable par groupe, dans l'ordre des champs
         var formulaire = new StackPanel { Spacing = 10, Padding = new Thickness(28, 0, 12, 32) };
+        formulaire.Children.Add(blocCasTypes);
+        ListerCasTypes();
         foreach (var nom in calc.fields.Select(f => f.group).Distinct())
         {
             var champs = calc.fields.Where(f => f.group == nom).ToList();
@@ -242,6 +247,53 @@ sealed class CalculatorView : UserControl
     }
 
     void Reinitialiser() => Appliquer(f => f.defaultValue);
+
+    // MARK: Cas types (saisies gardées par l'utilisateur pour ce calculateur)
+
+    readonly StackPanel blocCasTypes = new() { Spacing = 6 };
+
+    void ListerCasTypes()
+    {
+        blocCasTypes.Children.Clear();
+        var miens = Store.D.CasTypes.Where(c => c.CalculatorId == calc.id).ToList();
+        var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        if (miens.Count > 0)
+        {
+            var liste = new ComboBox { PlaceholderText = "Charger un cas type…", ItemsSource = miens.Select(c => c.Nom).ToList(), MinWidth = 200 };
+            var retirer = new Button { Content = "Supprimer", IsEnabled = false };
+            liste.SelectionChanged += (_, _) =>
+            {
+                if (liste.SelectedIndex < 0 || liste.SelectedIndex >= miens.Count) return;
+                var cas = miens[liste.SelectedIndex];
+                Appliquer(f => cas.Values.TryGetValue(f.id, out var v) ? v.ToValue() : f.defaultValue);
+                retirer.IsEnabled = true;
+            };
+            retirer.Click += async (_, _) =>
+            {
+                if (liste.SelectedIndex < 0 || liste.SelectedIndex >= miens.Count) return;
+                var cas = miens[liste.SelectedIndex];
+                if (!await Dialogues.Confirmer(XamlRoot, "Supprimer ce cas type ?", $"« {cas.Nom} » sera supprimé. Cette action est définitive.", "Supprimer")) return;
+                Store.D.CasTypes.RemoveAll(c => c.Id == cas.Id);
+                Store.Save();
+                ListerCasTypes();
+            };
+            ligne.Children.Add(liste);
+            ligne.Children.Add(retirer);
+        }
+        var garder = new Button { Content = "Garder comme cas type" };
+        garder.Click += async (_, _) =>
+        {
+            var nom = await Dialogues.Nom(XamlRoot, "Nouveau cas type", "Nom du cas type (exemple : maison 100 m², radiateurs)");
+            if (nom == null) return;
+            // Un cas du même nom est remplacé
+            Store.D.CasTypes.RemoveAll(c => c.CalculatorId == calc.id && c.Nom == nom);
+            Store.D.CasTypes.Add(new CasType { CalculatorId = calc.id, Nom = nom, Values = values.ToDictionary(kv => kv.Key, kv => StoredValue.From(kv.Value)) });
+            Store.Save();
+            ListerCasTypes();
+        };
+        ligne.Children.Add(garder);
+        blocCasTypes.Children.Add(ligne);
+    }
 
     /// Met une valeur dans chaque champ (valeurs par défaut, ou valeurs d'un calcul enregistré), puis recalcule.
     void Appliquer(Func<Field, Value> valeur)

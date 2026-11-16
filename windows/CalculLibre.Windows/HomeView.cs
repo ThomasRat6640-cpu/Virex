@@ -57,6 +57,28 @@ sealed class HomeView : UserControl
             page.Children.Add(info);
         }
 
+        // Favoris
+        var favoris = Store.D.Favoris.Select(Catalog.calculator).Where(c => c != null).ToList();
+        if (favoris.Count > 0)
+        {
+            var t = Ui.Text("★ Favoris", 18, bold: true);
+            t.Margin = new Thickness(0, 18, 0, 4);
+            page.Children.Add(t);
+            var grille = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 250, ItemHeight = 56 };
+            foreach (var c in favoris)
+            {
+                var nom = Ui.Text($"{Ui.Emoji(c!.category)}  {c.title}", 13, bold: true);
+                nom.IsTextSelectionEnabled = false;
+                nom.TextWrapping = TextWrapping.NoWrap;
+                nom.TextTrimming = TextTrimming.CharacterEllipsis;
+                var b = new Button { Content = nom, Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 6, 12, 6), HorizontalAlignment = HorizontalAlignment.Stretch,
+                                     VerticalAlignment = VerticalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
+                b.Click += (_, _) => fenetre.MontrerCalculateur(c);
+                grille.Children.Add(b);
+            }
+            page.Children.Add(grille);
+        }
+
         // Calculs récents
         var recents = Store.D.Recents.Select(Catalog.calculator).Where(c => c != null).Take(6).ToList();
         if (recents.Count > 0)
