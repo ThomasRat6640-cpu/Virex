@@ -8,7 +8,8 @@ using PdfSharp.Pdf;
 namespace CalculLibre.Windows;
 
 /// Renseignements propres à une note : affaire, indice, client, observations.
-sealed record NoteContext(string Affaire = "", string Indice = "A", string Client = "", string Comment = "");
+/// `Cartouche` : modèle de cartouche choisi (nul = cartouche standard de la note).
+sealed record NoteContext(string Affaire = "", string Indice = "A", string Client = "", string Comment = "", Cartouche? Cartouche = null);
 
 /// Une donnée d'entrée imprimée dans les hypothèses.
 sealed record Hypothese(string Groupe, string Libelle, string Valeur);
@@ -263,12 +264,23 @@ static class NotePdf
             if (categorie.Length > 0) Texte(categorie, M, Larg, F(9, true), Doux, 12);
             if (resume.Length > 0) Texte(resume, M, Larg, F(9), Doux, 12);
             y += 8;
-            // Cartouche : affaire, indice, rédacteur, date (+ client)
-            var cases = new List<(string, string, double)>
+            // Cartouche : affaire, indice, rédacteur, date (+ client). Avec un modèle personnalisé : affaire et indice,
+            // puis les 8 cases du modèle (2 rangées de 4), comme sur les plans.
+            var modele = ctx.Cartouche;
+            var cases = modele == null
+                ? new List<(string, string, double)>
+                {
+                    ("Affaire", ctx.Affaire.Trim().Length == 0 ? "—" : ctx.Affaire, 0.40), ("Indice", ctx.Indice, 0.12),
+                    ("Rédacteur", co.Author.Trim().Length == 0 ? "—" : co.Author, 0.28), ("Date", DateTime.Now.ToString("dd/MM/yyyy"), 0.20),
+                }
+                : new List<(string, string, double)> { ("Affaire", ctx.Affaire.Trim().Length == 0 ? "—" : ctx.Affaire, 0.80), ("Indice", ctx.Indice, 0.20) };
+            if (modele != null && modele.Titre.Trim().Length > 0)
             {
-                ("Affaire", ctx.Affaire.Trim().Length == 0 ? "—" : ctx.Affaire, 0.40), ("Indice", ctx.Indice, 0.12),
-                ("Rédacteur", co.Author.Trim().Length == 0 ? "—" : co.Author, 0.28), ("Date", DateTime.Now.ToString("dd/MM/yyyy"), 0.20),
-            };
+                g.DrawRectangle(new XPen(Encre, 0.7), B(XColor.FromArgb(255, 236, 240, 246)), M, y, Larg, 18);
+                string tt = Couper(modele.Titre.Trim(), F(9.5, true), Larg - 12);
+                g.DrawString(tt, F(9.5, true), B(Encre), M + (Larg - g.MeasureString(tt, F(9.5, true)).Width) / 2, y + 12.5);
+                y += 18;
+            }
             double h = 30, x = M;
             g.DrawRectangle(new XPen(Encre, 0.7), M, y, Larg, h);
             foreach (var (nom, val, part) in cases)
@@ -280,6 +292,27 @@ static class NotePdf
                 x += w;
             }
             y += h;
+            if (modele != null)
+            {
+                // Les mots entre accolades valent pour une note : pas de fluide ni de température de schéma.
+                string Valeur(string v) => v.Replace("{date}", DateTime.Now.ToString("dd/MM/yyyy")).Replace("{objet}", titre).Replace("{format}", "A4")
+                                            .Replace("{fluide}", "—").Replace("{temperature}", "—");
+                var perso = modele.Cases.Where(c => c.Titre.Trim().Length > 0).Take(8).ToList();
+                for (int debut = 0; debut < perso.Count; debut += 4)
+                {
+                    var rang = perso.Skip(debut).Take(4).ToList();
+                    double w = Larg / 4;
+                    g.DrawRectangle(new XPen(Encre, 0.7), M, y, Larg, h);
+                    for (int k = 0; k < rang.Count; k++)
+                    {
+                        double xc = M + k * w;
+                        if (k > 0) g.DrawLine(new XPen(Trait, 0.6), xc, y, xc, y + h);
+                        g.DrawString(Couper(rang[k].Titre.ToUpperInvariant(), F(6.5, true), w - 12), F(6.5, true), B(Doux), xc + 6, y + 10);
+                        g.DrawString(Couper(Valeur(rang[k].Valeur), F(9.5, true), w - 12), F(9.5, true), B(Encre), xc + 6, y + 23);
+                    }
+                    y += h;
+                }
+            }
             if (ctx.Client.Trim().Length > 0)
             {
                 g.DrawRectangle(new XPen(Encre, 0.7), M, y, Larg, 18);
@@ -303,7 +336,9 @@ static class NotePdf
         public void SousTitre(string s)
         {
             y += 5;
-            Place(34);
+            // Assez de place pour le titre et le début de ce qui suit (en-tête et premières lignes d'un tableau) :
+            // sinon le titre resterait seul en bas de page.
+            Place(80);
             Texte(s, M, Larg, F(9.5, true), Bleu, 13);
             y += 2;
         }

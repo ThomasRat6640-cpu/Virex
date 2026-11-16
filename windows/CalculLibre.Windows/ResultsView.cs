@@ -10,9 +10,38 @@ namespace CalculLibre.Windows;
 static class ResultsView
 {
     /// Remplit `resultats` avec un CalcResult. `figures` : faux pour ne pas redessiner un schéma déjà affiché.
-    public static void Fill(StackPanel resultats, CalcResult r, List<string> references, List<string> limits, bool figures = true)
+    /// `methodeEnHaut` : les limites de validité (hypothèses) et les références sont montrées en tête, dans un bloc repliable,
+    /// au lieu d'être listées en bas.
+    public static void Fill(StackPanel resultats, CalcResult r, List<string> references, List<string> limits, bool figures = true, bool methodeEnHaut = false)
     {
         resultats.Children.Clear();
+        if (methodeEnHaut && (limits.Count > 0 || references.Count > 0))
+        {
+            var contenu = new StackPanel { Spacing = 4 };
+            if (limits.Count > 0)
+            {
+                contenu.Children.Add(Ui.Text("Hypothèses et limites de validité", 13, bold: true));
+                foreach (var l in limits) contenu.Children.Add(Ui.Text("• " + l, 13, color: Ui.Secondaire));
+            }
+            if (references.Count > 0)
+            {
+                var t = Ui.Text("Méthode et références", 13, bold: true);
+                if (limits.Count > 0) t.Margin = new Thickness(0, 8, 0, 0);
+                contenu.Children.Add(t);
+                foreach (var l in references) contenu.Children.Add(Ui.Text("• " + l, 13, color: Ui.Secondaire));
+            }
+            string resume = limits.Count > 0 ? (limits.Count == 1 ? "1 hypothèse" : $"{limits.Count} hypothèses") + (references.Count > 0 ? $" · {references.Count} référence(s)" : "")
+                                             : $"{references.Count} référence(s)";
+            var bloc = new Expander
+            {
+                Header = "Méthode et hypothèses — " + resume, Content = contenu, IsExpanded = Store.D.MethodeOuverte,
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            };
+            // L'appli retient si l'utilisateur préfère le bloc ouvert ou replié.
+            bloc.Expanding += (_, _) => { if (!Store.D.MethodeOuverte) { Store.D.MethodeOuverte = true; Store.Save(); } };
+            bloc.Collapsed += (_, _) => { if (Store.D.MethodeOuverte) { Store.D.MethodeOuverte = false; Store.Save(); } };
+            resultats.Children.Add(bloc);
+        }
         if (r.error != null)
         {
             resultats.Children.Add(new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Error, Title = "Calcul impossible", Message = r.error });
@@ -109,8 +138,11 @@ static class ResultsView
         }
 
         if (r.notes.Count > 0) resultats.Children.Add(Liste("Remarques", r.notes));
-        if (references.Count > 0) resultats.Children.Add(Liste("Références", references));
-        if (limits.Count > 0) resultats.Children.Add(Liste("Limites de validité", limits));
+        if (!methodeEnHaut)
+        {
+            if (references.Count > 0) resultats.Children.Add(Liste("Références", references));
+            if (limits.Count > 0) resultats.Children.Add(Liste("Limites de validité", limits));
+        }
         resultats.Children.Add(Ui.Text("Aide au dimensionnement, sous la responsabilité de l'utilisateur. " + Credits.line + ".", 11, color: Ui.Secondaire));
     }
 

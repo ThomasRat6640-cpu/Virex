@@ -157,11 +157,15 @@ sealed class CasType
 sealed class Donnees
 {
     /// Identifiants des calculateurs mis en favoris, dans l'ordre d'ajout.
+    /// Bloc « Méthode et hypothèses » ouvert en haut des résultats.
+    public bool MethodeOuverte { get; set; } = true;
     public List<string> Favoris { get; set; } = [];
     public List<CasType> CasTypes { get; set; } = [];
     public List<Cartouche> Cartouches { get; set; } = [];
     /// Identifiant du cartouche choisi la dernière fois ("" = cartouche standard, "aucun" = sans cartouche).
     public string CartoucheChoisi { get; set; } = "";
+    /// Identifiant du cartouche choisi la dernière fois pour une note de calcul ("" = cartouche standard).
+    public string CartoucheNote { get; set; } = "";
     public Company Company { get; set; } = new();
     public Profile Profile { get; set; } = new();
     public List<Project> Projects { get; set; } = [];

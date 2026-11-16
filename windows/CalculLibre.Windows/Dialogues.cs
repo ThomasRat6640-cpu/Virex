@@ -97,10 +97,18 @@ static class Dialogues
         var a = Champ("Affaire", affaire); var i = Champ("Indice", indice); var c = Champ("Client", client); var o = Champ("Observations du rédacteur", observations, true);
         var p = new StackPanel { Spacing = 10 };
         foreach (var x in new[] { a, i, c, o }) p.Children.Add(x);
+        // Cartouche de la note : standard, ou un des modèles créés dans le profil
+        var noms = new List<string> { "Cartouche standard" };
+        noms.AddRange(Store.D.Cartouches.Select(x => x.Nom));
+        var choix = new ComboBox { Header = "Cartouche de la note", ItemsSource = noms, MinWidth = 380, SelectedIndex = 1 + Store.D.Cartouches.FindIndex(x => x.Id == Store.D.CartoucheNote) };
+        if (Store.D.Cartouches.Count > 0) p.Children.Add(choix);
         if (!Store.D.Profile.IsComplete && !Store.D.Profile.HasCompany)
             p.Children.Add(new TextBlock { Text = "Astuce : remplis ton profil pour que ton nom ou ton entreprise figure en en-tête de la note.", TextWrapping = TextWrapping.Wrap, MaxWidth = 380, FontSize = 12, Foreground = Ui.Secondaire });
         if (!await Montrer(racine, "Note de calcul PDF", p, "Créer le PDF")) return null;
-        return new NoteContext(a.Text.Trim(), i.Text.Trim().Length > 0 ? i.Text.Trim() : "A", c.Text.Trim(), o.Text);
+        int k = choix.SelectedIndex - 1;
+        var modele = k >= 0 && k < Store.D.Cartouches.Count ? Store.D.Cartouches[k] : null;
+        if (Store.D.CartoucheNote != (modele?.Id ?? "")) { Store.D.CartoucheNote = modele?.Id ?? ""; Store.Save(); }
+        return new NoteContext(a.Text.Trim(), i.Text.Trim().Length > 0 ? i.Text.Trim() : "A", c.Text.Trim(), o.Text, modele);
     }
 
     /// Création ou modification d'un projet. Rend null si annulé.

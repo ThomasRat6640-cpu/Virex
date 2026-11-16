@@ -339,5 +339,5 @@ sealed class CalculatorView : UserControl
         Montrer(r);
     }
 
-    void Montrer(CalcResult r) => ResultsView.Fill(resultats, r, calc.references, calc.limits);
+    void Montrer(CalcResult r) => ResultsView.Fill(resultats, r, calc.references, calc.limits, methodeEnHaut: true);
 }

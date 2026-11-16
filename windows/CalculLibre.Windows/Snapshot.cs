@@ -37,7 +37,10 @@ static class Snapshot
                 {
                     Directory.CreateDirectory(Path.Combine(dossier, "pdf"));
                     NotePdf.Write(Path.Combine(dossier, "pdf", c.id + ".pdf"), c.title, c.category.name, c.summary, NotePdf.Hypotheses(c, c.defaults), r,
-                                  c.references, c.limits, new NoteContext("Affaire d'essai", "A", "Client d'essai"), new Company { Name = "Entreprise d'essai", Author = "Rédacteur d'essai" });
+                                  c.references, c.limits,
+                                  new NoteContext("Affaire d'essai", "A", "Client d'essai",
+                                                  Cartouche: prefixe.Length > 0 ? new Cartouche { Nom = "Essai", Titre = "NOTE D'EXÉCUTION — ESSAI", Cases = Cartouche.CasesStandard("Rédacteur d'essai") } : null),
+                                  new Company { Name = "Entreprise d'essai", Author = "Rédacteur d'essai" });
                 }
                 catch (Exception e) { journal.Add($"ÉCHEC PDF {c.id} : {e.Message}"); }
                 // Avec un préfixe : chaque page du PDF est aussi rendue en PNG, pour la relire à l'œil

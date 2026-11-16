@@ -103,6 +103,12 @@ Résumé des séances, du plus ancien au plus récent.
   - cas types : « Garder comme cas type » enregistre la saisie en cours sous un nom ; une liste la recharge en un clic ; suppression avec confirmation. Ce sont les cas de l'utilisateur, gardés sur son PC.
 - Pas de cas types fournis avec l'appli : des valeurs de référence par calcul sont du ressort du cœur (à voir avec Thomas).
 - Vérifié dans l'appli : l'étoile bascule, la section Favoris apparaît à l'accueil, le bouton des cas types est présent. L'enregistrement d'un cas type n'a pas été testé en cliquant.
+- Suite, même branche :
+  - bloc repliable « Méthode et hypothèses » en tête des résultats (limites de validité puis références) ; il n'est plus répété en bas ; l'appli retient s'il est ouvert ou replié ;
+  - note PDF des calculs : choix du cartouche (standard ou un modèle du profil) dans la boîte de la note ; avec un modèle : titre, affaire, indice, puis ses 8 cases. Les mots `{date}`, `{objet}`, `{format}` sont remplis ; `{fluide}` et `{temperature}` valent « — » sur une note ;
+  - PDF : un sous-titre ne reste plus seul en bas de page (il garde de la place pour le début du tableau qui suit).
+- Vérifié : bloc méthode affiché au-dessus du résultat principal ; note d'essai avec cartouche personnalisé relue (2 pages) ; 119 notes générées sans erreur. Le choix du cartouche dans la boîte de la note n'a pas été testé en cliquant.
+- Le logo de l'entreprise était déjà sur les notes (en-tête), rien à ajouter.
 
 ## Message d'Enzo pour Thomas
 À transmettre à Thomas par son Claude, de la part d'Enzo, mot pour mot :
