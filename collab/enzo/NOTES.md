@@ -35,7 +35,8 @@ Poste : Windows 11, dépôt dans `Bureau\CalculLibre` (OneDrive), .NET 8.0.428, 
   Solution : valeurs du thème clair WinUI pour les 3 pinceaux utilisés quand le mode terrain est actif.
 - Corrigé le 16/11 (vu à l'écran) : basculer le mode terrain effaçait le schéma P&ID. `PidView.Etat()` est repris par
   `MainWindow.MontrerSchemas(..., reprise)` quand la page est reconstruite.
-- Ouvert : après avoir éteint le mode terrain, les textes du menu de gauche restent agrandis (jusqu'au redémarrage).
+- Corrigé le 16/11 (vu à l'écran) : menu de gauche resté agrandi après le mode terrain. `Ui.AppliquerModeTerrain` fixe
+  `FontSize` sur chaque `NavigationViewItem`. Reste : la case de recherche du menu garde un texte un peu plus grand.
 - Ouvert (peut-être Windows) : la première fenêtre « Enregistrer sous » s'est ouverte minuscule en bas à gauche.
 - Les boîtes de dialogue restent sombres en mode terrain (elles ne suivent pas le thème clair forcé).
 
