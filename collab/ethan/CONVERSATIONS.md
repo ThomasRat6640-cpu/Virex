@@ -59,3 +59,4 @@
 - Fait (PR 8) : 21 références dans `Cablage.Thermador()` (servomoteurs, circulateurs EVOSTA 3, aquastats, flussostats, thermostats, sondes AUTOMIX), chacune avec l'URL de sa page. Seules les références dont la tension et la commande sont écrites sur le site ont été gardées. 150 tests.
 - Limites : relevé du 16/11/2026, désignations abrégées, prix non repris. Vannes de zone et vannes directionnelles non reprises (câblage non confirmé sur les pages lues).
 - Décision laissée à Thomas (commentaire sur la PR 8) : une marque de distributeur a-t-elle sa place dans le cœur commun ?
+- Demande suivante : que le catalogue soit une source de sélection de matériel. Fait (PR 8) : liste du catalogue avec recherche, un « + » par référence qui ajoute l'appareil au tableau avec sa référence ; lien vers la fiche du distributeur. Compilé, clics non testés.
