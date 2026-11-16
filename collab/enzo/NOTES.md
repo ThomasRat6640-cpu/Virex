@@ -30,10 +30,12 @@ Poste : Windows 11, dépôt dans `Bureau\CalculLibre` (OneDrive), .NET 8.0.428, 
   Vérifié : 4 exemples dessinés deux fois, changement de cartouche, sans erreur.
 - Corrigé le 16/11 (`enzo/finitions`) : logo jamais affiché sur les notes PDF. PDFsharp veut un `MemoryStream` à tampon lisible
   (`new MemoryStream(d, 0, n, false, true)`, helper `Sk.Flux`), sinon exception avalée sans bruit.
-- Corrigé le 16/11 (`enzo/finitions`, pas encore vu à l'écran) : en mode terrain, textes secondaires blancs sur fond blanc.
+- Corrigé le 16/11 (`enzo/finitions`, vu à l'écran) : en mode terrain, textes secondaires blancs sur fond blanc.
   Cause : `Ui.Res` lit `Application.Current.Resources`, qui suit le thème de Windows (sombre), pas le thème clair forcé.
   Solution : valeurs du thème clair WinUI pour les 3 pinceaux utilisés quand le mode terrain est actif.
-- Ouvert : allumer ou éteindre le mode terrain efface le schéma P&ID dessiné (la page est reconstruite).
+- Corrigé le 16/11 (vu à l'écran) : basculer le mode terrain effaçait le schéma P&ID. `PidView.Etat()` est repris par
+  `MainWindow.MontrerSchemas(..., reprise)` quand la page est reconstruite.
+- Ouvert : après avoir éteint le mode terrain, les textes du menu de gauche restent agrandis (jusqu'au redémarrage).
 - Ouvert (peut-être Windows) : la première fenêtre « Enregistrer sous » s'est ouverte minuscule en bas à gauche.
 - Les boîtes de dialogue restent sombres en mode terrain (elles ne suivent pas le thème clair forcé).
 

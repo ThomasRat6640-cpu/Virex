@@ -31,14 +31,19 @@ sealed class PidView : UserControl
     Schema? schema;
     Project? projet;
     SavedSchema? enregistre;
+    PidGen.SchemaGenerator.Comprehension? compris;
+
+    /// Schéma dessiné, gardé pour le redessiner tel quel quand la page est reconstruite (mode terrain).
+    public sealed record EtatPid(string Texte, Schema Schema, PidGen.SchemaGenerator.Comprehension? Compris, Project? Projet, SavedSchema? Enregistre);
+    public EtatPid? Etat() => schema == null ? null : new(texte.Text, schema, compris, projet, enregistre);
 
     /// `description` : texte à dessiner tout de suite (demande venue de la mini IA).
-    /// `projet` et `enregistre` : schéma rouvert depuis un projet.
-    public PidView(MainWindow fenetre, string? description = null, Project? projet = null, SavedSchema? enregistre = null)
+    /// `projet` et `enregistre` : schéma rouvert depuis un projet. `reprise` : schéma déjà dessiné, remis tel quel.
+    public PidView(MainWindow fenetre, string? description = null, Project? projet = null, SavedSchema? enregistre = null, EtatPid? reprise = null)
     {
         this.fenetre = fenetre;
-        this.projet = projet;
-        this.enregistre = enregistre;
+        this.projet = reprise?.Projet ?? projet;
+        this.enregistre = reprise?.Enregistre ?? enregistre;
         var page = new StackPanel { Spacing = 12, Padding = new Thickness(32, 28, 32, 32), MaxWidth = 1150, HorizontalAlignment = HorizontalAlignment.Left };
         page.Children.Add(Ui.Text("Schémas P&ID", 28, bold: true));
         page.Children.Add(Ui.Text("Décris ton installation en quelques mots, ou fais lire un plan papier. Le schéma est dessiné, puis calculé : tronçons, pertes de charge, HMT des pompes, vannes d'équilibrage.", 14, color: Ui.Secondaire));
@@ -73,7 +78,8 @@ sealed class PidView : UserControl
         page.Children.Add(sortie);
         Content = new ScrollViewer { Content = page };
 
-        if (enregistre != null)
+        if (reprise != null) { texte.Text = reprise.Texte; Montrer(reprise.Schema, reprise.Compris); }
+        else if (enregistre != null)
         {
             // Schéma enregistré : on le rouvre tel qu'il a été gardé, sans le régénérer.
             texte.Text = enregistre.Texte;
@@ -102,6 +108,7 @@ sealed class PidView : UserControl
         blocPlan = new StackPanel { Spacing = 6 };
         resultats = new StackPanel { Spacing = 14 };
         schema = s;
+        compris = c;
         var calc = PidCalc.SchemaCalc.compute(s);
 
         if (c != null)
