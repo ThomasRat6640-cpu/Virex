@@ -84,7 +84,19 @@ sealed class ProjectsView : UserControl
             Store.Save();
             Liste();
         };
-        actions.Children.Add(modifier); actions.Children.Add(supprimer);
+        // Copie complète du projet, avec ses calculs et ses schémas (nouvelle affaire semblable)
+        var copier = new Button { Content = "Dupliquer le projet" };
+        copier.Click += (_, _) =>
+        {
+            var copie = Store.Copie(p);
+            copie.Id = Guid.NewGuid().ToString(); copie.Name += " (copie)"; copie.Created = DateTime.Now;
+            foreach (var x in copie.Calcs) x.Id = Guid.NewGuid().ToString();
+            foreach (var x in copie.Schemas) x.Id = Guid.NewGuid().ToString();
+            Store.D.Projects.Add(copie);
+            Store.Save();
+            Fiche(copie);
+        };
+        actions.Children.Add(modifier); actions.Children.Add(copier); actions.Children.Add(supprimer);
         page.Children.Add(actions);
 
         // Schémas P&ID enregistrés
@@ -105,8 +117,18 @@ sealed class ProjectsView : UserControl
             ligne.Children.Add(texte);
             var ouvrir = new Button { Content = "Ouvrir" };
             ouvrir.Click += (_, _) => fenetre.MontrerSchemas(projet: p, enregistre: sc);
-            Grid.SetColumn(ouvrir, 1);
-            ligne.Children.Add(ouvrir);
+            var dupliquer = new Button { Content = "Dupliquer" };
+            dupliquer.Click += (_, _) =>
+            {
+                var copie = Store.Copie(sc);
+                copie.Id = Guid.NewGuid().ToString(); copie.Titre += " (copie)"; copie.Date = DateTime.Now;
+                Store.SaveSchema(copie, p.Id);
+                Fiche(p);
+            };
+            var gauche = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            gauche.Children.Add(ouvrir); gauche.Children.Add(dupliquer);
+            Grid.SetColumn(gauche, 1);
+            ligne.Children.Add(gauche);
             var retirer = new Button { Content = "Supprimer" };
             retirer.Click += async (_, _) =>
             {
@@ -141,8 +163,19 @@ sealed class ProjectsView : UserControl
             ligne.Children.Add(texte);
             var ouvrir = new Button { Content = "Ouvrir", IsEnabled = calc != null };
             ouvrir.Click += (_, _) => { if (calc != null) fenetre.MontrerCalculateur(calc, p, c); };
-            Grid.SetColumn(ouvrir, 1);
-            ligne.Children.Add(ouvrir);
+            // Variante : même calcul, mêmes valeurs, à modifier sans toucher à l'original
+            var dupliquer = new Button { Content = "Dupliquer (variante)" };
+            dupliquer.Click += (_, _) =>
+            {
+                var copie = Store.Copie(c);
+                copie.Id = Guid.NewGuid().ToString(); copie.Title += " (variante)"; copie.Date = DateTime.Now;
+                Store.SaveCalc(copie, p.Id);
+                Fiche(p);
+            };
+            var gauche = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            gauche.Children.Add(ouvrir); gauche.Children.Add(dupliquer);
+            Grid.SetColumn(gauche, 1);
+            ligne.Children.Add(gauche);
             var retirer = new Button { Content = "Supprimer" };
             retirer.Click += async (_, _) =>
             {

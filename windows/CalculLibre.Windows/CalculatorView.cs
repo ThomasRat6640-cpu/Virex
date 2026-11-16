@@ -148,6 +148,7 @@ sealed class CalculatorView : UserControl
     FrameworkElement Champ(Field f)
     {
         FrameworkElement controle;
+        TextBlock? alerte = null;
         switch (f.kind)
         {
             case FieldKind.number:
@@ -160,10 +161,36 @@ sealed class CalculatorView : UserControl
                     SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                 };
-                nb.ValueChanged += (_, e) =>
+                // Hors des bornes prévues par le cœur : on prévient sans bloquer (comme sur le Mac, la saisie reste libre).
+                if (f.min != null || f.max != null)
                 {
-                    values[f.id] = Value.number(double.IsNaN(e.NewValue) ? f.defaultValue.asNumber : e.NewValue);
+                    alerte = Ui.Text("", 12, color: Ui.StatusBrush(Status.warning));
+                    alerte.Visibility = Visibility.Collapsed;
+                }
+                var avis = alerte;
+                void Prendre(double v)
+                {
+                    if (avis != null)
+                    {
+                        bool bas = f.min != null && v < f.min, haut = f.max != null && v > f.max;
+                        avis.Text = bas ? $"Valeur sous le minimum prévu ({Fmt.u(f.min!.Value, f.unit)})." : haut ? $"Valeur au-dessus du maximum prévu ({Fmt.u(f.max!.Value, f.unit)})." : "";
+                        avis.Visibility = bas || haut ? Visibility.Visible : Visibility.Collapsed;
+                    }
+                    if (values.TryGetValue(f.id, out var avant) && avant.kind == ValueKind.number && avant.d == v) return;
+                    values[f.id] = Value.number(v);
                     Recalculer();
+                }
+                nb.ValueChanged += (_, e) => Prendre(double.IsNaN(e.NewValue) ? f.defaultValue.asNumber : e.NewValue);
+                // Recalcul à chaque touche : on écoute la zone de texte interne du champ, sans attendre Entrée.
+                nb.Loaded += (_, _) =>
+                {
+                    if (Descendant<TextBox>(nb) is not { } zone || zone.Tag as string == "suivi") return;
+                    zone.Tag = "suivi";
+                    zone.TextChanged += (_, _) =>
+                    {
+                        string t = zone.Text.Replace(" ", "").Replace("\u00A0", "").Replace("\u202F", "").Replace(',', '.');
+                        if (double.TryParse(t, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) && double.IsFinite(v)) Prendre(v);
+                    };
                 };
                 controle = nb;
                 break;
@@ -194,11 +221,24 @@ sealed class CalculatorView : UserControl
                 controle = tb;
                 break;
         }
-        if (string.IsNullOrEmpty(f.help)) return controle;
+        if (string.IsNullOrEmpty(f.help) && alerte == null) return controle;
         var bloc = new StackPanel { Spacing = 3 };
         bloc.Children.Add(controle);
-        bloc.Children.Add(Ui.Text(f.help, 12, color: Ui.Secondaire));
+        if (!string.IsNullOrEmpty(f.help)) bloc.Children.Add(Ui.Text(f.help, 12, color: Ui.Secondaire));
+        if (alerte != null) bloc.Children.Add(alerte);
         return bloc;
+    }
+
+    /// Premier élément du type voulu à l'intérieur d'un contrôle.
+    static T? Descendant<T>(DependencyObject racine) where T : DependencyObject
+    {
+        for (int k = 0; k < VisualTreeHelper.GetChildrenCount(racine); k++)
+        {
+            var enfant = VisualTreeHelper.GetChild(racine, k);
+            if (enfant is T trouve) return trouve;
+            if (Descendant<T>(enfant) is { } plus) return plus;
+        }
+        return null;
     }
 
     void Reinitialiser() => Appliquer(f => f.defaultValue);

@@ -89,6 +89,16 @@ Résumé des séances, du plus ancien au plus récent.
 - À décider avec Thomas : où publier les versions pour que la mise à jour marche chez les utilisateurs (dépôt public réservé aux versions, ou le futur site). L'adresse est une seule constante dans `Maj.cs`.
 - Le fichier d'installation n'est pas signé : Windows affiche un avertissement au premier lancement. Pas d'icône d'application pour l'instant.
 
+## Séance 4 — saisie rapide et duplication (16/11/2026)
+- Demande : audit de l'appli pour la rendre plus professionnelle, puis commencer par les améliorations à fort impact et faible effort.
+- Audit rendu à Enzo (classé par impact et effort) : duplication, recalcul à chaque touche, favoris et cas types, jauges sur les vérifications, mode terrain, hypothèses en haut, logo et cartouche sur les notes, aide au choix du matériel, icône et signature, versions Android et iOS.
+- Fait, sur une nouvelle branche `enzo/saisie-rapide` (bâtie sur `enzo/cartouches`) :
+  - recalcul à chaque touche dans les champs numériques, sans attendre Entrée ;
+  - avertissement sous le champ quand la valeur sort des bornes `min` / `max` du cœur ; la saisie reste libre, comme sur le Mac ;
+  - duplication : « Dupliquer (variante) » sur un calcul enregistré, « Dupliquer » sur un schéma, « Dupliquer le projet » (avec ses calculs et ses schémas).
+- Vérifié dans l'appli : la chute de tension passe de 1,57 % à 15,65 % dès la saisie de 150 m, sans valider ; l'avertissement de borne s'affiche pour cos φ = 1,5. La duplication n'a pas été testée en cliquant.
+- Vu sur GitHub : nouvelles branches `ethan/…` et `thomas/ia-locale`, pas encore lues.
+
 ## Message d'Enzo pour Thomas
 À transmettre à Thomas par son Claude, de la part d'Enzo, mot pour mot :
 

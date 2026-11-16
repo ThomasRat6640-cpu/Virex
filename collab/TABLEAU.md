@@ -7,4 +7,5 @@
 | Thomas | Édition simple des schémas P&ID (côté Mac) | à créer | prévu |
 | Enzo | Installation sur PC Windows (SDK .NET 8, tests du cœur, compilation) | `enzo/installation` | en cours |
 | Enzo | Interface Windows WinUI 3 (`windows/`) : navigation, recherche, formulaires, résultats, dessins, schémas P&ID, note PDF, profil, projets, mini IA | `enzo/interface-windows` | en cours (reste : éditeur de schéma, après la fusion de thomas/schemas-pro) |
+| Enzo | Saisie rapide (recalcul à chaque touche, avertissement de bornes) et duplication de calculs, schémas, projets | `enzo/saisie-rapide`, bâtie sur `enzo/cartouches` | fait, à relire |
 | Enzo | Cartouches personnalisés ou sans cartouche (écran, PDF, AutoCAD ; touche `core/` : `CartoucheModele`, 1 test ajouté), schémas enregistrés, lecture de plan papier, installateur Windows, mise à jour | `enzo/cartouches`, bâtie sur `thomas/schemas-pro` | fait, à relire après la fusion de thomas/schemas-pro |

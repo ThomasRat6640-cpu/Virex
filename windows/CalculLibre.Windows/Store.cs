@@ -220,6 +220,9 @@ static class Store
 
     public static Project? Project(string? id) => D.Projects.FirstOrDefault(p => p.Id == id);
 
+    /// Copie indépendante d'un objet enregistré (calcul, schéma, projet).
+    public static T Copie<T>(T original) => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(original, options), options)!;
+
     /// Ajoute ou remplace un schéma dans un projet.
     public static void SaveSchema(SavedSchema schema, string projectId)
     {
