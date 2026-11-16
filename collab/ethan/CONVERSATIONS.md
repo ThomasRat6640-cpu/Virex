@@ -36,3 +36,10 @@
 - Demande : pouvoir ajouter un schéma hydraulique en PDF pour dessiner le schéma électrique à partir de lui.
 - Fait (PR 8) : bouton « Lire un schéma hydraulique (PDF)… » dans `CablageView.cs`. Il réutilise `PlanPapier.Lire` d'Enzo : même clé d'accès, même confirmation avant l'envoi.
 - Vérifié : compilation. Pas vérifié : la lecture en ligne elle-même (pas de clé d'accès sur le poste d'Ethan pendant la séance).
+
+## 15 et 16/11/2026 — IA locale (Ollama), crédits, import du schéma
+- Demande : lire le schéma de chaufferie sans Claude. Fait (PR 8) : `PlanLocal.cs`, lecture par Ollama sur le PC, au choix avec Claude en ligne ; deux réglages ajoutés dans `Store.cs` (`LecturePlans`, `ModeleOllama`).
+- Ollama 0.40.16 installé sur le poste d'Ethan avec `winget`. Aucun modèle téléchargé pour l'instant : la lecture locale n'a donc jamais été essayée sur un vrai schéma.
+- Demande : ajouter « Ethan DILLY » après « Enzo DEMAILLY » partout dans le logiciel. Fait (PR 9, branche `ethan/credits`, bâtie sur `enzo/cartouches`) : cœur, notes PDF Windows et Mac, projet et installateur Windows, `make_dmg.sh`, `CLAUDE.md`. Fusionnée aussi dans `ethan/cablage-chaufferie`.
+- Demande : que le bouton de lecture ouvre les fichiers du PC. Fait (PR 8) : le bouton « Importer un schéma hydraulique (PDF)… » ouvre tout de suite le sélecteur ; le fichier choisi est gardé si l'IA n'est pas prête.
+- Vérifié : 146 tests, compilation. Pas vérifié : les clics dans l'application, la lecture par Ollama.
