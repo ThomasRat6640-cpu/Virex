@@ -13,6 +13,19 @@ static class Ui
     /// Pinceau du thème (clair ou sombre), avec une couleur de secours si la clé manque.
     public static Brush Res(string key)
     {
+        // Mode terrain : Application.Current.Resources suit le thème de Windows (souvent sombre), pas le thème clair forcé
+        // sur la fenêtre. On donne donc les valeurs du thème clair de WinUI, sinon les textes gris clair sont invisibles sur fond blanc.
+        if (Store.D.ModeTerrain)
+        {
+            var clair = key switch
+            {
+                "TextFillColorSecondaryBrush" => global::Windows.UI.Color.FromArgb(0x9E, 0, 0, 0),
+                "CardBackgroundFillColorDefaultBrush" => global::Windows.UI.Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF),
+                "CardStrokeColorDefaultBrush" => global::Windows.UI.Color.FromArgb(0x0F, 0, 0, 0),
+                _ => (global::Windows.UI.Color?)null,
+            };
+            if (clair != null) return new SolidColorBrush(clair.Value);
+        }
         try { if (Application.Current.Resources[key] is Brush b) return b; } catch { }
         return new SolidColorBrush(Colors.Gray);
     }

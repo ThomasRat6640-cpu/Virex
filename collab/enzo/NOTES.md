@@ -15,7 +15,10 @@ Poste : Windows 11, dépôt dans `Bureau\CalculLibre` (OneDrive), .NET 8.0.428, 
 
 ## Reste à faire
 - Suivre les PR #11 à #13. `gh` installé mais pas connecté ; le navigateur intégré est connecté à GitHub (PR ouvertes par là).
-- Tester le DXF dans AutoCAD et les boîtes de dialogue à la main.
+- Ouvrir un DXF dans AutoCAD 2027 (installé, mais licence Autodesk à valider par Enzo : AutoCAD s'est fermé au test du 16/11).
+  DXF contrôlés par script le 16/11 : structure, calques déclarés, couleurs HYDRO, format R12, accents en \U+.
+- Boîtes testées au clic le 16/11 (OK) : note PDF, enregistrer dans un projet, nouveau projet, export DXF, nouveau cartouche,
+  choix du logo. Projet d'essai « Essai Claude (a supprimer) » laissé dans les données d'Enzo.
 - Aide au choix du matériel, cartouche à 12 cases : attendre la réponse de Thomas (issue #14).
 - Éditeur de schéma P&ID, après fusion de `thomas/schemas-pro` (#4).
 - Signature de l'installateur (certificat payant, à décider), adresse publique des versions (constante dans `Maj.cs`).
@@ -27,7 +30,12 @@ Poste : Windows 11, dépôt dans `Bureau\CalculLibre` (OneDrive), .NET 8.0.428, 
   Vérifié : 4 exemples dessinés deux fois, changement de cartouche, sans erreur.
 - Corrigé le 16/11 (`enzo/finitions`) : logo jamais affiché sur les notes PDF. PDFsharp veut un `MemoryStream` à tampon lisible
   (`new MemoryStream(d, 0, n, false, true)`, helper `Sk.Flux`), sinon exception avalée sans bruit.
-- Aucun bug ouvert connu.
+- Corrigé le 16/11 (`enzo/finitions`, pas encore vu à l'écran) : en mode terrain, textes secondaires blancs sur fond blanc.
+  Cause : `Ui.Res` lit `Application.Current.Resources`, qui suit le thème de Windows (sombre), pas le thème clair forcé.
+  Solution : valeurs du thème clair WinUI pour les 3 pinceaux utilisés quand le mode terrain est actif.
+- Ouvert : allumer ou éteindre le mode terrain efface le schéma P&ID dessiné (la page est reconstruite).
+- Ouvert (peut-être Windows) : la première fenêtre « Enregistrer sous » s'est ouverte minuscule en bas à gauche.
+- Les boîtes de dialogue restent sombres en mode terrain (elles ne suivent pas le thème clair forcé).
 
 ## Décisions
 - Portage web (TypeScript) abandonné le 14/11 : le cœur C# le rend inutile.
