@@ -1,7 +1,7 @@
 # CalculLibre — règles communes (à lire par chaque Claude Code)
 
 Application gratuite de calculs du génie climatique et du bâtiment, avec notes de calcul PDF et section Schémas P&ID.
-Auteurs : Thomas RAT et Enzo DEMAILLY, étudiants en Licence Pro TEFER.
+Auteurs : Thomas RAT, Enzo DEMAILLY et Ethan DILLY, étudiants en Licence Pro TEFER.
 Dépôt privé : https://github.com/ThomasRat6640-cpu/CalculLibre
 
 ## Objectif : deux applications

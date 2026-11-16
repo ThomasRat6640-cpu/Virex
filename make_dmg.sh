@@ -33,7 +33,7 @@ cat > "$APP/Contents/Info.plist" <<PL
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSHumanReadableCopyright</key><string>Thomas RAT et Enzo DEMAILLY, Licence Pro TEFER</string>
+<key>NSHumanReadableCopyright</key><string>Thomas RAT, Enzo DEMAILLY et Ethan DILLY, Licence Pro TEFER</string>
 </dict></plist>
 PL
 xattr -cr "$APP"
@@ -41,7 +41,7 @@ codesign --force --deep -s - "$APP"
 ln -s /Applications "$STAGE/Applications"
 cat > "$STAGE/LISEZ-MOI.txt" <<TXT
 CalculLibre $VERSION
-Par Thomas RAT et Enzo DEMAILLY, Licence Pro TEFER.
+Par Thomas RAT, Enzo DEMAILLY et Ethan DILLY, Licence Pro TEFER.
 
 Installation
 1. Glisser CalculLibre dans le dossier Applications.
