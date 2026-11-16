@@ -478,6 +478,9 @@ public static partial class PidCalc
                 foreach (var t in terminaux) {
                     affecter(t, q: debitTerminal(t, fl));
                 }
+                // Pompes des circuits secondaires : elles ne peuvent pas être aussi une pompe primaire.
+                // (Une même pompe primaire peut charger plusieurs ballons : un ballon par départ sur des collecteurs.)
+                var pompesSecondaires = new HashSet<string>(cycles.map(a0 => a0.p.id));
                 foreach (var d in s.items) {
                     if (!(new[] { SymbolKind.bouteilleMelange, SymbolKind.ballonTampon }.ToList().contains(d.kind))) continue;
                     var qSec = cycles.filter(a0 => a0.items.contains(d.id)).reduce(0.0, (a0, a1) => a0 + a1.q);
@@ -490,7 +493,7 @@ public static partial class PidCalc
                     // Générateurs en cascade : chaque pompe de charge qui boucle sur le découplage porte sa part du débit primaire.
                     List<(SchemaItem, (List<(UUID, bool)> pipes, List<UUID> items, double L))> primaires = [];
                     foreach (var p_ in pompes) {
-                        if (!(!cycles.contains(a0 => a0.p.id == p_.id))) continue;
+                        if (pompesSecondaires.Contains(p_.id)) continue;
                         if ((cycle(p_, dd, tGroupe: [grp [0], grp [1]])) is {} c_) {
                             primaires.Add((p_, c_));
                         }

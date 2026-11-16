@@ -16,6 +16,8 @@ public class ComposeTests
         """{"generateurs":[{"type":"pompe a chaleur","kW":12}],"decouplage":"ballon tampon","regime":"45/40","circuits":[{"nom":"Plancher bas","emetteur":"plancher chauffant","vanne3V":true},{"nom":"Radiateurs haut","emetteur":"radiateur","nombre":5,"organes_en_plus":["désemboueur","vanne equilibrage","thermometre"]}]}""",
         """{"generateurs":[{"type":"chaudiere fioul"},{"type":"chaudiere fioul"},{"type":"chaudiere fioul"}],"circuits":[{"nom":"Mélangé","emetteur":"radiateur","nombre":"9","vanne3V":"oui","organes_en_plus":["filtre","manometre","compteur energie","desemboueur","vanne equilibrage"]},{"emetteur":"aerotherme","nombre":2,"kW":40}],"ecs":{"ballon_L":300,"solaire_m2":6}}""",
         """{"generateurs":[{"type":"sous-station","kW":80}],"circuits":[{"emetteur":"radiateur","nombre":1,"kW":2}]}""",
+        // Eau glacée : 2 groupes froids, collecteurs, 3 départs avec ballon froid
+        """{"generateurs":[{"type":"groupe froid","kW":300},{"type":"groupe froid","kW":300}],"circuits":[{"nom":"Tunnel 1","emetteur":"batterie froide","nombre":4},{"nom":"CTA atelier","emetteur":"CTA","nombre":2,"kW":80},{"nom":"Tunnel 2","emetteur":"batterie froide","nombre":2,"organes_en_plus":["compteur energie"]}]}""",
         // Écarts de forme d'une IA : une chaîne à la place d'une liste, un seul circuit sans crochets
         """{"generateurs":{"type":"chaudiere fioul","kW":40},"decouplage":"aucun","regime":"","circuits":{"nom":"RDC","emetteur":"radiateur","nombre":6,"organes_en_plus":"filtre"},"ecs":{"ballon_L":300},"remarques":""}""",
     }.Select(f => new object[] { f });
@@ -64,7 +66,16 @@ public class ComposeTests
     {
         var (vide, c) = Composer("{}");
         Assert.Empty(vide.items); Assert.NotEmpty(c.lignes);
-        var (froid, _) = Composer("""{"generateurs":[{"type":"groupe froid","kW":50}],"circuits":[{"emetteur":"batterie froide","nombre":3}]}""");
-        Assert.Contains(froid.items, i => i.kind == SymbolKind.groupeFroid);
+        var (froid, _) = Composer("""{"generateurs":[{"type":"groupe froid","kW":50},{"type":"groupe froid","kW":50}],"circuits":[{"emetteur":"batterie froide","nombre":3},{"emetteur":"CTA","nombre":2}]}""");
+        Assert.Equal(2, froid.items.Count(i => i.kind == SymbolKind.groupeFroid));
+        Assert.Equal(2, froid.items.Count(i => i.kind == SymbolKind.ballonTampon));
+        Assert.Equal(5, froid.items.Count(i => i.kind == SymbolKind.batterieFroide));
+        // Chaque groupe porte la moitié du débit primaire
+        var pg = SchemaCalc.compute(froid).pompes.Where(p => p.pompe.label.StartsWith("P gf")).ToList();
+        Assert.Equal(2, pg.Count);
+        Assert.Equal(pg[0].debit, pg[1].debit, 3);
+        // Les groupes chargent TOUS les ballons : leur débit total dépasse celui des départs (primaire > secondaires)
+        var sec = SchemaCalc.compute(froid).pompes.Where(p => !p.pompe.label.StartsWith("P gf")).Sum(p => p.debit);
+        Assert.True(pg.Sum(p => p.debit) > sec, "débit primaire inférieur aux secondaires");
     }
 }

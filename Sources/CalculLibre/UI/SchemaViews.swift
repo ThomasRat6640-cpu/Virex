@@ -68,12 +68,12 @@ struct SchemasHome: View {
                         } else {
                             Button { cle = ""; saisieCle = true } label: { Label("Clé d'accès IA", systemImage: "key") }.buttonStyle(.borderless)
                         }
-                        if lecture { ProgressView().controlSize(.small); Text("Lecture du plan… (jusqu'à 1 minute)").font(.callout).foregroundStyle(.secondary) }
+                        if lecture { ProgressView().controlSize(.small); Text("L'IA lit le plan et compose le schéma… (1 à 2 minutes)").font(.callout).foregroundStyle(.secondary) }
                         if reformulation { ProgressView().controlSize(.small); Text("L'IA reformule…").font(.callout).foregroundStyle(.secondary) }
                         if composition { ProgressView().controlSize(.small); Text("L'IA compose le schéma… (jusqu'à 1 minute)").font(.callout).foregroundStyle(.secondary) }
                     }
                     Text(iaLocale
-                         ? "Photo, scan ou PDF d'un croquis. Le plan est lu par l'IA de l'app : sans clé, sans internet, il ne sort pas de ce Mac. Vous relisez la description avant de dessiner."
+                         ? "Photo, scan ou PDF d'un croquis. L'IA de l'app lit le plan, compte les générateurs et les départs, puis compose le schéma : sans clé, sans internet, le plan ne sort pas de ce Mac. Vérifiez toujours le résultat."
                          : "Photo, scan ou PDF d'un croquis. L'IA n'est pas livrée avec cette version : le fichier est envoyé au service en ligne Claude (Anthropic), payant à l'usage avec votre clé.")
                         .font(.caption).foregroundStyle(.secondary)
                     if let e = erreurPlan { Label(e, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.red) }
@@ -138,6 +138,12 @@ struct SchemasHome: View {
         lecture = true; erreurPlan = nil; aVerifier = []
         Task {
             do {
+                if iaLocale {
+                    // L'IA de l'app lit le plan, remplit la fiche, et le cœur compose le schéma : l'éditeur s'ouvre dessus.
+                    let (s, _) = try await PlanPapier.composerPlan(url)
+                    store.schemas.append(s); lecture = false
+                    open(s.id); return
+                }
                 let l = try await PlanPapier.lire(url)
                 texte = l.description; aVerifier = l.aVerifier
                 apercu = SchemaGenerator.analyser(texte)
@@ -217,6 +223,8 @@ struct SchemaEditorView: View {
     @State private var showNote = false
     @State private var showTable = false
     @State private var regen = ""
+    @State private var regenEnCours = false
+    @State private var regenErreur: String?
 
     @State private var world = CGRect(x: -200, y: -150, width: 1600, height: 1000)
 
@@ -558,12 +566,28 @@ struct SchemaEditorView: View {
                 }
                 Divider()
                 Text("Régénérer à partir d'une description").font(.callout.weight(.semibold))
-                TextField("Ex. : PAC, 2 circuits plancher, ballon ECS", text: $regen, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(2...4)
-                Button("Redessiner le schéma") {
-                    let (n, _) = SchemaGenerator.generer(regen, nom: store.schemas[i].name)
-                    store.schemas[i].items = n.items; store.schemas[i].pipes = n.pipes; store.schemas[i].kind = n.kind; store.schemas[i].fluide = n.fluide
-                    selected = nil
-                }.disabled(regen.trimmingCharacters(in: .whitespaces).isEmpty)
+                TextField("Ex. : 2 chaudières gaz 60 kW, bouteille, un départ radiateurs RDC (8), un plancher étage, ballon ECS 300 L", text: $regen, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(2...4)
+                HStack(spacing: 8) {
+                    Button(MoteurIA.disponible ? "Redessiner avec l'IA" : "Redessiner le schéma") {
+                        let id = store.schemas[i].id, nom = store.schemas[i].name, demande = regen
+                        @MainActor func poser(_ n: Schema) {
+                            guard let k = store.schemas.firstIndex(where: { $0.id == id }) else { return }
+                            store.schemas[k].items = n.items; store.schemas[k].pipes = n.pipes; store.schemas[k].kind = n.kind
+                            store.schemas[k].fluide = n.fluide; store.schemas[k].temperature = n.temperature
+                            selected = nil
+                        }
+                        guard MoteurIA.disponible else { poser(SchemaGenerator.generer(demande, nom: nom).0); return }
+                        // L'IA de l'app range la description dans une fiche, le cœur compose le schéma.
+                        regenEnCours = true; regenErreur = nil
+                        Task {
+                            do { poser(try await PlanPapier.composer(demande).0) } catch { regenErreur = error.localizedDescription }
+                            regenEnCours = false
+                        }
+                    }.disabled(regenEnCours || regen.trimmingCharacters(in: .whitespaces).isEmpty)
+                    if regenEnCours { ProgressView().controlSize(.small) }
+                }
+                if regenEnCours { Text("L'IA compose le schéma… (10 à 30 secondes)").font(.caption).foregroundStyle(.secondary) }
+                if let e = regenErreur { Text(e).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
                 Divider()
                 Text("Astuces").font(.callout.weight(.semibold))
                 Text("· Glissez un élément pour le déplacer.\n· Glissez le segment vertical d'un tuyau pour le décaler.\n· R : tourner ; ⌫ : supprimer.\n· Les tronçons du circuit indice (★) donnent la HMT de la pompe.")

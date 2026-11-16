@@ -59,6 +59,16 @@
 - Pas encore dessiné en composition : bouclage ECS (signalé à l'utilisateur), eau glacée (renvoyée au générateur par mots), plusieurs ballons.
 - Planches à montrer à Thomas : `dist/planches/`.
 
+## Eau glacée composée et IA mieux instruite (16/11/2026, suite)
+- Retour de Thomas : un plan d'eau glacée envoyé dans l'app (2 groupes froids, collecteurs, 7 départs avec ballon) ressortait en 1 groupe + 1 tampon + 1 CTA. « Pas terrible ».
+- `PidCompose.composerFroid` : groupes froids à gauche (pompe, filtre, clapet par groupe), 2 collecteurs verticaux, un départ par ligne avec son ballon froid, sa pompe, vase, soupape, batteries (TA à l'aller, V2V + thermomètre au retour). Jusqu'à 4 groupes, 8 départs, 6 batteries par départ.
+- `PidCalc.compute` : une pompe primaire peut charger plusieurs ballons (avant : un seul). Références inchangées.
+- Consigne de l'IA (`consigneFiche`) : vocabulaire du métier (GF, chiller, bâche, cumulus, PCBT, V3V, pot à boues…), règles de comptage, ce qu'est un générateur, 2 exemples complets. Piège : le petit modèle recopie les valeurs des exemples (régime) → ne mettre dans les exemples que ce qui est dans leur description.
+- Plan papier : l'IA remplit la fiche directement depuis l'image (`PlanPapier.composerPlan`), puis le cœur trace. Sur le plan réel de Thomas : 2 groupes et 7 départs bien lus (85 à 90 s). Sur un plan de chauffage dessiné par l'app : échec (fiche qui boucle). La lecture d'image reste inégale.
+- Éditeur : « Redessiner avec l'IA » remplace « Redessiner le schéma » quand l'IA est livrée.
+- Pas encore dessiné : pompes doubles, boucles de récupération et de chaud à côté du froid, bouclage ECS.
+- Aucun nom de client dans le code, les tests ou les exemples : noms génériques seulement.
+
 ## À faire / idées
 - Plan papier : `Sources/CalculLibre/Core/PlanPapier.swift` (appel HTTP à l'API Messages, modèle `claude-opus-5-5`, clé dans le trousseau, jamais dans le dépôt). L'IA ne dessine pas : elle rend un texte pour le générateur. Prochaine étape possible : qu'elle rende aussi la topologie (qui est relié à quoi).
 - Pompe de la boucle solaire non calculée.

@@ -84,13 +84,23 @@ enum PlanPapier {
 
     /// L'IA range la description dans une fiche (générateurs, découplage, circuits, eau chaude) ; le cœur compose et trace le schéma.
     static func composer(_ description: String) async throws -> (Schema, SchemaGenerator.Comprehension) {
+        try await composer(texte: description, images: [], nom: String(description.prefix(60)), aide: "Reformulez la description.")
+    }
+
+    /// Même chose depuis un plan (photo, scan, PDF) : l'IA regarde le plan, compte les générateurs et les départs, et remplit la fiche.
+    static func composerPlan(_ fichier: URL) async throws -> (Schema, SchemaGenerator.Comprehension) {
+        try await composer(texte: "Voici le plan. Remplis la fiche d'après ce que tu vois : compte d'abord les générateurs (zone production), puis chaque départ avec son nom et son nombre d'émetteurs.",
+                           images: [try jpeg(fichier)], nom: fichier.deletingPathExtension().lastPathComponent, aide: "Essayez avec une photo plus nette, ou décrivez l'installation par écrit.")
+    }
+
+    private static func composer(texte: String, images: [Data], nom: String, aide: String) async throws -> (Schema, SchemaGenerator.Comprehension) {
         let consigne = PidJSON.call("pid.fichePrompt") as? String ?? ""
-        let brut = try await MoteurIA.demander(consigne: consigne, texte: description, json: true, jetons: 1500)
+        let brut = try await MoteurIA.demander(consigne: consigne, texte: texte, images: images, json: true, jetons: 1500)
         guard let fiche = (try? JSONSerialization.jsonObject(with: Data(brut.utf8))) as? [String: Any] else {
-            throw Erreur(errorDescription: "L'IA n'a pas rendu une fiche lisible. Reformulez la description.")
+            throw Erreur(errorDescription: "L'IA n'a pas rendu une fiche lisible. " + aide)
         }
-        let (s, c) = SchemaGenerator.composer(fiche, nom: String(description.prefix(60)))
-        guard !s.items.isEmpty else { throw Erreur(errorDescription: "L'IA n'a rien reconnu à dessiner. Décrivez la production et les émetteurs.") }
+        let (s, c) = SchemaGenerator.composer(fiche, nom: nom)
+        guard !s.items.isEmpty else { throw Erreur(errorDescription: "L'IA n'a rien reconnu à dessiner. " + aide) }
         return (s, c)
     }
 

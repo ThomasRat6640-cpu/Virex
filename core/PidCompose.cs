@@ -12,7 +12,7 @@ public static class PidCompose
 {
     /// Consigne donnée à l'IA : elle range la description dans la fiche. La même consigne sert au Mac et à Windows.
     public const string consigneFiche = """
-        Tu es hydraulicien en génie climatique. On te décrit une installation de chauffage. Tu la décomposes pour qu'un logiciel la dessine.
+        Tu es hydraulicien en génie climatique (chauffage, eau glacée). On te décrit une installation, ou on te montre son plan. Tu la ranges dans une fiche pour qu'un logiciel la dessine. Tu ne dessines pas, tu ne calcules pas : tu comptes et tu ranges.
         Rends UNIQUEMENT un objet JSON de cette forme :
         {"generateurs":[{"type":"chaudiere gaz","kW":0}],
          "decouplage":"aucun",
@@ -20,16 +20,37 @@ public static class PidCompose
          "circuits":[{"nom":"Départ 1","emetteur":"radiateur","nombre":1,"kW":0,"vanne3V":false,"pompe":true,"organes_en_plus":[]}],
          "ecs":{"ballon_L":0,"bouclage":false,"solaire_m2":0},
          "remarques":[]}
-        - "generateurs" : un objet par générateur dessiné. "type" : chaudiere gaz, chaudiere fioul, chaudiere granules, pompe a chaleur, sous-station, groupe froid.
-        - "decouplage" : aucun, bouteille, ballon tampon.
-        - "regime" : températures départ/retour écrites, comme "70/50". Chaîne vide si ce n'est pas écrit.
-        - "circuits" : un objet par départ. "nom" : le nom de ce départ avec les mots de la description (lieu, usage). "emetteur" : radiateur, plancher chauffant, CTA, aerotherme, ventilo-convecteur.
-          "nombre" : nombre d'émetteurs de ce départ. "kW" : puissance totale du départ.
-          "pompe" : true si ce départ a sa propre pompe. "vanne3V" : true si une vanne 3 voies ou une vanne de mélange est demandée sur ce départ.
+
+        Comment remplir :
+        - "generateurs" : UN objet PAR machine. « 2 chaudières » donne 2 objets. "type" : chaudiere gaz, chaudiere fioul, chaudiere granules, pompe a chaleur, sous-station, groupe froid. "kW" : puissance d'UNE machine.
+        - "decouplage" : aucun, bouteille, ballon tampon. Seulement si c'est écrit ou dessiné.
+        - "regime" : températures départ/retour écrites, comme "70/50" ou "7/12". Chaîne vide si ce n'est pas écrit.
+        - "circuits" : UN objet PAR départ (un départ = un groupe d'émetteurs alimenté ensemble). « 3 départs de 5 radiateurs » donne 3 objets avec "nombre":5.
+          "nom" : le nom du départ avec les mots de la description (lieu, usage). "emetteur" : radiateur, plancher chauffant, CTA, aerotherme, ventilo-convecteur, batterie froide.
+          "nombre" : nombre d'émetteurs de CE départ. "kW" : puissance totale de CE départ.
+          "pompe" : true si ce départ a sa pompe. "vanne3V" : true si une vanne 3 voies ou une vanne de mélange est demandée sur ce départ.
         - "organes_en_plus" : organes demandés en plus sur ce départ, parmi : filtre, compteur energie, desemboueur, vanne equilibrage, thermometre, manometre.
-        - "ecs" : "ballon_L" volume du ballon d'eau chaude sanitaire en litres (0 s'il n'y en a pas), "solaire_m2" surface de capteurs solaires.
-        - N'écris une valeur que si elle est écrite dans la description. Sinon 0. N'invente rien : une puissance se calcule, elle ne se devine pas.
+        - "ecs" : eau chaude sanitaire. "ballon_L" volume en litres (0 s'il n'y en a pas), "solaire_m2" surface de capteurs solaires.
+
+        Mots du métier à reconnaître :
+        - groupe froid = GF, chiller, refroidisseur, groupe d'eau glacée, production de froid. Ses émetteurs sont des batteries froides : tunnel de froid, CTA, ventilo-convecteur, armoire de climatisation.
+        - pompe à chaleur = PAC. ballon ECS = cumulus, chauffe-eau, préparateur, ballon sanitaire. ballon tampon = tampon, bâche, ballon froid, ballon chaud.
+        - bouteille = bouteille de découplage, casse-pression. plancher chauffant = PCBT, sol chauffant. aérotherme = aéro.
+        - vanne 3 voies = V3V, vanne mélangeuse. vanne d'équilibrage = TA, STAD. désemboueur = pot à boues. compteur d'énergie = compteur de calories.
+
+        Règles :
+        - N'écris une valeur que si elle est écrite ou lisible. Sinon 0. N'invente rien : une puissance se calcule, elle ne se devine pas.
+        - Des émetteurs du même genre cités ensemble font UN seul départ : « 9 radiateurs sur 2 étages » = un départ, "nombre":9. « 2 CTA atelier » = un départ, "nombre":2. Ne coupe en plusieurs départs que si la description le dit (« un départ RDC et un départ étage », « 3 circuits »).
+        - Le régime et le découplage restent vides ("" et "aucun") quand la description n'en parle pas.
+        - Un générateur est une machine qui produit le chaud ou le froid (chaudière, pompe à chaleur, groupe froid). Un ballon, une bouteille, une pompe ou un échangeur n'est PAS un générateur. Sur un plan, les générateurs sont dans la zone « production », souvent à gauche.
+        - Compte ce qui est dit ou dessiné, pas ce qui est habituel. Les vannes, clapets, soupapes et vases sont ajoutés par le logiciel : ne les mets pas dans la fiche.
         - Ce que tu ne peux pas ranger dans la fiche va dans "remarques", en phrases courtes.
+
+        Exemples (ne recopie pas leurs valeurs) :
+        Description : « chaufferie avec 2 chaudières gaz de 80 kW et une bouteille, un départ aérothermes atelier (3 aéros) et un départ plancher bureaux avec compteur de calories, cumulus 300 L »
+        Fiche : {"generateurs":[{"type":"chaudiere gaz","kW":80},{"type":"chaudiere gaz","kW":80}],"decouplage":"bouteille","regime":"","circuits":[{"nom":"Aérothermes atelier","emetteur":"aerotherme","nombre":3,"kW":0,"vanne3V":false,"pompe":true,"organes_en_plus":[]},{"nom":"Plancher bureaux","emetteur":"plancher chauffant","nombre":1,"kW":0,"vanne3V":true,"pompe":true,"organes_en_plus":["compteur energie"]}],"ecs":{"ballon_L":300,"bouclage":false,"solaire_m2":0},"remarques":[]}
+        Description : « 2 GF de 400 kW, un tunnel de froid ligne 1 avec 4 batteries, 2 CTA emballage, des pompes doubles sur les groupes »
+        Fiche : {"generateurs":[{"type":"groupe froid","kW":400},{"type":"groupe froid","kW":400}],"decouplage":"aucun","regime":"","circuits":[{"nom":"Tunnel ligne 1","emetteur":"batterie froide","nombre":4,"kW":0,"vanne3V":false,"pompe":true,"organes_en_plus":[]},{"nom":"CTA emballage","emetteur":"CTA","nombre":2,"kW":0,"vanne3V":false,"pompe":true,"organes_en_plus":[]}],"ecs":{"ballon_L":0,"bouclage":false,"solaire_m2":0},"remarques":["Pompes doubles sur les groupes froids."]}
         """;
 
     public sealed class Generateur { public string type = "chaudiere"; public double kW; }
@@ -120,13 +141,8 @@ public static class PidCompose
     public static (Schema, Comprehension) composer(Fiche f, string? nom = null)
     {
         var c = new Comprehension();
-        // Froid : le tracé eau glacée du générateur sait le faire ; on lui passe la fiche en mots.
-        if (f.generateurs.Any(g => g.type.Contains("froid") || g.type.Contains("glacee")))
-        {
-            var kw = f.generateurs.Sum(g => g.kW);
-            var nb = Math.Max(1, f.circuits.Sum(x => Math.Max(1, x.nombre)));
-            return SchemaGenerator.generer($"groupe froid eau glacée{(kw > 0 ? $" {Fmt.n(kw, 0)} kW" : "")}, {nb} batteries froides", nom);
-        }
+        if (f.generateurs.Any(g => g.type.Contains("froid") || g.type.Contains("glac") || g.type.Contains("chiller") || g.type.Contains("refroidisseur")))
+            return composerFroid(f, nom, c);
         if (f.generateurs.Count == 0 && f.circuits.Count == 0 && f.ballonL <= 0)
         {
             c.lignes.Add("Rien de reconnu : décrivez la production, les émetteurs, l'eau chaude sanitaire…");
@@ -336,6 +352,119 @@ public static class PidCompose
         if (c.bouclageECS) c.questions.Add("Bouclage ECS demandé : il n'est pas encore dessiné, à ajouter dans l'éditeur.");
         if (ecs) c.questions.Add("Logique ECS dessinée selon la pratique courante (priorité par pompe de charge) : à valider avant chantier.");
 
+        SchemaGenerator.autoTes(b.s);
+        SchemaGenerator.autoDN(b.s);
+        SchemaGenerator.autoKvs(b.s);
+        c.questions.AddRange(SchemaGenerator.controler(b.s));
+        return (b.s, c);
+    }
+
+    // MARK: - Eau glacée
+
+    /// Eau glacée, tracée comme une vraie production de froid : groupes froids à gauche (chacun avec sa pompe, son filtre, son clapet),
+    /// deux collecteurs verticaux (aller violet, retour bleu), puis un départ par ligne à droite. Chaque départ a son ballon froid
+    /// (découplage primaire / secondaire), sa pompe, son vase et sa soupape, et ses batteries avec vanne d'équilibrage et vanne 2 voies.
+    static (Schema, Comprehension) composerFroid(Fiche f, string? nom, Comprehension c)
+    {
+        var groupes = f.generateurs.Where(g => g.type.Contains("froid") || g.type.Contains("glac") || g.type.Contains("chiller") || g.type.Contains("refroidisseur")).Take(4).ToList();
+        if (f.generateurs.Count > 4) c.questions.Add($"{f.generateurs.Count} groupes froids demandés : 4 sont dessinés.");
+        if (f.circuits.Count == 0) { f.circuits.Add(new Circuit { nom = "Batteries", emetteur = "batterie froide", nombre = 2 }); c.hypotheses.Add("Aucun départ décrit : un départ de 2 batteries froides."); }
+        if (f.circuits.Count > 8) { c.questions.Add($"{f.circuits.Count} départs demandés : 8 sont dessinés."); f.circuits = f.circuits.Take(8).ToList(); }
+        var provisoire = false;
+        foreach (var ci in f.circuits)
+        {
+            ci.nombre = Math.Max(1, Math.Min(ci.nombre, 6));
+            if (ci.kW <= 0) { ci.kW = 10 * ci.nombre; provisoire = true; }
+        }
+        if (provisoire) c.hypotheses.Add("Puissance des batteries non donnée : 10 kW chacune en attendant le bilan frigorifique.");
+        var pDonnee = groupes.Sum(g => g.kW);
+        var pTot = pDonnee > 0 ? pDonnee : f.circuits.Sum(x => x.kW);
+        c.production = Production.groupeFroid; c.puissance = pTot; c.puissanceDonnee = pDonnee > 0;
+        c.regimeDepart = f.depart > 0 && f.depart < f.retour ? f.depart : 7; c.regimeRetour = f.depart > 0 && f.depart < f.retour ? f.retour : 12;
+        if (pDonnee <= 0) c.hypotheses.Add($"Puissance frigorifique non donnée : elle se calcule (bilan frigorifique). Débits provisoires établis avec {Fmt.n(pTot, 0)} kW.");
+        c.hypotheses.Add("Chaque départ a son ballon froid : découplage entre les pompes des groupes et la pompe du départ.");
+
+        var b = new B(new Schema(name: nom ?? "Schéma composé"));
+        b.s.fluide = "mpg30"; b.s.temperature = 9;
+        var A = PipeRole.egAller; var R = PipeRole.egRetour;
+        const double pasLigne = 420.0, pasGroupe = 200.0;
+        int n = groupes.Count, m = f.circuits.Count;
+        var yMilieu = -(m - 1) * pasLigne / 2;
+        List<(double y, UUID id)> colA = [], colR = [];
+        double xCR = 0, xCA = 0;
+
+        // 1. Production : un groupe froid par ligne, départ en bas (aller), retour en haut avec la pompe
+        for (int i = 0; i < n; i++)
+        {
+            var ty = yMilieu + (n - 1) * pasGroupe / 2 - i * pasGroupe;
+            var gf = b.put(SymbolKind.groupeFroid, 40, ty, rot: 90, label: "Groupe froid" + (n > 1 ? $" {i + 1}" : "") + (groupes[i].kW > 0 ? $" {Fmt.n(groupes[i].kW, 0)} kW" : ""));
+            b.s.items[^1].mirror = true;
+            var pg = b.port(new Ref(gf, 1));
+            if (i == 0) { xCR = pg.x + 10 + 46 * 6 + 70; xCA = xCR + 40; }
+            var (d1, _, _) = b.chaine(new Ref(gf, 1), pg.x + 10, ty - 34, Dir.droite, [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.thermometre), new Org.pique(SymbolKind.soupape, "3 bar")], A, pas: 46);
+            var na = b.noeud(xCA, ty - 34); b.link(d1, new Ref(na, 0), A); colA.Add((ty - 34, na));
+            var nr = b.noeud(xCR, ty + 34); colR.Add((ty + 34, nr));
+            var (r1, _, _) = b.chaine(new Ref(nr, 0), xCR - 20, ty + 34, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.pompe, n > 1 ? $"P gf{i + 1}" : "P prim"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)], R, pas: 46);
+            b.link(r1, new Ref(gf, 0), R);
+        }
+
+        // 2. Distribution : un départ par ligne, du haut vers le bas
+        var bx = xCA + 200;
+        int k = 0;
+        foreach (var ci in f.circuits)
+        {
+            var ty = -k * pasLigne; k++;
+            var nomC = ci.nom.Trim() == "" ? $"Départ {k}" : (ci.nom.Trim().Length > 22 ? ci.nom.Trim()[..22] : ci.nom.Trim());
+            var tp = b.put(SymbolKind.ballonTampon, bx, ty, label: nomC.Length > 14 ? $"Ballon {k}" : $"Ballon {nomC}");
+            // Primaire : aller depuis le collecteur, retour avec thermomètre et vanne d'équilibrage
+            var na = b.noeud(xCA, ty - 34); colA.Add((ty - 34, na));
+            var (a1, _, _) = b.chaine(new Ref(na, 0), xCA, ty - 34, Dir.droite, [new Org.o(SymbolKind.vanne)], A, pas: 46);
+            b.link(a1, new Ref(tp, 1), A);
+            var (r1, _, _) = b.chaine(new Ref(tp, 0), bx - 24, ty + 34, Dir.gauche, [new Org.pique(SymbolKind.thermometre), new Org.o(SymbolKind.vanneTA), new Org.espace(8), new Org.o(SymbolKind.vanne)], R, pas: 38);
+            var nr = b.noeud(xCR, ty + 34); b.link(r1, new Ref(nr, 0), R); colR.Add((ty + 34, nr));
+            // Ballon : purgeur et vase en haut, vidange en bas
+            var pv = b.put(SymbolKind.vanne, bx, ty + 84, rot: 90); b.link(new Ref(tp, 4), new Ref(pv, 0), R);
+            var nE = b.noeud(bx, ty + 120); b.link(new Ref(pv, 1), new Ref(nE, 0), R);
+            var pu = b.put(SymbolKind.purgeur, bx, ty + 142); b.link(new Ref(nE, 0), new Ref(pu, 0), R);
+            var ve = b.put(SymbolKind.vase, bx + 50, ty + 142, info: $"{Fmt.n(Math.Round(Math.Max(18, ci.kW * 0.6)), 0)} L"); b.link(new Ref(nE, 0), new Ref(ve, 0), R);
+            var vd = b.put(SymbolKind.vanneNF, bx, ty - 84, rot: 270, label: "Vidange"); b.link(new Ref(tp, 5), new Ref(vd, 0), A);
+            // Secondaire : filtre, pompe, clapet, soupape, puis les batteries
+            var (plusA, plusR) = organesEnPlus(ci, sansTA: true);
+            List<Org> sec = [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.pompe, $"P{k}"), new Org.o(SymbolKind.clapet), new Org.pique(SymbolKind.soupape, "4 bar"),
+                             .. plusA.Where(o => !(o is Org.o oo && oo.k == SymbolKind.filtre)), .. plusR, new Org.o(SymbolKind.vanne)];
+            var (s1, xs, _) = b.chaine(new Ref(tp, 3), bx + 24, ty - 34, Dir.droite, sec, A, pas: 46);
+            var prevA = s1; List<UUID> rN = [];
+            var x = xs + 60; var kWun = ci.kW / ci.nombre;
+            for (int j = 0; j < ci.nombre; j++)
+            {
+                var nA = b.noeud(x, ty - 34); b.link(prevA, new Ref(nA, 0), A); prevA = new Ref(nA, 0);
+                var (h, _, yh) = b.chaine(new Ref(nA, 0), x, ty - 34, Dir.haut, [new Org.espace(120), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanneTA)], A, pas: 40);
+                var bt = b.put(SymbolKind.batterieFroide, x + 40, yh + 70, label: ci.nombre > 1 ? $"{nomC} {j + 1}" : nomC, kW: kWun, dT: 5, info: $"{Fmt.n(kWun, 0)} kW");
+                b.link(h, new Ref(bt, 0), A);
+                var (r, _, _) = b.chaine(new Ref(bt, 1), x + 80, yh + 30, Dir.bas, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanne2VMot), new Org.pique(SymbolKind.thermometre), new Org.o(SymbolKind.vanne)], R, pas: 34);
+                var nR = b.noeud(x + 80, ty + 34); b.link(r, new Ref(nR, 0), R); rN.Add(nR);
+                x += 190;
+            }
+            for (int i = rN.Count - 1; i > 0; i--) b.link(new Ref(rN[i], 0), new Ref(rN[i - 1], 0), R);
+            b.link(new Ref(rN[0], 0), new Ref(tp, 2), R);
+        }
+
+        // 3. Collecteurs verticaux : les piquages se suivent du haut vers le bas
+        void collecteur(List<(double y, UUID id)> col, PipeRole role)
+        {
+            var tri = col.OrderByDescending(p => p.y).ToList();
+            for (int i = 1; i < tri.Count; i++) b.link(new Ref(tri[i - 1].id, 0), new Ref(tri[i].id, 0), role);
+        }
+        collecteur(colA, A); collecteur(colR, R);
+        var yBas = Math.Min(-(m - 1) * pasLigne, yMilieu - (n - 1) * pasGroupe / 2) - 220;
+        SchemaGenerator.cablerRegulation(b, x: xCA + 120, y: yBas);
+
+        c.lignes.Add($"Production : {(n > 1 ? $"{n} groupes froids en parallèle" : "groupe froid")}{(c.puissanceDonnee ? $", {Fmt.n(pTot, 0)} kW" : " (puissance à calculer)")}, eau glacée {Fmt.n(c.regimeDepart, 0)}/{Fmt.n(c.regimeRetour, 0)} °C, une pompe avec filtre et clapet par groupe");
+        c.lignes.Add("Collecteurs aller et retour verticaux, un départ par ligne");
+        foreach (var ci in f.circuits)
+            c.lignes.Add($"Départ « {(ci.nom.Trim() == "" ? "sans nom" : ci.nom.Trim())} » : ballon froid, pompe, vase et soupape, {ci.nombre} batterie{(ci.nombre > 1 ? "s" : "")} froide{(ci.nombre > 1 ? "s" : "")} avec vanne d'équilibrage et vanne 2 voies{(ci.plus.Count > 0 ? ", " + string.Join(", ", ci.plus) : "")}");
+        foreach (var r in f.remarques.Take(6)) c.questions.Add("À vérifier : " + r);
+        if (f.ballonL > 0) c.questions.Add("Ballon d'eau chaude demandé avec la production de froid : il n'est pas dessiné, à ajouter dans l'éditeur.");
         SchemaGenerator.autoTes(b.s);
         SchemaGenerator.autoDN(b.s);
         SchemaGenerator.autoKvs(b.s);

@@ -62,7 +62,7 @@ enum Snapshot {
             else {
                 let sem = DispatchSemaphore(value: 0); let boite = Boite()
                 Task.detached {
-                    do { boite.v = try await PlanPapier.composer(args[kp + 1]) } catch { print("Échec : \(error.localizedDescription)") }
+                    do { boite.v = FileManager.default.fileExists(atPath: args[kp + 1]) ? try await PlanPapier.composerPlan(URL(fileURLWithPath: args[kp + 1])) : try await PlanPapier.composer(args[kp + 1]) } catch { print("Échec : \(error.localizedDescription)") }
                     MoteurIA.arreter(); sem.signal()
                 }
                 sem.wait()
