@@ -132,7 +132,10 @@ public class CablageTests
     public void CatalogueDeLUtilisateur()
     {
         var perso = new List<CablageReference> { new("u1", "pompe", "Marque d'essai", "Modèle 25-60", cable: "3G2,5 mm²") };
-        Assert.Equal(new[] { "g.pompe.fixe", "g.pompe.pwm", "u1" }, Cablage.referencesDe("pompe", perso).Select(x => x.id));
+        var pompes = Cablage.referencesDe("pompe", perso).Select(x => x.id).ToList();
+        Assert.Equal(new[] { "g.pompe.fixe", "g.pompe.pwm" }, pompes.Take(2));   // les génériques d'abord : la première est prise par défaut
+        Assert.Contains("th.EVA36013026A", pompes);                             // puis la sélection Thermador
+        Assert.Equal("u1", pompes[^1]);                                         // puis les références de l'utilisateur
         Assert.All(Cablage.types, t => Assert.NotEmpty(Cablage.referencesDe(t.id)));   // chaque type a au moins une référence générique
         Assert.Equal(Cablage.catalogue.Count, Cablage.catalogue.Select(x => x.id).Distinct().Count());
 
@@ -151,5 +154,26 @@ public class CablageTests
         Assert.Null(rep["exception"]);
         Assert.Equal("3G2,5 mm²", (string)rep["results"]!["regulateurs"]![0]!["liaisons"]![0]!["cable"]!);
         Assert.NotEmpty((JsonArray)JsonNode.Parse(Api.call("{\"op\":\"elec.cablageCatalogue\"}"))!["types"]!);
+    }
+
+    /// Sélection Thermador : chaque référence cite la page où elle a été relevée, et son câblage suit sa tension et sa commande.
+    [Fact]
+    public void SelectionThermador()
+    {
+        var thermador = Cablage.catalogue.Where(x => x.marque == "Thermador").ToList();
+        Assert.NotEmpty(thermador);
+        Assert.All(thermador, x => { Assert.StartsWith("https://www.thermador.fr/fr/", x.source); Assert.StartsWith("th.", x.id); Assert.Contains(x.type, Cablage.types.Select(t => t.id)); });
+
+        var inst = new CablageInstallation();
+        inst.appareils.Add(new CablageAppareil { type = "vanne3V", repere = "V3V1", reference = "th.SME130" });      // 230 V, 3 points
+        inst.appareils.Add(new CablageAppareil { type = "vanne3V", repere = "V3V2", reference = "th.SM24S" });       // 24 V, 3 points
+        inst.appareils.Add(new CablageAppareil { type = "vanne3V", repere = "V3V3", reference = "th.SM24010S" });    // 24 V, 0-10 V
+        var g = Cablage.compute(inst).regulateurs.Single();
+        Assert.Equal(("4G1,5 mm²", "Q1 · Q2 · N · PE", true), (g.liaisons[0].cable, g.liaisons[0].bornes, g.liaisons[0].puissance));
+        Assert.Equal(("3 × 0,75 mm²", "Q3 · Q4 · 24 V", false), (g.liaisons[1].cable, g.liaisons[1].bornes, g.liaisons[1].puissance));
+        Assert.Equal(("3 × 0,75 mm²", "Y1 · M · 24 V", false), (g.liaisons[2].cable, g.liaisons[2].bornes, g.liaisons[2].puissance));
+        Assert.Equal((4, 1), (g.sortiesRelais, g.sortiesAnalogiques));
+        Assert.StartsWith("Thermador — SME130", g.liaisons[0].reference);
+        Assert.Contains(Cablage.thermadorReleve, Cablage.note(inst).notes);
     }
 }

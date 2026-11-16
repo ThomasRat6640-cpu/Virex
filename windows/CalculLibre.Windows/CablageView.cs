@@ -242,10 +242,11 @@ sealed class CablageView : UserControl
 
         // Les références fournies avec le logiciel : des technologies, pas des produits
         var fournies = new StackPanel { Spacing = 2 };
+        fournies.Children.Add(Ui.Text(Cablage.thermadorReleve, 12, color: Ui.Secondaire));
         foreach (var t in Cablage.types)
             foreach (var r in Cablage.referencesDe(t.id))
-                fournies.Children.Add(Ui.Text($"{t.nom} — {r.reference} — {(r.cable.Length > 0 ? r.cable : t.cable)}", 12, color: Ui.Secondaire));
-        catalogue.Children.Add(new Expander { Header = $"Références génériques fournies ({Cablage.catalogue.Count})", Content = fournies,
+                fournies.Children.Add(Ui.Text($"{t.nom} : {r.libelle} — câble {(r.cable.Length > 0 ? r.cable : t.cable)}", 12, color: Ui.Secondaire));
+        catalogue.Children.Add(new Expander { Header = $"Références fournies avec le logiciel ({Cablage.catalogue.Count}) : génériques et sélection Thermador", Content = fournies,
                                               HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left });
     }
 

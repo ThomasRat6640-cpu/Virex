@@ -12,7 +12,8 @@ public sealed record CablageType(string id, string nom, string prefixe, string f
 
 /// Une référence du catalogue chaufferie : un matériel précis pour un type d'appareil.
 /// `cable`, `bornes`, `fonction` vides : ceux du type. Les références « Générique » viennent du cœur, les autres sont saisies par l'utilisateur.
-public sealed record CablageReference(string id, string type, string marque, string reference, string cable = "", string bornes = "", string fonction = "")
+/// `source` : page du fournisseur où la référence a été relevée (vide pour les génériques et celles de l'utilisateur).
+public sealed record CablageReference(string id, string type, string marque, string reference, string cable = "", string bornes = "", string fonction = "", string source = "")
 {
     public string libelle => marque.Length > 0 ? $"{marque} — {reference}" : reference;
 }
@@ -128,7 +129,49 @@ public static class Cablage
         };
         // Les autres types : une seule référence générique, celle du type
         foreach (var t in types.Where(t => !l.Any(x => x.type == t.id))) l.Add(new($"g.{t.id}", t.id, G, t.nom + " standard"));
+        l.AddRange(Thermador());
         return l;
+    }
+
+    public const string thermadorReleve = "Références Thermador : sélection relevée sur thermador.fr le 16/11/2026, désignations abrégées. Vérifier la disponibilité, le prix et la notice auprès du distributeur.";
+
+    /// Sélection de références du distributeur Thermador utiles en chaufferie, avec la page où chacune a été relevée.
+    /// Seules figurent les références dont la tension et le type de commande sont écrits sur le site.
+    static List<CablageReference> Thermador()
+    {
+        const string T = "Thermador", U = "https://www.thermador.fr/fr/";
+        const string v24 = "Servomoteur 3 points alimenté en 24 V (2 sorties relais, par un transformateur 24 V)";
+        const string v010 = "Position de la vanne par signal 0-10 V (sortie analogique), moteur alimenté en 24 V";
+        return
+        [
+            // Servomoteurs et moteurs de vannes mélangeuses
+            new("th.SME130", "vanne3V", T, "SME130 — servomoteur 230 V, 3 points", source: U + "sme130-servomoteur-electrique-230-v.html"),
+            new("th.MVDB2303P", "vanne3V", T, "MVDB2303P — moteur 230 V, 3 points, pour vanne de régulation", source: U + "moteur-230-v-a-3-points-pour-vanne-de-regulation.html"),
+            new("th.SM24S", "vanne3V", T, "SM24S — servomoteur 24 V, 3 points", cable: "3 × 0,75 mm²", bornes: "relais2tbt", fonction: v24, source: U + "servomoteur-24v-pour-vanne-motorisee-3-points.html"),
+            new("th.SM24010S", "vanne3V", T, "SM24010S — servomoteur 24 V, 5 Nm, 0-10 V", cable: "3 × 0,75 mm²", bornes: "analog", fonction: v010,
+                source: U + "servomoteur-24v-5nm-ouverture-90degres-en-120-s-pour-vanne-melangeuse.html"),
+            new("th.MVDB24PROP", "vanne3V", T, "MVDB24PROP — moteur 24 V proportionnel 0-10 V", cable: "3 × 0,75 mm²", bornes: "analog", fonction: v010, source: U + "moteur-24-v-proportionnel-0-10v.html"),
+            // Circulateurs électroniques EVOSTA 3, monophasés 230 V
+            new("th.EVA34013026A", "pompe", T, "EVA34013026A — EVOSTA 3 40/130, 1\"", source: U + "evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"),
+            new("th.EVA36013026A", "pompe", T, "EVA36013026A — EVOSTA 3 60/130, 1\"", source: U + "evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"),
+            new("th.EVA360180A", "pompe", T, "EVA360180A — EVOSTA 3 60/180, 1\"1/2", source: U + "evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"),
+            new("th.EVA38013026A", "pompe", T, "EVA38013026A — EVOSTA 3 80/130, 1\"", source: U + "evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"),
+            // Aquastats et contrôleurs de débit
+            new("th.AARM", "aquastat", T, "AARM — aquastat d'applique à réarmement manuel", source: U + "aquastat-d-applique-a-ressort-avec-rearmement-manuel-aquanorm.html"),
+            new("th.AAR", "aquastat", T, "AAR — aquastat de contrôle, réglage externe", source: U + "aquastat-de-controle-avec-reglage-externe.html"),
+            new("th.TH542286", "aquastat", T, "TH542286 — aquastat de sécurité", source: U + "aquastat-de-securite.html"),
+            new("th.FLUS", "flowSwitch", T, "FLUS — flussostat chauffage et eau chaude sanitaire", source: U + "flussostat-pour-chauffage-et-eau-chaude-sanitaire.html"),
+            new("th.FLUSD", "flowSwitch", T, "FLUSD — flussostat chauffage seul", source: U + "flussostat-modele-chauffage-seul.html"),
+            // Thermostats d'ambiance mécaniques
+            new("th.TA2", "thermostat", T, "TA2 — thermostat simple mécanique", source: U + "thermostat-simple-mecanique.html"),
+            new("th.TA2EH", "thermostat", T, "TA2EH — thermostat simple mécanique été-hiver", source: U + "thermostat-simple-mecanique-ete-hiver.html"),
+            // Sondes des régulations AUTOMIX
+            new("th.ZSEA30", "sondeExt", T, "ZSEA30 — sonde extérieure pour AUTOMIX 30", source: U + "sonde-exterieure-t2-pour-automix-30.html"),
+            new("th.ZSDA30", "sonde", T, "ZSDA30 — sonde de départ pour AUTOMIX 30", source: U + "sonde-de-depart-t1-pour-automix-30.html"),
+            new("th.ZSRA130", "sonde", T, "ZSRA130 — sonde de départ pour régulation RA130", source: U + "sonde-de-depart-pour-regulation-ra130.html"),
+            new("th.ZSARA40", "sondeAmb", T, "ZSARA40 — sonde d'ambiance, premier circuit", source: U + "sonde-d-ambiance-pour-premier-circuit.html"),
+            new("th.ZSA2RA40", "sondeAmb", T, "ZSA2RA40 — sonde d'ambiance, deuxième circuit", source: U + "sonde-d-ambiance-pour-deuxieme-circuit.html"),
+        ];
     }
 
     /// Références proposées pour un type : les génériques, puis celles de l'utilisateur.
@@ -227,6 +270,7 @@ public static class Cablage
                     case "contact": l.bornes = $"D{++rg.entreesContact} · M"; break;
                     case "serie": l.bornes = "série circulateur"; break;
                     case "relais2": l.bornes = $"Q{rg.sortiesRelais + 1} · Q{rg.sortiesRelais + 2} · N · PE"; rg.sortiesRelais += 2; break;
+                    case "relais2tbt": l.bornes = $"Q{rg.sortiesRelais + 1} · Q{rg.sortiesRelais + 2} · 24 V"; rg.sortiesRelais += 2; break;
                     case "relais": l.bornes = $"Q{++rg.sortiesRelais} · N · PE"; break;
                     case "relais+analog": l.bornes = $"Q{++rg.sortiesRelais} · N · PE + Y{++rg.sortiesAnalogiques} · M"; break;
                     case "analog": l.bornes = $"Y{++rg.sortiesAnalogiques} · M · 24 V"; break;
@@ -296,6 +340,7 @@ public static class Cablage
             "Séparer les câbles de sonde (très basse tension) des câbles 230 V : goulottes ou conduits distincts.",
             "Le choix du régulateur se fait sur le nombre d'entrées et de sorties ci-dessus, avec une réserve.",
         ];
+        if (x.liaisons.Any(l => l.reference.StartsWith("Thermador"))) r.notes.Add(thermadorReleve);
         if (x.liaisons.Any(l => l.nom == "Aquastat")) r.notes.Add("Aquastat de plancher chauffant : il coupe directement le circulateur du plancher, sans passer par le régulateur.");
         return r;
     }
@@ -343,7 +388,7 @@ public static class Cablage
     }
 
     public static JsonNode referenceJson(CablageReference r) => new JsonObject
-        { ["id"] = r.id, ["type"] = r.type, ["marque"] = r.marque, ["reference"] = r.reference, ["cable"] = r.cable, ["bornes"] = r.bornes, ["fonction"] = r.fonction };
+        { ["id"] = r.id, ["type"] = r.type, ["marque"] = r.marque, ["reference"] = r.reference, ["cable"] = r.cable, ["bornes"] = r.bornes, ["fonction"] = r.fonction, ["source"] = r.source };
 
     public static List<CablageReference> referencesFromJson(JsonNode? n)
         => (n as JsonArray ?? []).OfType<JsonObject>().Select(r => new CablageReference(T(r["id"], Guid.NewGuid().ToString()), type(T(r["type"], "sonde")).id,
