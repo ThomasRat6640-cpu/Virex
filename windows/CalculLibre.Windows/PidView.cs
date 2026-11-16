@@ -22,8 +22,9 @@ sealed class PidView : UserControl
     readonly TextBox texte;
     readonly StackPanel etat = new() { Spacing = 6 };
     readonly StackPanel sortie = new() { Spacing = 14 };
-    readonly StackPanel resultats = new() { Spacing = 14 };
-    readonly StackPanel blocPlan = new() { Spacing = 6 };
+    StackPanel resultats = new() { Spacing = 14 };
+    /// Recréés à chaque dessin : un élément d'interface ne peut avoir qu'un parent, et l'ancien cadre le garderait sinon.
+    StackPanel blocPlan = new() { Spacing = 6 };
     readonly Button lire = new() { Content = "Lire un plan papier…" };
     ComboBox? choix;
     Button? boutonEnregistrer;
@@ -98,6 +99,8 @@ sealed class PidView : UserControl
     void Montrer(Schema s, PidGen.SchemaGenerator.Comprehension? c)
     {
         sortie.Children.Clear();
+        blocPlan = new StackPanel { Spacing = 6 };
+        resultats = new StackPanel { Spacing = 14 };
         schema = s;
         var calc = PidCalc.SchemaCalc.compute(s);
 
