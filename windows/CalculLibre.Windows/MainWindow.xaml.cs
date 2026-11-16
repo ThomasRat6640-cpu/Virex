@@ -13,7 +13,10 @@ public sealed partial class MainWindow : Window
         public override string ToString() => calc.title;
     }
 
-    readonly NavigationViewItem accueil, schemas, projets, profil;
+    readonly NavigationViewItem accueil, schemas, projets, profil, terrain;
+    /// Redessine la page en cours (après un changement d'affichage).
+    Action? rafraichir;
+    NavigationViewItem? itemCourant;
     readonly Dictionary<string, NavigationViewItem> itemsCategorie = new();
     /// Page vers laquelle revient la flèche « retour » depuis un calcul.
     Action? retour;
@@ -43,12 +46,25 @@ public sealed partial class MainWindow : Window
                 Nav.MenuItems.Add(item);
             }
         }
+        terrain = new NavigationViewItem { Icon = new FontIcon { Glyph = "\uE706" }, SelectsOnInvoked = false };
+        Nav.FooterMenuItems.Add(terrain);
         Nav.FooterMenuItems.Add(profil);
+        Nav.ItemInvoked += (_, e) => { if (e.InvokedItemContainer == terrain) BasculerModeTerrain(); };
+        LibelleTerrain();
+        Ui.AppliquerModeTerrain(Nav);
 
         Nav.SelectionChanged += (_, e) =>
         {
             if (silencieux) return;
             var item = e.SelectedItem as NavigationViewItem;
+            // Le bouton du mode terrain n'est pas une page : il bascule le mode et la page en cours reste affichée.
+            if (item == null && itemCourant != null) { silencieux = true; Nav.SelectedItem = itemCourant; silencieux = false; return; }
+            if (item == terrain)
+            {
+                silencieux = true; Nav.SelectedItem = itemCourant; silencieux = false;
+                BasculerModeTerrain();
+                return;
+            }
             if (item?.Tag is Category cat) MontrerCategorie(cat);
             else if (item == schemas) MontrerSchemas();
             else if (item == projets) MontrerProjets();
@@ -97,6 +113,7 @@ public sealed partial class MainWindow : Window
     {
         silencieux = true;
         Nav.SelectedItem = item;
+        itemCourant = item;
         silencieux = false;
         Contenu.Children.Clear();
         Contenu.Children.Add(vue);
@@ -104,19 +121,37 @@ public sealed partial class MainWindow : Window
         Nav.IsBackEnabled = retourVers != null;
     }
 
-    internal void MontrerAccueil() => Afficher(new HomeView(this), accueil);
-    internal void MontrerCategorie(Category cat) => Afficher(new CategoryView(cat, c => MontrerCalculateur(c)), itemsCategorie[cat.id]);
+    void LibelleTerrain() => terrain.Content = Store.D.ModeTerrain ? "Mode terrain : activé" : "Mode terrain";
+
+    /// Active ou coupe le mode terrain, puis redessine la page en cours avec le nouvel affichage.
+    internal void BasculerModeTerrain()
+    {
+        Store.D.ModeTerrain = !Store.D.ModeTerrain;
+        Store.Save();
+        Ui.AppliquerModeTerrain(Nav);
+        LibelleTerrain();
+        rafraichir?.Invoke();
+    }
+
+    internal void MontrerAccueil() { rafraichir = MontrerAccueil; Afficher(new HomeView(this), accueil); }
+    internal void MontrerCategorie(Category cat) => AfficherPage(() => MontrerCategorie(cat), () => Afficher(new CategoryView(cat, c => MontrerCalculateur(c)), itemsCategorie[cat.id]));
     /// Page des schémas ; depuis un projet, avec le schéma enregistré.
     internal void MontrerSchemas(string? description = null, Project? projet = null, SavedSchema? enregistre = null)
-        => Afficher(new PidView(this, description, projet, enregistre), projet != null ? projets : schemas, projet != null ? () => MontrerProjets(projet) : null);
-    internal void MontrerProjets(Project? ouvert = null, string? creer = null) => Afficher(new ProjectsView(this, ouvert, creer), projets);
-    internal void MontrerProfil() => Afficher(new ProfilView(this), profil);
+        => AfficherPage(() => MontrerSchemas(description, projet, enregistre),
+                        () => Afficher(new PidView(this, description, projet, enregistre), projet != null ? projets : schemas, projet != null ? () => MontrerProjets(projet) : null));
+    internal void MontrerProjets(Project? ouvert = null, string? creer = null) => AfficherPage(() => MontrerProjets(ouvert), () => Afficher(new ProjectsView(this, ouvert, creer), projets));
+    internal void MontrerProfil() => AfficherPage(MontrerProfil, () => Afficher(new ProfilView(this), profil));
+
+    void AfficherPage(Action refaire, Action afficher) { rafraichir = refaire; afficher(); }
 
     /// Ouvre un calculateur ; depuis un projet, avec les valeurs du calcul enregistré.
-    internal void MontrerCalculateur(Calculator calc, Project? projet = null, SavedCalc? enregistre = null)
+    internal void MontrerCalculateur(Calculator calc, Project? projet = null, SavedCalc? enregistre = null, Dictionary<string, Value>? depart = null)
     {
         Action vers = projet != null ? () => MontrerProjets(projet) : () => MontrerCategorie(calc.category);
-        Afficher(new CalculatorView(calc, this, projet, enregistre), projet != null ? projets : itemsCategorie[calc.category.id], vers);
+        var vue = new CalculatorView(calc, this, projet, enregistre, depart);
+        // Redessiner garde les valeurs saisies
+        rafraichir = () => MontrerCalculateur(calc, projet, enregistre, vue.Valeurs);
+        Afficher(vue, projet != null ? projets : itemsCategorie[calc.category.id], vers);
     }
 
     /// Exécute une proposition de la mini IA.

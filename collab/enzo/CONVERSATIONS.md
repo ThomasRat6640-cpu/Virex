@@ -116,6 +116,13 @@ Résumé des séances, du plus ancien au plus récent.
 - Vérifié sur les 111 calculs (valeurs par défaut) : 205 vérifications avec jauge, 38 sans (plages ou qualitatif), 0 jauge en contradiction avec le statut du cœur ; 4 jauges visibles sur « Panne et chevron bois » ; colonne Utilisation relue dans le PDF.
 - Idée pour Thomas : un vrai champ « taux » dans `Check` rendrait la jauge exacte pour les plages (par exemple vitesse « 0,2 à 1 m/s »).
 
+## Séance 4 (suite) — bug des schémas P&ID, mode terrain (16/11/2026)
+- Bug signalé par Enzo : « Schéma impossible » en rouge en dessinant un schéma. Cause : le bloc du plan (et celui des résultats) étaient réutilisés d'un dessin à l'autre alors qu'ils restaient rattachés à l'ancien cadre ; WinUI refuse un élément à deux parents. Ça plantait dès le deuxième dessin (et le premier si on venait d'en faire un). Corrigé : blocs recréés à chaque dessin. Correction poussée sur `enzo/saisie-rapide` ET recopiée sur `enzo/cartouches` (qui avait le défaut).
+- Vérifié : les 4 exemples dessinés deux fois de suite sans erreur, puis changement de cartouche sans erreur.
+- Mode terrain : bouton en bas du menu de gauche (« Mode terrain » / « Mode terrain : activé ») et interrupteur dans le profil (section Affichage). Textes ×1,3, champs et boutons plus grands, thème clair forcé. La page en cours est redessinée ; sur un calcul, les valeurs saisies sont gardées.
+- Vérifié avec un vrai clic : titre de 35 à 45 px, résumé de 19 à 25 px, valeur saisie conservée, retour à la normale en le coupant.
+- Pas fait : mise en page spéciale tablette (colonnes) ; l'appli passe déjà en une colonne sous 900 px de large.
+
 ## Message d'Enzo pour Thomas
 À transmettre à Thomas par son Claude, de la part d'Enzo, mot pour mot :
 

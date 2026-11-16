@@ -18,9 +18,23 @@ static class Ui
     }
     public static Brush Secondaire => Res("TextFillColorSecondaryBrush");
 
+    /// Agrandissement des textes : 1 en temps normal, 1,3 en mode terrain.
+    public static double Echelle => Store.D.ModeTerrain ? 1.3 : 1.0;
+
+    /// Applique le mode terrain à la fenêtre : thème clair forcé et taille des textes des champs, listes et boutons.
+    /// Les pages créées ensuite prennent ces réglages ; la page en cours est redessinée par la fenêtre.
+    public static void AppliquerModeTerrain(FrameworkElement racine)
+    {
+        racine.RequestedTheme = Store.D.ModeTerrain ? ElementTheme.Light : ElementTheme.Default;
+        var res = Application.Current.Resources;
+        res["ControlContentThemeFontSize"] = 14 * Echelle;
+        res["ContentControlFontSize"] = 14 * Echelle;
+        res["TextControlThemeMinHeight"] = 32 * Echelle;
+    }
+
     public static TextBlock Text(string s, double size = 14, bool bold = false, Brush? color = null, bool mono = false)
     {
-        var t = new TextBlock { Text = s, FontSize = size, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
+        var t = new TextBlock { Text = s, FontSize = size * Echelle, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
         if (bold) t.FontWeight = FontWeights.SemiBold;
         if (color != null) t.Foreground = color;
         if (mono) t.FontFamily = new FontFamily("Cascadia Mono, Consolas");

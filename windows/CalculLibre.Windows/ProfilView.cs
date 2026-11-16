@@ -84,6 +84,17 @@ sealed class ProfilView : UserControl
         page.Children.Add(ligneCle);
 
         // Version et mises à jour
+        // Affichage sur chantier
+        page.Children.Add(Sous("Affichage"));
+        var terrain = new ToggleSwitch
+        {
+            Header = "Mode terrain : textes plus grands et thème clair, lisible en plein jour et sur tablette",
+            IsOn = Store.D.ModeTerrain, OnContent = "Activé", OffContent = "Désactivé",
+        };
+        terrain.Toggled += (_, _) => { if (terrain.IsOn != Store.D.ModeTerrain) fenetre.BasculerModeTerrain(); };
+        page.Children.Add(terrain);
+        page.Children.Add(Ui.Text("Aussi accessible en un clic en bas du menu de gauche.", 12, color: Ui.Secondaire));
+
         page.Children.Add(Sous("Version"));
         var etatMaj = new StackPanel { Spacing = 6 };
         var ligneMaj = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };

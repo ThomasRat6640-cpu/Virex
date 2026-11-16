@@ -159,6 +159,8 @@ sealed class Donnees
     /// Identifiants des calculateurs mis en favoris, dans l'ordre d'ajout.
     /// Bloc « Méthode et hypothèses » ouvert en haut des résultats.
     public bool MethodeOuverte { get; set; } = true;
+    /// Mode terrain : textes agrandis et thème clair forcé (lisible en plein jour, sur tablette).
+    public bool ModeTerrain { get; set; }
     public List<string> Favoris { get; set; } = [];
     public List<CasType> CasTypes { get; set; } = [];
     public List<Cartouche> Cartouches { get; set; } = [];

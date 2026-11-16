@@ -40,7 +40,10 @@
 - Favoris et cas types de l'utilisateur faits le 16/11/2026 (`Favoris`, `CasTypes` dans `Store.cs`). Des cas types fournis d'office demanderaient des valeurs métier dans le cœur.
 - Hypothèses en haut et cartouche au choix sur les notes faits le 16/11/2026 (`ResultsView.Fill(..., methodeEnHaut:)`, `NoteContext.Cartouche`).
 - Jauges faites le 16/11/2026 sans toucher au cœur (`Taux.cs` lit les textes de `Check`). Le mode `--snapshot` contrôle chaque jauge contre le statut (« JAUGE INCOHÉRENTE » dans `snapshot.txt` si désaccord).
-- Suite de l'audit, dans l'ordre conseillé : mode terrain, aide au choix du matériel (avec Thomas).
+- Mode terrain fait le 16/11/2026 (`Store.D.ModeTerrain`, `Ui.Echelle`, `Ui.AppliquerModeTerrain`, `MainWindow.rafraichir`). Toute nouvelle page doit passer par `AfficherPage(...)` pour être redessinée au changement de mode, et utiliser `Ui.Text` pour suivre l'agrandissement.
+- Piège WinUI rencontré : un élément d'interface ne peut avoir qu'un parent. Ne jamais réutiliser un `StackPanel` gardé en champ dans un nouveau `Border`/`Card` : le recréer.
+- Tests d'interface : `SelectionItemPattern.Select` sur un élément de menu `SelectsOnInvoked = false` ne reproduit pas un clic ; pour ce bouton, tester avec un vrai clic souris (SendInput).
+- Suite de l'audit, dans l'ordre conseillé : aide au choix du matériel (avec Thomas).
 - Enzo veut à terme PC, Android et iOS, et vendre l'appli (modèle pas décidé). WinUI 3 ne couvre que Windows : prévoir une interface mobile sur le même cœur.
 
 ### Idées d'Enzo (15/11/2026), à discuter avec Thomas

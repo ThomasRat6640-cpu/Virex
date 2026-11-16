@@ -12,6 +12,8 @@ sealed class CalculatorView : UserControl
 {
     readonly Calculator calc;
     readonly Dictionary<string, Value> values;
+    /// Valeurs saisies en ce moment (copie).
+    public Dictionary<string, Value> Valeurs => new(values);
     readonly Dictionary<string, FrameworkElement> lignes = new();
     readonly List<(Expander groupe, List<Field> champs)> groupes = [];
     readonly StackPanel resultats = new() { Spacing = 14, Padding = new Thickness(8, 0, 28, 32) };
@@ -25,7 +27,8 @@ sealed class CalculatorView : UserControl
     readonly Button boutonEnregistrer = new();
 
     /// `projet` et `enregistre` : calcul rouvert depuis un projet, avec ses valeurs.
-    public CalculatorView(Calculator calc, MainWindow fenetre, Project? projet = null, SavedCalc? enregistre = null)
+    /// `depart` : valeurs à remettre dans les champs (page redessinée après un changement d'affichage).
+    public CalculatorView(Calculator calc, MainWindow fenetre, Project? projet = null, SavedCalc? enregistre = null, Dictionary<string, Value>? depart = null)
     {
         this.calc = calc;
         this.fenetre = fenetre;
@@ -102,7 +105,8 @@ sealed class CalculatorView : UserControl
         Content = racine;
 
         pret = true;
-        if (enregistre != null) Appliquer(f => enregistre.Values.TryGetValue(f.id, out var v) ? v.ToValue() : f.defaultValue);
+        if (depart != null) Appliquer(f => depart.TryGetValue(f.id, out var v) ? v : f.defaultValue);
+        else if (enregistre != null) Appliquer(f => enregistre.Values.TryGetValue(f.id, out var v) ? v.ToValue() : f.defaultValue);
         else Recalculer();
         Store.TouchRecent(calc.id);
     }
