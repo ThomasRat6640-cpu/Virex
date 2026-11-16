@@ -161,7 +161,7 @@ static class NotePdf
             page++;
             // Pied de page
             g.DrawLine(new XPen(Trait, 0.5), M, Ht - M - 4, L - M, Ht - M - 4);
-            g.DrawString("CalculLibre — logiciel gratuit créé par Thomas RAT et Enzo DEMAILLY", F(7.5), B(Doux), M, Ht - M + 7);
+            g.DrawString("CalculLibre — logiciel gratuit créé par Thomas RAT, Enzo DEMAILLY et Ethan DILLY", F(7.5), B(Doux), M, Ht - M + 7);
             string num = $"Page {page}";
             g.DrawString(num, F(7.5), B(Doux), L - M - g.MeasureString(num, F(7.5)).Width, Ht - M + 7);
             if (page == 1) EnTete(); else EnTeteCourant();

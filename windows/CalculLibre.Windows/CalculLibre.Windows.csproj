@@ -8,7 +8,7 @@
     <AssemblyName>CalculLibre</AssemblyName>
     <Version>1.0.0</Version>
     <Product>CalculLibre</Product>
-    <Company>Thomas RAT et Enzo DEMAILLY</Company>
+    <Company>Thomas RAT, Enzo DEMAILLY et Ethan DILLY</Company>
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <UseWinUI>true</UseWinUI>
