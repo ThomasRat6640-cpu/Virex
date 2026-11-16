@@ -127,6 +127,19 @@ static class Snapshot
                 }
                 catch (Exception e) { journal.Add($"PLANTAGE câblage {k + 1} : {e.Message}"); }
             }
+            // Câblage saisi à la main : deux chaudières en cascade, références variées du catalogue chaufferie
+            if ("elec-cablage".StartsWith(prefixe.Length > 12 ? prefixe[..12] : prefixe))
+            {
+                try
+                {
+                    var inst = new CablageInstallation { name = "Cascade de deux chaudières" };
+                    foreach (var (type, reference) in new[] { ("sondeExt", ""), ("sonde", "g.sonde.pt1000"), ("thermostat", ""), ("pompe", "g.pompe.pwm"), ("pompe", ""),
+                                                              ("vanne3V", "g.vanne3V.010"), ("chaudiere", ""), ("chaudiere", "g.chaudiere.bus"), ("alarme", "") })
+                        inst.appareils.Add(new CablageAppareil { type = type, repere = Cablage.repereSuivant(inst, type), reference = reference });
+                    await Enregistrer(PidDraw.Vue(CablageDraw.Sketch("Câblage électrique — " + inst.name, Cablage.compute(inst))), hote, Path.Combine(dossier, "elec-cablage-main.png"), journal);
+                }
+                catch (Exception e) { journal.Add($"PLANTAGE câblage à la main : {e.Message}"); }
+            }
         }
         catch (Exception e) { journal.Add("ERREUR : " + e); }
         try { File.WriteAllLines(Path.Combine(dossier, "snapshot.txt"), journal); } catch { }

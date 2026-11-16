@@ -78,4 +78,78 @@ public class CablageTests
         Assert.Null(rep["exception"]);
         Assert.NotEmpty((JsonArray)rep["results"]!["regulateurs"]!);
     }
+
+    /// Liste d'appareils saisie à la main, sans schéma hydraulique : n'importe quelle chaufferie se câble.
+    [Fact]
+    public void ListeSaisieALaMain()
+    {
+        var inst = new CablageInstallation { name = "Cascade" };
+        foreach (string t in new[] { "chaudiere", "chaudiere", "pompe", "vanne3V", "sondeExt", "thermostat", "appoint" })
+            inst.appareils.Add(new CablageAppareil { type = t, repere = Cablage.repereSuivant(inst, t) });
+        Assert.Equal(new[] { "CH1", "CH2", "P1", "V3V1", "SE1", "TA1", "RE1" }, inst.appareils.Select(a => a.repere));
+
+        var r = Cablage.compute(inst);
+        var g = r.regulateurs.Single();
+        Assert.Equal("Régulation", g.label);
+        Assert.Equal(new[] { "SE1", "TA1", "P1", "V3V1", "CH1", "CH2", "RE1" }, g.liaisons.Select(l => l.appareil));   // sondes, contacts, sorties, générateurs
+        Assert.Equal((1, 1, 6, 0), (g.entreesSonde, g.entreesContact, g.sortiesRelais, g.sortiesAnalogiques));           // 1 + 2 (vanne) + 2 chaudières + appoint
+        Assert.Equal("B1 · M", g.liaisons[0].bornes);
+        Assert.Equal("D1 · M", g.liaisons[1].bornes);
+        Assert.Equal("Q2 · Q3 · N · PE", g.liaisons[3].bornes);
+        Assert.All(g.liaisons, l => Assert.StartsWith("Générique — ", l.reference));
+        Assert.Equal(1 + 3, r.alimentations.Count);   // régulateur, 2 chaudières, appoint
+        Assert.Equal(2, Elec.generer(Cablage.texteTableau(inst)).tableau.circuits.Count(c => c.type == "chaudiere"));
+
+        var nomenclature = Cablage.note(inst).tables.Single(t => t.title.StartsWith("Nomenclature"));
+        Assert.Contains(nomenclature.rows, row => row[0] == "2" && row[1] == "Chaudière" && row[3] == "CH1, CH2");
+        Assert.NotNull(Cablage.note(new CablageInstallation()).error);
+    }
+
+    /// La référence choisie dans le catalogue change le câble, les bornes et le compte des sorties.
+    [Fact]
+    public void LaReferenceChangeLeCablage()
+    {
+        var inst = new CablageInstallation();
+        inst.appareils.Add(new CablageAppareil { type = "vanne3V", repere = "V3V1", reference = "g.vanne3V.010" });
+        inst.appareils.Add(new CablageAppareil { type = "pompe", repere = "P1", reference = "g.pompe.pwm" });
+        inst.appareils.Add(new CablageAppareil { type = "chaudiere", repere = "CH1", reference = "g.chaudiere.bus" });
+        inst.appareils.Add(new CablageAppareil { type = "sonde", repere = "S1", reference = "inconnue" });   // référence disparue : celle par défaut
+        var g = Cablage.compute(inst).regulateurs.Single();
+        var v = g.liaisons.Single(l => l.appareil == "V3V1");
+        Assert.Equal("3 × 0,75 mm²", v.cable);
+        Assert.Equal("Y1 · M · 24 V", v.bornes);
+        Assert.False(v.puissance);
+        var p = g.liaisons.Single(l => l.appareil == "P1");
+        Assert.Equal("Q1 · N · PE + Y2 · M", p.bornes);
+        Assert.True(p.puissance);
+        Assert.Equal("bus", g.liaisons.Single(l => l.appareil == "CH1").bornes);
+        Assert.Equal((1, 2), (g.sortiesRelais, g.sortiesAnalogiques));
+        Assert.Contains("NTC", g.liaisons.Single(l => l.appareil == "S1").reference);
+    }
+
+    /// Références ajoutées par l'utilisateur au catalogue chaufferie, et aller-retour JSON.
+    [Fact]
+    public void CatalogueDeLUtilisateur()
+    {
+        var perso = new List<CablageReference> { new("u1", "pompe", "Marque d'essai", "Modèle 25-60", cable: "3G2,5 mm²") };
+        Assert.Equal(new[] { "g.pompe.fixe", "g.pompe.pwm", "u1" }, Cablage.referencesDe("pompe", perso).Select(x => x.id));
+        Assert.All(Cablage.types, t => Assert.NotEmpty(Cablage.referencesDe(t.id)));   // chaque type a au moins une référence générique
+        Assert.Equal(Cablage.catalogue.Count, Cablage.catalogue.Select(x => x.id).Distinct().Count());
+
+        var inst = new CablageInstallation { name = "Essai" };
+        inst.appareils.Add(new CablageAppareil { type = "pompe", repere = "P chauffage", reference = "u1", regulateur = "Régul. A" });
+        inst.appareils.Add(new CablageAppareil { type = "sonde", repere = "S1", regulateur = "Régul. B" });
+        var l = Cablage.compute(inst, perso).liaisons.First();
+        Assert.Equal("Marque d'essai — Modèle 25-60", l.reference);
+        Assert.Equal("3G2,5 mm²", l.cable);
+        Assert.Equal(2, Cablage.compute(inst, perso).regulateurs.Count);
+
+        var relu = Cablage.fromJson((JsonObject)JsonNode.Parse(Cablage.toJson(inst).ToJsonString())!);
+        Assert.Equal(Cablage.toJson(inst).ToJsonString(), Cablage.toJson(relu).ToJsonString());
+        var rep = (JsonObject)JsonNode.Parse(Api.call(new JsonObject { ["op"] = "elec.cablage", ["installation"] = Cablage.toJson(inst),
+            ["catalogue"] = new JsonArray(perso.Select(Cablage.referenceJson).ToArray()) }.ToJsonString()))!;
+        Assert.Null(rep["exception"]);
+        Assert.Equal("3G2,5 mm²", (string)rep["results"]!["regulateurs"]![0]!["liaisons"]![0]!["cable"]!);
+        Assert.NotEmpty((JsonArray)JsonNode.Parse(Api.call("{\"op\":\"elec.cablageCatalogue\"}"))!["types"]!);
+    }
 }

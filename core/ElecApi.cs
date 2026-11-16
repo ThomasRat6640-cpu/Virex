@@ -25,10 +25,14 @@ public static class ElecApi
         // { "op": "elec.cablage", "schema": {...schéma P&ID...} } → câblage de la chaufferie + note + texte du tableau électrique
         Api.Extensions["elec.cablage"] = q =>
         {
-            var s = Pid.fromJson(q["schema"] as JsonObject ?? new JsonObject());
-            return new JsonObject { ["results"] = Cablage.resultsJson(Cablage.compute(s)), ["note"] = Api.result(Cablage.note(s)), ["summary"] = Cablage.summary,
-                                    ["references"] = strs(Cablage.references), ["limits"] = strs(Cablage.limits), ["tableau"] = Cablage.texteTableau(s) };
+            // Soit la liste d'appareils ("installation", avec les références de l'utilisateur dans "catalogue"), soit un schéma P&ID ("schema")
+            var inst = q["installation"] is JsonObject i ? Cablage.fromJson(i) : Cablage.depuisSchema(Pid.fromJson(q["schema"] as JsonObject ?? new JsonObject()));
+            var perso = Cablage.referencesFromJson(q["catalogue"]);
+            return new JsonObject { ["installation"] = Cablage.toJson(inst), ["results"] = Cablage.resultsJson(Cablage.compute(inst, perso)), ["note"] = Api.result(Cablage.note(inst, perso)),
+                                    ["summary"] = Cablage.summary, ["references"] = strs(Cablage.references), ["limits"] = strs(Cablage.limits), ["tableau"] = Cablage.texteTableau(inst) };
         };
+        // { "op": "elec.cablageCatalogue" } → types d'appareils câblables et références génériques du catalogue chaufferie
+        Api.Extensions["elec.cablageCatalogue"] = _ => Cablage.catalogueJson();
         // { "op": "elec.types" } → types de circuits proposés dans la liste
         Api.Extensions["elec.types"] = _ => new JsonArray(Elec.types.Select(t => (JsonNode)new JsonObject
             { ["id"] = t.id, ["label"] = t.label, ["puissance"] = t.puissance, ["section"] = t.section, ["calibre"] = t.calibre, ["typeA"] = t.typeA }).ToArray());

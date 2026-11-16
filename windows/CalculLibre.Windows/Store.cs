@@ -158,6 +158,19 @@ sealed class Donnees
     public string LecturePlans { get; set; } = "claude";
     /// Modèle d'IA locale choisi la dernière fois dans Ollama.
     public string ModeleOllama { get; set; } = "";
+    /// Catalogue chaufferie : les références de matériel ajoutées par l'utilisateur (câblage de chaufferie).
+    public List<RefChaufferie> CatalogueChaufferie { get; set; } = [];
+}
+
+/// Une référence du catalogue chaufferie saisie par l'utilisateur. `Type` : identifiant de Cablage.types.
+sealed class RefChaufferie
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+    public string Type { get; set; } = "pompe";
+    public string Marque { get; set; } = "";
+    public string Reference { get; set; } = "";
+    /// Câble de cette référence ; vide = le câble habituel du type.
+    public string Cable { get; set; } = "";
 }
 
 static class Store

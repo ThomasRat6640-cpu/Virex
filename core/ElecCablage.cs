@@ -1,27 +1,56 @@
-// Câblage électrique d'une chaufferie, déduit d'un schéma P&ID : chaque sonde, circulateur, vanne motorisée et
-// générateur du schéma hydraulique reçoit sa liaison vers le régulateur (fonction, câble, bornes).
-// Les interfaces ne font que dessiner.
+// Câblage électrique d'une chaufferie : une liste d'appareils (sondes, circulateurs, vannes motorisées, générateurs…),
+// chacun avec sa référence du catalogue chaufferie, reliés à leur régulateur (fonction, câble, bornes).
+// La liste se saisit à la main, ou se déduit d'un schéma P&ID. Les interfaces ne font que dessiner.
 using System.Text.Json.Nodes;
 
 namespace CalculLibre.Core;
 
-/// Une liaison entre un régulateur et un appareil du schéma.
+/// Un type d'appareil que l'on sait câbler.
+/// `bornes` : sonde, contact, relais, relais2 (vanne 3 points), sec (contact sec), serie, analog, relais+analog, bus.
+/// `rang` : ordre d'affichage (0 sondes, 1 contacts, 2 sorties, 3 générateurs). `alim` : type de circuit du tableau (Elec.types), ou "".
+public sealed record CablageType(string id, string nom, string prefixe, string famille, string fonction, string cable, bool puissance, int rang, string bornes, string alim = "");
+
+/// Une référence du catalogue chaufferie : un matériel précis pour un type d'appareil.
+/// `cable`, `bornes`, `fonction` vides : ceux du type. Les références « Générique » viennent du cœur, les autres sont saisies par l'utilisateur.
+public sealed record CablageReference(string id, string type, string marque, string reference, string cable = "", string bornes = "", string fonction = "")
+{
+    public string libelle => marque.Length > 0 ? $"{marque} — {reference}" : reference;
+}
+
+/// Un appareil de la chaufferie à câbler.
+public sealed class CablageAppareil
+{
+    public string type = "sonde";
+    public string repere = "";
+    /// Identifiant de la référence choisie dans le catalogue ; vide = première référence générique du type.
+    public string reference = "";
+    public string regulateur = "Régulation";
+    /// Identifiant de l'organe dans le schéma P&ID d'origine ; vide si l'appareil a été ajouté à la main.
+    public string itemId = "";
+    public CablageAppareil copy() => (CablageAppareil)MemberwiseClone();
+}
+
+public sealed class CablageInstallation
+{
+    public string name = "Chaufferie";
+    public List<CablageAppareil> appareils = [];
+}
+
+/// Une liaison entre un régulateur et un appareil.
 public sealed class CablageLiaison
 {
-    public string repere = "", itemId = "", appareil = "", nom = "", fonction = "", cable = "", bornes = "";
-    /// Vrai : liaison en 230 V. Faux : très basse tension (sonde, contact, bus).
+    public string repere = "", itemId = "", appareil = "", nom = "", reference = "", fonction = "", cable = "", bornes = "";
+    /// Vrai : liaison en 230 V. Faux : très basse tension (sonde, contact, bus, signal).
     public bool puissance;
-    /// Ordre d'affichage : 0 sondes, 1 contacts, 2 sorties 230 V, 3 générateur.
+    /// Ordre d'affichage : 0 sondes, 1 contacts, 2 sorties, 3 générateurs.
     public int rang;
 }
 
 public sealed class CablageRegulateur
 {
     public string label = "Régulation";
-    /// Identifiant du régulateur dans le schéma ; vide s'il n'est pas dessiné.
-    public string itemId = "";
     public List<CablageLiaison> liaisons = [];
-    public int entreesSonde, entreesContact, sortiesRelais;
+    public int entreesSonde, entreesContact, sortiesRelais, sortiesAnalogiques;
 }
 
 /// Une alimentation à prévoir au tableau électrique.
@@ -36,89 +65,193 @@ public sealed class CablageResultats
 
 public static class Cablage
 {
-    /// Ce qu'on sait câbler : nom court, fonction, câble, 230 V ou non, rang d'affichage.
-    static (string nom, string fonction, string cable, bool puissance, int rang)? Regle(SymbolKind k)
+    const string Sonde = "Mesures", Secu = "Sécurités et contacts", Org = "Pompes et vannes", Prod = "Production", Div = "Divers";
+
+    /// Tout ce que l'on sait câbler dans une chaufferie.
+    public static readonly List<CablageType> types =
+    [
+        new("sonde", "Sonde", "S", Sonde, "Mesure de température (entrée sonde)", "2 × 0,75 mm²", false, 0, "sonde"),
+        new("sondeExt", "Sonde extérieure", "SE", Sonde, "Température extérieure, pour la loi d'eau (entrée sonde)", "2 × 0,75 mm²", false, 0, "sonde"),
+        new("sondeAmb", "Sonde d'ambiance", "SA", Sonde, "Température de la pièce (entrée sonde)", "2 × 0,75 mm²", false, 0, "sonde"),
+        new("sondePression", "Sonde de pression", "SP", Sonde, "Mesure de pression (entrée 4-20 mA ou 0-10 V)", "2 × 0,75 mm² blindé", false, 0, "sonde"),
+        new("thermostat", "Thermostat d'ambiance", "TA", Secu, "Demande de chauffage de la zone (entrée tout ou rien)", "2 × 0,75 mm²", false, 1, "contact"),
+        new("flowSwitch", "Contrôleur de débit", "FS", Secu, "Contact de débit (entrée tout ou rien)", "2 × 0,75 mm²", false, 1, "contact"),
+        new("pressostat", "Pressostat", "HP", Secu, "Contact de sécurité pression (entrée tout ou rien)", "2 × 0,75 mm²", false, 1, "contact"),
+        new("manqueEau", "Sécurité manque d'eau", "ME", Secu, "Contact de sécurité manque d'eau (entrée tout ou rien)", "2 × 0,75 mm²", false, 1, "contact"),
+        new("debitmetre", "Débitmètre", "D", Secu, "Impulsions de débit (entrée tout ou rien)", "2 × 0,75 mm²", false, 1, "contact"),
+        new("compteur", "Compteur", "CE", Secu, "Impulsions de comptage (entrée tout ou rien)", "2 × 0,75 mm²", false, 1, "contact"),
+        new("aquastat", "Aquastat", "AQ", Secu, "Sécurité : coupe le circulateur, câblé en série sur son alimentation", "3G1,5 mm²", true, 2, "serie"),
+        new("pompe", "Circulateur", "P", Org, "Marche / arrêt du circulateur (sortie relais 230 V)", "3G1,5 mm²", true, 2, "relais"),
+        new("vanne3V", "Vanne 3 voies", "V3V", Org, "Servomoteur 3 points : ouverture, fermeture (2 sorties relais 230 V)", "4G1,5 mm²", true, 2, "relais2"),
+        new("vanne2V", "Vanne 2 voies", "V2V", Org, "Vanne motorisée tout ou rien (sortie relais 230 V)", "3G1,5 mm²", true, 2, "relais"),
+        new("electrovanne", "Électrovanne", "EV", Org, "Bobine d'électrovanne (sortie relais 230 V)", "3G1,5 mm²", true, 2, "relais"),
+        new("chaudiere", "Chaudière", "CH", Prod, "Demande de chauffe (contact sec ou bus, selon la notice)", "2 × 0,75 mm²", false, 3, "sec", "chaudiere"),
+        new("pac", "Pompe à chaleur", "PAC", Prod, "Demande de marche (contact sec ou bus, selon la notice)", "2 × 0,75 mm²", false, 3, "sec", "pac"),
+        new("groupeFroid", "Groupe froid", "GF", Prod, "Demande de marche (contact sec ou bus, selon la notice)", "2 × 0,75 mm²", false, 3, "sec", "pac"),
+        new("compresseur", "Compresseur", "CP", Prod, "Commande du contacteur du compresseur (sortie relais 230 V)", "3G1,5 mm²", true, 3, "relais", "pac"),
+        new("appoint", "Appoint électrique", "RE", Prod, "Commande du contacteur de la résistance d'appoint (sortie relais 230 V)", "3G1,5 mm²", true, 3, "relais", "chauffeeau"),
+        new("alarme", "Report de défaut", "AL", Div, "Voyant ou alarme de synthèse (contact sec)", "2 × 0,75 mm²", false, 2, "sec"),
+    ];
+
+    public static CablageType type(string id) => types.FirstOrDefault(t => t.id == id) ?? types[0];
+
+    /// Références génériques du catalogue chaufferie : les variantes de technologie qui changent le câblage.
+    /// La première de chaque type est celle prise par défaut. Les marques et références réelles s'ajoutent par l'utilisateur.
+    public static readonly List<CablageReference> catalogue = Generiques();
+
+    static List<CablageReference> Generiques()
     {
-        if (k == SymbolKind.sonde) return ("Sonde", "Mesure de température (entrée sonde)", "2 × 0,75 mm²", false, 0);
-        if (k == SymbolKind.sondePression) return ("Sonde de pression", "Mesure de pression (entrée 4-20 mA ou 0-10 V)", "2 × 0,75 mm² blindé", false, 0);
-        if (k == SymbolKind.flowSwitch) return ("Contrôleur de débit", "Contact de débit (entrée tout ou rien)", "2 × 0,75 mm²", false, 1);
-        if (k == SymbolKind.pressostat) return ("Pressostat", "Contact de sécurité pression (entrée tout ou rien)", "2 × 0,75 mm²", false, 1);
-        if (k == SymbolKind.debitmetre) return ("Débitmètre", "Impulsions de débit (entrée tout ou rien)", "2 × 0,75 mm²", false, 1);
-        if (k == SymbolKind.compteurCalo || k == SymbolKind.compteurEau) return ("Compteur", "Impulsions de comptage (entrée tout ou rien)", "2 × 0,75 mm²", false, 1);
-        if (k == SymbolKind.aquastat) return ("Aquastat", "Sécurité : coupe le circulateur, câblé en série sur son alimentation", "3G1,5 mm²", true, 2);
-        if (k == SymbolKind.pompe) return ("Circulateur", "Marche / arrêt du circulateur (sortie relais 230 V)", "3G1,5 mm²", true, 2);
-        if (k == SymbolKind.vanne3V) return ("Vanne 3 voies", "Servomoteur 3 points : ouverture, fermeture (2 sorties relais 230 V)", "4G1,5 mm²", true, 2);
-        if (k == SymbolKind.vanne2VMot) return ("Vanne 2 voies", "Vanne motorisée tout ou rien (sortie relais 230 V)", "3G1,5 mm²", true, 2);
-        if (k == SymbolKind.electrovanne) return ("Électrovanne", "Bobine d'électrovanne (sortie relais 230 V)", "3G1,5 mm²", true, 2);
-        if (k == SymbolKind.chaudiere) return ("Chaudière", "Demande de chauffe (contact sec ou bus, selon la notice)", "2 × 0,75 mm²", false, 3);
-        if (k == SymbolKind.pac) return ("Pompe à chaleur", "Demande de marche (contact sec ou bus, selon la notice)", "2 × 0,75 mm²", false, 3);
-        if (k == SymbolKind.groupeFroid) return ("Groupe froid", "Demande de marche (contact sec ou bus, selon la notice)", "2 × 0,75 mm²", false, 3);
-        if (k == SymbolKind.compresseur) return ("Compresseur", "Commande du contacteur du compresseur (sortie relais 230 V)", "3G1,5 mm²", true, 3);
+        const string G = "Générique";
+        var l = new List<CablageReference>
+        {
+            new("g.sonde.ntc", "sonde", G, "Sonde NTC 10 kΩ, à plongeur ou d'applique"),
+            new("g.sonde.pt1000", "sonde", G, "Sonde Pt1000"),
+            new("g.sondeExt.ntc", "sondeExt", G, "Sonde extérieure NTC, façade nord"),
+            new("g.sondeAmb.ntc", "sondeAmb", G, "Sonde d'ambiance NTC"),
+            new("g.sondeAmb.bus", "sondeAmb", G, "Commande d'ambiance sur bus", bornes: "bus", fonction: "Température et réglages de la pièce, par le bus du régulateur"),
+            new("g.sondePression.420", "sondePression", G, "Transmetteur 4-20 mA"),
+            new("g.sondePression.010", "sondePression", G, "Transmetteur 0-10 V, alimenté 24 V", cable: "3 × 0,75 mm² blindé"),
+            new("g.thermostat.sec", "thermostat", G, "Thermostat à contact sec"),
+            new("g.thermostat.230", "thermostat", G, "Thermostat 230 V", cable: "3G1,5 mm²", fonction: "Demande de chauffage de la zone, thermostat alimenté en 230 V"),
+            new("g.pompe.fixe", "pompe", G, "Circulateur 230 V, marche / arrêt"),
+            new("g.pompe.pwm", "pompe", G, "Circulateur à vitesse variable, signal PWM ou 0-10 V", cable: "3G1,5 mm² + 2 × 0,75 mm²", bornes: "relais+analog",
+                fonction: "Alimentation 230 V par relais, vitesse par signal PWM ou 0-10 V"),
+            new("g.vanne3V.3pts", "vanne3V", G, "Servomoteur 3 points 230 V"),
+            new("g.vanne3V.010", "vanne3V", G, "Servomoteur 0-10 V, alimenté 24 V", cable: "3 × 0,75 mm²", bornes: "analog", fonction: "Position de la vanne par signal 0-10 V (sortie analogique)"),
+            new("g.vanne2V.tor", "vanne2V", G, "Vanne motorisée tout ou rien 230 V"),
+            new("g.vanne2V.fin", "vanne2V", G, "Vanne tout ou rien 230 V avec contact de fin de course", cable: "5G1,5 mm²",
+                fonction: "Vanne motorisée tout ou rien, le contact de fin de course autorise le circulateur"),
+            new("g.chaudiere.sec", "chaudiere", G, "Commande par contact sec"),
+            new("g.chaudiere.bus", "chaudiere", G, "Commande par bus de communication", bornes: "bus", fonction: "Demande de chauffe et consigne par le bus (protocole selon la notice)"),
+            new("g.pac.sec", "pac", G, "Commande par contact sec"),
+            new("g.pac.bus", "pac", G, "Commande par bus de communication", bornes: "bus", fonction: "Demande de marche et consigne par le bus (protocole selon la notice)"),
+        };
+        // Les autres types : une seule référence générique, celle du type
+        foreach (var t in types.Where(t => !l.Any(x => x.type == t.id))) l.Add(new($"g.{t.id}", t.id, G, t.nom + " standard"));
+        return l;
+    }
+
+    /// Références proposées pour un type : les génériques, puis celles de l'utilisateur.
+    public static List<CablageReference> referencesDe(string type, IEnumerable<CablageReference>? perso = null)
+        => catalogue.Where(r => r.type == type).Concat((perso ?? []).Where(r => r.type == type)).ToList();
+
+    /// Repère suivant pour un nouvel appareil de ce type : S1, S2, P1…
+    public static string repereSuivant(CablageInstallation inst, string type)
+    {
+        string p = Cablage.type(type).prefixe;
+        for (int n = 1; ; n++) if (!inst.appareils.Any(a => a.repere == p + n)) return p + n;
+    }
+
+    // MARK: Depuis un schéma P&ID
+
+    static string? TypeDe(SchemaItem it)
+    {
+        var k = it.kind;
+        if (k == SymbolKind.sonde) return Assistant.norm(it.label).Contains("ext") ? "sondeExt" : "sonde";
+        if (k == SymbolKind.sondePression) return "sondePression";
+        if (k == SymbolKind.flowSwitch) return "flowSwitch";
+        if (k == SymbolKind.pressostat) return "pressostat";
+        if (k == SymbolKind.debitmetre) return "debitmetre";
+        if (k == SymbolKind.compteurCalo || k == SymbolKind.compteurEau) return "compteur";
+        if (k == SymbolKind.aquastat) return "aquastat";
+        if (k == SymbolKind.pompe) return "pompe";
+        if (k == SymbolKind.vanne3V) return "vanne3V";
+        if (k == SymbolKind.vanne2VMot) return "vanne2V";
+        if (k == SymbolKind.electrovanne) return "electrovanne";
+        if (k == SymbolKind.chaudiere) return "chaudiere";
+        if (k == SymbolKind.pac) return "pac";
+        if (k == SymbolKind.groupeFroid) return "groupeFroid";
+        if (k == SymbolKind.compresseur) return "compresseur";
         return null;
     }
 
-    public static CablageResultats compute(Schema s)
+    /// Liste des appareils à câbler d'un schéma P&ID. Le régulateur de chacun est celui auquel une liaison de
+    /// régulation le relie sur le schéma, sinon le premier.
+    public static CablageInstallation depuisSchema(Schema s)
     {
-        var r = new CablageResultats();
-        foreach (var it in s.items.Where(i => i.kind == SymbolKind.regulateur))
-            r.regulateurs.Add(new CablageRegulateur { label = it.label.Length > 0 ? it.label : "Régulation", itemId = it.id });
-        var parId = r.regulateurs.ToDictionary(x => x.itemId);
-
-        // Régulateur de chaque appareil : celui auquel une liaison de régulation le relie sur le schéma, sinon le premier.
-        CablageRegulateur Pour(SchemaItem it)
-        {
-            foreach (var p in s.pipes.Where(p => p.role == PipeRole.signal && (p.from == it.id || p.to == it.id)))
-                if (parId.TryGetValue(p.from == it.id ? p.to : p.from, out var relie)) return relie;
-            if (r.regulateurs.Count == 0) r.regulateurs.Add(new CablageRegulateur());
-            return r.regulateurs[0];
-        }
-
+        var inst = new CablageInstallation { name = s.name };
+        var regs = s.items.Where(i => i.kind == SymbolKind.regulateur).ToDictionary(i => i.id, i => i.label.Length > 0 ? i.label : "Régulation");
+        string defaut = regs.Count > 0 ? regs.Values.First() : "Régulation";
         foreach (var it in s.items)
         {
-            if (Regle(it.kind) is not { } regle) continue;
-            Pour(it).liaisons.Add(new CablageLiaison { itemId = it.id, appareil = it.label.Length > 0 ? it.label : it.kind.prefixe, nom = regle.nom, fonction = regle.fonction,
-                                                       cable = regle.cable, puissance = regle.puissance, rang = regle.rang });
+            if (TypeDe(it) is not { } ty) continue;
+            string reg = defaut;
+            foreach (var p in s.pipes.Where(p => p.role == PipeRole.signal && (p.from == it.id || p.to == it.id)))
+                if (regs.TryGetValue(p.from == it.id ? p.to : p.from, out var relie)) { reg = relie; break; }
+            inst.appareils.Add(new CablageAppareil { type = ty, repere = it.label.Length > 0 ? it.label : it.kind.prefixe, regulateur = reg, itemId = it.id });
         }
-        r.regulateurs.RemoveAll(x => x.liaisons.Count == 0);
+        return inst;
+    }
+
+    public static CablageResultats compute(Schema s) => compute(depuisSchema(s));
+
+    // MARK: Calcul
+
+    /// `perso` : références ajoutées par l'utilisateur au catalogue chaufferie.
+    public static CablageResultats compute(CablageInstallation inst, IEnumerable<CablageReference>? perso = null)
+    {
+        var r = new CablageResultats();
+        var persos = (perso ?? []).ToList();
+        var modes = new Dictionary<CablageLiaison, string>();
+        foreach (var a in inst.appareils)
+        {
+            var ty = type(a.type);
+            var refs = referencesDe(ty.id, persos);
+            var rf = refs.FirstOrDefault(x => x.id == a.reference) ?? refs.FirstOrDefault();
+            string nomReg = a.regulateur.Trim().Length > 0 ? a.regulateur.Trim() : "Régulation";
+            var rg = r.regulateurs.FirstOrDefault(x => x.label == nomReg);
+            if (rg == null) r.regulateurs.Add(rg = new CablageRegulateur { label = nomReg });
+            string mode = rf != null && rf.bornes.Length > 0 ? rf.bornes : ty.bornes;
+            var l = new CablageLiaison
+            {
+                itemId = a.itemId, appareil = a.repere.Length > 0 ? a.repere : ty.prefixe, nom = ty.nom, reference = rf?.libelle ?? "",
+                fonction = rf != null && rf.fonction.Length > 0 ? rf.fonction : ty.fonction, cable = rf != null && rf.cable.Length > 0 ? rf.cable : ty.cable,
+                rang = ty.rang,
+            };
+            l.puissance = mode is "relais" or "relais2" or "serie" or "relais+analog" || l.cable.Contains('G');   // « 3G… » : câble avec terre, donc 230 V
+            modes[l] = mode;
+            rg.liaisons.Add(l);
+        }
 
         // Repères des câbles et des bornes. Les noms de bornes sont génériques : la notice du régulateur donne les vrais.
         int w = 1;
         foreach (var rg in r.regulateurs)
         {
             rg.liaisons = rg.liaisons.OrderBy(l => l.rang).ToList();
-            int relais = 0;
             foreach (var l in rg.liaisons)
             {
                 l.repere = "W" + w++;
-                var kind = s.item(l.itemId)?.kind;
-                if (kind == SymbolKind.aquastat) l.bornes = "série circulateur";
-                else if (l.rang == 0) l.bornes = $"B{++rg.entreesSonde} · M";
-                else if (l.rang == 1) l.bornes = $"D{++rg.entreesContact} · M";
-                else if (kind == SymbolKind.vanne3V) { l.bornes = $"Q{relais + 1} · Q{relais + 2} · N · PE"; relais += 2; }
-                else if (l.puissance) l.bornes = $"Q{++relais} · N · PE";
-                else l.bornes = $"Q{++relais} (contact sec)";
+                switch (modes[l])
+                {
+                    case "sonde": l.bornes = $"B{++rg.entreesSonde} · M"; break;
+                    case "contact": l.bornes = $"D{++rg.entreesContact} · M"; break;
+                    case "serie": l.bornes = "série circulateur"; break;
+                    case "relais2": l.bornes = $"Q{rg.sortiesRelais + 1} · Q{rg.sortiesRelais + 2} · N · PE"; rg.sortiesRelais += 2; break;
+                    case "relais": l.bornes = $"Q{++rg.sortiesRelais} · N · PE"; break;
+                    case "relais+analog": l.bornes = $"Q{++rg.sortiesRelais} · N · PE + Y{++rg.sortiesAnalogiques} · M"; break;
+                    case "analog": l.bornes = $"Y{++rg.sortiesAnalogiques} · M · 24 V"; break;
+                    case "bus": l.bornes = "bus"; break;
+                    default: l.bornes = $"Q{++rg.sortiesRelais} (contact sec)"; break;
+                }
             }
-            rg.sortiesRelais = relais;
         }
 
         // Alimentations depuis le tableau : mêmes valeurs usuelles que pour le schéma unifilaire (Elec.types).
+        var regul = Elec.type("regulation");
         foreach (var rg in r.regulateurs)
+            r.alimentations.Add(new($"{rg.label} (régulateur)", $"3G{Fmt.n(regul.section)} mm²", $"Disjoncteur {Fmt.n(regul.calibre, 0)} A", "Alimente aussi les circulateurs et les vannes par ses sorties relais"));
+        foreach (var a in inst.appareils)
         {
-            var t = Elec.type("regulation");
-            r.alimentations.Add(new($"{rg.label} (régulateur)", $"3G{Fmt.n(t.section)} mm²", $"Disjoncteur {Fmt.n(t.calibre, 0)} A", "Alimente aussi les circulateurs et les vannes par ses sorties relais"));
-        }
-        foreach (var it in s.items)
-        {
-            string? id = it.kind == SymbolKind.chaudiere ? "chaudiere" : it.kind == SymbolKind.pac || it.kind == SymbolKind.groupeFroid || it.kind == SymbolKind.compresseur ? "pac" : null;
-            if (id == null) continue;
-            var t = Elec.type(id);
-            r.alimentations.Add(new(it.label.Length > 0 ? it.label : it.kind.nom, $"3G{Fmt.n(t.section)} mm²", $"Disjoncteur {Fmt.n(t.calibre, 0)} A",
-                                    id == "pac" ? "À vérifier sur la plaque signalétique (intensité maximale)" : "Circuit spécialisé"));
+            var ty = type(a.type);
+            if (ty.alim.Length == 0) continue;
+            var t = Elec.type(ty.alim);
+            r.alimentations.Add(new(a.repere.Length > 0 ? a.repere : ty.nom, $"3G{Fmt.n(t.section)} mm²", $"Disjoncteur {Fmt.n(t.calibre, 0)} A",
+                                    ty.alim == "chaudiere" ? "Circuit spécialisé" : "À vérifier sur la plaque signalétique (intensité maximale)"));
         }
         return r;
     }
 
-    public const string summary = "Câblage électrique de la chaufferie, déduit du schéma hydraulique : liaisons du régulateur vers les sondes, circulateurs, vannes motorisées et générateur.";
+    public const string summary = "Câblage électrique de la chaufferie : liaisons du régulateur vers les sondes, circulateurs, vannes motorisées et générateurs, avec les références du catalogue chaufferie.";
     public static readonly List<string> references =
     [
         "NF C 15-100 (installations électriques à basse tension)",
@@ -127,16 +260,18 @@ public static class Cablage
     public static readonly List<string> limits =
     [
         "Schéma de principe : à faire valider par un électricien qualifié avant tout travail",
-        "Repères de bornes génériques (B sonde, D contact, Q relais, M commun) : reprendre ceux de la notice du régulateur",
+        "Repères de bornes génériques (B sonde, D contact, Q relais, Y signal, M commun) : reprendre ceux de la notice du régulateur",
         "Sections usuelles pour des longueurs courantes en chaufferie ; pas de calcul de chute de tension ici",
         "Sorties relais : vérifier le courant admissible ; au-delà, commander le circulateur par un contacteur",
-        "Thermostats d'ambiance et organes non dessinés sur le schéma hydraulique : non câblés ici",
+        "Références génériques : elles décrivent une technologie, pas un produit. Vérifier le câblage sur la notice du matériel réellement posé",
     ];
 
-    public static CalcResult note(Schema s)
+    public static CalcResult note(Schema s) => note(depuisSchema(s));
+
+    public static CalcResult note(CablageInstallation inst, IEnumerable<CablageReference>? perso = null)
     {
-        var x = compute(s);
-        if (!x.liaisons.Any()) return CalcResult.failure("Ce schéma n'a ni régulation, ni circulateur, ni sonde à câbler.");
+        var x = compute(inst, perso);
+        if (!x.liaisons.Any()) return CalcResult.failure("Ajoute au moins un appareil à câbler : une sonde, un circulateur, une vanne motorisée, un générateur…");
         var r = new CalcResult();
         r.keyResults =
         [
@@ -145,45 +280,91 @@ public static class Cablage
             new KeyResult("Entrées tout ou rien", Fmt.n(x.regulateurs.Sum(g => g.entreesContact), 0)),
             new KeyResult("Sorties relais", Fmt.n(x.regulateurs.Sum(g => g.sortiesRelais), 0)),
         ];
+        if (x.regulateurs.Any(g => g.sortiesAnalogiques > 0)) r.keyResults.Add(new KeyResult("Sorties analogiques", Fmt.n(x.regulateurs.Sum(g => g.sortiesAnalogiques), 0)));
         foreach (var g in x.regulateurs)
-            r.tables.Add(new ResultTable($"Liaisons — {g.label} ({g.entreesSonde} entrée(s) sonde, {g.entreesContact} entrée(s) tout ou rien, {g.sortiesRelais} sortie(s) relais)",
-                ["Câble", "Appareil", "Type", "Fonction", "Câble conseillé", "Bornes", "Tension"],
-                g.liaisons.Select(l => new List<string> { l.repere, l.appareil, l.nom, l.fonction, l.cable, l.bornes, l.puissance ? "230 V" : "Très basse tension" }).ToList()));
+            r.tables.Add(new ResultTable($"Liaisons — {g.label} ({g.entreesSonde} entrée(s) sonde, {g.entreesContact} entrée(s) tout ou rien, {g.sortiesRelais} sortie(s) relais"
+                    + (g.sortiesAnalogiques > 0 ? $", {g.sortiesAnalogiques} sortie(s) analogique(s))" : ")"),
+                ["Câble", "Appareil", "Type", "Référence", "Fonction", "Câble conseillé", "Bornes", "Tension"],
+                g.liaisons.Select(l => new List<string> { l.repere, l.appareil, l.nom, l.reference, l.fonction, l.cable, l.bornes, l.puissance ? "230 V" : "Très basse tension" }).ToList()));
         r.tables.Add(new ResultTable("Alimentations à prévoir au tableau électrique", ["Appareil", "Câble", "Protection", "Remarque"],
             x.alimentations.Select(a => new List<string> { a.appareil, a.cable, a.protection, a.remarque }).ToList()));
+        // Nomenclature : combien de chaque référence
+        r.tables.Add(new ResultTable("Nomenclature du matériel", ["Quantité", "Type", "Référence", "Repères"],
+            x.liaisons.GroupBy(l => (l.nom, l.reference)).Select(g => new List<string> { Fmt.n(g.Count(), 0), g.Key.nom, g.Key.reference, string.Join(", ", g.Select(l => l.appareil)) }).ToList()));
         r.notes =
         [
             "Séparer les câbles de sonde (très basse tension) des câbles 230 V : goulottes ou conduits distincts.",
-            "Aquastat de plancher chauffant : il coupe directement le circulateur du plancher, sans passer par le régulateur.",
             "Le choix du régulateur se fait sur le nombre d'entrées et de sorties ci-dessus, avec une réserve.",
         ];
+        if (x.liaisons.Any(l => l.nom == "Aquastat")) r.notes.Add("Aquastat de plancher chauffant : il coupe directement le circulateur du plancher, sans passer par le régulateur.");
         return r;
     }
 
+    // MARK: Lien avec le tableau électrique
+
     /// Texte du tableau électrique de cette chaufferie, à donner à Elec.generer (schéma unifilaire).
-    public static string texteTableau(Schema s)
+    public static string texteTableau(Schema s) => texteTableau(depuisSchema(s));
+
+    public static string texteTableau(CablageInstallation inst)
     {
         var mots = new List<string> { "Tableau mono 9 kVA" };
-        foreach (var it in s.items)
+        foreach (var a in inst.appareils)
         {
-            if (it.kind == SymbolKind.chaudiere) mots.Add("chaudière");
-            else if (it.kind == SymbolKind.pac || it.kind == SymbolKind.groupeFroid) mots.Add("pompe à chaleur");
+            if (a.type == "chaudiere") mots.Add("chaudière");
+            else if (a.type is "pac" or "groupeFroid" or "compresseur") mots.Add("pompe à chaleur");
+            else if (a.type == "appoint") mots.Add("chauffe-eau");
         }
-        int pompes = s.items.Count(i => i.kind == SymbolKind.pompe);
+        int pompes = inst.appareils.Count(a => a.type == "pompe");
         if (pompes > 0) mots.Add($"{pompes} circulateur{(pompes > 1 ? "s" : "")}");
-        int regulateurs = Math.Max(1, s.items.Count(i => i.kind == SymbolKind.regulateur));
+        int regulateurs = Math.Max(1, inst.appareils.Select(a => a.regulateur.Trim()).Distinct().Count());
         mots.Add(regulateurs > 1 ? $"{regulateurs} régulations" : "régulation");
         return string.Join(", ", mots);
     }
+
+    // MARK: JSON
+
+    public static JsonObject toJson(CablageInstallation inst) => new()
+    {
+        ["name"] = inst.name,
+        ["appareils"] = new JsonArray(inst.appareils.Select(a => (JsonNode)new JsonObject
+            { ["type"] = a.type, ["repere"] = a.repere, ["reference"] = a.reference, ["regulateur"] = a.regulateur, ["item"] = a.itemId }).ToArray()),
+    };
+
+    static string T(JsonNode? n, string d) => n is JsonValue v && v.TryGetValue<string>(out var x) ? x : d;
+
+    public static CablageInstallation fromJson(JsonObject o)
+    {
+        var inst = new CablageInstallation { name = T(o["name"], "Chaufferie") };
+        foreach (var n in o["appareils"] as JsonArray ?? [])
+            if (n is JsonObject a)
+                inst.appareils.Add(new CablageAppareil { type = type(T(a["type"], "sonde")).id, repere = T(a["repere"], ""), reference = T(a["reference"], ""),
+                                                         regulateur = T(a["regulateur"], "Régulation"), itemId = T(a["item"], "") });
+        return inst;
+    }
+
+    public static JsonNode referenceJson(CablageReference r) => new JsonObject
+        { ["id"] = r.id, ["type"] = r.type, ["marque"] = r.marque, ["reference"] = r.reference, ["cable"] = r.cable, ["bornes"] = r.bornes, ["fonction"] = r.fonction };
+
+    public static List<CablageReference> referencesFromJson(JsonNode? n)
+        => (n as JsonArray ?? []).OfType<JsonObject>().Select(r => new CablageReference(T(r["id"], Guid.NewGuid().ToString()), type(T(r["type"], "sonde")).id,
+            T(r["marque"], ""), T(r["reference"], ""), T(r["cable"], ""), T(r["bornes"], ""), T(r["fonction"], ""))).ToList();
+
+    /// Types d'appareils et références génériques, pour remplir le tableau et le catalogue d'une interface.
+    public static JsonObject catalogueJson() => new()
+    {
+        ["types"] = new JsonArray(types.Select(t => (JsonNode)new JsonObject { ["id"] = t.id, ["nom"] = t.nom, ["prefixe"] = t.prefixe, ["famille"] = t.famille,
+            ["fonction"] = t.fonction, ["cable"] = t.cable, ["puissance"] = t.puissance }).ToArray()),
+        ["references"] = new JsonArray(catalogue.Select(referenceJson).ToArray()),
+    };
 
     public static JsonObject resultsJson(CablageResultats r) => new()
     {
         ["regulateurs"] = new JsonArray(r.regulateurs.Select(g => (JsonNode)new JsonObject
         {
-            ["label"] = g.label, ["item"] = g.itemId, ["entreesSonde"] = g.entreesSonde, ["entreesContact"] = g.entreesContact, ["sortiesRelais"] = g.sortiesRelais,
+            ["label"] = g.label, ["entreesSonde"] = g.entreesSonde, ["entreesContact"] = g.entreesContact, ["sortiesRelais"] = g.sortiesRelais, ["sortiesAnalogiques"] = g.sortiesAnalogiques,
             ["liaisons"] = new JsonArray(g.liaisons.Select(l => (JsonNode)new JsonObject
             {
-                ["repere"] = l.repere, ["item"] = l.itemId, ["appareil"] = l.appareil, ["nom"] = l.nom, ["fonction"] = l.fonction, ["cable"] = l.cable,
+                ["repere"] = l.repere, ["item"] = l.itemId, ["appareil"] = l.appareil, ["nom"] = l.nom, ["reference"] = l.reference, ["fonction"] = l.fonction, ["cable"] = l.cable,
                 ["bornes"] = l.bornes, ["puissance"] = l.puissance, ["rang"] = l.rang,
             }).ToArray()),
         }).ToArray()),

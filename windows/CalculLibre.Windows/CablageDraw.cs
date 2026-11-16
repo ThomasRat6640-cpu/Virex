@@ -6,7 +6,7 @@ namespace CalculLibre.Windows;
 
 static class CablageDraw
 {
-    const double Col = 66, Marge = 30, Ecart = 40, LargeurMin = 230, Haut = 390;
+    const double Col = 78, Marge = 30, Ecart = 40, LargeurMin = 230, Haut = 500;
     // Niveaux, comptés depuis le haut de la feuille
     const double NAlim = 40, NRegHaut = 50, NRegBas = 104, NBoiteHaut = 296, NBoiteBas = 330;
 
@@ -35,7 +35,7 @@ static class CablageDraw
             var boitier = new R(x0, Y(NRegBas), Math.Max(large, LargeurMin), NRegBas - NRegHaut);
             sk.rect(boitier, Sk.gray(0.96), Sk.ink, 1.1, 4);
             sk.text(g.label, new P(x0 + 8, Y(NRegHaut + 12)), 9, Sk.ink, bold: true, v: VA.middle);
-            sk.text($"{g.entreesSonde} entrée(s) sonde · {g.entreesContact} entrée(s) tout ou rien · {g.sortiesRelais} sortie(s) relais", new P(x0 + 8, Y(NRegHaut + 25)), 7, Sk.soft, v: VA.middle);
+            sk.text($"{g.entreesSonde} entrée(s) sonde · {g.entreesContact} entrée(s) tout ou rien · {g.sortiesRelais} sortie(s) relais{(g.sortiesAnalogiques > 0 ? $" · {g.sortiesAnalogiques} sortie(s) analogique(s)" : "")}", new P(x0 + 8, Y(NRegHaut + 25)), 7, Sk.soft, v: VA.middle);
 
             for (int k = 0; k < g.liaisons.Count; k++)
             {
@@ -52,6 +52,9 @@ static class CablageDraw
                 sk.rect(boite, Sk.white, Sk.ink, 1, 3);
                 sk.text(Sk.fitted(l.appareil, Col - 14, 7.5, true), new P(x, Y(NBoiteHaut + 11)), 7.5, Sk.ink, bold: true, h: HA.center, v: VA.middle);
                 sk.text(Sk.fitted(l.nom, Col - 14, 6), new P(x, Y(NBoiteHaut + 24)), 6, Sk.soft, h: HA.center, v: VA.middle);
+                // Sa référence du catalogue, écrite verticalement sous l'appareil
+                string reference = l.reference.StartsWith("Générique — ") ? l.reference["Générique — ".Length..] : l.reference;
+                sk.text(Sk.fitted(reference, Haut - NBoiteBas - 50, 6.5), new P(x, Y(NBoiteBas + 6)), 6.5, Sk.soft, h: HA.right, v: VA.middle, angle: 90);
             }
             x0 += largeurs[n] + Ecart;
         }

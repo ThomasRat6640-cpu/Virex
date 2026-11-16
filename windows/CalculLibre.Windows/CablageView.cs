@@ -1,5 +1,6 @@
-// Schémas électriques, câblage de chaufferie : on décrit l'installation comme pour un schéma P&ID, le cœur génère
-// le schéma hydraulique puis en déduit le câblage (régulateur, sondes, circulateurs, vannes). Aucun calcul ici.
+// Schémas électriques, câblage de chaufferie : on compose la liste des appareils à câbler avec les « + » (ou on la
+// remplit depuis un schéma hydraulique), on choisit la référence de chacun dans le catalogue chaufferie, et le cœur
+// en déduit le câblage (régulateur, bornes, câbles). Aucun calcul ici.
 using CalculLibre.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -17,11 +18,16 @@ sealed class CablageView : UserControl
 
     readonly MainWindow fenetre;
     readonly TextBox texte;
+    readonly StackPanel liste = new() { Spacing = 6 };
+    readonly StackPanel catalogue = new() { Spacing = 6 };
     readonly StackPanel sortie = new() { Spacing = 14 };
+    readonly StackPanel blocPlan = new() { Spacing = 6 };
     readonly StackPanel resultats = new() { Spacing = 14 };
     readonly StackPanel etat = new() { Spacing = 6 };
     readonly Button lire = new() { Content = "📂 Importer un schéma hydraulique (PDF)…" };
-    Schema? schema;
+    readonly CablageInstallation inst = new();
+    /// Description d'où vient la liste (pour revoir le schéma hydraulique) ; vide si elle a été saisie à la main.
+    string origine = "";
     /// Schéma hydraulique importé depuis les fichiers du PC (gardé tant qu'il n'est pas lu).
     string? fichierChoisi;
 
@@ -31,81 +37,227 @@ sealed class CablageView : UserControl
         var page = new StackPanel { Spacing = 12, Padding = new Thickness(32, 28, 32, 32), MaxWidth = 1150, HorizontalAlignment = HorizontalAlignment.Left };
         page.Children.Add(Ui.Text("Schémas électriques", 28, bold: true));
         page.Children.Add(ElecView.Onglets(fenetre, cablage: true));
-        page.Children.Add(Ui.Text("Décris ta chaufferie comme pour un schéma P&ID, ou fais lire un schéma hydraulique en PDF. Le câblage électrique en est déduit : un câble par sonde, circulateur, vanne motorisée et générateur, avec ses bornes sur le régulateur.", 14, color: Ui.Secondaire));
+        page.Children.Add(Ui.Text("Compose ta chaufferie : clique sur les « + » pour ajouter chaque appareil à câbler, puis choisis sa référence dans le catalogue. Le câblage est dessiné au fur et à mesure : un câble par appareil, avec ses bornes sur le régulateur.", 14, color: Ui.Secondaire));
 
+        // 1. Tout ce qu'on peut câbler, par famille : un « + » par type d'appareil
+        var palette = new StackPanel { Spacing = 8 };
+        palette.Children.Add(Ui.Text("Ajouter un appareil", 16, bold: true));
+        foreach (var famille in Cablage.types.Select(t => t.famille).Distinct())
+        {
+            palette.Children.Add(Ui.Text(famille, 13, bold: true, color: Ui.Secondaire));
+            var grille = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 215, ItemHeight = 38, MaximumRowsOrColumns = 5 };
+            foreach (var t in Cablage.types.Where(t => t.famille == famille))
+            {
+                var plus = new Button { Content = "＋  " + t.nom, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 6, 0) };
+                ToolTipService.SetToolTip(plus, $"{t.fonction} — {t.cable}");
+                plus.Click += (_, _) => Ajouter(t.id);
+                grille.Children.Add(plus);
+            }
+            palette.Children.Add(grille);
+        }
+        page.Children.Add(Ui.Card(palette));
+
+        // 2. Le tableau des appareils ajoutés
+        var tableau = new StackPanel { Spacing = 10 };
+        tableau.Children.Add(Ui.Text("Appareils de la chaufferie", 16, bold: true));
+        tableau.Children.Add(liste);
+        page.Children.Add(Ui.Card(tableau));
+
+        // 3. Remplir la liste d'un coup : depuis un schéma hydraulique (PDF, photo) ou une description
+        var import = new StackPanel { Spacing = 10 };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        lire.Click += async (_, _) => await LireSchema();
+        actions.Children.Add(lire);
+        var lecteur = new ComboBox { ItemsSource = new[] { "avec l'IA locale (Ollama)", "avec Claude en ligne" }, SelectedIndex = Store.D.LecturePlans == "ollama" ? 0 : 1, MinWidth = 210 };
+        lecteur.SelectionChanged += (_, _) =>
+        {
+            Store.D.LecturePlans = lecteur.SelectedIndex == 0 ? "ollama" : "claude";
+            Store.Save();
+            etat.Children.Clear();
+            if (fichierChoisi != null) MontrerFichier(fichierChoisi, relancer: true);
+        };
+        actions.Children.Add(lecteur);
+        import.Children.Add(actions);
+        import.Children.Add(etat);
         texte = new TextBox
         {
+            Header = "Ou décris l'installation, comme pour un schéma P&ID",
             PlaceholderText = "Exemple : chaudière gaz 24 kW, 2 circuits radiateurs, ballon ECS",
-            AcceptsReturn = true,
-            TextWrapping = TextWrapping.Wrap,
-            MinHeight = 70,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
+            AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60, HorizontalAlignment = HorizontalAlignment.Stretch,
         };
-        page.Children.Add(texte);
-
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var generer = new Button { Content = "Dessiner le câblage", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
-        generer.Click += (_, _) => Generer();
-        lire.Click += async (_, _) => await LireSchema();
-        actions.Children.Add(generer);
-        actions.Children.Add(lire);
-        // Qui lit le schéma : l'IA locale (Ollama, sur le PC) ou le service en ligne
-        var lecteur = new ComboBox { ItemsSource = new[] { "avec l'IA locale (Ollama)", "avec Claude en ligne" }, SelectedIndex = Store.D.LecturePlans == "ollama" ? 0 : 1, MinWidth = 210 };
-        lecteur.SelectionChanged += (_, _) => { Store.D.LecturePlans = lecteur.SelectedIndex == 0 ? "ollama" : "claude"; Store.Save(); etat.Children.Clear(); if (fichierChoisi != null) MontrerFichier(fichierChoisi, relancer: true); };
-        actions.Children.Add(lecteur);
-        page.Children.Add(actions);
-        page.Children.Add(etat);
-
-        page.Children.Add(Ui.Text("Exemples", 13, bold: true, color: Ui.Secondaire));
+        import.Children.Add(texte);
+        var remplir = new Button { Content = "Remplir la liste depuis cette description" };
+        remplir.Click += (_, _) => RemplirDepuisDescription();
+        import.Children.Add(remplir);
         foreach (var e in exemples)
         {
             var b = new HyperlinkButton { Content = e, Padding = new Thickness(0, 2, 0, 2) };
-            b.Click += (_, _) => { texte.Text = e; Generer(); };
-            page.Children.Add(b);
+            b.Click += (_, _) => { texte.Text = e; RemplirDepuisDescription(); };
+            import.Children.Add(b);
         }
+        page.Children.Add(new Expander { Header = "Remplir la liste depuis un schéma hydraulique ou une description", Content = import, IsExpanded = !string.IsNullOrWhiteSpace(description),
+                                         HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch });
+
+        // 4. Le catalogue chaufferie : les références proposées pour chaque type d'appareil
+        page.Children.Add(new Expander { Header = "Catalogue chaufferie : mes références de matériel", Content = catalogue,
+                                         HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch });
 
         page.Children.Add(sortie);
         Content = new ScrollViewer { Content = page };
-        if (!string.IsNullOrWhiteSpace(description)) { texte.Text = description; Generer(); }
+
+        ConstruireCatalogue();
+        ConstruireListe();
+        if (!string.IsNullOrWhiteSpace(description)) { texte.Text = description; RemplirDepuisDescription(); }
     }
 
-    static string Titre(Schema s) => "Câblage électrique — " + s.name;
+    string Titre => "Câblage électrique — " + inst.name;
 
-    void Generer()
+    /// Références ajoutées par l'utilisateur, dans la forme du cœur (celles sans nom ne sont pas proposées).
+    static List<CablageReference> Perso() => Store.D.CatalogueChaufferie.Where(x => x.Reference.Trim().Length > 0)
+        .Select(x => new CablageReference(x.Id, x.Type, x.Marque.Trim(), x.Reference.Trim(), x.Cable.Trim())).ToList();
+
+    // MARK: Liste des appareils
+
+    void Ajouter(string type)
+    {
+        inst.appareils.Add(new CablageAppareil { type = type, repere = Cablage.repereSuivant(inst, type),
+                                                 regulateur = inst.appareils.LastOrDefault()?.regulateur ?? "Régulation" });
+        ConstruireListe();
+        Recalculer();
+    }
+
+    void ConstruireListe()
+    {
+        liste.Children.Clear();
+        if (inst.appareils.Count == 0)
+        {
+            liste.Children.Add(Ui.Text("Aucun appareil pour l'instant. Clique sur un « + » ci-dessus, ou remplis la liste depuis un schéma hydraulique.", 13, color: Ui.Secondaire));
+            return;
+        }
+        var perso = Perso();
+        foreach (var a in inst.appareils)
+        {
+            var type = Cablage.type(a.type);
+            var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var repere = new TextBox { Header = "Repère", Text = a.repere, Width = 130 };
+            repere.TextChanged += (_, _) => { a.repere = repere.Text.Trim(); Recalculer(); };
+            var nom = new TextBox { Header = "Appareil", Text = type.nom, Width = 180, IsReadOnly = true };
+            var refs = Cablage.referencesDe(type.id, perso);
+            var reference = new ComboBox { Header = "Référence (catalogue chaufferie)", ItemsSource = refs.Select(x => x.libelle).ToList(), Width = 360,
+                                           SelectedIndex = Math.Max(0, refs.FindIndex(x => x.id == a.reference)) };
+            reference.SelectionChanged += (_, _) => { if (reference.SelectedIndex >= 0) { a.reference = refs[reference.SelectedIndex].id; Recalculer(); } };
+            var regulateur = new TextBox { Header = "Régulateur", Text = a.regulateur, Width = 150 };
+            regulateur.TextChanged += (_, _) => { a.regulateur = regulateur.Text; Recalculer(); };
+            var retirer = new Button { Content = "Retirer", VerticalAlignment = VerticalAlignment.Bottom };
+            retirer.Click += (_, _) => { inst.appareils.Remove(a); ConstruireListe(); Recalculer(); };
+            foreach (var c in new FrameworkElement[] { repere, nom, reference, regulateur, retirer }) ligne.Children.Add(c);
+            liste.Children.Add(ligne);
+        }
+        var vider = new HyperlinkButton { Content = "Tout retirer" };
+        vider.Click += (_, _) => { inst.appareils.Clear(); origine = ""; ConstruireListe(); Recalculer(); };
+        liste.Children.Add(vider);
+    }
+
+    /// Redessine le câblage et refait les tableaux après une modification.
+    void Recalculer()
     {
         sortie.Children.Clear();
-        schema = null;
+        if (inst.appareils.Count == 0) return;
+        var perso = Perso();
+        var note = Cablage.note(inst, perso);
+
+        sortie.Children.Add(ResultsView.Titre(Titre));
+        var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var plan = new Button { Content = "Schéma PDF" };
+        plan.Click += async (_, _) => await PlanPDF();
+        var pdf = new Button { Content = "Note de calcul PDF" };
+        pdf.Click += async (_, _) => await NotePDF();
+        var tableau = new Button { Content = "Faire le tableau électrique" };
+        tableau.Click += (_, _) => fenetre.MontrerSchemasElectriques(Cablage.texteTableau(inst));
+        boutons.Children.Add(plan);
+        boutons.Children.Add(pdf);
+        boutons.Children.Add(tableau);
+        if (origine.Length > 0)
+        {
+            var hydraulique = new Button { Content = "Voir le schéma hydraulique" };
+            hydraulique.Click += (_, _) => fenetre.MontrerSchemas(origine);
+            boutons.Children.Add(hydraulique);
+        }
+        sortie.Children.Add(boutons);
+
+        blocPlan.Children.Clear();
+        blocPlan.Children.Add(PidDraw.Vue(CablageDraw.Sketch(Titre, Cablage.compute(inst, perso))));
+        blocPlan.Children.Add(Ui.Text("En haut : le régulateur et ses bornes. En bas : les appareils, avec leur référence. Chaque trait est un câble, avec son repère (W) et son type.", 12, color: Ui.Secondaire));
+        sortie.Children.Add(Ui.Card(blocPlan, 12));
+
+        ResultsView.Fill(resultats, note, Cablage.references, Cablage.limits, figures: false);
+        sortie.Children.Add(resultats);
+    }
+
+    /// Remplit la liste depuis la description : le cœur génère le schéma hydraulique, puis en tire les appareils à câbler.
+    void RemplirDepuisDescription()
+    {
         if (string.IsNullOrWhiteSpace(texte.Text)) return;
         try
         {
             var (s, _) = PidGen.SchemaGenerator.generer(texte.Text);
-            var note = Cablage.note(s);
-            if (note.error != null) { sortie.Children.Add(Ui.Info(false, "Câblage impossible", note.error)); return; }
-            schema = s;
-
-            sortie.Children.Add(ResultsView.Titre(Titre(s)));
-            var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            var plan = new Button { Content = "Schéma PDF" };
-            plan.Click += async (_, _) => await PlanPDF();
-            var pdf = new Button { Content = "Note de calcul PDF" };
-            pdf.Click += async (_, _) => await NotePDF();
-            var hydraulique = new Button { Content = "Voir le schéma hydraulique" };
-            hydraulique.Click += (_, _) => fenetre.MontrerSchemas(texte.Text);
-            var tableau = new Button { Content = "Faire le tableau électrique" };
-            tableau.Click += (_, _) => fenetre.MontrerSchemasElectriques(Cablage.texteTableau(s));
-            foreach (var b in new[] { plan, pdf, hydraulique, tableau }) boutons.Children.Add(b);
-            sortie.Children.Add(boutons);
-
-            var bloc = new StackPanel { Spacing = 6 };
-            bloc.Children.Add(PidDraw.Vue(CablageDraw.Sketch(Titre(s), Cablage.compute(s))));
-            bloc.Children.Add(Ui.Text("En haut : le régulateur et ses bornes. En bas : les appareils du schéma hydraulique. Chaque trait est un câble, avec son repère (W) et son type.", 12, color: Ui.Secondaire));
-            sortie.Children.Add(Ui.Card(bloc, 12));
-
-            ResultsView.Fill(resultats, note, Cablage.references, Cablage.limits, figures: false);
-            sortie.Children.Add(resultats);
+            var lu = Cablage.depuisSchema(s);
+            if (lu.appareils.Count == 0) { etat.Children.Add(Ui.Info(false, "Rien à câbler", "Cette description ne contient ni régulation, ni circulateur, ni sonde.")); return; }
+            inst.name = lu.name;
+            inst.appareils.Clear();
+            inst.appareils.AddRange(lu.appareils);
+            origine = texte.Text;
+            ConstruireListe();
+            Recalculer();
         }
-        catch (Exception e) { sortie.Children.Add(Ui.Info(false, "Câblage impossible", e.Message)); }
+        catch (Exception e) { etat.Children.Add(Ui.Info(false, "Description non comprise", e.Message)); }
     }
+
+    // MARK: Catalogue chaufferie
+
+    void ConstruireCatalogue()
+    {
+        catalogue.Children.Clear();
+        catalogue.Children.Add(Ui.Text("Ajoute ici le matériel que tu poses : il sera proposé dans la colonne « Référence » de chaque appareil. Laisse « Câble » vide pour garder le câble habituel du type.", 13, color: Ui.Secondaire));
+        var noms = Cablage.types.Select(t => t.nom).ToList();
+        foreach (var r in Store.D.CatalogueChaufferie)
+        {
+            var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var type = new ComboBox { Header = "Type d'appareil", ItemsSource = noms, SelectedIndex = Math.Max(0, Cablage.types.FindIndex(t => t.id == r.Type)), Width = 200 };
+            type.SelectionChanged += (_, _) => { r.Type = Cablage.types[Math.Max(0, type.SelectedIndex)].id; Change(); };
+            var marque = new TextBox { Header = "Marque", Text = r.Marque, Width = 170 };
+            marque.TextChanged += (_, _) => { r.Marque = marque.Text; Change(); };
+            var reference = new TextBox { Header = "Référence ou modèle", Text = r.Reference, Width = 250 };
+            reference.TextChanged += (_, _) => { r.Reference = reference.Text; Change(); };
+            var cable = new TextBox { Header = "Câble (facultatif)", Text = r.Cable, PlaceholderText = "ex. 3G1,5 mm²", Width = 160 };
+            cable.TextChanged += (_, _) => { r.Cable = cable.Text; Change(); };
+            var supprimer = new Button { Content = "Supprimer", VerticalAlignment = VerticalAlignment.Bottom };
+            supprimer.Click += (_, _) => { Store.D.CatalogueChaufferie.Remove(r); Store.Save(); ConstruireCatalogue(); ConstruireListe(); Recalculer(); };
+            foreach (var c in new FrameworkElement[] { type, marque, reference, cable, supprimer }) ligne.Children.Add(c);
+            catalogue.Children.Add(ligne);
+        }
+        var ajouter = new Button { Content = "＋  Ajouter une référence au catalogue" };
+        ajouter.Click += (_, _) => { Store.D.CatalogueChaufferie.Add(new RefChaufferie { Type = "pompe" }); Store.Save(); ConstruireCatalogue(); };
+        catalogue.Children.Add(ajouter);
+
+        // Les références fournies avec le logiciel : des technologies, pas des produits
+        var fournies = new StackPanel { Spacing = 2 };
+        foreach (var t in Cablage.types)
+            foreach (var r in Cablage.referencesDe(t.id))
+                fournies.Children.Add(Ui.Text($"{t.nom} — {r.reference} — {(r.cable.Length > 0 ? r.cable : t.cable)}", 12, color: Ui.Secondaire));
+        catalogue.Children.Add(new Expander { Header = $"Références génériques fournies ({Cablage.catalogue.Count})", Content = fournies,
+                                              HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left });
+    }
+
+    /// Une référence du catalogue a changé : on l'enregistre et on met à jour les listes de choix et le dessin.
+    void Change()
+    {
+        Store.Save();
+        ConstruireListe();
+        Recalculer();
+    }
+
+    // MARK: Schéma hydraulique importé
 
     /// Le bouton ouvre tout de suite les fichiers du PC : on choisit le schéma hydraulique (PDF, photo ou scan),
     /// puis il est lu par l'IA choisie dans la liste d'à côté et le câblage est dessiné.
@@ -220,36 +372,36 @@ sealed class CablageView : UserControl
         finally { lire.IsEnabled = true; }
     }
 
-    /// Affiche ce qui a été lu, puis dessine le câblage.
+    /// Affiche ce qui a été lu sur le schéma, puis remplit la liste des appareils.
     void Lu(string fichier, PlanPapier.Lecture lu)
     {
+        etat.Children.Clear();
+        texte.Text = lu.Description;
+        var bloc = new StackPanel { Spacing = 4 };
+        bloc.Children.Add(Ui.Text($"Lu dans « {Path.GetFileName(fichier)} »", 13, bold: true));
+        bloc.Children.Add(Ui.Text("Les appareils lus sont dans le tableau ci-dessus : ajoute avec les « + » ce qui manque, retire ce qui est en trop.", 13, color: Ui.Secondaire));
+        if (lu.AVerifier.Count > 0)
         {
-            etat.Children.Clear();
-            texte.Text = lu.Description;
-            var bloc = new StackPanel { Spacing = 4 };
-            bloc.Children.Add(Ui.Text($"Lu dans « {Path.GetFileName(fichier)} »", 13, bold: true));
-            bloc.Children.Add(Ui.Text("La description lue est dans la case du haut. Corrige-la si besoin, puis clique sur « Dessiner le câblage ».", 13, color: Ui.Secondaire));
-            if (lu.AVerifier.Count > 0)
-            {
-                var titre = Ui.Text("À vérifier sur le schéma (vu par l'IA, pas câblé)", 13, bold: true);
-                titre.Margin = new Thickness(0, 6, 0, 0);
-                bloc.Children.Add(titre);
-                foreach (var l in lu.AVerifier) bloc.Children.Add(Ui.Text("• " + l, 13, color: Ui.Secondaire));
-            }
-            etat.Children.Add(Ui.Card(bloc, 12));
-            Generer();
+            var titre = Ui.Text("À vérifier sur le schéma (vu par l'IA, pas ajouté)", 13, bold: true);
+            titre.Margin = new Thickness(0, 6, 0, 0);
+            bloc.Children.Add(titre);
+            foreach (var l in lu.AVerifier) bloc.Children.Add(Ui.Text("• " + l, 13, color: Ui.Secondaire));
         }
+        etat.Children.Add(Ui.Card(bloc, 12));
+        RemplirDepuisDescription();
     }
+
+    // MARK: Exports
 
     /// Le schéma seul, sur une feuille A3 en paysage.
     async Task PlanPDF()
     {
-        if (schema == null) return;
-        var chemin = await Fichiers.Enregistrer(fenetre, Titre(schema), "Document PDF", ".pdf");
+        if (inst.appareils.Count == 0) return;
+        var chemin = await Fichiers.Enregistrer(fenetre, Titre, "Document PDF", ".pdf");
         if (chemin == null) return;
         try
         {
-            NotePdf.WritePlan(chemin, Titre(schema), CablageDraw.Sketch(Titre(schema), Cablage.compute(schema)));
+            NotePdf.WritePlan(chemin, Titre, CablageDraw.Sketch(Titre, Cablage.compute(inst, Perso())));
             sortie.Children.Insert(0, Ui.Info(true, "Schéma enregistré", chemin, chemin));
         }
         catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }
@@ -257,15 +409,16 @@ sealed class CablageView : UserControl
 
     async Task NotePDF()
     {
-        if (schema == null) return;
+        if (inst.appareils.Count == 0) return;
         var ctx = await Dialogues.Note(XamlRoot, "", "A", "", "");
         if (ctx == null) return;
-        var chemin = await Fichiers.Enregistrer(fenetre, Titre(schema) + " - note", "Document PDF", ".pdf");
+        var chemin = await Fichiers.Enregistrer(fenetre, Titre + " - note", "Document PDF", ".pdf");
         if (chemin == null) return;
         try
         {
-            NotePdf.Write(chemin, Titre(schema), "Schémas électriques", Cablage.summary, [], Cablage.note(schema), Cablage.references, Cablage.limits, ctx, Store.Header,
-                          schema: CablageDraw.Sketch(Titre(schema), Cablage.compute(schema)));
+            var perso = Perso();
+            NotePdf.Write(chemin, Titre, "Schémas électriques", Cablage.summary, [], Cablage.note(inst, perso), Cablage.references, Cablage.limits, ctx, Store.Header,
+                          schema: CablageDraw.Sketch(Titre, Cablage.compute(inst, perso)));
             sortie.Children.Insert(0, Ui.Info(true, "Note de calcul enregistrée", chemin, chemin));
         }
         catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }
