@@ -54,8 +54,22 @@ enum Snapshot {
         }
 
         let window = CGSize(width: 1400, height: 880)
-        if let kp = args.firstIndex(of: "--pid"), kp + 1 < args.count {
-            let (sch, comp) = SchemaGenerator.generer(args[kp + 1])
+        if let kp = args.firstIndex(where: { $0 == "--pid" || $0 == "--fiche" }), kp + 1 < args.count {
+            // --pid "<texte>" : générateur par mots. --fiche '<json>' : schéma composé depuis une fiche. --fiche "<texte>" : l'IA remplit la fiche.
+            var sch = Schema(name: ""); var comp = SchemaGenerator.Comprehension()
+            if args[kp] == "--pid" { (sch, comp) = SchemaGenerator.generer(args[kp + 1]) }
+            else if let f = (try? JSONSerialization.jsonObject(with: Data(args[kp + 1].utf8))) as? [String: Any] { (sch, comp) = SchemaGenerator.composer(f, nom: "Schéma composé") }
+            else {
+                let sem = DispatchSemaphore(value: 0); let boite = Boite()
+                Task.detached {
+                    do { boite.v = try await PlanPapier.composer(args[kp + 1]) } catch { print("Échec : \(error.localizedDescription)") }
+                    MoteurIA.arreter(); sem.signal()
+                }
+                sem.wait()
+                guard let v = boite.v else { exit(1) }
+                (sch, comp) = v
+            }
+            comp.questions.forEach { print("! " + $0) }
             comp.lignes.forEach { print("· " + $0) }
             comp.hypotheses.forEach { print("? " + $0) }
             let res = SchemaCalc.compute(sch)
@@ -102,3 +116,6 @@ enum Snapshot {
         exit(0)
     }
 }
+
+/// Résultat rendu par une tâche de fond à un essai en ligne de commande.
+final class Boite: @unchecked Sendable { var v: (Schema, SchemaGenerator.Comprehension)? }

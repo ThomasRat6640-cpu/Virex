@@ -9,8 +9,11 @@ struct SchemasHome: View {
     var open: (UUID) -> Void
     @State private var texte = ""
     @State private var apercu: SchemaGenerator.Comprehension?
-    // Lecture d'un plan papier par l'IA en ligne
+    // Lecture d'un plan papier, ou reformulation du texte, par l'IA locale
     @State private var lecture = false
+    @State private var reformulation = false
+    @State private var composition = false
+    @State private var iaLocale = false
     @State private var aVerifier: [String] = []
     @State private var erreurPlan: String?
     @State private var saisieCle = false
@@ -54,16 +57,29 @@ struct SchemasHome: View {
                         .padding(.horizontal, 6)
                     }
                     HStack(spacing: 10) {
-                        Button { choisirPlan() } label: { Label("Depuis un plan papier…", systemImage: "doc.viewfinder") }.disabled(lecture)
-                        Button { cle = ""; saisieCle = true } label: { Label("Clé d'accès IA", systemImage: "key") }.buttonStyle(.borderless)
+                        Button { choisirPlan() } label: { Label("Depuis un plan papier…", systemImage: "doc.viewfinder") }.disabled(lecture || reformulation)
+                        if iaLocale {
+                            Button { composer() } label: { Label("Composer avec l'IA", systemImage: "wand.and.stars") }
+                                .buttonStyle(.borderedProminent)
+                                .disabled(lecture || reformulation || composition || texte.trimmingCharacters(in: .whitespaces).count < 4)
+                                .help("L'IA range votre description en générateurs, découplage, circuits et organes ; l'app compose le schéma pièce par pièce.")
+                            Button { reformuler() } label: { Label("Reformuler", systemImage: "text.badge.checkmark") }
+                                .disabled(lecture || reformulation || composition || texte.trimmingCharacters(in: .whitespaces).count < 4)
+                        } else {
+                            Button { cle = ""; saisieCle = true } label: { Label("Clé d'accès IA", systemImage: "key") }.buttonStyle(.borderless)
+                        }
                         if lecture { ProgressView().controlSize(.small); Text("Lecture du plan… (jusqu'à 1 minute)").font(.callout).foregroundStyle(.secondary) }
+                        if reformulation { ProgressView().controlSize(.small); Text("L'IA reformule…").font(.callout).foregroundStyle(.secondary) }
+                        if composition { ProgressView().controlSize(.small); Text("L'IA compose le schéma… (jusqu'à 1 minute)").font(.callout).foregroundStyle(.secondary) }
                     }
-                    Text("Photo, scan ou PDF d'un croquis. Le fichier est envoyé au service en ligne Claude (Anthropic), payant à l'usage avec votre clé. Vous relisez la description avant de dessiner.")
+                    Text(iaLocale
+                         ? "Photo, scan ou PDF d'un croquis. Le plan est lu par l'IA de l'app : sans clé, sans internet, il ne sort pas de ce Mac. Vous relisez la description avant de dessiner."
+                         : "Photo, scan ou PDF d'un croquis. L'IA n'est pas livrée avec cette version : le fichier est envoyé au service en ligne Claude (Anthropic), payant à l'usage avec votre clé.")
                         .font(.caption).foregroundStyle(.secondary)
                     if let e = erreurPlan { Label(e, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.red) }
                     if !aVerifier.isEmpty {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Vu sur le plan, à ajouter à la main :").font(.callout.weight(.semibold))
+                            Text("À vérifier ou à ajouter à la main :").font(.callout.weight(.semibold))
                             ForEach(aVerifier, id: \.self) { Label($0, systemImage: "questionmark.circle").font(.callout).foregroundStyle(.secondary) }
                         }.padding(.horizontal, 6)
                     }
@@ -109,11 +125,12 @@ struct SchemasHome: View {
         .background(Theme.page)
         .navigationTitle("Schémas P&ID")
         .sheet(isPresented: $saisieCle) { feuilleCle }
+        .onAppear { iaLocale = MoteurIA.disponible }
     }
 
     /// Choix du fichier, puis lecture par l'IA : la description arrive dans le champ, à relire avant « Dessiner ».
     private func choisirPlan() {
-        guard CleIA.valeur != nil else { cle = ""; saisieCle = true; return }
+        guard iaLocale || CleIA.valeur != nil else { cle = ""; saisieCle = true; return }
         let p = NSOpenPanel()
         p.allowedContentTypes = [.image, .pdf]; p.allowsMultipleSelection = false
         p.message = "Choisissez la photo, le scan ou le PDF du plan"
@@ -126,6 +143,35 @@ struct SchemasHome: View {
                 apercu = SchemaGenerator.analyser(texte)
             } catch { erreurPlan = error.localizedDescription }
             lecture = false
+        }
+    }
+
+    /// L'IA range la description dans une fiche, le cœur compose le schéma pièce par pièce, puis l'éditeur s'ouvre.
+    private func composer() {
+        let t = texte.trimmingCharacters(in: .whitespaces)
+        composition = true; erreurPlan = nil; aVerifier = []
+        Task {
+            do {
+                let (s, _) = try await PlanPapier.composer(t)
+                store.schemas.append(s)
+                texte = ""; apercu = nil
+                open(s.id)
+            } catch { erreurPlan = error.localizedDescription }
+            composition = false
+        }
+    }
+
+    /// L'IA locale réécrit le texte libre dans les mots du générateur ; on relit avant « Dessiner ».
+    private func reformuler() {
+        let t = texte
+        reformulation = true; erreurPlan = nil; aVerifier = []
+        Task {
+            do {
+                let l = try await PlanPapier.reformuler(t)
+                texte = l.description; aVerifier = l.aVerifier
+                apercu = SchemaGenerator.analyser(texte)
+            } catch { erreurPlan = error.localizedDescription }
+            reformulation = false
         }
     }
 

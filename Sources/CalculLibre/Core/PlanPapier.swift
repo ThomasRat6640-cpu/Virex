@@ -1,9 +1,11 @@
 import AppKit
+import PDFKit
 import Security
 
-// Lecture d'un plan papier (photo, scan, PDF) par une IA en ligne : l'API Claude d'Anthropic.
+// Lecture d'un plan papier (photo, scan, PDF) par une IA.
+// D'abord l'IA embarquée dans l'app (MoteurIA) : sans clé, sans internet, le plan ne sort pas du Mac.
+// En secours seulement, si l'IA n'est pas livrée avec l'app et qu'une clé est enregistrée : l'API Claude d'Anthropic, en ligne.
 // L'IA rend une description dans les mots du générateur ; le dessin reste fait par le cœur.
-// Service payant à l'usage : chacun utilise sa propre clé d'accès, rangée dans le trousseau du Mac.
 
 /// Clé d'accès à l'API, gardée dans le trousseau (jamais dans un fichier du projet).
 enum CleIA {
@@ -36,7 +38,17 @@ enum PlanPapier {
             guard d.count < 30_000_000 else { throw Erreur(errorDescription: "Ce PDF est trop lourd (30 Mo au plus). Envoyez seulement la page du schéma.") }
             return ["type": "document", "source": ["type": "base64", "media_type": "application/pdf", "data": d.base64EncodedString()]]
         }
-        guard let img = NSImage(contentsOf: fichier), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+        return ["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": try jpeg(fichier).base64EncodedString()]]
+    }
+
+    /// Image JPEG du plan, réduite. Pour un PDF : sa première page.
+    static func jpeg(_ fichier: URL) throws -> Data {
+        let img: NSImage?
+        if fichier.pathExtension.lowercased() == "pdf" {
+            let doc = PDFDocument(url: fichier)             // gardé en vie pendant le dessin de la page
+            img = withExtendedLifetime(doc) { doc?.page(at: 0).map { $0.thumbnail(of: CGSize(width: 2400, height: 2400), for: .mediaBox) } }
+        } else { img = NSImage(contentsOf: fichier) }
+        guard let img, let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
             throw Erreur(errorDescription: "Impossible de lire ce fichier. Choisissez une photo (JPEG, PNG, HEIC) ou un PDF.")
         }
         // Une photo de téléphone est réduite à 2 400 points de côté : assez pour lire un plan, plus léger à envoyer.
@@ -50,11 +62,60 @@ enum PlanPapier {
         ctx.cgContext.interpolationQuality = .high
         ctx.cgContext.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
         guard let jpeg = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.85]) else { throw Erreur(errorDescription: "Impossible de préparer l'image.") }
-        return ["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": jpeg.base64EncodedString()]]
+        return jpeg
     }
 
-    /// Envoie le plan à l'IA et rend la description à donner au générateur.
+    /// Sépare la réponse de l'IA : la ligne de description, puis les lignes « À vérifier ».
+    static func decouper(_ texte: String) throws -> Lecture {
+        // Un petit modèle met parfois « À vérifier » sur la même ligne : on coupe sur ces mots, où qu'ils soient.
+        let morceaux = texte.replacingOccurrences(of: "à vérifier", with: "À vérifier", options: .caseInsensitive).components(separatedBy: "À vérifier")
+        let rognure = CharacterSet(charactersIn: " :;,.-–\n\t")
+        var premiere = (morceaux.first ?? "").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.first(where: { !$0.isEmpty }) ?? ""
+        // Il recopie aussi les titres de la consigne (« production : ») et les guillemets : on les retire.
+        for titre in ["production", "découplage", "émetteurs", "eau chaude", "régime de température", "froid à détente directe"] {
+            premiere = premiere.replacingOccurrences(of: titre + " :", with: "", options: .caseInsensitive)
+        }
+        premiere = premiere.replacingOccurrences(of: "«", with: "").replacingOccurrences(of: "»", with: "").replacingOccurrences(of: ";", with: ",")
+        premiere = premiere.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: ", ").trimmingCharacters(in: rognure)
+        guard !premiere.isEmpty else { throw Erreur(errorDescription: "L'IA n'a rien reconnu sur ce plan.") }
+        let verifs = morceaux.dropFirst().map { $0.trimmingCharacters(in: rognure) }.filter { !$0.isEmpty }
+        return Lecture(description: premiere, aVerifier: verifs)
+    }
+
+    /// L'IA range la description dans une fiche (générateurs, découplage, circuits, eau chaude) ; le cœur compose et trace le schéma.
+    static func composer(_ description: String) async throws -> (Schema, SchemaGenerator.Comprehension) {
+        let consigne = PidJSON.call("pid.fichePrompt") as? String ?? ""
+        let brut = try await MoteurIA.demander(consigne: consigne, texte: description, json: true, jetons: 1500)
+        guard let fiche = (try? JSONSerialization.jsonObject(with: Data(brut.utf8))) as? [String: Any] else {
+            throw Erreur(errorDescription: "L'IA n'a pas rendu une fiche lisible. Reformulez la description.")
+        }
+        let (s, c) = SchemaGenerator.composer(fiche, nom: String(description.prefix(60)))
+        guard !s.items.isEmpty else { throw Erreur(errorDescription: "L'IA n'a rien reconnu à dessiner. Décrivez la production et les émetteurs.") }
+        return (s, c)
+    }
+
+    /// Rappel de forme pour le petit modèle local, ajouté à la demande.
+    private static let forme = " Forme attendue, à titre d'exemple seulement : « pompe à chaleur 12 kW, 6 radiateurs, ballon ECS 300 L ». Écris le nombre en chiffre (« 6 radiateurs »), jamais la lettre N. Pas de titre devant les mots, pas de guillemets. Chaque « À vérifier : » sur sa propre ligne."
+
+    /// Lit le plan : IA embarquée d'abord, service en ligne en secours si une clé est enregistrée.
     static func lire(_ fichier: URL) async throws -> Lecture {
+        let consigne = PidJSON.call("pid.planPrompt") as? String ?? ""
+        if MoteurIA.disponible {
+            return try decouper(try await MoteurIA.demander(consigne: consigne, texte: "Voici le plan. Décris l'installation comme demandé." + forme, images: [try jpeg(fichier)], jetons: 700))
+        }
+        guard CleIA.valeur != nil else { throw Erreur(errorDescription: "L'IA n'est pas livrée avec cette version de l'app.") }
+        return try await lireEnLigne(fichier)
+    }
+
+    /// Réécrit une description libre dans les mots du générateur, avec l'IA embarquée.
+    static func reformuler(_ description: String) async throws -> Lecture {
+        let consigne = PidJSON.call("pid.planPrompt") as? String ?? ""
+        let texte = "Il n'y a pas de plan. Voici la description écrite par l'utilisateur :\n« \(description) »\nRéécris-la comme demandé. Garde toutes les valeurs écrites, n'en ajoute aucune." + forme
+        return try decouper(try await MoteurIA.demander(consigne: consigne, texte: texte, jetons: 500))
+    }
+
+    /// Secours en ligne : envoie le plan à l'API Claude et rend la description à donner au générateur.
+    private static func lireEnLigne(_ fichier: URL) async throws -> Lecture {
         guard let cle = CleIA.valeur else { throw Erreur(errorDescription: "Aucune clé d'accès enregistrée.") }
         let consigne = PidJSON.call("pid.planPrompt") as? String ?? ""
         let corps: [String: Any] = [
@@ -88,10 +149,7 @@ enum PlanPapier {
         }
         if json["stop_reason"] as? String == "refusal" { throw Erreur(errorDescription: "L'IA n'a pas voulu lire ce document.") }
         let texte = ((json["content"] as? [[String: Any]]) ?? []).filter { $0["type"] as? String == "text" }.compactMap { $0["text"] as? String }.joined(separator: "\n")
-        let lignes = texte.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        guard let premiere = lignes.first(where: { !$0.lowercased().hasPrefix("à vérifier") }) else { throw Erreur(errorDescription: "L'IA n'a rien reconnu sur ce plan.") }
-        let verifs = lignes.filter { $0.lowercased().hasPrefix("à vérifier") }.map { $0.drop(while: { $0 != ":" }).dropFirst().trimmingCharacters(in: .whitespaces) }
-        return Lecture(description: premiere, aVerifier: verifs)
+        return try decouper(texte)
     }
 
     /// Essai en ligne de commande : `CalculLibre --plan <fichier>` affiche ce que l'IA a lu.
@@ -100,8 +158,13 @@ enum PlanPapier {
         guard let k = args.firstIndex(of: "--plan"), k + 1 < args.count else { return }
         let sem = DispatchSemaphore(value: 0)
         Task.detached {
-            do { let l = try await lire(URL(fileURLWithPath: args[k + 1])); print(l.description); l.aVerifier.forEach { print("À vérifier : " + $0) } }
+            do {
+                let cible = args[k + 1]
+                let l = FileManager.default.fileExists(atPath: cible) ? try await lire(URL(fileURLWithPath: cible)) : try await reformuler(cible)   // un texte au lieu d'un fichier : reformulation
+                print(l.description); l.aVerifier.forEach { print("À vérifier : " + $0) }
+            }
             catch { print("Échec : \(error.localizedDescription)") }
+            MoteurIA.arreter()
             sem.signal()
         }
         sem.wait(); exit(0)

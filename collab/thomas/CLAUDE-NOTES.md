@@ -35,6 +35,30 @@
 - Après `./build_app.sh`, si l'app est ouverte, Thomas doit la quitter et la relancer pour voir la nouvelle version.
 - Thomas juge les symboles à l'œil : toujours lui montrer une planche avant de dire que c'est bon.
 
+## IA embarquée (16/11/2026, branche thomas/ia-locale)
+- But de Thomas : l'app a sa propre IA, sans clé, sans internet, livrée DANS l'app (rien à installer à côté).
+- Moteur : llama.cpp, programme `llama-server` (version figée b12359). Modèle : Qwen3.5 4B en GGUF Q4_K_M (2,7 Go) + `vision.gguf` (0,7 Go), licence Apache 2.0, dépôt Hugging Face `unsloth/Qwen3.5-4B-GGUF`.
+- Ces fichiers sont dans `ia/` (ignoré par git : GitHub refuse plus de 100 Mo par fichier). `tools/telecharger_ia.sh` les télécharge une fois et vérifie les empreintes SHA-256.
+- `build_app.sh` et `make_dmg.sh` copient `ia/` dans `Contents/Resources/ia` (clone APFS `cp -c`, pas de place perdue). Le DMG pèse donc environ 3,5 Go.
+- `Sources/CalculLibre/Core/MoteurIA.swift` : lance `llama-server` à la première demande sur 127.0.0.1:47811, l'arrête quand l'app quitte. Appel `POST /v1/chat/completions`.
+- Sert à 3 endroits : lecture d'un plan papier (`PlanPapier.lire`, API en ligne en secours seulement si l'IA n'est pas livrée), « Reformuler avec l'IA » (`PlanPapier.reformuler`), « Demander à l'IA » de l'accueil (`Assistant.demanderIA`, réponse JSON : reponse, calculateurs, schema).
+- Essais sans ouvrir l'app, depuis le dossier du projet : `--ia "<demande>"`, `--plan <fichier>` ou `--plan "<texte à reformuler>"`.
+- L'IA ne calcule rien et ne donne aucun chiffre : elle renvoie vers un calculateur ou rend un texte pour le générateur du cœur.
+- Petit modèle : il recopie les titres de la consigne et se trompe parfois sur un plan. `PlanPapier.decouper` nettoie sa réponse.
+- Ollama n'est plus utilisé par l'app.
+- À faire côté Windows : même principe en C# (`llama-server.exe` de la même version + les mêmes fichiers GGUF).
+
+## Schémas composés par l'IA (16/11/2026, branche thomas/ia-locale)
+- Demande de Thomas : que l'IA dessine vraiment, pas un schéma tout fait.
+- Essai raté à ne pas refaire : demander au petit modèle les organes ET les liaisons (graphe). Même sur « chaudière, 2 radiateurs » il met les radiateurs en série et double la soupape.
+- Ce qui marche : l'IA remplit une FICHE (générateurs, découplage, régime, circuits avec nombre, pompe, vanne 3 voies, organes en plus, ECS). Le cœur compose et trace : `core/PidCompose.cs`, API `pid.fichePrompt` et `pid.compose`.
+- Nouveau par rapport au générateur par mots : 2 à 4 générateurs en cascade (pompe de charge + clapet + vannes par générateur), organes par départ (filtre, thermomètre, manomètre à l'aller ; compteur d'énergie, désemboueur, vanne d'équilibrage au retour), radiateurs d'un départ en colonnes de 4, vanne 3 voies sur un départ radiateurs.
+- Règles appliquées par le cœur, pas par l'IA : plancher = vanne 3 voies ; plusieurs générateurs ou PAC = découplage ; sans découplage, pas de pompe par départ.
+- `PidCalc.compute` : le débit primaire est partagé entre les pompes de charge en cascade (avant : une seule pompe prenait tout). Références inchangées.
+- Mac : bouton « Composer avec l'IA » dans les schémas (`PlanPapier.composer`). Essai sans ouvrir l'app : `--snapshot <dossier> --fiche '<json>'` ou `--fiche "<texte>"` (passe par l'IA).
+- Pas encore dessiné en composition : bouclage ECS (signalé à l'utilisateur), eau glacée (renvoyée au générateur par mots), plusieurs ballons.
+- Planches à montrer à Thomas : `dist/planches/`.
+
 ## À faire / idées
 - Plan papier : `Sources/CalculLibre/Core/PlanPapier.swift` (appel HTTP à l'API Messages, modèle `claude-opus-5-5`, clé dans le trousseau, jamais dans le dépôt). L'IA ne dessine pas : elle rend un texte pour le générateur. Prochaine étape possible : qu'elle rende aussi la topologie (qui est relié à quoi).
 - Pompe de la boucle solaire non calculée.

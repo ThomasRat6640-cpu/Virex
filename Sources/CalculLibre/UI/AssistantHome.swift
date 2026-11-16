@@ -9,9 +9,14 @@ struct AssistantHome: View {
     @State private var query = ""
     @State private var selected = 0
     @FocusState private var focused: Bool
+    // IA locale : réponse à la demande tapée
+    @State private var iaLocale = false
+    @State private var iaEnCours = false
+    @State private var iaReponse: ReponseIA?
+    @State private var iaErreur: String?
 
     var body: some View {
-        let sugg = Assistant.suggestions(for: query)
+        let sugg = Assistant.suggestions(for: query) + (iaReponse?.suggestions ?? []).filter { s in !Assistant.suggestions(for: query).contains { $0.action == s.action } }
         ScrollView {
             VStack(spacing: 26) {
                 Spacer(minLength: query.isEmpty ? 70 : 30)
@@ -23,15 +28,24 @@ struct AssistantHome: View {
                 if query.isEmpty {
                     examples
                     if !store.recents.isEmpty { recents }
-                } else if sugg.isEmpty {
-                    Text("Je n'ai rien trouvé. Essayez avec d'autres mots, ou parcourez les outils dans le menu.")
-                        .foregroundStyle(.secondary)
                 } else {
+                    if let r = iaReponse, !r.texte.isEmpty { carteIA(r.texte) }
+                    if sugg.isEmpty && iaReponse == nil && !iaEnCours {
+                        Text(iaLocale ? "Je n'ai rien trouvé avec ces mots. Appuyez sur Entrée pour demander à l'IA."
+                                      : "Je n'ai rien trouvé. Essayez avec d'autres mots, ou parcourez les outils dans le menu.")
+                            .foregroundStyle(.secondary)
+                    }
                     VStack(spacing: 6) {
                         ForEach(Array(sugg.enumerated()), id: \.element.id) { k, s in
                             SuggestionRow(s: s, active: k == selected) { perform(s.action) }
                         }
                     }
+                    if iaEnCours {
+                        HStack(spacing: 8) { ProgressView().controlSize(.small); Text("L'IA réfléchit… (quelques secondes, un peu plus la première fois)").font(.callout).foregroundStyle(.secondary) }
+                    } else if iaLocale && iaReponse == nil {
+                        Button { demanderIA() } label: { Label("Demander à l'IA", systemImage: "sparkles") }
+                    }
+                    if let e = iaErreur { Label(e, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.red) }
                 }
                 Spacer(minLength: 20)
                 CreditsFooter()
@@ -43,7 +57,32 @@ struct AssistantHome: View {
         .background(Theme.page)
         .navigationTitle("Accueil")
         .onAppear { focused = true }
-        .onChange(of: query) { selected = 0 }
+        .onChange(of: query) { selected = 0; iaReponse = nil; iaErreur = nil }
+        .onAppear { iaLocale = MoteurIA.disponible }
+    }
+
+    /// Envoie la demande à l'IA locale ; la réponse s'affiche au-dessus des propositions.
+    private func demanderIA() {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard iaLocale, !iaEnCours, q.count > 2 else { return }
+        iaEnCours = true; iaErreur = nil
+        Task {
+            do { let r = try await Assistant.demanderIA(q); if q == query.trimmingCharacters(in: .whitespaces) { iaReponse = r } }
+            catch { iaErreur = error.localizedDescription }
+            iaEnCours = false
+        }
+    }
+
+    private func carteIA(_ texte: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Réponse de l'IA", systemImage: "sparkles").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.brand)
+            Text(texte).font(.body).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+            Text("Faite sur ce Mac, sans internet. Une IA peut se tromper : le résultat qui compte est celui du calculateur.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.brand.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.brand.opacity(0.3)))
     }
 
     private var greeting: String {
@@ -58,7 +97,7 @@ struct AssistantHome: View {
             TextField("Ex. : dimensionner une chambre froide", text: $query)
                 .textFieldStyle(.plain).font(.title3)
                 .focused($focused)
-                .onSubmit { if sugg.indices.contains(selected) { perform(sugg[selected].action) } }
+                .onSubmit { if sugg.indices.contains(selected) { perform(sugg[selected].action) } else { demanderIA() } }
                 .onKeyPress(.downArrow) { selected = min(selected + 1, max(0, sugg.count - 1)); return .handled }
                 .onKeyPress(.upArrow) { selected = max(selected - 1, 0); return .handled }
             if !query.isEmpty {

@@ -487,15 +487,20 @@ public static partial class PidCalc
                     var dd = d.copy();
                     dd.puissance = 1;
                     var grp = groupes(d.kind) [0];
-                    (SchemaItem, (List<(UUID, bool)> pipes, List<UUID> items, double L))? best = default;
+                    // Générateurs en cascade : chaque pompe de charge qui boucle sur le découplage porte sa part du débit primaire.
+                    List<(SchemaItem, (List<(UUID, bool)> pipes, List<UUID> items, double L))> primaires = [];
                     foreach (var p_ in pompes) {
                         if (!(!cycles.contains(a0 => a0.p.id == p_.id))) continue;
-                        if (((cycle(p_, dd, tGroupe: [grp [0], grp [1]])) is {} c_) && (best == null || c_.L < best.Value.Item2.L)) {
-                            best = (p_, c_);
+                        if ((cycle(p_, dd, tGroupe: [grp [0], grp [1]])) is {} c_) {
+                            primaires.Add((p_, c_));
                         }
                     }
-                    if (best is var (p, c) && p != null) {
-                        cycles.append((d, p, qSec * 1.15, c.pipes, c.items));
+                    if (primaires.Count > 0) {
+                        // Le chemin le plus court d'abord (c'est lui qui était seul retenu avant la cascade)
+                        primaires = primaires.OrderBy(a0 => a0.Item2.L).ToList();
+                        foreach (var (p, c) in primaires) {
+                            cycles.append((d, p, qSec * 1.15 / primaires.Count, c.pipes, c.items));
+                        }
                         terminaux.append(d);
                     }
                 }

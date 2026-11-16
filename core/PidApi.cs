@@ -28,6 +28,14 @@ public static class PidApi
         };
         Api.Extensions["pid.check"] = q => strs(SchemaGenerator.controler(schema(q)));
         Api.Extensions["pid.planPrompt"] = _ => JsonValue.Create(SchemaGenerator.consigneLecturePlan)!;
+        // Schéma composé pièce par pièce depuis une fiche (remplie par une IA ou par une interface)
+        Api.Extensions["pid.fichePrompt"] = _ => JsonValue.Create(PidCompose.consigneFiche)!;
+        Api.Extensions["pid.compose"] = q =>
+        {
+            var fiche = q["fiche"] is JsonObject o ? o : (JsonNode.Parse(q["fiche"]?.GetValue<string>() ?? "{}") as JsonObject ?? new JsonObject());
+            var (s, c) = PidCompose.composer(PidCompose.lire(fiche), q["nom"]?.GetValue<string>());
+            return new JsonObject { ["schema"] = Pid.toJson(s), ["comprehension"] = comprehension(c) };
+        };
         Api.Extensions["pid.cartouche"] = q =>
         {
             var c = DXFExport.cartouche(schema(q), q["date"]?.GetValue<string>());

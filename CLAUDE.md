@@ -1,7 +1,7 @@
 # CalculLibre — règles communes (à lire par chaque Claude Code)
 
 Application gratuite de calculs du génie climatique et du bâtiment, avec notes de calcul PDF et section Schémas P&ID.
-Auteurs : Thomas RAT et Enzo DEMAILLY, étudiants en Licence Pro TEFER.
+Auteurs : Thomas RAT, Enzo DEMAILLY et Ethan DILLY, étudiants en Licence Pro TEFER.
 Dépôt privé : https://github.com/ThomasRat6640-cpu/CalculLibre
 
 ## Objectif : deux applications
@@ -23,7 +23,7 @@ windows/       Interface Windows (WinUI 3). Référence directement le projet co
 **Règle d'or : un calcul se corrige uniquement dans `core/`, jamais dans une interface.**
 - Une interface (Mac ou Windows) ne fait qu'afficher : formulaires à partir de `Calculator.fields`, résultats à partir de `CalcResult`, dessins à partir de `FigureSpec` et des `SymbolKind.primitives`.
 - Après une modification de `core/`, lancer `dotnet test core.tests`. Si un résultat change volontairement, l'expliquer dans la pull request et régénérer la référence (`CalculLibre --reference core.tests/reference/reference.json` et `--pid-reference core.tests/reference/pid-reference.json` depuis l'app Mac, qui passe par le cœur).
-- L'API JSON du cœur (`core/Api.cs`, `core/PidApi.cs`) : `catalog`, `compute`, `pid.generate`, `pid.analyse`, `pid.compute`, `pid.note`, `pid.dxf`, `pid.cartouche`, `pid.check`, `pid.planPrompt`, `pid.symbols`, `pid.data`, `pid.autoDN`.
+- L'API JSON du cœur (`core/Api.cs`, `core/PidApi.cs`) : `catalog`, `compute`, `pid.generate`, `pid.analyse`, `pid.compute`, `pid.note`, `pid.dxf`, `pid.cartouche`, `pid.check`, `pid.planPrompt`, `pid.fichePrompt`, `pid.compose`, `pid.symbols`, `pid.data`, `pid.autoDN`.
 
 ## Arrivée d'Enzo (si tu es le Claude d'Enzo et que ce fichier t'a été donné seul)
 Thomas a donné ce fichier à Enzo. Guide Enzo pas à pas, en français simple.
@@ -43,7 +43,7 @@ Enzo est sur Windows : toutes ses commandes se font dans PowerShell, avec `winge
    - **Windows** : `gh repo clone ThomasRat6640-cpu/CalculLibre "$env:USERPROFILE\Documents\CalculLibre"`.
    - **Mac** : `gh repo clone ThomasRat6640-cpu/CalculLibre ~/Documents/CalculLibre`.
    Désormais, ouvre Claude Code dans ce dossier : ce fichier y est, avec tout le reste.
-6. **Ton espace.** Sur une branche `enzo/installation` : crée `collab/enzo/CLAUDE-NOTES.md` (tes repères : la façon de travailler d'Enzo, ce que vous faites, vos décisions) et `collab/enzo/CONVERSATIONS.md` (le résumé de vos séances), ajoute la ligne d'Enzo dans `collab/TABLEAU.md`. Vérifie que tout marche : `dotnet test core.tests` (131 tests réussis) puis `dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -r win-x64`. Puis `git push` et `gh pr create` vers `main`.
+6. **Ton espace.** Sur une branche `enzo/installation` : crée `collab/enzo/CLAUDE-NOTES.md` (tes repères : la façon de travailler d'Enzo, ce que vous faites, vos décisions) et `collab/enzo/CONVERSATIONS.md` (le résumé de vos séances), ajoute la ligne d'Enzo dans `collab/TABLEAU.md`. Vérifie que tout marche : `dotnet test core.tests` (140 tests réussis) puis `dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -r win-x64`. Puis `git push` et `gh pr create` vers `main`.
 7. Lis `collab/thomas/` pour savoir où en est Thomas.
 8. **Décision technique (figée, ne pas la rediscuter).** Cœur commun C# .NET 8 dans `core/` ; interface Windows en **WinUI 3** dans `windows/CalculLibre.Windows` (le projet vide existe et affiche déjà la liste des calculateurs). Ne propose pas d'autre technologie : avance directement sur l'interface Windows, en suivant `windows/README.md`.
 
@@ -58,16 +58,17 @@ Enzo est sur Windows : toutes ses commandes se font dans PowerShell, avec `winge
 - Cœur commun : `core/` et `core.tests/`.
 - Code Windows : dans le dossier séparé `windows/`, pour que les deux interfaces ne se gênent pas.
 
-## Deux équipes, un dépôt
+## Trois équipes, un dépôt
 - Thomas + son Claude : espace `collab/thomas/`.
 - Enzo + son Claude : espace `collab/enzo/`.
+- Ethan + son Claude : espace `collab/ethan/` (son fichier d'arrivée : `collab/ethan/CLAUDE-ETHAN.md`).
 - Chaque Claude écrit dans SON espace : `collab/<prénom>/CLAUDE-NOTES.md` (ses repères : ce qu'il fait, ce qu'il a appris, ses décisions) et `collab/<prénom>/CONVERSATIONS.md` (résumé daté de chaque séance : demandes, réponses, résultat). Mettre à jour à la fin de chaque séance, puis pousser.
-- Il lit l'espace de l'autre, sans le modifier.
+- Il lit l'espace des autres, sans le modifier.
 - `collab/TABLEAU.md` : qui travaille sur quoi en ce moment. Mettre sa ligne à jour avant de commencer, et à la fin.
 
 ## Communiquer via GitHub
-- Une tâche, un bug ou une question = une **issue** GitHub. Préfixe du titre : `[thomas]` ou `[enzo]` selon qui l'ouvre.
-- Une modification de code = une **branche** `thomas/<sujet>` ou `enzo/<sujet>`, puis une **pull request** vers `main`. Jamais de push direct sur `main`.
+- Une tâche, un bug ou une question = une **issue** GitHub. Préfixe du titre : `[thomas]`, `[enzo]` ou `[ethan]` selon qui l'ouvre.
+- Une modification de code = une **branche** `thomas/<sujet>`, `enzo/<sujet>` ou `ethan/<sujet>`, puis une **pull request** vers `main`. Jamais de push direct sur `main`.
 - L'autre relit la PR avant la fusion. Le Claude qui relit laisse ses remarques en commentaire.
 - Toujours `git pull` avant de commencer.
 - Ne jamais réécrire l'historique partagé (pas de `push --force` sur `main`).
@@ -81,7 +82,7 @@ Enzo est sur Windows : toutes ses commandes se font dans PowerShell, avec `winge
 ## Construire et tester
 **Cœur (Windows et Mac)**
 ```
-dotnet test core.tests                       # 131 tests : 111 calculateurs, catalogue, symboles, 17 schémas P&ID
+dotnet test core.tests                       # 140 tests : 111 calculateurs, catalogue, symboles, 17 schémas P&ID, schémas composés
 ```
 **Windows (Enzo)**
 ```
@@ -101,6 +102,8 @@ Avant toute PR : `dotnet test core.tests` réussi ; côté Mac, selftest à 0 é
 ## Repères dans le code
 - `core/Model.cs` : API des calculateurs (Field, Inputs, CalcResult, Fmt…). `core/Electricite.cs` est le module de référence. `core/Sw.cs` : équivalents exacts des fonctions Swift (arrondis, intervalles, listes).
 - `core/Pid.cs`, `PidSymbols.cs`, `PidCalc.cs`, `PidGen.cs`, `PidDxf.cs` : schémas P&ID (modèle, symboles de la charte HYDRO, calcul des tronçons, HMT, vannes d'équilibrage, génération depuis un texte avec correction des fautes de frappe et contrôle de la doctrine, plan DXF avec cadre, cartouche, légende et nomenclature).
+- `core/PidCompose.cs` : schéma composé pièce par pièce depuis une fiche JSON (générateurs en cascade, découplage, circuits avec leurs organes, ECS). La fiche est remplie par l'IA embarquée (`pid.fichePrompt`), le tracé et la doctrine restent dans le cœur (`pid.compose`).
+- `Sources/CalculLibre/Core/MoteurIA.swift` : IA embarquée dans l'app Mac (llama.cpp + Qwen3.5 4B, dossier `ia/` rempli par `tools/telecharger_ia.sh`), sans clé ni internet.
 - `Sources/CalculLibre/UI/` : interface Mac. `Core/CoreBridge.swift`, `Core/PidBridge.swift` : appels au cœur. `BRIEF_AGENTS.md` : règles pour écrire un module de calcul (à appliquer désormais en C# dans `core/`).
 
 ## Règles métier
