@@ -9,20 +9,24 @@ Poste : Windows 11, dépôt dans `Bureau\CalculLibre` (OneDrive), .NET 8.0.428, 
   schémas enregistrés, lecture de plan papier (IA Anthropic), installateur, mise à jour.
 - 16/11 (`enzo/saisie-rapide`) : recalcul à chaque touche, avertissement de bornes, duplication, favoris, cas types, hypothèses en haut,
   cartouche au choix sur les notes, jauges d'utilisation, mode terrain.
+- 16/11 (`enzo/finitions`) : icône (reprise de l'icns Mac), logo du profil dans le cartouche des plans, logo des notes PDF réparé.
+- 16/11 : PR en chaîne #11 (cartouches → thomas/schemas-pro), #12 (saisie-rapide → cartouches), #13 (finitions → saisie-rapide).
+  Issue #14 pour Thomas : aide au matériel (bloc dans `CalcResult`, gammes génériques) et cartouche à 12 cases.
 
 ## Reste à faire
-- Ouvrir les PR de `enzo/cartouches` et `enzo/saisie-rapide` (github.com, `gh` absent).
+- Suivre les PR #11 à #13. `gh` installé mais pas connecté ; le navigateur intégré est connecté à GitHub (PR ouvertes par là).
 - Tester le DXF dans AutoCAD et les boîtes de dialogue à la main.
-- Aide au choix du matériel (avec Thomas : données dans le cœur).
-- Éditeur de schéma P&ID, après fusion de `thomas/schemas-pro`.
-- Icône de l'appli, signature de l'installateur, adresse publique des versions pour la mise à jour (constante dans `Maj.cs`).
-- PDF du plan seul avec cartouche ; logo et plus de 8 cases dans le cartouche.
+- Aide au choix du matériel, cartouche à 12 cases : attendre la réponse de Thomas (issue #14).
+- Éditeur de schéma P&ID, après fusion de `thomas/schemas-pro` (#4).
+- Signature de l'installateur (certificat payant, à décider), adresse publique des versions (constante dans `Maj.cs`).
 
 ## Bugs
 - Corrigé le 16/11 (19a00c0, recopié sur `enzo/cartouches`) : « Schéma impossible » en rouge au deuxième dessin P&ID (`PidView.cs`).
   Cause : `blocPlan` et `resultats` gardés en champs `readonly` et remis dans un nouveau `Ui.Card` ; WinUI refuse un élément à deux parents.
   Essayé : vider `sortie.Children` seul ne suffisait pas (l'ancien cadre garde son enfant). Solution : recréer les deux panneaux dans `Montrer`.
   Vérifié : 4 exemples dessinés deux fois, changement de cartouche, sans erreur.
+- Corrigé le 16/11 (`enzo/finitions`) : logo jamais affiché sur les notes PDF. PDFsharp veut un `MemoryStream` à tampon lisible
+  (`new MemoryStream(d, 0, n, false, true)`, helper `Sk.Flux`), sinon exception avalée sans bruit.
 - Aucun bug ouvert connu.
 
 ## Décisions
