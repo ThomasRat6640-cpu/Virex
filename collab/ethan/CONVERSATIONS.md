@@ -43,3 +43,12 @@
 - Demande : ajouter « Ethan DILLY » après « Enzo DEMAILLY » partout dans le logiciel. Fait (PR 9, branche `ethan/credits`, bâtie sur `enzo/cartouches`) : cœur, notes PDF Windows et Mac, projet et installateur Windows, `make_dmg.sh`, `CLAUDE.md`. Fusionnée aussi dans `ethan/cablage-chaufferie`.
 - Demande : que le bouton de lecture ouvre les fichiers du PC. Fait (PR 8) : le bouton « Importer un schéma hydraulique (PDF)… » ouvre tout de suite le sélecteur ; le fichier choisi est gardé si l'IA n'est pas prête.
 - Vérifié : 146 tests, compilation. Pas vérifié : les clics dans l'application, la lecture par Ollama.
+
+## 16/11/2026 — Câblage de chaufferie : tableau d'appareils et catalogue chaufferie
+- Demande : remplacer la description par un tableau où l'on ajoute avec des « + » tous les éléments câblables d'une chaufferie, et pouvoir changer la référence de chaque matériel grâce à un catalogue chaufferie.
+- Fait (PR 8) :
+  - Cœur : `Cablage.types` (21 types d'appareils), `Cablage.catalogue` (références génériques : des technologies, pas des produits), `CablageInstallation`, `Cablage.compute(installation, références de l'utilisateur)`. La référence change le câble, les bornes et le compte des sorties. 149 tests.
+  - Windows : palette de « + » par famille, tableau des appareils (repère, référence, régulateur), catalogue chaufferie de l'utilisateur (gardé dans `Store`), nomenclature du matériel dans la note.
+  - L'import d'un schéma (PDF ou description) reste possible : il remplit le tableau.
+- Essai d'Ollama (`gemma3:4b`, sans carte graphique) sur le plan P&ID d'exemple : 63 s, lecture fausse (chaudière fioul, solaire et groupe froid inventés). Conclusion : la lecture locale est une aide à corriger, le tableau à la main est la voie sûre.
+- Pas vérifié : les clics dans l'application. Aucune marque réelle dans le catalogue fourni : c'est à l'utilisateur d'ajouter les siennes.
