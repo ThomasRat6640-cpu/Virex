@@ -52,3 +52,10 @@
   - L'import d'un schéma (PDF ou description) reste possible : il remplit le tableau.
 - Essai d'Ollama (`gemma3:4b`, sans carte graphique) sur le plan P&ID d'exemple : 63 s, lecture fausse (chaudière fioul, solaire et groupe froid inventés). Conclusion : la lecture locale est une aide à corriger, le tableau à la main est la voie sûre.
 - Pas vérifié : les clics dans l'application. Aucune marque réelle dans le catalogue fourni : c'est à l'utilisateur d'ajouter les siennes.
+
+## 16/11/2026 — Catalogue chaufferie : sélection Thermador
+- Demande : répertorier les références de matériel avec le Catalogue Général Thermador.
+- Choix d'Ethan : une sélection fournie avec l'application (pas tout le catalogue), relevée sur le site public.
+- Fait (PR 8) : 21 références dans `Cablage.Thermador()` (servomoteurs, circulateurs EVOSTA 3, aquastats, flussostats, thermostats, sondes AUTOMIX), chacune avec l'URL de sa page. Seules les références dont la tension et la commande sont écrites sur le site ont été gardées. 150 tests.
+- Limites : relevé du 16/11/2026, désignations abrégées, prix non repris. Vannes de zone et vannes directionnelles non reprises (câblage non confirmé sur les pages lues).
+- Décision laissée à Thomas (commentaire sur la PR 8) : une marque de distributeur a-t-elle sa place dans le cœur commun ?
