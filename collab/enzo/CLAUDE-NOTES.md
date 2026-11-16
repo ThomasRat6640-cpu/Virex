@@ -39,7 +39,8 @@
 - Fait le 16/11/2026 sur `enzo/saisie-rapide` : recalcul à chaque touche, avertissement de bornes, duplication (calcul, schéma, projet). Les nombres ne se valident donc plus à la sortie du champ : ils sont pris à chaque touche.
 - Favoris et cas types de l'utilisateur faits le 16/11/2026 (`Favoris`, `CasTypes` dans `Store.cs`). Des cas types fournis d'office demanderaient des valeurs métier dans le cœur.
 - Hypothèses en haut et cartouche au choix sur les notes faits le 16/11/2026 (`ResultsView.Fill(..., methodeEnHaut:)`, `NoteContext.Cartouche`).
-- Suite de l'audit, dans l'ordre conseillé : jauges sur les vérifications (touche le cœur), mode terrain, aide au choix du matériel (avec Thomas).
+- Jauges faites le 16/11/2026 sans toucher au cœur (`Taux.cs` lit les textes de `Check`). Le mode `--snapshot` contrôle chaque jauge contre le statut (« JAUGE INCOHÉRENTE » dans `snapshot.txt` si désaccord).
+- Suite de l'audit, dans l'ordre conseillé : mode terrain, aide au choix du matériel (avec Thomas).
 - Enzo veut à terme PC, Android et iOS, et vendre l'appli (modèle pas décidé). WinUI 3 ne couvre que Windows : prévoir une interface mobile sur le même cœur.
 
 ### Idées d'Enzo (15/11/2026), à discuter avec Thomas

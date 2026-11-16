@@ -86,7 +86,25 @@ static class ResultsView
             var g = Grille(4, [3, 2, 2, 0]);
             Ligne(g, [Ui.Text("Vérification", 12, color: Ui.Secondaire), Ui.Text("Calculé", 12, color: Ui.Secondaire), Ui.Text("Limite", 12, color: Ui.Secondaire), Ui.Text("Statut", 12, color: Ui.Secondaire)]);
             foreach (var c in r.checks)
-                Ligne(g, [Ui.Text(c.label, 13), Ui.Text(c.computed, 13, bold: true), Ui.Text(c.limit, 13), Ui.Badge(c.status)]);
+            {
+                // Jauge sous le libellé quand la limite est une borne simple : on voit d'un coup d'œil la marge restante.
+                FrameworkElement libelle = Ui.Text(c.label, 13);
+                if (Taux.De(c) is double t)
+                {
+                    var bloc = new StackPanel { Spacing = 3 };
+                    bloc.Children.Add(libelle);
+                    var jauge = new Grid { ColumnSpacing = 8 };
+                    jauge.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    jauge.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    var barre = new ProgressBar { Minimum = 0, Maximum = 1, Value = Math.Min(1, t), Foreground = Ui.StatusBrush(c.status), VerticalAlignment = VerticalAlignment.Center, MinHeight = 6 };
+                    var pct = Ui.Text(Taux.Texte(t), 11, color: Ui.Secondaire);
+                    Grid.SetColumn(pct, 1);
+                    jauge.Children.Add(barre); jauge.Children.Add(pct);
+                    bloc.Children.Add(jauge);
+                    libelle = bloc;
+                }
+                Ligne(g, [libelle, Ui.Text(c.computed, 13, bold: true), Ui.Text(c.limit, 13), Ui.Badge(c.status)]);
+            }
             resultats.Children.Add(Ui.Card(g));
         }
 

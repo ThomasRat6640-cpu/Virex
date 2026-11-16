@@ -32,6 +32,13 @@ static class Snapshot
                 CalcResult r;
                 try { r = c.compute(new Inputs(c.defaults, c.fields)); }
                 catch (Exception e) { journal.Add($"PLANTAGE {c.id} : {e.Message}"); continue; }
+                // Jauges : le taux lu sur les textes doit être d'accord avec le statut donné par le cœur
+                foreach (var ck in r.checks)
+                {
+                    if (Taux.De(ck) is not double t) { journal.Add($"jauge absente : {c.id} | {ck.label} | {ck.computed} | {ck.limit}"); continue; }
+                    bool incoherent = (ck.status == Status.ok && t > 1.0005) || (ck.status == Status.fail && t < 0.9995);
+                    journal.Add($"{(incoherent ? "JAUGE INCOHÉRENTE" : "jauge")} : {c.id} | {ck.label} | {ck.computed} | {ck.limit} | {t * 100:0.#} % | {ck.status}");
+                }
                 // Note de calcul PDF de chaque calculateur
                 try
                 {

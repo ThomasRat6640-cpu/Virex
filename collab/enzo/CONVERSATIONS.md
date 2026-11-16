@@ -109,6 +109,12 @@ Résumé des séances, du plus ancien au plus récent.
   - PDF : un sous-titre ne reste plus seul en bas de page (il garde de la place pour le début du tableau qui suit).
 - Vérifié : bloc méthode affiché au-dessus du résultat principal ; note d'essai avec cartouche personnalisé relue (2 pages) ; 119 notes générées sans erreur. Le choix du cartouche dans la boîte de la note n'a pas été testé en cliquant.
 - Le logo de l'entreprise était déjà sur les notes (en-tête), rien à ajouter.
+- Suite, même branche : jauges de taux d'utilisation sur les vérifications.
+  - `Taux.cs` lit le nombre du « calculé » et celui de la « limite » quand la limite est une borne simple (« ≤ L » : calculé / L ; « ≥ L » : L / calculé). Plages, alternatives et vérifications sans nombre : pas de jauge.
+  - Écran : barre colorée selon le statut et « N % de la limite » sous le libellé. PDF : colonne « Utilisation ».
+  - Le cœur n'a pas été modifié : la jauge se déduit des textes qu'il fournit déjà (j'avais annoncé une modification du cœur, finalement inutile).
+- Vérifié sur les 111 calculs (valeurs par défaut) : 205 vérifications avec jauge, 38 sans (plages ou qualitatif), 0 jauge en contradiction avec le statut du cœur ; 4 jauges visibles sur « Panne et chevron bois » ; colonne Utilisation relue dans le PDF.
+- Idée pour Thomas : un vrai champ « taux » dans `Check` rendrait la jauge exacte pour les plages (par exemple vitesse « 0,2 à 1 m/s »).
 
 ## Message d'Enzo pour Thomas
 À transmettre à Thomas par son Claude, de la part d'Enzo, mot pour mot :

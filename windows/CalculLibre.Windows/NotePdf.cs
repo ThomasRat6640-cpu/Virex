@@ -61,8 +61,9 @@ static class NotePdf
             if (r.checks.Count > 0)
             {
                 n.Espace(6);
-                n.Tableau(["Vérification", "Calculé", "Limite", "Statut"], r.checks.Select(c => new List<string> { c.label, c.computed, c.limit, c.status.label() }).ToList(),
-                          poids: [3.2, 1.4, 1.6, 1.1], statuts: r.checks.Select(c => c.status).ToList());
+                n.Tableau(["Vérification", "Calculé", "Limite", "Utilisation", "Statut"],
+                          r.checks.Select(c => new List<string> { c.label, c.computed, c.limit, Taux.De(c) is double t ? $"{Fmt.n(t * 100, 0)} %" : "—", c.status.label() }).ToList(),
+                          poids: [3.0, 1.3, 1.5, 0.9, 1.1], statuts: r.checks.Select(c => c.status).ToList());
             }
             var (texte, couleur) = r.globalStatus switch
             {
