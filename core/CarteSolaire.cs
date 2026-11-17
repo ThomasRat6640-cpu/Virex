@@ -7,7 +7,8 @@ using static CalculLibre.Core.EclairageModules;
 
 namespace CalculLibre.Core;
 
-public sealed record Departement(string code, string nom, string zone, List<List<(double lon, double lat)>> contours);
+/// `penteOptimale` (°) et `hOptimale` (kWh/m²/an à cette pente, plein sud) : PVGIS au centre du département (lat, lon).
+public sealed record Departement(string code, string nom, string zone, List<List<(double lon, double lat)>> contours, double lat = 0, double lon = 0, double penteOptimale = 0, double hOptimale = 0);
 
 public static class CarteSolaire
 {
@@ -28,7 +29,9 @@ public static class CarteSolaire
         {
             var contours = (d["contours"] as JsonArray ?? []).OfType<JsonArray>()
                 .Select(a => a.OfType<JsonArray>().Select(p => (p[0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()).ToList();
-            l.Add(new Departement(d["code"]!.GetValue<string>(), d["nom"]!.GetValue<string>(), d["zone"]!.GetValue<string>(), contours));
+            static double D(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var x) ? x : 0;
+            l.Add(new Departement(d["code"]!.GetValue<string>(), d["nom"]!.GetValue<string>(), d["zone"]!.GetValue<string>(), contours,
+                                  D(d["lat"]), D(d["lon"]), D(d["penteOptimale"]), D(d["hOptimale"])));
         }
         return l;
     }
@@ -52,6 +55,11 @@ public static class CarteSolaire
         if (z.label == null) z = pvZones[1];
         return z.h * facteur(orientation, inclinaison);
     }
+
+    /// Irradiation annuelle reçue par le plan des panneaux dans un département (kWh/m²/an) : H optimale PVGIS du département
+    /// × facteur d'orientation et d'inclinaison du calculateur. × PR = le productible spécifique du calculateur.
+    public static double irradiationDepartement(string code, string orientation, double inclinaison)
+        => (departements.FirstOrDefault(d => d.code == code)?.hOptimale ?? 0) * facteur(orientation, inclinaison);
 
     /// Département qui contient le point (longitude, latitude), ou null (en mer, hors de la métropole).
     public static Departement? departementEn(double lon, double lat)

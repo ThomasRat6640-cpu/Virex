@@ -91,8 +91,10 @@ public static partial class EclairageModules
         public override Category category => Cat.eclairage;
         public override string summary => "Nombre de panneaux, surface et production annuelle estimée d'une installation photovoltaïque.";
         public override List<string> references => ["NF EN IEC 61724-1 (performance des systèmes PV, ratio de performance PR)", "Guide UTE C 15-712-1 (installations PV raccordées au réseau)", "Irradiation : ordre de grandeur PVGIS (Commission européenne, JRC)"];
-        public override List<string> limits => ["Irradiation moyenne par grande zone : pour un projet, reprendre la valeur PVGIS de la commune", "Facteur d'orientation / inclinaison tiré d'une table simplifiée ; masques lointains et ombrages non pris en compte", "PR global (pertes câbles, onduleur, température, salissures) à saisir : 0,75 à 0,85 usuel"];
-        public override List<Field> fields => [Field.choice("zone", "Zone géographique", pvZones.map(a0 => new Choice(a0.id, a0.label)), "idf", group: "Site"), Field.choice("orient", "Orientation", pvOrient.map(a0 => new Choice(a0.id, a0.label)), "s", group: "Site"), Field.number("tilt", "Inclinaison des panneaux", unit: "°", 30, min: 0, max: 90, step: 5, group: "Site"), Field.number("pvise", "Puissance crête visée", unit: "kWc", 3, min: 0.1, step: 0.5, group: "Installation"), Field.number("pu", "Puissance d'un panneau", unit: "Wc", 425, min: 10, step: 5, group: "Installation"), Field.number("su", "Surface d'un panneau", unit: "m²", 1.95, min: 0.1, step: 0.05, group: "Installation"), Field.number("pr", "Ratio de performance PR", unit: "", 0.8, min: 0.4, max: 1, step: 0.01, group: "Installation"), Field.number("conso", "Consommation annuelle du site", unit: "kWh/an", 4500, min: 0, step: 100, group: "Consommation", help: "0 si inconnue"), ];
+        public override List<string> limits => ["Irradiation : PVGIS au centre du département (sans masque de relief), ou moyenne par grande zone ; pour un projet, reprendre la valeur PVGIS de l'adresse exacte", "Facteur d'orientation / inclinaison tiré d'une table simplifiée ; masques lointains et ombrages non pris en compte", "PR global (pertes câbles, onduleur, température, salissures) à saisir : 0,75 à 0,85 usuel"];
+        public override List<Field> fields => [Field.choice("dep", "Département", new List<Choice> { new Choice("", "— Par grande zone —") }.Concat(CarteSolaire.departements.Select(d => new Choice(d.code, $"{d.code} — {d.nom}"))).ToList(), "", group: "Site", help: "Ensoleillement du département (PVGIS). Laisser « Par grande zone » pour l'ancienne méthode."), Field.choice("zone", "Zone géographique", pvZones.map(a0 => new Choice(a0.id, a0.label)), "idf", group: "Site"), Field.choice("orient", "Orientation", pvOrient.map(a0 => new Choice(a0.id, a0.label)), "s", group: "Site"), Field.number("tilt", "Inclinaison des panneaux", unit: "°", 30, min: 0, max: 90, step: 5, group: "Site"), Field.number("pvise", "Puissance crête visée", unit: "kWc", 3, min: 0.1, step: 0.5, group: "Installation"), Field.number("pu", "Puissance d'un panneau", unit: "Wc", 425, min: 10, step: 5, group: "Installation"), Field.number("su", "Surface d'un panneau", unit: "m²", 1.95, min: 0.1, step: 0.05, group: "Installation"), Field.number("pr", "Ratio de performance PR", unit: "", 0.8, min: 0.4, max: 1, step: 0.01, group: "Installation"), Field.number("conso", "Consommation annuelle du site", unit: "kWh/an", 4500, min: 0, step: 100, group: "Consommation", help: "0 si inconnue"), ];
+        /// La grande zone ne sert que si aucun département n'est choisi.
+        public override bool isVisible(Field field, Inputs i) => field.id != "zone" || i.str("dep").Length == 0;
         public override CalcResult compute(Inputs i) {
             var pv = i.num("pvise") * 1000;
             var pu = i.num("pu");
@@ -102,6 +104,9 @@ public static partial class EclairageModules
                 return CalcResult.failure("Puissances, surface et PR doivent être positifs.");
             }
             var z = pvZones.firstV(a0 => a0.id == i.str("zone")) ?? pvZones [1];
+            // Département choisi : son irradiation PVGIS remplace la moyenne de la grande zone
+            var dep = CarteSolaire.departements.FirstOrDefault(d => d.code == i.str("dep") && d.hOptimale > 0);
+            if (dep != null) z = (dep.code, $"{dep.nom} ({dep.code})", dep.hOptimale);
             var o = pvOrient.firstV(a0 => a0.id == i.str("orient")) ?? pvOrient [0];
             var tilt = min(max(i.num("tilt"), 0), 90);
             var f = eclInterp(tilt, pvTilts, o.f);
@@ -120,6 +125,11 @@ public static partial class EclairageModules
             r.steps = [new Step(label: "Nombre de panneaux", formula: "n = ⌈P visée / P panneau⌉", substituted: $"n = ⌈{(Fmt.n(pv, 0))} / {(Fmt.n(pu, 0))}⌉", result: $"n = {(Fmt.n(n, 0))} → Pc = {(Fmt.n(pc, 2))} kWc"), new Step(label: "Facteur d'orientation", formula: "f = table(orientation ; inclinaison)", substituted: $"{(o.label)}, {(Fmt.n(tilt, 0))}°", result: $"f = {(Fmt.n(f, 2))}"), new Step(label: "Production annuelle", formula: "E = Pc × H opt × f × PR", substituted: $"E = {(Fmt.n(pc, 2))} × {(Fmt.n(z.h, 0))} × {(Fmt.n(f, 2))} × {(Fmt.n(pr, 2))}", result: $"E = {(Fmt.n(prod, 0))} kWh/an"), ];
             r.tables = [new ResultTable(title: "Facteur d'orientation et d'inclinaison", headers: ["Orientation", .. pvTilts.map(a0 => Fmt.u(a0, "°", 0))], rows: pvOrient.map(a0 => new List<string> { a0.label }.Concat(a0.f.map(a1 => Fmt.n(a1, 2))).ToList()), highlightRow: pvOrient.firstIndex(a0 => a0.id == o.id))];
             r.notes = ["Répartition mensuelle indicative : environ 70 % de la production d'avril à septembre."];
+            if (dep != null)
+            {
+                r.keyResults.append(new KeyResult(label: "Inclinaison optimale du département", value: Fmt.n(dep.penteOptimale, 0), unit: "°"));
+                r.notes.append($"Ensoleillement de {dep.nom} : {Fmt.n(dep.hOptimale, 0)} kWh/m²/an plein sud à {Fmt.n(dep.penteOptimale, 0)}° (PVGIS, base SARAH-2, au centre du département, sans masque de relief).");
+            }
             return r;
         }
     }

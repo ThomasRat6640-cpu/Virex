@@ -66,7 +66,7 @@ static class Snapshot
             }            if (prefixe == "ecl-carte")
             {
                 var carte = new CarteSolaireView(_ => { });
-                carte.Mettre("sud", "s", 30);
+                carte.Mettre("13", "s", 30);
                 await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = carte, Width = 520 },
                                   hote, Path.Combine(dossier, "ecl-carte.png"), journal);
             }            // Schémas P&ID types, avec leurs calculs (flèches de sens, diamètres)

@@ -19,6 +19,29 @@ public class CarteSolaireTests
         Assert.Null(CarteSolaire.departementEn(-5.0, 46.0));                 // océan Atlantique
     }
 
+    /// Par département : valeurs PVGIS présentes partout, et la carte × PR = le productible du calculateur avec ce département choisi.
+    [Fact]
+    public void ParDepartement()
+    {
+        Assert.All(CarteSolaire.departements, d => { Assert.InRange(d.hOptimale, 1100, 2200); Assert.InRange(d.penteOptimale, 20, 45); });
+        var calc = Catalog.calculator("ecl.photovoltaique")!;
+        foreach (string code in new[] { "13", "59", "75", "2A", "74" })
+            foreach (double tilt in new[] { 15.0, 38, 60 })
+            {
+                var r = Api.compute(calc, new JsonObject { ["dep"] = new JsonObject { ["s"] = code }, ["orient"] = new JsonObject { ["s"] = "seso" },
+                                                          ["tilt"] = new JsonObject { ["n"] = tilt }, ["pr"] = new JsonObject { ["n"] = 0.8 } });
+                var cles = (JsonArray)r["result"]!["keyResults"]!;
+                string specif = cles.First(k => (string)k!["label"]! == "Productible spécifique")!["value"]!.GetValue<string>();
+                Assert.Equal(specif, Fmt.n(CarteSolaire.irradiationDepartement(code, "seso", tilt) * 0.8, 0));
+                var d = CarteSolaire.departements.First(x => x.code == code);
+                Assert.Equal(Fmt.n(d.penteOptimale, 0), cles.First(k => (string)k!["label"]! == "Inclinaison optimale du département")!["value"]!.GetValue<string>());
+                Assert.DoesNotContain("zone", ((JsonArray)r["visible"]!).Select(x => (string)x!));   // la grande zone est masquée
+            }
+        // Sans département : l'ancienne méthode par zone, inchangée
+        var sans = Api.compute(calc, new JsonObject());
+        Assert.Contains("zone", ((JsonArray)sans["visible"]!).Select(x => (string)x!));
+    }
+
     /// La valeur de la carte × PR = le productible spécifique du calculateur, pour toutes les zones, orientations et inclinaisons.
     [Fact]
     public void MemeValeurQueLeCalculateur()

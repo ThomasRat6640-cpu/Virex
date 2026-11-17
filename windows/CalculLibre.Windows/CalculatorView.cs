@@ -186,11 +186,12 @@ sealed class CalculatorView : UserControl
                     Recalculer();
                 };
                 controle = cb;
-                if (calc.id == "ecl.photovoltaique" && f.id == "zone")
+                if (calc.id == "ecl.photovoltaique" && f.id == "dep")
                 {
-                    // La liste reste en premier enfant (masquée) : « Valeurs par défaut » et les calculs enregistrés la remplissent comme avant
+                    // Carte des départements à la place de la liste ; la liste reste le premier enfant (masquée) :
+                    // « Valeurs par défaut » et les calculs enregistrés la remplissent comme avant
                     cb.Visibility = Visibility.Collapsed;
-                    carte = new CarteSolaireView(z => cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(c => c.id == z)));
+                    carte = new CarteSolaireView(code => cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(c => c.id == code)));
                     var avecCarte = new StackPanel { Spacing = 6 };
                     avecCarte.Children.Add(cb);
                     avecCarte.Children.Add(carte);
@@ -257,7 +258,7 @@ sealed class CalculatorView : UserControl
             }
             groupe.Visibility = unVisible ? Visibility.Visible : Visibility.Collapsed;
         }
-        carte?.Mettre(values["zone"].asText, values["orient"].asText, values["tilt"].asNumber);
+        carte?.Mettre(values["dep"].asText, values["orient"].asText, values["tilt"].asNumber);
         CalcResult r;
         try { r = calc.compute(saisie); }
         catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
