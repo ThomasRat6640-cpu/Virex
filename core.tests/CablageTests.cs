@@ -156,6 +156,38 @@ public class CablageTests
         Assert.NotEmpty((JsonArray)JsonNode.Parse(Api.call("{\"op\":\"elec.cablageCatalogue\"}"))!["types"]!);
     }
 
+    /// Le catalogue est rangé par marque (génériques d'abord, puis ordre alphabétique) et par désignation dans chaque marque.
+    [Fact]
+    public void CatalogueRangeParMarqueEtDesignation()
+    {
+        var perso = new List<CablageReference> { new("u1", "pompe", "", "Pompe de mon stock"), new("u2", "sonde", "Wilo", "ZZ — accessoire d'essai") };
+        var rangs = Cablage.parMarque(perso);
+        Assert.Equal(new[] { "Générique", "De Dietrich", "Distech Controls", "Grundfos", "Mes références", "Sauter", "Siemens", "Thermador", "Wilo" }, rangs.Select(x => x.marque));
+        Assert.All(rangs, g => Assert.Equal(g.references.OrderBy(r => r.tri, StringComparer.Ordinal).Select(r => r.tri), g.references.Select(r => r.tri)));
+        var siemens = rangs.Single(x => x.marque == "Siemens").references;
+        Assert.StartsWith("Servomoteur", siemens[0].designation);   // « Servomoteur… » avant « Sonde… »
+        Assert.StartsWith("Sonde", siemens[^1].designation);
+        Assert.Contains(rangs.Single(x => x.marque == "Wilo").references, r => r.id == "u2");   // une référence de l'utilisateur rejoint sa marque
+
+        // Chaque référence de marque : un code, une désignation, un document source, un type connu, un identifiant unique
+        var marques = Cablage.catalogue.Where(r => r.marque != "Générique").ToList();
+        Assert.All(marques, r => { Assert.NotEmpty(r.reference); Assert.NotEmpty(r.designation); Assert.StartsWith("https://", r.source); Assert.Contains(r.type, Cablage.types.Select(t => t.id)); });
+        Assert.True(Cablage.catalogue.Count(r => r.marque != "Générique") >= 50);
+
+        // Le choix d'une référence de marque suit sa tension et sa commande
+        var inst = new CablageInstallation();
+        inst.appareils.Add(new CablageAppareil { type = "vanne3V", repere = "V3V1", reference = "si.SSB81" });        // 24 V, 3 points
+        inst.appareils.Add(new CablageAppareil { type = "vanne3V", repere = "V3V2", reference = "sa.AVM105SF132" });  // 24 V, 0-10 V
+        inst.appareils.Add(new CablageAppareil { type = "sondeExt", repere = "SE1", reference = "sa.EGT301F031" });   // transmetteur 0-10 V
+        inst.appareils.Add(new CablageAppareil { type = "pompe", repere = "P1", reference = "gr.99411175" });
+        var g1 = Cablage.compute(inst).regulateurs.Single();
+        Assert.Equal("Q3 · N · PE", g1.liaisons.Single(l => l.appareil == "P1").bornes);   // après les 2 relais de la vanne V3V1
+        Assert.Equal("Q1 · Q2 · 24 V", g1.liaisons.Single(l => l.appareil == "V3V1").bornes);
+        Assert.Equal("Y1 · M · 24 V", g1.liaisons.Single(l => l.appareil == "V3V2").bornes);
+        Assert.Equal("3 × 0,75 mm²", g1.liaisons.Single(l => l.appareil == "SE1").cable);
+        Assert.Equal("Grundfos — 99411175 — ALPHA2 25-60 180", g1.liaisons.Single(l => l.appareil == "P1").reference);
+    }
+
     /// Sélection Thermador : chaque référence cite la page où elle a été relevée, et son câblage suit sa tension et sa commande.
     [Fact]
     public void SelectionThermador()
@@ -163,6 +195,7 @@ public class CablageTests
         var thermador = Cablage.catalogue.Where(x => x.marque == "Thermador").ToList();
         Assert.NotEmpty(thermador);
         Assert.All(thermador, x => { Assert.StartsWith("https://www.thermador.fr/fr/", x.source); Assert.StartsWith("th.", x.id); Assert.Contains(x.type, Cablage.types.Select(t => t.id)); });
+        Assert.Equal(("SME130", "Servomoteur 230 V, 3 points"), (thermador[0].reference, thermador[0].designation));   // code et désignation séparés
 
         var inst = new CablageInstallation();
         inst.appareils.Add(new CablageAppareil { type = "vanne3V", repere = "V3V1", reference = "th.SME130" });      // 230 V, 3 points
@@ -174,6 +207,6 @@ public class CablageTests
         Assert.Equal(("3 × 0,75 mm²", "Y1 · M · 24 V", false), (g.liaisons[2].cable, g.liaisons[2].bornes, g.liaisons[2].puissance));
         Assert.Equal((4, 1), (g.sortiesRelais, g.sortiesAnalogiques));
         Assert.StartsWith("Thermador — SME130", g.liaisons[0].reference);
-        Assert.Contains(Cablage.thermadorReleve, Cablage.note(inst).notes);
+        Assert.Contains(Cablage.releveMarques, Cablage.note(inst).notes);
     }
 }

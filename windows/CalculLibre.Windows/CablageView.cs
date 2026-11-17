@@ -17,11 +17,10 @@ sealed class CablageView : UserControl
     ];
 
     readonly MainWindow fenetre;
-    readonly TextBox texte;
     readonly StackPanel liste = new() { Spacing = 6 };
     readonly StackPanel catalogue = new() { Spacing = 6 };
     readonly StackPanel choix = new() { Spacing = 4 };
-    string filtre = "";
+    string filtre = "", marqueChoisie = "";
     readonly StackPanel sortie = new() { Spacing = 14 };
     readonly StackPanel blocPlan = new() { Spacing = 6 };
     readonly StackPanel resultats = new() { Spacing = 14 };
@@ -39,7 +38,7 @@ sealed class CablageView : UserControl
         var page = new StackPanel { Spacing = 12, Padding = new Thickness(32, 28, 32, 32), MaxWidth = 1150, HorizontalAlignment = HorizontalAlignment.Left };
         page.Children.Add(Ui.Text("Schémas électriques", 28, bold: true));
         page.Children.Add(ElecView.Onglets(fenetre, cablage: true));
-        page.Children.Add(Ui.Text("Compose ta chaufferie : clique sur les « + » pour ajouter chaque appareil à câbler, puis choisis sa référence dans le catalogue. Le câblage est dessiné au fur et à mesure : un câble par appareil, avec ses bornes sur le régulateur.", 14, color: Ui.Secondaire));
+        page.Children.Add(Ui.Text("Compose ta chaufferie : ajoute chaque appareil à câbler avec les « + », par type ou en choisissant un matériel précis dans le catalogue. Le câblage est dessiné au fur et à mesure : un câble par appareil, avec ses bornes sur le régulateur.", 14, color: Ui.Secondaire));
 
         // 1. Tout ce qu'on peut câbler, par famille : un « + » par type d'appareil
         var palette = new StackPanel { Spacing = 8 };
@@ -61,12 +60,19 @@ sealed class CablageView : UserControl
 
         // 1 bis. Choisir un matériel précis dans le catalogue chaufferie : un « + » par référence
         var selection = new StackPanel { Spacing = 8 };
-        selection.Children.Add(Ui.Text("Le catalogue contient des références génériques, une sélection du distributeur Thermador et tes propres références. Un clic sur « + » ajoute le matériel au tableau, avec sa référence déjà choisie.", 13, color: Ui.Secondaire));
-        var recherche = new TextBox { PlaceholderText = "Chercher : servomoteur, EVOSTA, sonde, 0-10 V, aquastat…", HorizontalAlignment = HorizontalAlignment.Stretch };
+        selection.Children.Add(Ui.Text("Le catalogue est rangé par marque, puis par désignation : références génériques, De Dietrich, Distech Controls, Grundfos, Sauter, Siemens, Thermador, Wilo et tes propres références. Un clic sur « + » ajoute le matériel au tableau, avec sa référence déjà choisie.", 13, color: Ui.Secondaire));
+        var recherche = new TextBox { PlaceholderText = "Chercher : servomoteur, sonde extérieure, ALPHA2, 0-10 V, QAC22…", Width = 520 };
         recherche.TextChanged += (_, _) => { filtre = recherche.Text; ConstruireChoix(); };
-        selection.Children.Add(recherche);
+        var marques = new List<string> { "Toutes les marques" };
+        marques.AddRange(Cablage.parMarque(Perso()).Select(x => x.marque));
+        var marque = new ComboBox { ItemsSource = marques, SelectedIndex = 0, MinWidth = 220 };
+        marque.SelectionChanged += (_, _) => { marqueChoisie = marque.SelectedIndex > 0 ? marques[marque.SelectedIndex] : ""; ConstruireChoix(); };
+        var filtres = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        filtres.Children.Add(marque);
+        filtres.Children.Add(recherche);
+        selection.Children.Add(filtres);
         selection.Children.Add(new ScrollViewer { Content = choix, MaxHeight = 380, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        selection.Children.Add(Ui.Text(Cablage.thermadorReleve, 12, color: Ui.Secondaire));
+        selection.Children.Add(Ui.Text(Cablage.releveMarques, 12, color: Ui.Secondaire));
         page.Children.Add(new Expander { Header = $"Choisir un matériel dans le catalogue chaufferie ({Cablage.catalogue.Count} références fournies)", Content = selection, IsExpanded = true,
                                          HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch });
 
@@ -92,23 +98,7 @@ sealed class CablageView : UserControl
         actions.Children.Add(lecteur);
         import.Children.Add(actions);
         import.Children.Add(etat);
-        texte = new TextBox
-        {
-            Header = "Ou décris l'installation, comme pour un schéma P&ID",
-            PlaceholderText = "Exemple : chaudière gaz 24 kW, 2 circuits radiateurs, ballon ECS",
-            AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60, HorizontalAlignment = HorizontalAlignment.Stretch,
-        };
-        import.Children.Add(texte);
-        var remplir = new Button { Content = "Remplir la liste depuis cette description" };
-        remplir.Click += (_, _) => RemplirDepuisDescription();
-        import.Children.Add(remplir);
-        foreach (var e in exemples)
-        {
-            var b = new HyperlinkButton { Content = e, Padding = new Thickness(0, 2, 0, 2) };
-            b.Click += (_, _) => { texte.Text = e; RemplirDepuisDescription(); };
-            import.Children.Add(b);
-        }
-        page.Children.Add(new Expander { Header = "Remplir la liste depuis un schéma hydraulique ou une description", Content = import, IsExpanded = !string.IsNullOrWhiteSpace(description),
+        page.Children.Add(new Expander { Header = "Remplir la liste depuis un schéma hydraulique (fichier PDF ou photo)", Content = import, IsExpanded = true,
                                          HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch });
 
         // 4. Le catalogue chaufferie : les références proposées pour chaque type d'appareil
@@ -121,7 +111,7 @@ sealed class CablageView : UserControl
         ConstruireCatalogue();
         ConstruireChoix();
         ConstruireListe();
-        if (!string.IsNullOrWhiteSpace(description)) { texte.Text = description; RemplirDepuisDescription(); }
+        if (!string.IsNullOrWhiteSpace(description)) RemplirDepuisDescription(description);
     }
 
     string Titre => "Câblage électrique — " + inst.name;
@@ -132,39 +122,43 @@ sealed class CablageView : UserControl
 
     // MARK: Liste des appareils
 
-    /// Liste du catalogue où l'on choisit un matériel précis : un « + » par référence, filtrée par la recherche.
+    /// Le catalogue où l'on choisit un matériel précis : rangé par marque, puis par désignation ; un « + » par référence.
+    /// La recherche et le choix d'une marque le filtrent. Le classement vient du cœur (Cablage.parMarque).
     void ConstruireChoix()
     {
         choix.Children.Clear();
         var mots = Assistant.norm(filtre).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var perso = Perso();
         int n = 0;
-        foreach (var t in Cablage.types)
+        foreach (var (marque, references) in Cablage.parMarque(Perso()))
         {
-            var refs = Cablage.referencesDe(t.id, perso).Where(r => mots.All(m => Assistant.norm($"{t.nom} {t.famille} {r.libelle}").Contains(m))).ToList();
+            if (marqueChoisie.Length > 0 && marque != marqueChoisie) continue;
+            var refs = references.Where(r => mots.All(m => Assistant.norm($"{marque} {Cablage.type(r.type).nom} {r.reference} {r.designation}").Contains(m))).ToList();
             if (refs.Count == 0) continue;
-            var titre = Ui.Text(t.nom, 13, bold: true);
-            titre.Margin = new Thickness(0, 6, 0, 0);
+            var titre = Ui.Text($"{marque} ({refs.Count})", 15, bold: true);
+            titre.Margin = new Thickness(0, 10, 0, 2);
             choix.Children.Add(titre);
             foreach (var r in refs)
             {
                 n++;
-                var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                var t = Cablage.type(r.type);
+                var ligne = new Grid { ColumnSpacing = 10 };
+                foreach (double largeur in new double[] { 44, 400, 170, 150, 190 }) ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(largeur) });
+                ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var plus = new Button { Content = "＋", Padding = new Thickness(10, 2, 10, 3) };
                 ToolTipService.SetToolTip(plus, "Ajouter ce matériel à la chaufferie");
                 plus.Click += (_, _) => Ajouter(t.id, r.id);
-                ligne.Children.Add(plus);
-                var nom = Ui.Text(r.libelle, 13);
-                nom.VerticalAlignment = VerticalAlignment.Center;
-                ligne.Children.Add(nom);
-                var cable = Ui.Text("câble " + (r.cable.Length > 0 ? r.cable : t.cable), 12, color: Ui.Secondaire);
-                cable.VerticalAlignment = VerticalAlignment.Center;
-                ligne.Children.Add(cable);
+                void Case(FrameworkElement e, int colonne) { e.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(e, colonne); ligne.Children.Add(e); }
+                Case(plus, 0);
+                Case(Ui.Text(r.designation.Length > 0 ? r.designation : r.reference, 13), 1);          // désignation
+                Case(Ui.Text(r.designation.Length > 0 ? r.reference : "", 13, bold: true), 2);        // référence du fabricant
+                Case(Ui.Text(t.nom, 12, color: Ui.Secondaire), 3);                                    // type d'appareil
+                Case(Ui.Text("câble " + (r.cable.Length > 0 ? r.cable : t.cable), 12, color: Ui.Secondaire), 4);
                 if (r.source.Length > 0)
                 {
-                    var fiche = new HyperlinkButton { Content = "Fiche du distributeur", Padding = new Thickness(4, 0, 4, 0) };
+                    var fiche = new HyperlinkButton { Content = "Source", Padding = new Thickness(4, 0, 4, 0) };
+                    ToolTipService.SetToolTip(fiche, r.source);
                     fiche.Click += (_, _) => Fichiers.Ouvrir(r.source);
-                    ligne.Children.Add(fiche);
+                    Case(fiche, 5);
                 }
                 choix.Children.Add(ligne);
             }
@@ -185,7 +179,7 @@ sealed class CablageView : UserControl
         liste.Children.Clear();
         if (inst.appareils.Count == 0)
         {
-            liste.Children.Add(Ui.Text("Aucun appareil pour l'instant. Clique sur un « + » ci-dessus, ou remplis la liste depuis un schéma hydraulique.", 13, color: Ui.Secondaire));
+            liste.Children.Add(Ui.Text("Aucun appareil pour l'instant. Clique sur un « + » ci-dessus, ou importe un schéma hydraulique (fichier PDF ou photo).", 13, color: Ui.Secondaire));
             return;
         }
         var perso = Perso();
@@ -248,23 +242,23 @@ sealed class CablageView : UserControl
         sortie.Children.Add(resultats);
     }
 
-    /// Remplit la liste depuis la description : le cœur génère le schéma hydraulique, puis en tire les appareils à câbler.
-    void RemplirDepuisDescription()
+    /// Remplit la liste depuis ce que la lecture du schéma a compris : le cœur génère le schéma hydraulique, puis en tire les appareils à câbler.
+    void RemplirDepuisDescription(string description)
     {
-        if (string.IsNullOrWhiteSpace(texte.Text)) return;
+        if (string.IsNullOrWhiteSpace(description)) return;
         try
         {
-            var (s, _) = PidGen.SchemaGenerator.generer(texte.Text);
+            var (s, _) = PidGen.SchemaGenerator.generer(description);
             var lu = Cablage.depuisSchema(s);
-            if (lu.appareils.Count == 0) { etat.Children.Add(Ui.Info(false, "Rien à câbler", "Cette description ne contient ni régulation, ni circulateur, ni sonde.")); return; }
+            if (lu.appareils.Count == 0) { etat.Children.Add(Ui.Info(false, "Rien à câbler", "Ce schéma ne contient ni régulation, ni circulateur, ni sonde.")); return; }
             inst.name = lu.name;
             inst.appareils.Clear();
             inst.appareils.AddRange(lu.appareils);
-            origine = texte.Text;
+            origine = description;
             ConstruireListe();
             Recalculer();
         }
-        catch (Exception e) { etat.Children.Add(Ui.Info(false, "Description non comprise", e.Message)); }
+        catch (Exception e) { etat.Children.Add(Ui.Info(false, "Schéma non compris", e.Message)); }
     }
 
     // MARK: Catalogue chaufferie
@@ -424,9 +418,9 @@ sealed class CablageView : UserControl
     void Lu(string fichier, PlanPapier.Lecture lu)
     {
         etat.Children.Clear();
-        texte.Text = lu.Description;
         var bloc = new StackPanel { Spacing = 4 };
         bloc.Children.Add(Ui.Text($"Lu dans « {Path.GetFileName(fichier)} »", 13, bold: true));
+        bloc.Children.Add(Ui.Text("Installation lue : " + lu.Description, 13));
         bloc.Children.Add(Ui.Text("Les appareils lus sont dans le tableau ci-dessus : ajoute avec les « + » ce qui manque, retire ce qui est en trop.", 13, color: Ui.Secondaire));
         if (lu.AVerifier.Count > 0)
         {
@@ -436,7 +430,7 @@ sealed class CablageView : UserControl
             foreach (var l in lu.AVerifier) bloc.Children.Add(Ui.Text("• " + l, 13, color: Ui.Secondaire));
         }
         etat.Children.Add(Ui.Card(bloc, 12));
-        RemplirDepuisDescription();
+        RemplirDepuisDescription(lu.Description);
     }
 
     // MARK: Exports
