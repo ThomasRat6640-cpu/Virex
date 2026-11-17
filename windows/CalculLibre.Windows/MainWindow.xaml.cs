@@ -56,7 +56,12 @@ public sealed partial class MainWindow : Window
         terrain = new NavigationViewItem { Icon = new FontIcon { Glyph = "\uE706" }, SelectsOnInvoked = false };
         Nav.FooterMenuItems.Add(terrain);
         Nav.FooterMenuItems.Add(profil);
-        Nav.ItemInvoked += (_, e) => { if (e.InvokedItemContainer == terrain) BasculerModeTerrain(); };
+        Nav.ItemInvoked += (_, e) =>
+        {
+            if (e.InvokedItemContainer == terrain) BasculerModeTerrain();
+            // Entrée déjà sélectionnée (ex. « Projets » depuis un calcul du projet) : pas de SelectionChanged, on y va quand même
+            else if (e.InvokedItemContainer is NavigationViewItem item && item == Nav.SelectedItem) Aller(item);
+        };
         LibelleTerrain();
         Ui.AppliquerModeTerrain(Nav);
 
@@ -72,11 +77,7 @@ public sealed partial class MainWindow : Window
                 BasculerModeTerrain();
                 return;
             }
-            if (item?.Tag is Category cat) MontrerCategorie(cat);
-            else if (item == schemas) MontrerSchemas();
-            else if (item == projets) MontrerProjets();
-            else if (item == profil) MontrerProfil();
-            else MontrerAccueil();
+            Aller(item);
         };
         Nav.BackRequested += (_, _) => { if (retour != null) retour(); else MontrerAccueil(); };
 
@@ -168,6 +169,16 @@ public sealed partial class MainWindow : Window
         // Redessiner garde les valeurs saisies
         rafraichir = () => MontrerCalculateur(calc, projet, enregistre, vue.Valeurs);
         Afficher(vue, projet != null ? projets : itemsCategorie[calc.category.id], vers);
+    }
+
+    /// Page d'une entrée du menu.
+    void Aller(NavigationViewItem? item)
+    {
+        if (item?.Tag is Category cat) MontrerCategorie(cat);
+        else if (item == schemas) MontrerSchemas();
+        else if (item == projets) MontrerProjets();
+        else if (item == profil) MontrerProfil();
+        else MontrerAccueil();
     }
 
     /// Deux variantes d'un même calcul côte à côte (depuis un projet).

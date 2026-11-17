@@ -25,7 +25,7 @@ Poste : Windows 11, dépôt dans `Bureau\CalculLibre` (OneDrive), .NET 8.0.428, 
   vérifié en l'ouvrant dans Excel), « Comparer… » deux variantes (`ComparaisonView.cs`, `MainWindow.MontrerComparaison`),
   « Dupliquer (variante) » + Ctrl+D sur un calcul enregistré, README Windows à jour. Vérifiés à l'écran.
   Projet « Essai Claude (a supprimer) » (2 vases) laissé dans les données d'Enzo.
-- Petit défaut vu : cliquer sur l'entrée du menu déjà sélectionnée (ex. « Projets » depuis un calcul du projet) ne fait rien.
+- Corrigé le 17/11 (vu à l'écran) : clic sur l'entrée du menu déjà sélectionnée sans effet. `Nav.ItemInvoked` appelle `Aller(item)`.
 - Ouvrir un DXF dans AutoCAD 2027 (installé, mais licence Autodesk à valider par Enzo : AutoCAD s'est fermé au test du 16/11).
   DXF contrôlés par script le 16/11 : structure, calques déclarés, couleurs HYDRO, format R12, accents en \U+.
 - Boîtes testées au clic le 16/11 (OK) : note PDF, enregistrer dans un projet, nouveau projet, export DXF, nouveau cartouche,
