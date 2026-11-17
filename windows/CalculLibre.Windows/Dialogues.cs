@@ -70,6 +70,8 @@ static class Dialogues
         {
             XamlRoot = racine, Title = titre, PrimaryButtonText = ok, CloseButtonText = "Annuler", DefaultButton = ContentDialogButton.Primary,
             Content = new ScrollViewer { Content = contenu, MaxHeight = 520 },
+            // Une boîte s'affiche hors de la fenêtre : elle ne suit pas le thème clair forcé du mode terrain sans ceci.
+            RequestedTheme = Store.D.ModeTerrain ? ElementTheme.Light : ElementTheme.Default,
         };
         return await d.ShowAsync() == ContentDialogResult.Primary;
     }

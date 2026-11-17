@@ -45,8 +45,11 @@ static class Ui
         res["TextControlThemeMinHeight"] = 32 * Echelle;
         // Menu : taille donnée à chaque élément, sinon ceux redessinés par le changement de thème gardent l'ancienne taille.
         if (racine is NavigationView nav)
+        {
             foreach (var o in nav.MenuItems.Concat(nav.FooterMenuItems))
                 if (o is NavigationViewItem item) item.FontSize = 14 * Echelle;
+            if (nav.AutoSuggestBox is AutoSuggestBox recherche) recherche.FontSize = 14 * Echelle;
+        }
     }
 
     public static TextBlock Text(string s, double size = 14, bool bold = false, Brush? color = null, bool mono = false)

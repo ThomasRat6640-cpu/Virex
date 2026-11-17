@@ -40,9 +40,9 @@ Poste : Windows 11, dépôt dans `Bureau\CalculLibre` (OneDrive), .NET 8.0.428, 
 - Corrigé le 16/11 (vu à l'écran) : basculer le mode terrain effaçait le schéma P&ID. `PidView.Etat()` est repris par
   `MainWindow.MontrerSchemas(..., reprise)` quand la page est reconstruite.
 - Corrigé le 16/11 (vu à l'écran) : menu de gauche resté agrandi après le mode terrain. `Ui.AppliquerModeTerrain` fixe
-  `FontSize` sur chaque `NavigationViewItem`. Reste : la case de recherche du menu garde un texte un peu plus grand.
+  `FontSize` sur chaque `NavigationViewItem` et sur la case de recherche (corrigée le 17/11, vu à l'écran).
+- Corrigé le 17/11 (vu à l'écran) : boîtes de dialogue sombres en mode terrain. `RequestedTheme` posé dans `Dialogues.Montrer`.
 - Ouvert (peut-être Windows) : la première fenêtre « Enregistrer sous » s'est ouverte minuscule en bas à gauche.
-- Les boîtes de dialogue restent sombres en mode terrain (elles ne suivent pas le thème clair forcé).
 
 ## Décisions
 - Portage web (TypeScript) abandonné le 14/11 : le cœur C# le rend inutile.
