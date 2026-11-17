@@ -60,6 +60,7 @@ sealed class PidView : UserControl
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var generer = new Button { Content = "Dessiner le schéma", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        Ui.Raccourci(generer, global::Windows.System.VirtualKey.Enter);
         generer.Click += (_, _) => Generer();
         lire.Click += async (_, _) => await LirePlan();
         actions.Children.Add(generer);
@@ -141,6 +142,8 @@ sealed class PidView : UserControl
         pdf.Click += async (_, _) => await NotePDF();
         var dxf = new Button { Content = "Exporter en DXF (AutoCAD)" };
         dxf.Click += async (_, _) => await ExporterDXF();
+        Ui.Raccourci(pdf, global::Windows.System.VirtualKey.P);
+        Ui.Raccourci(boutonEnregistrer, global::Windows.System.VirtualKey.S);
         foreach (var b in new[] { boutonEnregistrer, plan, pdf, dxf }) boutons.Children.Add(b);
         sortie.Children.Add(boutons);
         if (projet != null && enregistre != null) sortie.Children.Add(Ui.Text($"📁 {projet.Name} — {enregistre.Titre}", 12, color: Ui.Secondaire));

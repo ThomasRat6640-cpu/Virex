@@ -96,8 +96,14 @@ sealed class ProjectsView : UserControl
             Store.Save();
             Fiche(copie);
         };
+        // Un seul PDF pour tout le projet : page de garde, sommaire, puis chaque calcul et chaque schéma
+        var messages = new StackPanel { Spacing = 6 };
+        var noteProjet = new Button { Content = "Note de projet PDF", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        noteProjet.Click += async (_, _) => await NoteProjet(p, messages);
+        actions.Children.Add(noteProjet);
         actions.Children.Add(modifier); actions.Children.Add(copier); actions.Children.Add(supprimer);
         page.Children.Add(actions);
+        page.Children.Add(messages);
 
         // Schémas P&ID enregistrés
         var titreSchemas = Ui.Text("Schémas enregistrés", 18, bold: true);
@@ -188,5 +194,59 @@ sealed class ProjectsView : UserControl
             ligne.Children.Add(retirer);
             page.Children.Add(Ui.Card(ligne, 12));
         }
+    }
+
+    /// Note de projet : schémas puis calculs, du plus ancien au plus récent. Chaque calcul garde son indice et ses observations.
+    async Task NoteProjet(Project p, StackPanel messages)
+    {
+        var ctx = await Dialogues.Note(XamlRoot, p.Name, "A", p.ClientLine, "");
+        if (ctx == null) return;
+        var chemin = await Fichiers.Enregistrer(fenetre, p.Name + " - note de projet", "Document PDF", ".pdf");
+        if (chemin == null) return;
+        messages.Children.Clear();
+        try
+        {
+            var (entrees, erreurs) = Entrees(p, ctx);
+            foreach (var (titre, msg) in erreurs) messages.Children.Add(Ui.Info(false, titre, msg));
+            string detail = string.Join("  ·  ", new[] { p.KindLabel, p.ClientLine, p.Site }.Where(s => s.Length > 0));
+            NotePdf.WriteProjet(chemin, p.Name, detail, ctx, Store.Header, entrees);
+            messages.Children.Insert(0, Ui.Info(true, "Note de projet enregistrée", chemin, chemin));
+        }
+        catch (Exception e) { messages.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }
+    }
+
+    /// Pages de la note de projet, prêtes à imprimer (aussi utilisé par --snapshot). `erreurs` : éléments ignorés.
+    public static (List<NotePdf.Entree> entrees, List<(string titre, string msg)> erreurs) Entrees(Project p, NoteContext ctx)
+    {
+        var entrees = new List<NotePdf.Entree>();
+        var erreurs = new List<(string, string)>();
+        {
+            foreach (var sc in p.Schemas.OrderBy(x => x.Date))
+            {
+                try
+                {
+                    var s = Pid.fromJson((System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(sc.Json)!);
+                    var perso = Store.D.Cartouches.FirstOrDefault(x => x.Id == sc.Cartouche);
+                    var modele = perso != null ? perso.VersCoeur() : (sc.Cartouche == "aucun" ? Cartouche.Aucun : Cartouche.Standard);
+                    var note = new PidCalc.SchemaNote(s);
+                    entrees.Add(new(sc.Titre.Length > 0 ? sc.Titre : s.name, "Schémas P&ID", note.summary, [], note.compute(new Inputs([], [])),
+                                    note.references, note.limits, ctx with { Comment = "" },
+                                    PidDraw.Plan(s, PidCalc.SchemaCalc.compute(s), modele, logo: Store.Header.Logo)));
+                }
+                catch (Exception e) { erreurs.Add(($"Schéma « {sc.Titre} » ignoré", e.Message)); }
+            }
+            foreach (var c in p.Calcs.OrderBy(x => x.Date))
+            {
+                var calc = Catalog.calculator(c.CalculatorId);
+                if (calc == null) { erreurs.Add(($"Calcul « {c.Title} » ignoré", "Calcul inconnu de cette version.")); continue; }
+                var values = calc.fields.ToDictionary(f => f.id, f => c.Values.TryGetValue(f.id, out var v) ? v.ToValue() : f.defaultValue);
+                CalcResult r;
+                try { r = calc.compute(new Inputs(values, calc.fields)); }
+                catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
+                entrees.Add(new(c.Title.Length > 0 ? c.Title : calc.title, calc.category.name, calc.summary, NotePdf.Hypotheses(calc, values), r,
+                                calc.references, calc.limits, ctx with { Indice = c.Indice, Comment = c.Comment }));
+            }
+        }
+        return (entrees, erreurs);
     }
 }

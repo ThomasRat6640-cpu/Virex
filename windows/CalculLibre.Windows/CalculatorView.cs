@@ -44,6 +44,8 @@ sealed class CalculatorView : UserControl
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
         var pdf = new Button { Content = "Note de calcul PDF" };
         pdf.Click += async (_, _) => await NotePDF();
+        Ui.Raccourci(pdf, global::Windows.System.VirtualKey.P);
+        Ui.Raccourci(boutonEnregistrer, global::Windows.System.VirtualKey.S);
         boutonEnregistrer.Content = enregistre != null ? "Mettre à jour dans le projet" : "Enregistrer dans un projet";
         boutonEnregistrer.Click += async (_, _) => await Enregistrer();
         var etoile = new Button { Content = Store.EstFavori(calc.id) ? "★ Favori" : "☆ Mettre en favori" };
@@ -87,6 +89,7 @@ sealed class CalculatorView : UserControl
         }
         var reinit = new Button { Content = "Valeurs par défaut" };
         reinit.Click += (_, _) => Reinitialiser();
+        Ui.Raccourci(reinit, global::Windows.System.VirtualKey.R);
         formulaire.Children.Add(reinit);
 
         zoneFormulaire = new ScrollViewer { Content = formulaire };

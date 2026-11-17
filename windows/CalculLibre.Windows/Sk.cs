@@ -52,6 +52,43 @@ sealed class Sk
     Canvas cible;
     /// Les mêmes tracés, rejouables dans un PDF (repère de conception, y vers le bas).
     public readonly List<Action<XGraphics>> pdf = [];
+    /// Les mêmes tracés en entités DXF (repère de conception, y vers le haut), pour l'export AutoCAD de n'importe quel dessin.
+    readonly List<string> dxf = [];
+
+    /// Couleur AutoCAD (ACI) la plus proche : noir/gris, rouge, orange, jaune, vert, cyan, bleu, magenta.
+    static int Aci(Color c)
+    {
+        double r = c.R / 255.0, g = c.G / 255.0, b = c.B / 255.0, max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
+        if (max - min < 0.15) return max > 0.6 ? 8 : 7;
+        double h = max == r ? 60 * (((g - b) / (max - min) + 6) % 6) : max == g ? 60 * ((b - r) / (max - min) + 2) : 60 * ((r - g) / (max - min) + 4);
+        return h < 15 || h >= 330 ? 1 : h < 45 ? 30 : h < 70 ? 2 : h < 160 ? 3 : h < 200 ? 4 : h < 260 ? 5 : 6;
+    }
+    static string N(double v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+    static string TexteDxf(string s) => string.Concat(s.Select(ch => ch < 128 ? ch.ToString() : $"\\U+{(int)ch:X4}"));
+    void DxfPoly(IList<P> pts, bool close, Color c)
+    {
+        var o = new System.Text.StringBuilder($"0\nPOLYLINE\n8\n0\n62\n{Aci(c)}\n66\n1\n70\n{(close ? 1 : 0)}\n");
+        foreach (var p in pts) o.Append($"0\nVERTEX\n8\n0\n10\n{N(p.x)}\n20\n{N(p.y)}\n");
+        o.Append("0\nSEQEND\n8\n0\n");
+        dxf.Add(o.ToString());
+    }
+    void DxfSolid(IList<P> pts, Color c)
+    {
+        // SOLID : 3 ou 4 sommets, le 3e et le 4e croisés (convention DXF)
+        P a = pts[0], b = pts[1], d = pts[2], e = pts.Count > 3 ? pts[3] : pts[2];
+        dxf.Add($"0\nSOLID\n8\n0\n62\n{Aci(c)}\n10\n{N(a.x)}\n20\n{N(a.y)}\n11\n{N(b.x)}\n21\n{N(b.y)}\n12\n{N(e.x)}\n22\n{N(e.y)}\n13\n{N(d.x)}\n23\n{N(d.y)}\n");
+    }
+
+    /// Fichier DXF (R12) du dessin : un calque, couleurs proches de l'écran, textes avec accents (\U+).
+    public string Dxf()
+    {
+        var o = new System.Text.StringBuilder();
+        o.Append($"0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$EXTMIN\n10\n0\n20\n0\n9\n$EXTMAX\n10\n{N(bounds.width)}\n20\n{N(bounds.height)}\n0\nENDSEC\n");
+        o.Append("0\nSECTION\n2\nENTITIES\n");
+        foreach (var e in dxf) o.Append(e);
+        o.Append("0\nENDSEC\n0\nEOF\n");
+        return o.ToString();
+    }
 
     public Sk(double width, double height)
     {
@@ -105,6 +142,7 @@ sealed class Sk
         Trait(l, c ?? ink, w, dash);
         cible.Children.Add(l);
         pdf.Add(g => { var pen = Plume(c ?? ink, w, dash); if (pen != null) g.DrawLine(pen, a.x, H - a.y, b.x, H - b.y); });
+        dxf.Add($"0\nLINE\n8\n0\n62\n{Aci(c ?? ink)}\n10\n{N(a.x)}\n20\n{N(a.y)}\n11\n{N(b.x)}\n21\n{N(b.y)}\n");
     }
 
     /// Ligne brisée ou contour. `stroke` nul : pas de trait.
@@ -125,6 +163,8 @@ sealed class Sk
             if (brush != null && xp.Length >= 3) g.DrawPolygon(brush, xp, XFillMode.Alternate);
             if (pen != null) { if (close) g.DrawPolygon(pen, xp); else g.DrawLines(pen, xp); }
         });
+        if (stroke != null) DxfPoly(pts, close, stroke.Value);
+        else if (fill != null && close && pts.Count is 3 or 4) DxfSolid(pts, fill.Value);   // pointes de flèche, petits pleins
     }
 
     /// PDFsharp exige un flux dont le tampon est lisible (sinon UnauthorizedAccessException).
@@ -171,6 +211,11 @@ sealed class Sk
                 if (pen != null) g.DrawRectangle(pen, r.minX, H - r.maxY, r.width, r.height);
             }
         });
+        // DXF : contour seulement (les fonds pleins encombreraient le plan)
+        if (stroke != null && w > 0) DxfPoly(r.corners, true, stroke.Value);
+        // Plein sans contour (barres de graphique…) : aplat SOLID, sauf fond blanc ou fond qui couvre presque tout le dessin
+        else if (fill is Color fc && Math.Min(fc.R, Math.Min(fc.G, fc.B)) < 235 && r.width * r.height < 0.6 * bounds.width * bounds.height)
+            DxfSolid([r.corners[0], r.corners[1], r.corners[2], r.corners[3]], fc);
     }
 
     public void circle(P c, double r, Color? fill, Color? stroke, double w = 0.8)
@@ -187,6 +232,7 @@ sealed class Sk
             if (brush != null) g.DrawEllipse(brush, c.x - r, H - c.y - r, 2 * r, 2 * r);
             if (pen != null) g.DrawEllipse(pen, c.x - r, H - c.y - r, 2 * r, 2 * r);
         });
+        if ((stroke ?? fill) is Color cc) dxf.Add($"0\nCIRCLE\n8\n0\n62\n{Aci(cc)}\n10\n{N(c.x)}\n20\n{N(c.y)}\n40\n{N(r)}\n");
     }
 
     static TextBlock Bloc(string s, double size, bool bold, Color color)
@@ -230,6 +276,9 @@ sealed class Sk
             g.DrawString(s, font, new XSolidBrush(XC(color ?? ink)), px, py + ht * 0.78);
             g.Restore(etat);
         });
+        // DXF : hauteur des majuscules ≈ 0,7 × la taille ; ancrage horizontal (72) et vertical (73) repris de l'écran
+        int ha = h == HA.center ? 1 : h == HA.right ? 2 : 0, va = v == VA.middle ? 2 : v == VA.top ? 3 : 1;
+        dxf.Add($"0\nTEXT\n8\n0\n62\n{Aci(color ?? ink)}\n10\n{N(p.x)}\n20\n{N(p.y)}\n40\n{N(size * 0.7)}\n1\n{TexteDxf(s)}\n50\n{N(angle)}\n72\n{ha}\n11\n{N(p.x)}\n21\n{N(p.y)}\n73\n{va}\n");
     }
 
     /// Texte tronqué par « … » pour tenir dans `maxWidth`.

@@ -40,6 +40,33 @@ static class NotePdf
                              List<string> references, List<string> limites, NoteContext ctx, Company entreprise, Sk? schema = null)
     {
         var n = new Rendu(titre, ctx, entreprise);
+        Corps(n, categorie, resume, hypotheses, r, references, limites, ctx, schema);
+        n.Fin();
+        n.Enregistrer(chemin);
+    }
+
+    /// Une entrée de la note de projet : un calcul (ou un schéma) déjà prêt à imprimer.
+    public sealed record Entree(string Titre, string Categorie, string Resume, List<Hypothese> Hypotheses, CalcResult R,
+                                List<string> References, List<string> Limites, NoteContext Ctx, Sk? Schema = null);
+
+    /// Note de projet : page de garde avec le sommaire, puis chaque calcul et schéma du projet sur ses propres pages.
+    public static void WriteProjet(string chemin, string projet, string detail, NoteContext ctx, Company entreprise, List<Entree> entrees)
+    {
+        var n = new Rendu(projet, ctx, entreprise, "Note de projet");
+        n.Garde(projet, detail, entrees.Select(e => (e.Titre, e.Categorie)).ToList());
+        foreach (var e in entrees)
+        {
+            n.SautDePage(e.Titre, e.Ctx);
+            Corps(n, e.Categorie, e.Resume, e.Hypotheses, e.R, e.References, e.Limites, e.Ctx, e.Schema);
+        }
+        n.Fin();
+        n.Enregistrer(chemin);
+    }
+
+    /// Contenu d'un calcul : titre et cartouche, hypothèses, résultats, figures, justification, références.
+    static void Corps(Rendu n, string categorie, string resume, List<Hypothese> hypotheses, CalcResult r,
+                      List<string> references, List<string> limites, NoteContext ctx, Sk? schema)
+    {
         n.Titre(categorie, resume);
 
         if (hypotheses.Count > 0)
@@ -103,18 +130,17 @@ static class NotePdf
         if (limites.Count > 0) { n.SousTitre("Limites de validité"); foreach (var x in limites) n.Puce(x); }
         if (r.notes.Count > 0) { n.SousTitre("Remarques"); foreach (var x in r.notes) n.Puce(x); }
         if (ctx.Comment.Trim().Length > 0) { n.SousTitre("Observations du rédacteur"); n.Paragraphe(ctx.Comment.Trim()); }
-        n.Fin();
-        n.Enregistrer(chemin);
     }
 
     /// Plan seul sur une feuille A3 en paysage : le dessin (cadre, cartouche, schéma) occupe la page.
-    public static void WritePlan(string chemin, string titre, Sk sk)
+    /// `a4` : feuille A4 paysage (dessins des calculs), sinon A3 (plans P&ID).
+    public static void WritePlan(string chemin, string titre, Sk sk, bool a4 = false)
     {
         var doc = new PdfDocument();
         doc.Info.Title = titre;
         doc.Info.Creator = "CalculLibre";
         var p = doc.AddPage();
-        p.Size = PdfSharp.PageSize.A3;
+        p.Size = a4 ? PdfSharp.PageSize.A4 : PdfSharp.PageSize.A3;
         p.Orientation = PdfSharp.PageOrientation.Landscape;
         using (var g = XGraphics.FromPdfPage(p))
         {
@@ -137,15 +163,17 @@ static class NotePdf
         static readonly XColor Bleu = XColor.FromArgb(255, 26, 102, 199);
 
         readonly PdfDocument doc = new();
-        readonly string titre; readonly NoteContext ctx; readonly Company co;
+        // Titre et contexte du calcul en cours : ils changent d'un calcul à l'autre dans une note de projet.
+        string titre; NoteContext ctx; readonly Company co;
+        readonly string genre;
         XGraphics g = null!;
         double y;
         int page;
 
-        public Rendu(string titre, NoteContext ctx, Company co)
+        public Rendu(string titre, NoteContext ctx, Company co, string genre = "Note de calcul")
         {
-            this.titre = titre; this.ctx = ctx; this.co = co;
-            doc.Info.Title = "Note de calcul — " + titre;
+            this.titre = titre; this.ctx = ctx; this.co = co; this.genre = genre;
+            doc.Info.Title = genre + " — " + titre;
             doc.Info.Author = co.Author;
             doc.Info.Creator = "CalculLibre";
             NouvellePage();
@@ -203,7 +231,7 @@ static class NotePdf
         void EnTeteCourant()
         {
             y = M;
-            g.DrawString(Couper("Note de calcul — " + titre, F(8.5, true), Larg - 160), F(8.5, true), B(Encre), M, y + 9);
+            g.DrawString(Couper(genre + " — " + titre, F(8.5, true), Larg - 160), F(8.5, true), B(Encre), M, y + 9);
             string d = string.Join("  ·  ", new[] { ctx.Affaire, "indice " + ctx.Indice }.Where(s => s.Trim().Length > 0));
             g.DrawString(d, F(8), B(Doux), L - M - g.MeasureString(d, F(8)).Width, y + 9);
             y += 14;
@@ -257,14 +285,48 @@ static class NotePdf
             }
         }
 
-        public void Titre(string categorie, string resume)
+        /// Calcul suivant d'une note de projet : nouvelle page, avec son titre et son contexte (indice, observations).
+        public void SautDePage(string titreCalcul, NoteContext ctxCalcul)
         {
+            titre = titreCalcul; ctx = ctxCalcul;
+            NouvellePage();
+        }
+
+        /// Page de garde de la note de projet : nom, description, cartouche, puis le sommaire numéroté.
+        public void Garde(string projet, string detail, List<(string titre, string categorie)> sommaire)
+        {
+            y += 60;
+            g.DrawString("NOTE DE CALCUL DU PROJET", F(10, true), B(Bleu), M, y);
+            y += 12;
+            Texte(projet, M, Larg, F(24, true), Encre, 28);
+            if (detail.Length > 0) Texte(detail, M, Larg, F(10), Doux, 13);
+            y += 10;
+            Titre("", "", cartoucheSeul: true);
+            y += 10;
+            Section("", "Sommaire");
+            for (int k = 0; k < sommaire.Count; k++)
+            {
+                Place(16);
+                g.DrawString($"{k + 1}.", F(10, true), B(Encre), M + 4, y + 10);
+                g.DrawString(Couper(sommaire[k].titre, F(10, true), Larg * 0.6), F(10, true), B(Encre), M + 26, y + 10);
+                string cat = Couper(sommaire[k].categorie, F(9), Larg * 0.35);
+                g.DrawString(cat, F(9), B(Doux), L - M - g.MeasureString(cat, F(9)).Width, y + 10);
+                y += 16;
+            }
+            if (sommaire.Count == 0) Paragraphe("Ce projet ne contient encore aucun calcul ni schéma.");
+        }
+
+        public void Titre(string categorie, string resume, bool cartoucheSeul = false)
+        {
+            if (!cartoucheSeul)
+            {
             g.DrawString("NOTE DE CALCUL", F(8.5, true), B(Bleu), M, y + 8);
             y += 13;
             Texte(titre, M, Larg, F(18, true), Encre, 22);
             if (categorie.Length > 0) Texte(categorie, M, Larg, F(9, true), Doux, 12);
             if (resume.Length > 0) Texte(resume, M, Larg, F(9), Doux, 12);
             y += 8;
+            }
             // Cartouche : affaire, indice, rédacteur, date (+ client). Avec un modèle personnalisé : affaire et indice,
             // puis les 8 cases du modèle (2 rangées de 4), comme sur les plans.
             var modele = ctx.Cartouche;
@@ -330,7 +392,7 @@ static class NotePdf
             Place(60);
             g.DrawRectangle(B(XColor.FromArgb(255, 236, 240, 246)), M, y, Larg, 19);
             g.DrawRectangle(B(Bleu), M, y, 4, 19);
-            g.DrawString($"{num}.  {texte.ToUpperInvariant()}", F(9.5, true), B(Encre), M + 12, y + 13);
+            g.DrawString((num.Length > 0 ? $"{num}.  " : "") + texte.ToUpperInvariant(), F(9.5, true), B(Encre), M + 12, y + 13);
             y += 27;
         }
 

@@ -59,6 +59,8 @@ static class Snapshot
                     var f = r.figures[k];
                     if (!FigureDraw.Sait(f.kind)) { journal.Add($"non dessiné : {c.id} ({f.kind})"); continue; }
                     await Enregistrer(FigureDraw.View(f), hote, Path.Combine(dossier, $"{c.id}-{f.kind}{k + 1}.png"), journal);
+                    Directory.CreateDirectory(Path.Combine(dossier, "dxf"));
+                    File.WriteAllText(Path.Combine(dossier, "dxf", $"{c.id}-{f.kind}{k + 1}.dxf"), FigureDraw.Sketch(f).Dxf());
                 }
             }
             // Schémas P&ID types, avec leurs calculs (flèches de sens, diamètres)
@@ -104,6 +106,25 @@ static class Snapshot
                 }
                 catch (Exception e) { journal.Add($"PLANTAGE pid {k + 1} : {e.Message}"); }
             }
+
+            // Note de projet d'essai : un schéma et deux calculs (valeurs par défaut), pages rendues en PNG
+            try
+            {
+                var (s0, _) = PidGen.SchemaGenerator.generer(textes[0]);
+                var projet = new Project { Name = "Projet d'essai", Site = "Site d'essai" };
+                projet.Schemas.Add(new SavedSchema { Titre = "Chaufferie", Json = Pid.toJson(s0).ToJsonString() });
+                foreach (var c in Catalog.all.Take(2))
+                    projet.Calcs.Add(new SavedCalc { CalculatorId = c.id, Title = c.title, Indice = "B", Comment = "Observation d'essai",
+                                                     Values = c.defaults.ToDictionary(kv => kv.Key, kv => StoredValue.From(kv.Value)) });
+                var ctx = new NoteContext("Affaire d'essai", "A", "Client d'essai");
+                var (entrees, erreurs) = ProjectsView.Entrees(projet, ctx);
+                string pdf = Path.Combine(dossier, "pdf", "note-projet.pdf");
+                Directory.CreateDirectory(Path.Combine(dossier, "pdf"));
+                NotePdf.WriteProjet(pdf, projet.Name, "Site d'essai", ctx, new Company { Name = "Entreprise d'essai", Author = "Rédacteur d'essai" }, entrees);
+                journal.Add($"note de projet : {entrees.Count} entrées, {erreurs.Count} ignorées");
+                await PagesEnPng(pdf, journal);
+            }
+            catch (Exception e) { journal.Add($"PLANTAGE note de projet : {e.Message}"); }
         }
         catch (Exception e) { journal.Add("ERREUR : " + e); }
         try { File.WriteAllLines(Path.Combine(dossier, "snapshot.txt"), journal); } catch { }

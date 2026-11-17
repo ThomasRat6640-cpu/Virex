@@ -22,8 +22,12 @@ public sealed partial class MainWindow : Window
     Action? retour;
     bool silencieux;
 
+    /// Fenêtre ouverte : sert aux sélecteurs de fichiers appelés hors d'une page (export des dessins).
+    public static MainWindow? Courante { get; private set; }
+
     public MainWindow()
     {
+        Courante = this;
         InitializeComponent();
         SystemBackdrop = new MicaBackdrop();
         AppWindow.Resize(new global::Windows.Graphics.SizeInt32(1320, 860));
@@ -75,6 +79,11 @@ public sealed partial class MainWindow : Window
             else MontrerAccueil();
         };
         Nav.BackRequested += (_, _) => { if (retour != null) retour(); else MontrerAccueil(); };
+
+        // Ctrl+F : va dans la recherche, depuis n'importe quelle page
+        var chercher = new Microsoft.UI.Xaml.Input.KeyboardAccelerator { Key = global::Windows.System.VirtualKey.F, Modifiers = global::Windows.System.VirtualKeyModifiers.Control };
+        chercher.Invoked += (_, e) => { Recherche.Focus(FocusState.Keyboard); e.Handled = true; };
+        Nav.KeyboardAccelerators.Add(chercher);
 
         Recherche.TextChanged += (box, e) =>
         {

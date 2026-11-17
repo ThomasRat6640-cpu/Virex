@@ -52,6 +52,10 @@ static class Ui
         }
     }
 
+    /// Raccourci Ctrl + touche sur un bouton : il déclenche le clic, et l'infobulle du bouton l'affiche.
+    public static void Raccourci(UIElement e, global::Windows.System.VirtualKey touche)
+        => e.KeyboardAccelerators.Add(new Microsoft.UI.Xaml.Input.KeyboardAccelerator { Key = touche, Modifiers = global::Windows.System.VirtualKeyModifiers.Control });
+
     public static TextBlock Text(string s, double size = 14, bool bold = false, Brush? color = null, bool mono = false)
     {
         var t = new TextBlock { Text = s, FontSize = size * Echelle, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };

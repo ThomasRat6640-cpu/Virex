@@ -114,6 +114,8 @@ static class ResultsView
             var bloc = new StackPanel { Spacing = 6 };
             bloc.Children.Add(FigureDraw.View(c));
             foreach (var l in PsychroDraw.Legend(c)) bloc.Children.Add(Ui.Text(l, 12, color: Ui.Secondaire));
+            var chart = c;
+            bloc.Children.Add(Exports(c.title, () => { var sk = new Sk(PsychroDraw.Width, PsychroDraw.Height); try { PsychroDraw.Draw(sk, chart); } catch (Exception) { } return sk; }));
             resultats.Children.Add(Ui.Card(bloc, 12));
         }
         foreach (var f in figures ? r.figures : new List<FigureSpec>())
@@ -124,6 +126,7 @@ static class ResultsView
             foreach (var l in f.legend) bloc.Children.Add(Ui.Text(l, 12, color: Ui.Secondaire));
             // Les schémas de principe (moteur P&ID) seront dessinés avec la section Schémas P&ID.
             if (!FigureDraw.Sait(f.kind)) bloc.Children.Add(Ui.Text("Le dessin de ce schéma n'est pas encore disponible sur Windows.", 12, color: Ui.Secondaire));
+            else { var fig = f; bloc.Children.Add(Exports(f.title, () => FigureDraw.Sketch(fig))); }
             resultats.Children.Add(Ui.Card(bloc, 12));
         }
 
@@ -162,6 +165,30 @@ static class ResultsView
             if (limits.Count > 0) resultats.Children.Add(Liste("Limites de validité", limits));
         }
         resultats.Children.Add(Ui.Text("Aide au dimensionnement, sous la responsabilité de l'utilisateur. " + Credits.line + ".", 11, color: Ui.Secondaire));
+    }
+
+    /// Boutons d'export d'un dessin : PDF (A4 paysage, tracés vectoriels) et DXF pour AutoCAD. Le dessin est refait au clic.
+    static FrameworkElement Exports(string titre, Func<Sk> dessin)
+    {
+        var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        var info = Ui.Text("", 12, color: Ui.Secondaire);
+        info.VerticalAlignment = VerticalAlignment.Center;
+        async Task Exporter(string type, string ext, Action<string, Sk> ecrire)
+        {
+            if (MainWindow.Courante is not MainWindow f) return;
+            var chemin = await Fichiers.Enregistrer(f, titre, type, ext);
+            if (chemin == null) return;
+            try { ecrire(chemin, dessin()); info.Text = "Enregistré : " + chemin; }
+            catch (Exception e) { info.Text = "Export impossible : " + e.Message; }
+        }
+        var pdf = new HyperlinkButton { Content = "PDF" };
+        pdf.Click += async (_, _) => await Exporter("Document PDF", ".pdf", (c, sk) => NotePdf.WritePlan(c, titre, sk, a4: true));
+        var dxf = new HyperlinkButton { Content = "AutoCAD (DXF)" };
+        dxf.Click += async (_, _) => await Exporter("Dessin DXF", ".dxf", (c, sk) => File.WriteAllText(c, sk.Dxf()));
+        ligne.Children.Add(Ui.Text("Exporter :", 12, color: Ui.Secondaire));
+        ligne.Children.Add(pdf); ligne.Children.Add(dxf); ligne.Children.Add(info);
+        ((TextBlock)ligne.Children[0]).VerticalAlignment = VerticalAlignment.Center;
+        return ligne;
     }
 
     public static TextBlock Titre(string s)
