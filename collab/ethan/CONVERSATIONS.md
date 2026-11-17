@@ -73,3 +73,8 @@
 - Fait : onglet « Tableau réalisé », cœur `core/TableauRealise.cs`, 49 références vérifiées (Distech n'a pas de protection modulaire), étiquettes PDF à l'échelle 1 (ligne de 100 mm), lecture de photo par la reconnaissance de texte de Windows puis IA en secours.
 - Corrigé aussi : le plantage au deuxième ajout dans le câblage de chaufferie (PR 16).
 - Vérifié : 160 tests, ajouts dans la fenêtre réelle, PDF des étiquettes mesuré. Pas vérifié : lecture sur une vraie photo de tableau (il en faut 2 ou 3, sans nom de client).
+## 17/11/2026 — Catalogue électrique agrandi, carte solaire (PR 17, PR 18)
+- Catalogue électrique : 157 références vérifiées (49 avant). Catalogue chaufferie : agrandissement commencé puis mis en pause à la demande d'Ethan.
+- Panneaux solaires : carte de France interactive à la place de la liste des zones (PR 18). Calcul et référence Mac inchangés : la carte choisit une des 7 zones existantes. Vérifié dans la vraie fenêtre (Marseille 1 360, Lille 920, inclinaison 60° → 940 kWh/kWc/an).
+- Vue 3D d'une installation : demandée puis retirée par Ethan, pas faite.
+- Idée pour plus tard, à voir avec Thomas : valeurs par ville (PVGIS), ce qui change les champs du calcul.
