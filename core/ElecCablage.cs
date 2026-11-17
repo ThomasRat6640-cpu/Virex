@@ -307,6 +307,159 @@ public static class Cablage
 
     public static CablageResultats compute(Schema s) => compute(depuisSchema(s));
 
+    // MARK: Depuis la lecture d'un plan par une IA
+
+    /// Indices donnés à l'IA pour reconnaître chaque type sur un schéma hydraulique.
+    static readonly Dictionary<string, string> indices = new()
+    {
+        ["sonde"] = "sonde de température sur une tuyauterie ou un ballon (repère S, T, TT, sonde départ, sonde ECS)",
+        ["sondeExt"] = "sonde de température extérieure (repère S ext, SE, façade)",
+        ["sondeAmb"] = "sonde de température d'ambiance dans une pièce",
+        ["sondePression"] = "sonde ou transmetteur de pression (repère PT, SP)",
+        ["thermostat"] = "thermostat d'ambiance",
+        ["flowSwitch"] = "contrôleur de débit, flussostat (repère FS)",
+        ["pressostat"] = "pressostat (repère PS, HP, BP)",
+        ["manqueEau"] = "sécurité manque d'eau",
+        ["debitmetre"] = "débitmètre",
+        ["compteur"] = "compteur d'énergie ou compteur d'eau",
+        ["aquastat"] = "aquastat, thermostat de sécurité sur une tuyauterie (repère AQ, TS)",
+        ["pompe"] = "circulateur ou pompe : cercle avec un triangle (repère P)",
+        ["vanne3V"] = "vanne 3 voies motorisée, vanne mélangeuse avec moteur (repère V3V)",
+        ["vanne2V"] = "vanne 2 voies motorisée (repère V2V)",
+        ["electrovanne"] = "électrovanne (repère EV)",
+        ["chaudiere"] = "chaudière (repère CH)",
+        ["pac"] = "pompe à chaleur (repère PAC)",
+        ["groupeFroid"] = "groupe froid, refroidisseur d'eau",
+        ["compresseur"] = "compresseur frigorifique",
+        ["appoint"] = "résistance électrique d'appoint, thermoplongeur",
+        ["alarme"] = "voyant ou report de défaut",
+    };
+
+    /// Consigne donnée à l'IA qui lit un schéma hydraulique : elle rend la liste des appareils à câbler, en JSON.
+    public static string consigneLecture
+    {
+        get
+        {
+            var b = new System.Text.StringBuilder();
+            b.AppendLine("Tu es électricien en génie climatique. On te montre un schéma hydraulique de chaufferie.");
+            b.AppendLine("Relève uniquement les appareils qui reçoivent un câble électrique, et compte-les un par un en parcourant le schéma de gauche à droite.");
+            b.AppendLine("Ne compte pas les vannes manuelles, clapets, filtres, purgeurs, soupapes, vases d'expansion, radiateurs, planchers chauffants, ballons ni manomètres.");
+            b.AppendLine("N'invente rien : si tu ne vois pas un appareil, ne le mets pas. Types autorisés (utilise exactement l'identifiant) :");
+            foreach (var t in types) b.AppendLine($"- {t.id} : {indices.GetValueOrDefault(t.id, t.nom)}");
+            b.AppendLine("Réponds uniquement par un objet JSON de cette forme, sans texte autour :");
+            b.AppendLine("{\"appareils\":[{\"type\":\"pompe\",\"repere\":\"P1\"},{\"type\":\"sonde\",\"repere\":\"S1\"}],\"a_verifier\":[\"ce que tu vois mal ou qui ne rentre dans aucun type\"]}");
+            b.Append("Une ligne par appareil : 3 circulateurs donnent 3 lignes. Reprends le repère écrit sur le schéma s'il y en a un, sinon laisse \"repere\" vide.");
+            return b.ToString();
+        }
+    }
+
+    /// Schéma JSON de la réponse attendue, pour les IA qui savent s'y contraindre.
+    public static JsonObject schemaLecture() => new()
+    {
+        ["type"] = "object",
+        ["properties"] = new JsonObject
+        {
+            ["appareils"] = new JsonObject
+            {
+                ["type"] = "array",
+                ["items"] = new JsonObject
+                {
+                    ["type"] = "object",
+                    ["properties"] = new JsonObject
+                    {
+                        ["type"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray(types.Select(t => (JsonNode)JsonValue.Create(t.id)!).ToArray()) },
+                        ["repere"] = new JsonObject { ["type"] = "string" },
+                    },
+                    ["required"] = new JsonArray("type", "repere"),
+                },
+            },
+            ["a_verifier"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" } },
+        },
+        ["required"] = new JsonArray("appareils", "a_verifier"),
+    };
+
+    /// Mots qui désignent un type quand l'IA n'a pas repris l'identifiant exact.
+    static readonly (string mot, string type)[] synonymes =
+    [
+        ("sonde ext", "sondeExt"), ("exterieur", "sondeExt"), ("ambiance", "sondeAmb"), ("sonde de pression", "sondePression"), ("transmetteur de pression", "sondePression"),
+        ("thermostat de securite", "aquastat"), ("aquastat", "aquastat"), ("thermostat", "thermostat"), ("flussostat", "flowSwitch"), ("controleur de debit", "flowSwitch"),
+        ("pressostat", "pressostat"), ("manque d eau", "manqueEau"), ("debitmetre", "debitmetre"), ("compteur", "compteur"),
+        ("pompe a chaleur", "pac"), ("pac", "pac"), ("circulateur", "pompe"), ("pompe", "pompe"), ("3 voies", "vanne3V"), ("v3v", "vanne3V"), ("melangeuse", "vanne3V"),
+        ("2 voies", "vanne2V"), ("v2v", "vanne2V"), ("electrovanne", "electrovanne"), ("chaudiere", "chaudiere"), ("groupe froid", "groupeFroid"),
+        ("compresseur", "compresseur"), ("appoint", "appoint"), ("resistance", "appoint"), ("alarme", "alarme"), ("defaut", "alarme"), ("sonde", "sonde"),
+    ];
+
+    static string? TypeLu(string texte)
+    {
+        string t = texte.Trim();
+        var exact = types.FirstOrDefault(x => string.Equals(x.id, t, StringComparison.OrdinalIgnoreCase));
+        if (exact != null) return exact.id;
+        string n = Assistant.norm(t);
+        foreach (var (mot, type) in synonymes) if (n.Contains(mot)) return type;
+        return null;
+    }
+
+    /// Transforme la réponse de l'IA en liste d'appareils. Lecture tolérante : texte autour du JSON, types écrits en clair,
+    /// quantités. Ce qui n'est pas reconnu va dans « à vérifier » : rien n'est inventé.
+    public static (CablageInstallation installation, List<string> aVerifier) depuisLecture(string reponse, string nom = "Chaufferie lue sur le schéma")
+    {
+        var inst = new CablageInstallation { name = nom };
+        var verifier = new List<string>();
+        string texte = System.Text.RegularExpressions.Regex.Replace(reponse ?? "", @"<think>.*?</think>", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+        JsonObject? o = null;
+        int debut = texte.IndexOf('{'), fin = texte.LastIndexOf('}');
+        if (debut >= 0 && fin > debut)
+            try { o = JsonNode.Parse(texte[debut..(fin + 1)]) as JsonObject; } catch (Exception) { }
+
+        void Ajouter(string type, string repere, int quantite)
+        {
+            for (int k = 0; k < Math.Clamp(quantite, 1, 40) && inst.appareils.Count < 120; k++)
+            {
+                string r = repere.Trim();
+                if (r.Length == 0 || r.Length > 24 || quantite > 1 || inst.appareils.Any(a => a.repere == r)) r = repereSuivant(inst, type);
+                inst.appareils.Add(new CablageAppareil { type = type, repere = r });
+            }
+        }
+
+        if (o != null)
+        {
+            foreach (var n in o["appareils"] as JsonArray ?? [])
+            {
+                if (n is not JsonObject a) continue;
+                string brut = T(a["type"], ""), repere = T(a["repere"], "");
+                int q = a["quantite"] is JsonValue v && v.TryGetValue<double>(out var d) ? (int)d : 1;
+                if (TypeLu(brut) is { } ty) Ajouter(ty, repere, q);
+                else if (brut.Trim().Length > 0) verifier.Add($"{brut.Trim()} {repere}".Trim());
+            }
+            foreach (var n in o["a_verifier"] as JsonArray ?? [])
+                if (T(n, "").Trim() is { Length: > 0 } s) verifier.Add(s);
+        }
+        else
+        {
+            // Pas de JSON : une ligne par appareil, « 3 circulateurs », « pompe : P1 »…
+            foreach (var ligne in texte.Split('\n').Select(l => l.Trim().TrimStart('-', '*', '•', ' ')).Where(l => l.Length > 0))
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(ligne, @"^(\d+)\s*[x×]?\s*(.+)$");
+                string corps = m.Success ? m.Groups[2].Value : ligne;
+                if (TypeLu(corps) is { } ty) Ajouter(ty, "", m.Success ? int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 1);
+                else verifier.Add(ligne);
+            }
+        }
+        return (inst, verifier.Distinct().ToList());
+    }
+
+    /// Compare une lecture à la liste attendue, type par type : appareils trouvés, manqués, en trop.
+    public static (int trouves, int manques, int enTrop) comparer(CablageInstallation attendu, CablageInstallation lu)
+    {
+        int trouves = 0, manques = 0, enTrop = 0;
+        foreach (var t in types)
+        {
+            int a = attendu.appareils.Count(x => x.type == t.id), l = lu.appareils.Count(x => x.type == t.id);
+            trouves += Math.Min(a, l); manques += Math.Max(0, a - l); enTrop += Math.Max(0, l - a);
+        }
+        return (trouves, manques, enTrop);
+    }
+
     // MARK: Calcul
 
     /// `perso` : références ajoutées par l'utilisateur au catalogue chaufferie.

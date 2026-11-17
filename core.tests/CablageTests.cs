@@ -156,6 +156,38 @@ public class CablageTests
         Assert.NotEmpty((JsonArray)JsonNode.Parse(Api.call("{\"op\":\"elec.cablageCatalogue\"}"))!["types"]!);
     }
 
+    /// Lecture d'un plan par une IA : la réponse devient une liste d'appareils, sans rien inventer.
+    [Fact]
+    public void LectureDUnPlanParLIA()
+    {
+        // Réponse propre, en JSON
+        var (inst, verif) = Cablage.depuisLecture("""
+            Voici la liste : {"appareils":[{"type":"pompe","repere":"P1"},{"type":"pompe","repere":"P1"},{"type":"vanne3V","repere":""},
+            {"type":"Sonde extérieure","repere":"S ext"},{"type":"chaudiere","repere":"CH1"},{"type":"vase d'expansion","repere":"VE1"}],
+            "a_verifier":["un organe illisible près du ballon"]}
+            """);
+        Assert.Equal(new[] { "pompe", "pompe", "vanne3V", "sondeExt", "chaudiere" }, inst.appareils.Select(a => a.type));
+        Assert.Equal(new[] { "P1", "P2", "V3V1", "S ext", "CH1" }, inst.appareils.Select(a => a.repere));   // repère en double renuméroté, repère vide rempli
+        Assert.Equal(new[] { "vase d'expansion VE1", "un organe illisible près du ballon" }, verif);        // type inconnu : à vérifier, pas ajouté
+        Assert.Null(Cablage.note(inst).error);
+
+        // Réponse en texte libre, avec des quantités
+        var (libre, reste) = Cablage.depuisLecture("- 3 circulateurs\n- 2 x vannes 3 voies motorisées\n- sonde de départ\n- quelque chose d'autre");
+        Assert.Equal((3, 2, 1), (libre.appareils.Count(a => a.type == "pompe"), libre.appareils.Count(a => a.type == "vanne3V"), libre.appareils.Count(a => a.type == "sonde")));
+        Assert.Equal(new[] { "quelque chose d'autre" }, reste);
+        Assert.Empty(Cablage.depuisLecture("").installation.appareils);
+        Assert.Empty(Cablage.depuisLecture("{ pas du json").installation.appareils);
+
+        // La consigne cite tous les types, et le schéma de réponse n'accepte qu'eux
+        Assert.All(Cablage.types, t => Assert.Contains($"- {t.id} :", Cablage.consigneLecture));
+        Assert.Equal(Cablage.types.Count, ((JsonArray)Cablage.schemaLecture()["properties"]!["appareils"]!["items"]!["properties"]!["type"]!["enum"]!).Count);
+
+        // Mesure d'une lecture : trouvés, manqués, en trop
+        var attendu = new CablageInstallation();
+        foreach (string t in new[] { "pompe", "pompe", "pompe", "sonde", "chaudiere" }) attendu.appareils.Add(new CablageAppareil { type = t });
+        Assert.Equal((4, 1, 2), Cablage.comparer(attendu, libre));   // 3 pompes + 1 sonde trouvées, chaudière manquée, 2 vannes en trop
+    }
+
     /// Le catalogue est rangé par marque (génériques d'abord, puis ordre alphabétique) et par désignation dans chaque marque.
     [Fact]
     public void CatalogueRangeParMarqueEtDesignation()

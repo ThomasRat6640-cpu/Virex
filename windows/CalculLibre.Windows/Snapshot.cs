@@ -127,6 +127,57 @@ static class Snapshot
                 }
                 catch (Exception e) { journal.Add($"PLANTAGE câblage {k + 1} : {e.Message}"); }
             }
+            // Banc d'essai de la lecture par l'IA locale (demandé seulement par le préfixe « elec-ia », car c'est long) :
+            // chaque plan P&ID type est écrit en PDF puis relu ; on compare à la liste exacte connue du cœur.
+            if (prefixe == "elec-ia")
+            {
+                var modeles = await PlanLocal.Modeles();
+                string modele = modeles?.FirstOrDefault(m => m == Store.D.ModeleOllama) ?? modeles?.FirstOrDefault() ?? "";
+                journal.Add(modele.Length == 0 ? "IA locale : Ollama absent ou sans modèle" : $"IA locale : modèle {modele}");
+                for (int k = 0; k < CablageView.exemples.Length && modele.Length > 0; k++)
+                {
+                    try
+                    {
+                        var (s, _) = PidGen.SchemaGenerator.generer(CablageView.exemples[k]);
+                        var attendu = Cablage.depuisSchema(s);
+                        string pdf = Path.Combine(dossier, $"elec-ia-plan{k + 1}.pdf");
+                        NotePdf.WritePlan(pdf, s.name, PidDraw.Plan(s, PidCalc.SchemaCalc.compute(s), Cartouche.Standard, format: "A3", designWidth: 1150, hauteur: 800));
+                        string Detail(CablageInstallation i) => string.Join(", ", i.appareils.GroupBy(a => a.type).Select(g => $"{g.Count()} {g.Key}"));
+                        journal.Add($"plan {k + 1} « {CablageView.exemples[k]} » — attendu ({attendu.appareils.Count}) : {Detail(attendu)}");
+                        var chrono = System.Diagnostics.Stopwatch.StartNew();
+                        try
+                        {
+                            var ancienne = await PlanLocal.Lire(pdf, modele);
+                            var lu = Cablage.depuisSchema(PidGen.SchemaGenerator.generer(ancienne.Description).Item1);
+                            var c = Cablage.comparer(attendu, lu);
+                            journal.Add($"  ancienne lecture (description) {chrono.Elapsed.TotalSeconds:0} s : trouvés {c.trouves}, manqués {c.manques}, en trop {c.enTrop} — {Detail(lu)} — « {ancienne.Description} »");
+                        }
+                        catch (Exception e) { journal.Add($"  ancienne lecture : échec — {e.Message}"); }
+                        chrono.Restart();
+                        try
+                        {
+                            var (lu, verif) = await PlanLocal.LireAppareils(pdf, modele);
+                            var c = Cablage.comparer(attendu, lu);
+                            journal.Add($"  nouvelle lecture (liste d'appareils) {chrono.Elapsed.TotalSeconds:0} s : trouvés {c.trouves}, manqués {c.manques}, en trop {c.enTrop} — {Detail(lu)} — à vérifier : {string.Join(" ; ", verif)}");
+                        }
+                        catch (Exception e) { journal.Add($"  nouvelle lecture : échec — {e.Message}"); }
+                    }
+                    catch (Exception e) { journal.Add($"PLANTAGE banc IA {k + 1} : {e.Message}"); }
+                }
+            }
+
+            // La page Câblage de chaufferie elle-même, vide puis remplie : pour relire l'écran à l'œil
+            if ("elec-page".StartsWith(prefixe.Length > 9 ? prefixe[..9] : prefixe) && fenetre is MainWindow principale)
+            {
+                try
+                {
+                    var vide = new CablageView(principale);
+                    await Enregistrer(vide, hote, Path.Combine(dossier, "elec-page-vide.png"), journal, vide.Page);
+                    var remplie = new CablageView(principale, CablageView.exemples[0]);
+                    await Enregistrer(remplie, hote, Path.Combine(dossier, "elec-page-remplie.png"), journal, remplie.Page);
+                }
+                catch (Exception e) { journal.Add($"PLANTAGE page câblage : {e.Message}"); }
+            }
             // Câblage saisi à la main : deux chaudières en cascade, références variées du catalogue chaufferie
             if ("elec-cablage".StartsWith(prefixe.Length > 12 ? prefixe[..12] : prefixe))
             {
@@ -165,15 +216,16 @@ static class Snapshot
         catch (Exception e) { journal.Add($"ÉCHEC pages {Path.GetFileName(pdf)} : {e.Message}"); }
     }
 
-    static async Task Enregistrer(FrameworkElement vue, Grid hote, string chemin, List<string> journal)
+    /// `cible` : partie de la vue à enregistrer (par défaut la vue entière).
+    static async Task Enregistrer(FrameworkElement vue, Grid hote, string chemin, List<string> journal, FrameworkElement? cible = null)
     {
         try
         {
             hote.Children.Clear();
             hote.Children.Add(vue);
-            await Task.Delay(40);   // laisse la mise en page se faire
+            await Task.Delay(cible != null ? 400 : 40);   // laisse la mise en page se faire
             var image = new RenderTargetBitmap();
-            await image.RenderAsync(vue);
+            await image.RenderAsync(cible ?? vue);
             var pixels = (await image.GetPixelsAsync()).ToArray();
             using var fichier = File.Create(chemin);
             using var flux = fichier.AsRandomAccessStream();

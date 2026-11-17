@@ -74,15 +74,24 @@ static class PlanLocal
 
     /// Fait lire le plan par le modèle local et rend la description à donner au générateur.
     public static async Task<PlanPapier.Lecture> Lire(string fichier, string modele)
+        => Analyser(await Demander(fichier, modele, PidGen.SchemaGenerator.consigneLecturePlan, "Voici le plan. Décris l'installation comme demandé.", null));
+
+    /// Fait relever par le modèle local la liste des appareils à câbler (consigne et forme de réponse du cœur : Cablage.consigneLecture).
+    public static async Task<(CablageInstallation installation, List<string> aVerifier)> LireAppareils(string fichier, string modele)
+        => Cablage.depuisLecture(await Demander(fichier, modele, Cablage.consigneLecture, "Voici le schéma hydraulique. Relève les appareils à câbler.", Cablage.schemaLecture()));
+
+    /// Envoie l'image du plan et une consigne au modèle local, et rend son texte. `format` : schéma JSON imposé à la réponse.
+    static async Task<string> Demander(string fichier, string modele, string consigne, string question, JsonObject? format)
     {
         string image = Convert.ToBase64String(await Image(fichier));
         var demande = new JsonObject
         {
             ["model"] = modele, ["stream"] = false, ["options"] = new JsonObject { ["temperature"] = 0 },
             ["messages"] = new JsonArray(
-                new JsonObject { ["role"] = "system", ["content"] = PidGen.SchemaGenerator.consigneLecturePlan },
-                new JsonObject { ["role"] = "user", ["content"] = "Voici le plan. Décris l'installation comme demandé.", ["images"] = new JsonArray(image) }),
+                new JsonObject { ["role"] = "system", ["content"] = consigne },
+                new JsonObject { ["role"] = "user", ["content"] = question, ["images"] = new JsonArray(image) }),
         };
+        if (format != null) demande["format"] = format;
         string corps;
         try
         {
@@ -102,7 +111,7 @@ static class PlanLocal
         string texte;
         try { texte = JsonNode.Parse(corps)?["message"]?["content"]?.GetValue<string>() ?? ""; }
         catch (Exception) { throw new PlanPapier.Erreur("Réponse d'Ollama illisible."); }
-        return Analyser(texte);
+        return texte;
     }
 
     /// Sépare la description des lignes « à vérifier » (même règle que la lecture en ligne).

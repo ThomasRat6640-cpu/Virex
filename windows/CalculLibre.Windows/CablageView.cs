@@ -26,6 +26,8 @@ sealed class CablageView : UserControl
     readonly StackPanel resultats = new() { Spacing = 14 };
     readonly StackPanel etat = new() { Spacing = 6 };
     readonly Button lire = new() { Content = "📂 Importer un schéma hydraulique (PDF)…" };
+    /// Le contenu entier de la page (pour le contrôle en image, --snapshot).
+    internal FrameworkElement Page { get; private set; } = null!;
     readonly CablageInstallation inst = new();
     /// Description d'où vient la liste (pour revoir le schéma hydraulique) ; vide si elle a été saisie à la main.
     string origine = "";
@@ -36,6 +38,7 @@ sealed class CablageView : UserControl
     {
         this.fenetre = fenetre;
         var page = new StackPanel { Spacing = 12, Padding = new Thickness(32, 28, 32, 32), MaxWidth = 1150, HorizontalAlignment = HorizontalAlignment.Left };
+        Page = page;
         page.Children.Add(Ui.Text("Schémas électriques", 28, bold: true));
         page.Children.Add(ElecView.Onglets(fenetre, cablage: true));
         page.Children.Add(Ui.Text("Compose ta chaufferie : ajoute chaque appareil à câbler avec les « + », par type ou en choisissant un matériel précis dans le catalogue. Le câblage est dessiné au fur et à mesure : un câble par appareil, avec ses bornes sur le régulateur.", 14, color: Ui.Secondaire));
