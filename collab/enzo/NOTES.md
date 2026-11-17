@@ -12,9 +12,16 @@ Poste : Windows 11, dépôt dans `Bureau\CalculLibre` (OneDrive), .NET 8.0.428, 
 - 16/11 (`enzo/finitions`) : icône (reprise de l'icns Mac), logo du profil dans le cartouche des plans, logo des notes PDF réparé.
 - 16/11 : PR en chaîne #11 (cartouches → thomas/schemas-pro), #12 (saisie-rapide → cartouches), #13 (finitions → saisie-rapide).
   Issue #14 pour Thomas : aide au matériel (bloc dans `CalcResult`, gammes génériques) et cartouche à 12 cases.
+- 17/11 : PR #4 et #10 de Thomas relues (tests 131 et 141 OK), commentaires publiés. Plan du réseau ECS ajouté à l'issue #14.
+- 17/11 (`enzo/exports`, PR #15 → finitions) : note de projet en un PDF (`NotePdf.WriteProjet`, `ProjectsView.Entrees`),
+  export PDF/DXF sous chaque dessin (`Sk.Dxf()` : DXF R12 enregistré en même temps que l'écran et le PDF), raccourcis
+  Ctrl+F/P/S/R/Entrée (`Ui.Raccourci`). Vérifié : snapshot complet, 14 DXF contrôlés, Ctrl+F, Ctrl+P et export à l'écran.
 
 ## Reste à faire
-- Suivre les PR #11 à #13. `gh` installé mais pas connecté ; le navigateur intégré est connecté à GitHub (PR ouvertes par là).
+- Suivre les PR #11, #12, #13, #15. `gh` installé mais pas connecté ; le navigateur intégré est connecté à GitHub (PR par là).
+- CI GitHub : le job « cœur (macos-latest) » a été annulé le 17/11 (« job not acquired by Runner », souci GitHub ou quota
+  macOS du dépôt privé) ; Windows et cœur Windows OK. À relancer ou à signaler à Thomas si ça se répète.
+- Idées gardées pour plus tard : export Excel d'un projet, comparer deux variantes côte à côte, Ctrl+D dupliquer.
 - Ouvrir un DXF dans AutoCAD 2027 (installé, mais licence Autodesk à valider par Enzo : AutoCAD s'est fermé au test du 16/11).
   DXF contrôlés par script le 16/11 : structure, calques déclarés, couleurs HYDRO, format R12, accents en \U+.
 - Boîtes testées au clic le 16/11 (OK) : note PDF, enregistrer dans un projet, nouveau projet, export DXF, nouveau cartouche,
