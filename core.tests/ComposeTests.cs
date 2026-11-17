@@ -54,6 +54,20 @@ public class ComposeTests
     }
 
     [Fact]
+    public void CascadeDebitAuProrataDesPuissances()
+    {
+        // 80 kW + 40 kW : la pompe de la grosse chaudière porte deux fois plus de débit
+        var (s, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz","kW":80},{"type":"chaudiere gaz","kW":40}],"circuits":[{"emetteur":"radiateur","nombre":6}]}""");
+        var p = SchemaCalc.compute(s).pompes.Where(x => x.pompe.label.StartsWith("P ch")).OrderBy(x => x.pompe.label).ToList();
+        Assert.Equal(2, p.Count);
+        Assert.Equal(2.0, p[0].debit / p[1].debit, 2);
+        // Puissances inconnues : parts égales
+        var (s2, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz"},{"type":"chaudiere gaz"}],"circuits":[{"emetteur":"radiateur","nombre":6}]}""");
+        var p2 = SchemaCalc.compute(s2).pompes.Where(x => x.pompe.label.StartsWith("P ch")).ToList();
+        Assert.Equal(p2[0].debit, p2[1].debit, 3);
+    }
+
+    [Fact]
     public void OrganesEnPlusSurLeBonDepart()
     {
         var (s, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz","kW":30}],"decouplage":"bouteille","circuits":[{"emetteur":"radiateur","nombre":3},{"emetteur":"CTA","kW":20,"organes_en_plus":["filtre","compteur energie"]}]}""");

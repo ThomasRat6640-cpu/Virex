@@ -501,8 +501,15 @@ public static partial class PidCalc
                     if (primaires.Count > 0) {
                         // Le chemin le plus court d'abord (c'est lui qui était seul retenu avant la cascade)
                         primaires = primaires.OrderBy(a0 => a0.Item2.L).ToList();
-                        foreach (var (p, c) in primaires) {
-                            cycles.append((d, p, qSec * 1.15 / primaires.Count, c.pipes, c.items));
+                        // Part de chaque pompe de charge : au prorata de la puissance de son générateur quand toutes sont connues,
+                        // à parts égales sinon (générateurs supposés identiques).
+                        double puiss((List<(UUID, bool)> pipes, List<UUID> items, double L) c) => c.items.Select(id => itemsById.get(id)).Where(it => it != null && (it.kind == SymbolKind.chaudiere || it.kind == SymbolKind.pac || it.kind == SymbolKind.groupeFroid)).Sum(it => it!.puissance);
+                        var parts = primaires.Select(a0 => puiss(a0.Item2)).ToList();
+                        var total = parts.Sum();
+                        var prorata = parts.All(x => x > 0);
+                        for (int k = 0; k < primaires.Count; k++) {
+                            var (p, c) = primaires [k];
+                            cycles.append((d, p, qSec * 1.15 * (prorata ? parts [k] / total : 1.0 / primaires.Count), c.pipes, c.items));
                         }
                         terminaux.append(d);
                     }

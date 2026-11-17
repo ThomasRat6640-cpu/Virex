@@ -203,7 +203,7 @@ public static class PidCompose
         {
             var g = f.generateurs[i];
             var id = b.put(pac ? SymbolKind.pac : SymbolKind.chaudiere, 40, yA - 12 + i * pasGen, rot: 90,
-                label: nomGen(g) + (n > 1 ? $" {i + 1}" : "") + (g.kW > 0 ? $" {Fmt.n(g.kW, 0)} kW" : ""));
+                label: nomGen(g) + (n > 1 ? $" {i + 1}" : "") + (g.kW > 0 ? $" {Fmt.n(g.kW, 0)} kW" : ""), kW: g.kW);
             departs.Add(new Ref(id, 1)); retours.Add(new Ref(id, 0));
         }
         var p0 = b.port(departs[0]);
@@ -397,7 +397,7 @@ public static class PidCompose
         for (int i = 0; i < n; i++)
         {
             var ty = yMilieu + (n - 1) * pasGroupe / 2 - i * pasGroupe;
-            var gf = b.put(SymbolKind.groupeFroid, 40, ty, rot: 90, label: "Groupe froid" + (n > 1 ? $" {i + 1}" : "") + (groupes[i].kW > 0 ? $" {Fmt.n(groupes[i].kW, 0)} kW" : ""));
+            var gf = b.put(SymbolKind.groupeFroid, 40, ty, rot: 90, label: "Groupe froid" + (n > 1 ? $" {i + 1}" : "") + (groupes[i].kW > 0 ? $" {Fmt.n(groupes[i].kW, 0)} kW" : ""), kW: groupes[i].kW);
             b.s.items[^1].mirror = true;
             var pg = b.port(new Ref(gf, 1));
             if (i == 0) { xCR = pg.x + 10 + 46 * 6 + 70; xCA = xCR + 40; }

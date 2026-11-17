@@ -43,7 +43,7 @@ Enzo est sur Windows : toutes ses commandes se font dans PowerShell, avec `winge
    - **Windows** : `gh repo clone ThomasRat6640-cpu/CalculLibre "$env:USERPROFILE\Documents\CalculLibre"`.
    - **Mac** : `gh repo clone ThomasRat6640-cpu/CalculLibre ~/Documents/CalculLibre`.
    Désormais, ouvre Claude Code dans ce dossier : ce fichier y est, avec tout le reste.
-6. **Ton espace.** Sur une branche `enzo/installation` : crée `collab/enzo/CLAUDE-NOTES.md` (tes repères : la façon de travailler d'Enzo, ce que vous faites, vos décisions) et `collab/enzo/CONVERSATIONS.md` (le résumé de vos séances), ajoute la ligne d'Enzo dans `collab/TABLEAU.md`. Vérifie que tout marche : `dotnet test core.tests` (141 tests réussis) puis `dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -r win-x64`. Puis `git push` et `gh pr create` vers `main`.
+6. **Ton espace.** Sur une branche `enzo/installation` : crée `collab/enzo/CLAUDE-NOTES.md` (tes repères : la façon de travailler d'Enzo, ce que vous faites, vos décisions) et `collab/enzo/CONVERSATIONS.md` (le résumé de vos séances), ajoute la ligne d'Enzo dans `collab/TABLEAU.md`. Vérifie que tout marche : `dotnet test core.tests` (142 tests réussis) puis `dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -r win-x64`. Puis `git push` et `gh pr create` vers `main`.
 7. Lis `collab/thomas/` pour savoir où en est Thomas.
 8. **Décision technique (figée, ne pas la rediscuter).** Cœur commun C# .NET 8 dans `core/` ; interface Windows en **WinUI 3** dans `windows/CalculLibre.Windows` (le projet vide existe et affiche déjà la liste des calculateurs). Ne propose pas d'autre technologie : avance directement sur l'interface Windows, en suivant `windows/README.md`.
 
@@ -82,7 +82,7 @@ Enzo est sur Windows : toutes ses commandes se font dans PowerShell, avec `winge
 ## Construire et tester
 **Cœur (Windows et Mac)**
 ```
-dotnet test core.tests                       # 141 tests : 111 calculateurs, catalogue, symboles, 17 schémas P&ID, schémas composés
+dotnet test core.tests                       # 142 tests : 111 calculateurs, catalogue, symboles, 17 schémas P&ID, schémas composés
 ```
 **Windows (Enzo)**
 ```

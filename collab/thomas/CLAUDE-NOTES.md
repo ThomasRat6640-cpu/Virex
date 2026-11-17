@@ -54,7 +54,7 @@
 - Ce qui marche : l'IA remplit une FICHE (générateurs, découplage, régime, circuits avec nombre, pompe, vanne 3 voies, organes en plus, ECS). Le cœur compose et trace : `core/PidCompose.cs`, API `pid.fichePrompt` et `pid.compose`.
 - Nouveau par rapport au générateur par mots : 2 à 4 générateurs en cascade (pompe de charge + clapet + vannes par générateur), organes par départ (filtre, thermomètre, manomètre à l'aller ; compteur d'énergie, désemboueur, vanne d'équilibrage au retour), radiateurs d'un départ en colonnes de 4, vanne 3 voies sur un départ radiateurs.
 - Règles appliquées par le cœur, pas par l'IA : plancher = vanne 3 voies ; plusieurs générateurs ou PAC = découplage ; sans découplage, pas de pompe par départ.
-- `PidCalc.compute` : le débit primaire est partagé entre les pompes de charge en cascade (avant : une seule pompe prenait tout). Références inchangées.
+- `PidCalc.compute` : le débit primaire est partagé entre les pompes de charge en cascade, au prorata de la puissance des générateurs (`SchemaItem.puissance` du générateur), à parts égales si une puissance manque. Question d'Enzo sur la PR 10. Références inchangées.
 - Mac : bouton « Composer avec l'IA » dans les schémas (`PlanPapier.composer`). Essai sans ouvrir l'app : `--snapshot <dossier> --fiche '<json>'` ou `--fiche "<texte>"` (passe par l'IA).
 - Pas encore dessiné en composition : bouclage ECS (signalé à l'utilisateur), eau glacée (renvoyée au générateur par mots), plusieurs ballons.
 - Planches à montrer à Thomas : `dist/planches/`.
