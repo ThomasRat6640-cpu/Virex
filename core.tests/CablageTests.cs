@@ -198,13 +198,13 @@ public class CablageTests
         Assert.All(rangs, g => Assert.Equal(g.references.OrderBy(r => r.tri, StringComparer.Ordinal).Select(r => r.tri), g.references.Select(r => r.tri)));
         var siemens = rangs.Single(x => x.marque == "Siemens").references;
         Assert.StartsWith("Servomoteur", siemens[0].designation);   // « Servomoteur… » avant « Sonde… »
-        Assert.StartsWith("Sonde", siemens[^1].designation);
+        Assert.StartsWith("Thermostat", siemens[^1].designation);   // … et « Thermostat… » en dernier
         Assert.Contains(rangs.Single(x => x.marque == "Wilo").references, r => r.id == "u2");   // une référence de l'utilisateur rejoint sa marque
 
         // Chaque référence de marque : un code, une désignation, un document source, un type connu, un identifiant unique
         var marques = Cablage.catalogue.Where(r => r.marque != "Générique").ToList();
         Assert.All(marques, r => { Assert.NotEmpty(r.reference); Assert.NotEmpty(r.designation); Assert.StartsWith("https://", r.source); Assert.Contains(r.type, Cablage.types.Select(t => t.id)); });
-        Assert.True(Cablage.catalogue.Count(r => r.marque != "Générique") >= 50);
+        Assert.True(Cablage.catalogue.Count(r => r.marque != "Générique") >= 100);
 
         // Le choix d'une référence de marque suit sa tension et sa commande
         var inst = new CablageInstallation();

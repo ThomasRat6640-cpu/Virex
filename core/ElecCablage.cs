@@ -13,8 +13,9 @@ public sealed record CablageType(string id, string nom, string prefixe, string f
 /// Une référence du catalogue chaufferie : un matériel précis pour un type d'appareil.
 /// `cable`, `bornes`, `fonction` vides : ceux du type. Les références « Générique » viennent du cœur, les autres sont saisies par l'utilisateur.
 /// `source` : page du fournisseur où la référence a été relevée (vide pour les génériques et celles de l'utilisateur).
+/// `image` : adresse de la photo du produit, si elle est connue (sinon l'interface la cherche sur la page `source`, ou dessine un pictogramme).
 /// `designation` : ce qu'est le matériel, en clair (« servomoteur 230 V, 3 points ») ; `reference` : son code chez le fabricant.
-public sealed record CablageReference(string id, string type, string marque, string reference, string cable = "", string bornes = "", string fonction = "", string source = "", string designation = "")
+public sealed record CablageReference(string id, string type, string marque, string reference, string cable = "", string bornes = "", string fonction = "", string source = "", string designation = "", string image = "")
 {
     public string libelle => string.Join(" — ", new[] { marque, reference, designation }.Where(x => x.Length > 0));
     /// Clé de classement dans le catalogue : la désignation, sinon la référence.
@@ -134,12 +135,30 @@ public static class Cablage
         };
         // Les autres types : une seule référence générique, celle du type
         foreach (var t in types.Where(t => !l.Any(x => x.type == t.id))) l.Add(new($"g.{t.id}", t.id, G, t.nom + " standard"));
-        // Références de marques : « CODE — désignation » est séparé en référence et désignation, pour classer par désignation
-        foreach (var r in Thermador().Concat(Fabricants()))
+        l.AddRange(Marques());
+        return l;
+    }
+
+    /// Références de marques : un fichier JSON par marque dans core/catalogue/, embarqué dans le cœur.
+    /// Ajouter du matériel = ajouter une ligne dans le fichier de la marque, sans toucher au code.
+    /// Chaque ligne : id, type (Cablage.types), reference (code du fabricant), designation, source (page où elle a été relevée),
+    /// et au besoin cable, bornes, fonction (quand la tension ou la commande change le câblage), image (adresse de la photo).
+    static List<CablageReference> Marques()
+    {
+        var l = new List<CablageReference>();
+        var asm = typeof(Cablage).Assembly;
+        foreach (string nom in asm.GetManifestResourceNames().Where(n => n.Contains(".catalogue.") && n.EndsWith(".json")).OrderBy(n => n, StringComparer.Ordinal))
         {
-            int k = r.reference.IndexOf(" — ", StringComparison.Ordinal);
-            string d = k > 0 ? r.reference[(k + 3)..] : "";
-            l.Add(k > 0 ? r with { reference = r.reference[..k], designation = char.ToUpperInvariant(d[0]) + d[1..] } : r);
+            using var flux = asm.GetManifestResourceStream(nom);
+            if (flux == null || JsonNode.Parse(flux) is not JsonObject o) continue;
+            string marque = T(o["marque"], "");
+            foreach (var r in (o["references"] as JsonArray ?? []).OfType<JsonObject>())
+            {
+                string id = T(r["id"], ""), type = T(r["type"], "");
+                if (id.Length == 0 || marque.Length == 0 || !types.Any(t => t.id == type) || l.Any(x => x.id == id)) continue;   // ligne incomplète ou en double : ignorée
+                l.Add(new CablageReference(id, type, marque, T(r["reference"], ""), T(r["cable"], ""), T(r["bornes"], ""), T(r["fonction"], ""),
+                                           T(r["source"], ""), T(r["designation"], ""), T(r["image"], "")));
+            }
         }
         return l;
     }
@@ -156,102 +175,7 @@ public static class Cablage
             .OrderBy(g => g.Key == "Générique" ? 0 : 1).ThenBy(g => Assistant.norm(g.Key), StringComparer.Ordinal)
             .Select(g => (g.Key, g.OrderBy(r => r.tri, StringComparer.Ordinal).ThenBy(r => r.reference, StringComparer.Ordinal).ToList())).ToList();
 
-    /// Sélection de matériel de fabricants courants en chaufferie et en gestion technique du bâtiment.
-    /// Chaque référence cite le document où elle a été relevée. Le câblage suit la tension et la commande indiquées par ce document.
-    static List<CablageReference> Fabricants()
-    {
-        const string v24 = "Servomoteur 3 points alimenté en 24 V (2 sorties relais, par un transformateur 24 V)";
-        const string v010 = "Position de la vanne par signal 0-10 V (sortie analogique), moteur alimenté en 24 V";
-        const string actif = "Mesure de température par signal 0-10 V (entrée analogique), transmetteur alimenté en 24 V";
-        const string siemensMall = "https://mall.industry.siemens.com/mall/en/uk/Catalog/Products/10521655";
-        const string siemensSSB = "https://arbo.it/content/product_assets/03/e8/03e818e55f399e6b738d6366710b9241/schede_tecniche/SSB.pdf";
-        const string sauter = "https://www.sauter-controls.com/";
-        const string sauterAVM = "https://www.sauter-controls.com/wp-content/uploads/2019/04/1013804.pdf";
-        const string ddRichardson = "https://www.richardson.fr/files/richardson/technical_document/339/357380_t9318d.pdf";
-        const string wiloGuide = "https://wilo.com/za/en/Solutions-Finder/Selection-and-configuration/Replacement-guide/en/biral/biral-m/m-13?t=0";
-        const string wiloDoc = "https://cms.media.wilo.com/cdndoc/wilo302720/3894573/wilo302720.pdf";
-        return
-        [
-            // Siemens : sondes LG-Ni1000 et servomoteurs de vannes
-            new("si.QAC22", "sondeExt", "Siemens", "QAC22 — sonde extérieure LG-Ni1000", source: siemensMall),
-            new("si.QAE2120.010", "sonde", "Siemens", "QAE2120.010 — sonde à plongeur 100 mm LG-Ni1000, avec doigt de gant", source: siemensMall),
-            new("si.QAD22", "sonde", "Siemens", "QAD22 — sonde d'applique LG-Ni1000", source: siemensMall),
-            new("si.QAA24", "sondeAmb", "Siemens", "QAA24 — sonde d'ambiance LG-Ni1000 (remplacée par la QAA2120)", source: siemensMall),
-            new("si.QAA2120", "sondeAmb", "Siemens", "QAA2120 — sonde d'ambiance LG-Ni1000", source: "https://sid.siemens.com/api/khub/documents/ZYWTv6J1QXaPS~JlyzifNA/content"),
-            new("si.SAS31.00", "vanne3V", "Siemens", "SAS31.00 — servomoteur de vanne 230 V, 3 points, 400 N", source: "https://www.lemu.dk/en/product/sas3100-valve-actuator-400n-55mm-id-7826992502"),
-            new("si.SSB31", "vanne3V", "Siemens", "SSB31 — servomoteur de petite vanne 230 V, 3 points, 200 N", source: siemensSSB),
-            new("si.SSB81", "vanne3V", "Siemens", "SSB81 — servomoteur de petite vanne 24 V, 3 points", cable: "3 × 0,75 mm²", bornes: "relais2tbt", fonction: v24, source: siemensSSB),
-            new("si.SSB61", "vanne3V", "Siemens", "SSB61 — servomoteur de petite vanne 24 V, 0-10 V", cable: "3 × 0,75 mm²", bornes: "analog", fonction: v010, source: siemensSSB),
-            // Sauter : sondes Ni1000, transmetteurs 0-10 V, servomoteurs de vannes
-            new("sa.EGT301F102", "sondeExt", "Sauter", "EGT301F102 — sonde extérieure Ni1000", source: sauter),
-            new("sa.EGT301F031", "sondeExt", "Sauter", "EGT301F031 — transmetteur de température extérieure 0-10 V", cable: "3 × 0,75 mm²", fonction: actif, source: sauter),
-            new("sa.EGT311F102", "sonde", "Sauter", "EGT311F102 — sonde d'applique Ni1000", source: sauter),
-            new("sa.EGT311F031", "sonde", "Sauter", "EGT311F031 — transmetteur d'applique 0-10 V", cable: "3 × 0,75 mm²", fonction: actif, source: sauter),
-            new("sa.EGT354F102", "sonde", "Sauter", "EGT354F102 — sonde à câble Ni1000, 50 mm", source: sauter),
-            new("sa.AVM105F120", "vanne3V", "Sauter", "AVM105F120 — servomoteur de vanne 230 V, 250 N", source: sauterAVM),
-            new("sa.AVM105SF132", "vanne3V", "Sauter", "AVM105SF132 — servomoteur de vanne 24 V, 250 N, 0-10 V", cable: "3 × 0,75 mm²", bornes: "analog", fonction: v010, source: sauterAVM),
-            new("sa.AVM115SF132", "vanne3V", "Sauter", "AVM115SF132 — servomoteur de vanne 24 V, 500 N, 0-10 V", cable: "3 × 0,75 mm²", bornes: "analog", fonction: v010, source: sauterAVM),
-            // Distech Controls : séries de sondes 10 kΩ (la référence exacte dépend de la longueur)
-            new("di.TS-I", "sonde", "Distech Controls", "Série TS-I — sonde à immersion 10 kΩ NTC type 2, avec doigt de gant",
-                source: "https://www.cochranesupply.com/media/assets/product/documents/Distech/TS-I Sensor Series_DS_11_EN.pdf"),
-            new("di.TS-D", "sonde", "Distech Controls", "Série TS-D — sonde de gaine ou d'immersion, câble 3 m",
-                source: "https://docs-be.distech-controls.com/bundle/TS-D-Sensor-Series_DS/raw/resource/enus/TS-D%20Sensor%20Series_DS.pdf"),
-            // De Dietrich : sondes des régulations de chaudière (colis)
-            new("dd.FM46", "sondeExt", "De Dietrich", "FM46 — sonde extérieure (colis)", source: ddRichardson),
-            new("dd.AD212", "sonde", "De Dietrich", "AD212 — sonde d'eau chaude sanitaire pour préparateur (colis)", source: "https://manualslib.fr/manual/72452/De-Dietrich-Ad212.html?page=4"),
-            new("dd.AD199", "sonde", "De Dietrich", "AD199 — sonde système 5 m, ballon tampon ou départ cascade (colis)", source: ddRichardson),
-            // Grundfos : circulateurs monophasés 230 V
-            new("gr.99411175", "pompe", "Grundfos", "99411175 — ALPHA2 25-60 180",
-                source: "https://www.grundfos.com/content/dam/local/fr-fr/activity-assets/local-campaign/documents/DBS-HVAC-ALPHA2-Replacement-List-2021-GFD.pdf"),
-            new("gr.99411424", "pompe", "Grundfos", "99411424 — ALPHA2 25-60 N 180", source: "https://res.cloudinary.com/sonepar-fr/raw/upload/s--OVI5umiA--/v1/documents/6879/99411424_Fiche.pdf"),
-            new("gr.97924245", "pompe", "Grundfos", "97924245 — MAGNA3 25-60 180", source: "https://product-selection.grundfos.com/"),
-            // Wilo : circulateurs monophasés 230 V
-            new("wi.4215515", "pompe", "Wilo", "4215515 — Yonos PICO 25/1-6, entraxe 180 mm", source: wiloDoc),
-            new("wi.4215516", "pompe", "Wilo", "4215516 — Yonos PICO 25/1-6-130, entraxe 130 mm", source: wiloGuide),
-            new("wi.4244395", "pompe", "Wilo", "4244395 — Stratos PICO 25/0,5-6, entraxe 180 mm", source: wiloDoc),
-            new("wi.4244396", "pompe", "Wilo", "4244396 — Stratos PICO 25/0,5-6-130, entraxe 130 mm", source: "https://pumpsalesdirect.co.uk/pub/media/data_sheets/4244396.pdf"),
-            new("wi.2164573", "pompe", "Wilo", "2164573 — Stratos MAXO 30/0,5-6 PN10", source: wiloGuide),
-        ];
-    }
 
-    /// Sélection de références du distributeur Thermador utiles en chaufferie, avec la page où chacune a été relevée.
-    /// Seules figurent les références dont la tension et le type de commande sont écrits sur le site.
-    static List<CablageReference> Thermador()
-    {
-        const string T = "Thermador", U = "https://www.thermador.fr/fr/";
-        const string v24 = "Servomoteur 3 points alimenté en 24 V (2 sorties relais, par un transformateur 24 V)";
-        const string v010 = "Position de la vanne par signal 0-10 V (sortie analogique), moteur alimenté en 24 V";
-        return
-        [
-            // Servomoteurs et moteurs de vannes mélangeuses
-            new("th.SME130", "vanne3V", T, "SME130 — servomoteur 230 V, 3 points", source: U + "sme130-servomoteur-electrique-230-v.html"),
-            new("th.MVDB2303P", "vanne3V", T, "MVDB2303P — moteur 230 V, 3 points, pour vanne de régulation", source: U + "moteur-230-v-a-3-points-pour-vanne-de-regulation.html"),
-            new("th.SM24S", "vanne3V", T, "SM24S — servomoteur 24 V, 3 points", cable: "3 × 0,75 mm²", bornes: "relais2tbt", fonction: v24, source: U + "servomoteur-24v-pour-vanne-motorisee-3-points.html"),
-            new("th.SM24010S", "vanne3V", T, "SM24010S — servomoteur 24 V, 5 Nm, 0-10 V", cable: "3 × 0,75 mm²", bornes: "analog", fonction: v010,
-                source: U + "servomoteur-24v-5nm-ouverture-90degres-en-120-s-pour-vanne-melangeuse.html"),
-            new("th.MVDB24PROP", "vanne3V", T, "MVDB24PROP — moteur 24 V proportionnel 0-10 V", cable: "3 × 0,75 mm²", bornes: "analog", fonction: v010, source: U + "moteur-24-v-proportionnel-0-10v.html"),
-            // Circulateurs électroniques EVOSTA 3, monophasés 230 V
-            new("th.EVA34013026A", "pompe", T, "EVA34013026A — EVOSTA 3 40/130, 1\"", source: U + "evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"),
-            new("th.EVA36013026A", "pompe", T, "EVA36013026A — EVOSTA 3 60/130, 1\"", source: U + "evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"),
-            new("th.EVA360180A", "pompe", T, "EVA360180A — EVOSTA 3 60/180, 1\"1/2", source: U + "evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"),
-            new("th.EVA38013026A", "pompe", T, "EVA38013026A — EVOSTA 3 80/130, 1\"", source: U + "evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"),
-            // Aquastats et contrôleurs de débit
-            new("th.AARM", "aquastat", T, "AARM — aquastat d'applique à réarmement manuel", source: U + "aquastat-d-applique-a-ressort-avec-rearmement-manuel-aquanorm.html"),
-            new("th.AAR", "aquastat", T, "AAR — aquastat de contrôle, réglage externe", source: U + "aquastat-de-controle-avec-reglage-externe.html"),
-            new("th.TH542286", "aquastat", T, "TH542286 — aquastat de sécurité", source: U + "aquastat-de-securite.html"),
-            new("th.FLUS", "flowSwitch", T, "FLUS — flussostat chauffage et eau chaude sanitaire", source: U + "flussostat-pour-chauffage-et-eau-chaude-sanitaire.html"),
-            new("th.FLUSD", "flowSwitch", T, "FLUSD — flussostat chauffage seul", source: U + "flussostat-modele-chauffage-seul.html"),
-            // Thermostats d'ambiance mécaniques
-            new("th.TA2", "thermostat", T, "TA2 — thermostat simple mécanique", source: U + "thermostat-simple-mecanique.html"),
-            new("th.TA2EH", "thermostat", T, "TA2EH — thermostat simple mécanique été-hiver", source: U + "thermostat-simple-mecanique-ete-hiver.html"),
-            // Sondes des régulations AUTOMIX
-            new("th.ZSEA30", "sondeExt", T, "ZSEA30 — sonde extérieure pour AUTOMIX 30", source: U + "sonde-exterieure-t2-pour-automix-30.html"),
-            new("th.ZSDA30", "sonde", T, "ZSDA30 — sonde de départ pour AUTOMIX 30", source: U + "sonde-de-depart-t1-pour-automix-30.html"),
-            new("th.ZSRA130", "sonde", T, "ZSRA130 — sonde de départ pour régulation RA130", source: U + "sonde-de-depart-pour-regulation-ra130.html"),
-            new("th.ZSARA40", "sondeAmb", T, "ZSARA40 — sonde d'ambiance, premier circuit", source: U + "sonde-d-ambiance-pour-premier-circuit.html"),
-            new("th.ZSA2RA40", "sondeAmb", T, "ZSA2RA40 — sonde d'ambiance, deuxième circuit", source: U + "sonde-d-ambiance-pour-deuxieme-circuit.html"),
-        ];
-    }
 
     /// Références proposées pour un type : les génériques, puis celles de l'utilisateur.
     public static List<CablageReference> referencesDe(string type, IEnumerable<CablageReference>? perso = null)
@@ -620,7 +544,7 @@ public static class Cablage
     }
 
     public static JsonNode referenceJson(CablageReference r) => new JsonObject
-        { ["id"] = r.id, ["type"] = r.type, ["marque"] = r.marque, ["reference"] = r.reference, ["cable"] = r.cable, ["bornes"] = r.bornes, ["fonction"] = r.fonction, ["source"] = r.source, ["designation"] = r.designation };
+        { ["id"] = r.id, ["type"] = r.type, ["marque"] = r.marque, ["reference"] = r.reference, ["cable"] = r.cable, ["bornes"] = r.bornes, ["fonction"] = r.fonction, ["source"] = r.source, ["designation"] = r.designation, ["image"] = r.image };
 
     public static List<CablageReference> referencesFromJson(JsonNode? n)
         => (n as JsonArray ?? []).OfType<JsonObject>().Select(r => new CablageReference(T(r["id"], Guid.NewGuid().ToString()), type(T(r["type"], "sonde")).id,
