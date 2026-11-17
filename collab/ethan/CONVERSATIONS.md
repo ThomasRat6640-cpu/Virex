@@ -60,3 +60,11 @@
 - Limites : relevé du 16/11/2026, désignations abrégées, prix non repris. Vannes de zone et vannes directionnelles non reprises (câblage non confirmé sur les pages lues).
 - Décision laissée à Thomas (commentaire sur la PR 8) : une marque de distributeur a-t-elle sa place dans le cœur commun ?
 - Demande suivante : que le catalogue soit une source de sélection de matériel. Fait (PR 8) : liste du catalogue avec recherche, un « + » par référence qui ajoute l'appareil au tableau avec sa référence ; lien vers la fiche du distributeur. Compilé, clics non testés.
+
+## 16 et 17/11/2026 — Catalogue vérifié, lecture de plan sans IA, interface simplifiée (PR 16)
+- Demandes : marques Siemens, Sauter, Distech Controls, De Dietrich, Grundfos, Wilo rangées par marque et désignation (PR 8) ; puis plus de références avec images, IA plus précise, interface plus simple.
+- Catalogue : 107 références dans `core/catalogue/*.json`. Règle : le code doit être écrit dans le document cité (vérifié avec pdftotext). Les 30 références non confirmées de la PR 8 sont remplacées.
+- Photos : affichées depuis la page du distributeur (choix d'Ethan), jamais copiées. Seul Thermador en donne pour l'instant ; sinon pictogramme.
+- Lecture de plan : un PDF est lu sans IA par ses repères (PdfPig). Mesuré : 11/11, 9/9, 4/4. L'IA locale gemma3:4b fait 1/11, 1/9, 3/4 : elle ne sert plus qu'aux photos et scans.
+- Interface : une recherche unique, 8 boutons, tableau en colonnes avec vignette, le reste replié.
+- Pas vérifié : les clics, l'affichage réel des photos. Thomas doit dire si des marques ont leur place dans le cœur.
