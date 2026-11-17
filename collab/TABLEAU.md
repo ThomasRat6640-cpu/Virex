@@ -8,3 +8,5 @@
 | Ethan | Installation sur PC Windows (outils, tests du cœur, compilation), espace `collab/ethan/`, crédits | `ethan/installation` | PR ouverte, à relire |
 | Ethan | Schémas électriques : unifilaire de tableau (touche `core/` : `Elec.cs`, 9 tests ajoutés ; page Windows) | `ethan/schema-electrique`, issue 6, bâtie sur `enzo/cartouches` | PR 7 en brouillon, à relire après la fusion d'enzo/cartouches |
 | Ethan | Schémas électriques : câblage de chaufferie déduit du schéma P&ID (touche `core/` : `ElecCablage.cs`, 5 tests ajoutés ; page Windows) | `ethan/cablage-chaufferie`, issue 6, bâtie sur `ethan/schema-electrique` | PR 8 en brouillon, à relire après la PR 7 |
+| Ethan | Catalogue chaufferie vérifié (107 réf.), lecture de plan sans IA, interface simplifiée | `ethan/catalogue-chaufferie`, PR 16 | brouillon, à relire après la PR 8 |
+| Ethan | Tableau réalisé : unifilaire, étiquettes, catalogue électrique (49 réf.), lecture de photo | `ethan/tableau-realise`, PR 17 | brouillon, à relire après la PR 16 |

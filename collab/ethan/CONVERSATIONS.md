@@ -68,3 +68,8 @@
 - Lecture de plan : un PDF est lu sans IA par ses repères (PdfPig). Mesuré : 11/11, 9/9, 4/4. L'IA locale gemma3:4b fait 1/11, 1/9, 3/4 : elle ne sert plus qu'aux photos et scans.
 - Interface : une recherche unique, 8 boutons, tableau en colonnes avec vignette, le reste replié.
 - Pas vérifié : les clics, l'affichage réel des photos. Thomas doit dire si des marques ont leur place dans le cœur.
+## 17/11/2026 — Tableau réalisé (PR 17)
+- Demande : même principe que le câblage de chaufferie avec du matériel électrique (Schneider, Legrand, ABB, Hager, Siemens, Distech) et une IA qui lit la photo d'un tableau pour générer l'unifilaire et les étiquettes de repères.
+- Fait : onglet « Tableau réalisé », cœur `core/TableauRealise.cs`, 49 références vérifiées (Distech n'a pas de protection modulaire), étiquettes PDF à l'échelle 1 (ligne de 100 mm), lecture de photo par la reconnaissance de texte de Windows puis IA en secours.
+- Corrigé aussi : le plantage au deuxième ajout dans le câblage de chaufferie (PR 16).
+- Vérifié : 160 tests, ajouts dans la fenêtre réelle, PDF des étiquettes mesuré. Pas vérifié : lecture sur une vraie photo de tableau (il en faut 2 ou 3, sans nom de client).
