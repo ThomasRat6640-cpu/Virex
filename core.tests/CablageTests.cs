@@ -188,6 +188,39 @@ public class CablageTests
         Assert.Equal((4, 1, 2), Cablage.comparer(attendu, libre));   // 3 pompes + 1 sonde trouvées, chaudière manquée, 2 vannes en trop
     }
 
+    /// Lecture des repères écrits sur un plan, sans IA : chaque repère reconnu donne un appareil, rien n'est inventé.
+    [Fact]
+    public void LectureDesReperesDUnPlan()
+    {
+        var textes = new[] { "P prim", "P rad 1", "P rad 2", "P PC1", "P ECS", "V3V 1", "AQ1", "S1", "S ballon", "S ext", "Chaudière 24 kW", "Régulation",
+                             "T1 · 22 × 1", "façade nord", "55 °C", "R1", "VE1", "V1", "CL1", "PLAN D'EXÉCUTION", "P prim", "Radiateurs", "EV1", "M1" };
+        var inst = Cablage.depuisReperes(textes);
+        Assert.Equal(new[] { "pompe", "pompe", "pompe", "pompe", "pompe", "vanne3V", "aquastat", "sonde", "sonde", "sondeExt", "chaudiere" }, inst.appareils.Select(a => a.type));
+        Assert.Equal("P rad 1", inst.appareils[1].repere);                 // le repère du plan est gardé
+        Assert.All(inst.appareils, a => Assert.Equal("Régulation", a.regulateur));
+        Assert.Null(Cablage.typeDuRepere("EV1"));                          // ambigu (électrovanne ou évaporateur) : pas reconnu
+        Assert.Null(Cablage.typeDuRepere("Radiateurs"));
+        Assert.Equal("pac", Cablage.typeDuRepere("PAC 12 kW"));
+        Assert.Equal("sonde", Cablage.typeDuRepere("S1 capteur"));
+        Assert.Equal("debitmetre", Cablage.typeDuRepere("D1"));
+        // Le sigle dessiné dans un symbole ne fait pas un deuxième appareil ; seul sur le plan, il compte
+        Assert.Equal(new[] { "Chaudière 24 kW", "AQ1" }, Cablage.depuisReperes(new[] { "CH", "Chaudière 24 kW", "AQ", "AQ1" }).appareils.Select(a => a.repere));
+        Assert.Equal(new[] { "CH" }, Cablage.depuisReperes(new[] { "CH" }).appareils.Select(a => a.repere));
+
+        // Sur les schémas types du cœur, les repères redonnent exactement la liste des appareils à câbler
+        foreach (string texte in new[] { "Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS",
+                                         "Pompe à chaleur 12 kW, plancher chauffant, bouteille de découplage, ballon ECS",
+                                         "Chauffe-eau solaire 4 m2 avec ballon et appoint électrique" })
+        {
+            var (s, _) = SchemaGenerator.generer(texte);
+            var attendu = Cablage.depuisSchema(s);
+            var lu = Cablage.depuisReperes(s.items.SelectMany(i => new[] { i.label, i.info }).Concat(s.pipes.Select(p => p.label)));
+            var c = Cablage.comparer(attendu, lu);
+            Assert.True(c.manques == 0 && c.enTrop == 0, $"« {texte} » : trouvés {c.trouves}, manqués {c.manques}, en trop {c.enTrop} — "
+                + string.Join(", ", s.items.Select(i => $"{i.kind.rawValue}:{i.label}")));
+        }
+    }
+
     /// Le catalogue est rangé par marque (génériques d'abord, puis ordre alphabétique) et par désignation dans chaque marque.
     [Fact]
     public void CatalogueRangeParMarqueEtDesignation()

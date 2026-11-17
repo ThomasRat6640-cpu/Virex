@@ -372,6 +372,66 @@ public static class Cablage
         return (inst, verifier.Distinct().ToList());
     }
 
+    /// Repères qu'on trouve écrits sur un schéma hydraulique, et le type d'appareil qu'ils désignent.
+    /// L'ordre compte : le premier motif qui convient l'emporte. Les repères ambigus (EV, VE, T, M…) ne sont pas reconnus.
+    static readonly (string motif, string type)[] reperes =
+    [
+        (@"^(s|sonde|t) ?ext\b|^se ?\d*$|^sonde exterieure", "sondeExt"),
+        (@"^sa ?\d*$|^sonde d ?ambiance|^s ?amb", "sondeAmb"),
+        (@"^(sp|pt) ?\d+$|^sonde de pression", "sondePression"),
+        (@"^s ?\d+\b|^s (ballon|depart|retour|ecs|bouclage|tampon|chaudiere|capteur|plancher|melange)|^sonde\b|^tt ?\d+$", "sonde"),
+        (@"^aq ?\d*$|^aquastat|^thermostat de securite|^ts ?\d+$", "aquastat"),
+        (@"^thermostat d ?ambiance", "thermostat"),   // « TA » n'est pas reconnu : c'est le repère des vannes d'équilibrage
+        (@"^fs ?\d*$|^flussostat|^controleur de debit", "flowSwitch"),
+        (@"^(hp|bp|ps) ?\d*$|^pressostat", "pressostat"),
+        (@"^me ?\d*$|^manque d ?eau", "manqueEau"),
+        (@"^v3v ?\d*\b|^vanne 3 voies|^vanne melangeuse", "vanne3V"),
+        (@"^v2v ?\d*\b|^vanne 2 voies", "vanne2V"),
+        (@"^pac\b|^pompe a chaleur", "pac"),
+        (@"^p ?\d+$|^pp ?\d+$|^p (prim|rad|pc|ecs|sol|ch|charge|bouclage|recyclage|plancher|radiateur|chauffage|circuit)\w* ?\d*$|^circulateur|^pompe\b", "pompe"),
+        (@"^ch ?\d*$|^chaudiere", "chaudiere"),
+        (@"^gf ?\d*$|^groupe froid", "groupeFroid"),
+        (@"^cp ?\d+$|^compresseur", "compresseur"),
+        (@"^d ?\d+$|^debitmetre", "debitmetre"),
+        (@"^ce ?\d+$|^cpt ?\d*$|^compteur", "compteur"),
+        (@"^re ?\d+$|^appoint electrique|^resistance", "appoint"),
+    ];
+
+    /// Type d'appareil désigné par un repère écrit sur un plan (« P rad 1 », « V3V 2 », « S ext »), ou null.
+    public static string? typeDuRepere(string repere)
+    {
+        string n = System.Text.RegularExpressions.Regex.Replace(Assistant.norm(repere), @"[.:]", " ");
+        n = System.Text.RegularExpressions.Regex.Replace(n, @"\s+", " ").Trim();
+        if (n.Length == 0 || n.Length > 40) return null;
+        foreach (var (motif, type) in reperes)
+            if (System.Text.RegularExpressions.Regex.IsMatch(n, motif)) return type;
+        return null;
+    }
+
+    /// Liste des appareils à câbler d'après les textes écrits sur un plan (les repères d'un PDF, lus sans IA).
+    /// Chaque repère reconnu donne un appareil ; un même repère écrit deux fois (plan et nomenclature) ne compte qu'une fois.
+    /// Un texte contenant « régul » nomme un régulateur : s'il n'y en a qu'un, tous les appareils lui sont raccordés.
+    public static CablageInstallation depuisReperes(IEnumerable<string> textes, string nom = "Chaufferie lue sur le plan")
+    {
+        var inst = new CablageInstallation { name = nom };
+        var vus = new HashSet<string>();
+        var regulateurs = new List<string>();
+        foreach (string brut in textes)
+        {
+            string texte = brut.Trim();
+            string cle = Assistant.norm(texte);
+            if (texte.Length == 0 || !vus.Add(cle)) continue;
+            if (cle.StartsWith("regul") && texte.Length <= 30) { regulateurs.Add(texte); continue; }
+            if (typeDuRepere(texte) is { } type) inst.appareils.Add(new CablageAppareil { type = type, repere = texte });
+        }
+        // Un sigle seul (« CH », « AQ », « PAC ») est souvent la lettre dessinée dans le symbole, à côté du vrai repère
+        // (« Chaudière 24 kW », « AQ1 ») : il ne compte que si aucun autre appareil de ce type n'a été trouvé.
+        static bool Sigle(string repere) => System.Text.RegularExpressions.Regex.IsMatch(repere.Trim(), @"^[A-Za-z]{1,3}$");
+        inst.appareils.RemoveAll(a => Sigle(a.repere) && inst.appareils.Any(b => b.type == a.type && !Sigle(b.repere)));
+        if (regulateurs.Count == 1) foreach (var a in inst.appareils) a.regulateur = regulateurs[0];
+        return inst;
+    }
+
     /// Compare une lecture à la liste attendue, type par type : appareils trouvés, manqués, en trop.
     public static (int trouves, int manques, int enTrop) comparer(CablageInstallation attendu, CablageInstallation lu)
     {

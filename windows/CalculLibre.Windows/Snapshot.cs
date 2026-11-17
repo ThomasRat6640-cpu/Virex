@@ -129,12 +129,13 @@ static class Snapshot
             }
             // Banc d'essai de la lecture par l'IA locale (demandé seulement par le préfixe « elec-ia », car c'est long) :
             // chaque plan P&ID type est écrit en PDF puis relu ; on compare à la liste exacte connue du cœur.
-            if (prefixe == "elec-ia")
+            if (prefixe == "elec-ia" || prefixe == "elec-reperes")
             {
-                var modeles = await PlanLocal.Modeles();
+                bool sansIA = prefixe == "elec-reperes";   // « elec-reperes » : seulement la lecture du texte du PDF, immédiate
+                var modeles = sansIA ? null : await PlanLocal.Modeles();
                 string modele = modeles?.FirstOrDefault(m => m == Store.D.ModeleOllama) ?? modeles?.FirstOrDefault() ?? "";
                 journal.Add(modele.Length == 0 ? "IA locale : Ollama absent ou sans modèle" : $"IA locale : modèle {modele}");
-                for (int k = 0; k < CablageView.exemples.Length && modele.Length > 0; k++)
+                for (int k = 0; k < CablageView.exemples.Length && (modele.Length > 0 || sansIA); k++)
                 {
                     try
                     {
@@ -145,6 +146,14 @@ static class Snapshot
                         string Detail(CablageInstallation i) => string.Join(", ", i.appareils.GroupBy(a => a.type).Select(g => $"{g.Count()} {g.Key}"));
                         journal.Add($"plan {k + 1} « {CablageView.exemples[k]} » — attendu ({attendu.appareils.Count}) : {Detail(attendu)}");
                         var chrono = System.Diagnostics.Stopwatch.StartNew();
+                        {
+                            var etiquettes = PlanTexte.Etiquettes(pdf);
+                            var lu = Cablage.depuisReperes(etiquettes);
+                            var c = Cablage.comparer(attendu, lu);
+                            journal.Add($"  lecture des repères du PDF (sans IA) {chrono.Elapsed.TotalMilliseconds:0} ms : trouvés {c.trouves}, manqués {c.manques}, en trop {c.enTrop} — {Detail(lu)} — {etiquettes.Count} étiquettes — reconnus : {string.Join(" | ", lu.appareils.Select(a => a.repere))}");
+                        }
+                        if (sansIA) continue;
+                        chrono.Restart();
                         try
                         {
                             var ancienne = await PlanLocal.Lire(pdf, modele);
