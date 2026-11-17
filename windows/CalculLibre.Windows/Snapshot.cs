@@ -184,6 +184,16 @@ static class Snapshot
                     await Enregistrer(vide, hote, Path.Combine(dossier, "elec-page-vide.png"), journal, vide.Page);
                     var remplie = new CablageView(principale, CablageView.exemples[0]);
                     await Enregistrer(remplie, hote, Path.Combine(dossier, "elec-page-remplie.png"), journal, remplie.Page);
+                    // Plusieurs articles du catalogue ajoutés à la suite, dont deux fois le même
+                    var ajouts = new CablageView(principale);
+                    hote.Children.Clear(); hote.Children.Add(ajouts); await Task.Delay(200);
+                    foreach (var (type, reference) in new[] { ("pompe", "gr.99411175"), ("pompe", "gr.99411175"), ("vanne3V", "th.SME130"), ("sonde", "si.QAD22"), ("sondeExt", "sa.EGT301F102") })
+                    {
+                        ajouts.AjouterPourCapture(type, reference);
+                        await Task.Delay(150);
+                    }
+                    journal.Add("ajouts successifs : 5 appareils sans plantage");
+                    await Enregistrer(ajouts, hote, Path.Combine(dossier, "elec-page-ajouts.png"), journal, ajouts.Page);
                 }
                 catch (Exception e) { journal.Add($"PLANTAGE page câblage : {e.Message}"); }
             }

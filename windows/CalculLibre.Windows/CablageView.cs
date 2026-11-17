@@ -38,8 +38,6 @@ sealed class CablageView : UserControl
     readonly StackPanel mesReferences = new() { Spacing = 6 };
     readonly StackPanel choix = new() { Spacing = 4 };
     readonly StackPanel sortie = new() { Spacing = 14 };
-    readonly StackPanel blocPlan = new() { Spacing = 6 };
-    readonly StackPanel resultats = new() { Spacing = 14 };
     readonly StackPanel etat = new() { Spacing = 6 };
     readonly Button importer = new() { Content = "📂  Importer un plan (PDF, photo)…" };
     string filtre = "", marqueChoisie = "";
@@ -318,11 +316,13 @@ sealed class CablageView : UserControl
         }
         sortie.Children.Add(boutons);
 
-        blocPlan.Children.Clear();
+        // Un panneau neuf à chaque fois : un élément déjà placé dans l'ancien cadre ne peut pas être remis dans un nouveau (plantage de WinUI)
+        var blocPlan = new StackPanel { Spacing = 6 };
         blocPlan.Children.Add(PidDraw.Vue(CablageDraw.Sketch(Titre, Cablage.compute(inst, perso))));
         blocPlan.Children.Add(Ui.Text("En haut : le régulateur et ses bornes. En bas : les appareils, avec leur référence. Chaque trait est un câble, avec son repère (W) et son type.", 12, color: Ui.Secondaire));
         sortie.Children.Add(Ui.Card(blocPlan, 12));
 
+        var resultats = new StackPanel { Spacing = 14 };
         ResultsView.Fill(resultats, note, Cablage.references, Cablage.limits, figures: false);
         sortie.Children.Add(resultats);
     }
@@ -611,6 +611,9 @@ sealed class CablageView : UserControl
     }
 
     // MARK: Contrôle en image (--snapshot)
+
+    /// Ajoute des appareils comme le ferait un clic, pour le contrôle en image (plusieurs ajouts à la suite).
+    internal void AjouterPourCapture(string type, string reference = "") => Ajouter(type, reference);
 
     /// Ouvre le catalogue à parcourir, pour la capture de l'écran.
     internal void OuvrirCataloguePourCapture(string marque)
