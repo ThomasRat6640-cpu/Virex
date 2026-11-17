@@ -24,8 +24,12 @@ sealed class CablageView : UserControl
     static readonly string[] courants = ["sonde", "sondeExt", "pompe", "vanne3V", "chaudiere", "pac", "aquastat", "thermostat"];
 
     /// Proposition de la case de recherche : un type d'appareil, ou un matériel précis du catalogue.
-    sealed record Proposition(CablageType type, CablageReference? reference)
+    /// Une classe et non un record : deux propositions identiques restent deux objets distincts, sinon choisir deux fois
+    /// le même article dans la liste ne déclenche pas le second ajout.
+    sealed class Proposition(CablageType type, CablageReference? reference)
     {
+        public CablageType type { get; } = type;
+        public CablageReference? reference { get; } = reference;
         public override string ToString() => reference == null ? $"＋ {type.nom}" : $"＋ {reference.libelle}  ·  {type.nom}";
     }
 
@@ -60,13 +64,17 @@ sealed class CablageView : UserControl
         var ajout = new StackPanel { Spacing = 10 };
         var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var recherche = new AutoSuggestBox { PlaceholderText = "Ajouter un appareil : tape un nom, une marque ou une référence (circulateur, Grundfos, QAC22…)", Width = 620,
-                                             QueryIcon = new SymbolIcon(Symbol.Add) };
+                                             QueryIcon = new SymbolIcon(Symbol.Add), UpdateTextOnSelect = false };
         recherche.TextChanged += (box, e) => { if (e.Reason == AutoSuggestionBoxTextChangeReason.UserInput) box.ItemsSource = Chercher(box.Text); };
-        recherche.SuggestionChosen += (box, e) => { if (e.SelectedItem is Proposition p) { Ajouter(p.type.id, p.reference?.id ?? ""); box.Text = ""; box.ItemsSource = null; } };
+        // Un seul endroit ajoute : QuerySubmitted (clic sur une proposition, ou Entrée). La case est vidée juste après,
+        // une fois que le contrôle a fini d'y écrire la proposition choisie ; sinon la recherche suivante ne trouve plus rien.
         recherche.QuerySubmitted += (box, e) =>
         {
-            if (e.ChosenSuggestion != null) return;   // déjà traité par SuggestionChosen
-            if (Chercher(e.QueryText).FirstOrDefault() is { } p) { Ajouter(p.type.id, p.reference?.id ?? ""); box.Text = ""; box.ItemsSource = null; }
+            var p = e.ChosenSuggestion as Proposition ?? Chercher(e.QueryText).FirstOrDefault();
+            if (p == null) return;
+            Ajouter(p.type.id, p.reference?.id ?? "");
+            box.ItemsSource = null;
+            DispatcherQueue.TryEnqueue(() => { box.Text = ""; box.Focus(FocusState.Programmatic); });
         };
         importer.Click += async (_, _) => await LireSchema();
         ligne.Children.Add(recherche);
