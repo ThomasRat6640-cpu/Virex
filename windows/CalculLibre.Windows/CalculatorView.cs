@@ -25,6 +25,8 @@ sealed class CalculatorView : UserControl
     readonly Button boutonEnregistrer = new();
     /// Carte de France à la place de la liste « Zone géographique » (calculateur photovoltaïque).
     CarteSolaireView? carte;
+    /// Vue 3D d'une installation simple, sous la carte (calculateur photovoltaïque).
+    Installation3D? vue3D;
 
     /// `projet` et `enregistre` : calcul rouvert depuis un projet, avec ses valeurs.
     public CalculatorView(Calculator calc, MainWindow fenetre, Project? projet = null, SavedCalc? enregistre = null)
@@ -192,6 +194,8 @@ sealed class CalculatorView : UserControl
                     var avecCarte = new StackPanel { Spacing = 6 };
                     avecCarte.Children.Add(cb);
                     avecCarte.Children.Add(carte);
+                    vue3D = new Installation3D { Margin = new Thickness(0, 10, 0, 0) };
+                    avecCarte.Children.Add(vue3D);
                     return avecCarte;
                 }
                 break;
@@ -257,6 +261,12 @@ sealed class CalculatorView : UserControl
         CalcResult r;
         try { r = calc.compute(saisie); }
         catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
+        if (vue3D != null)
+        {
+            // Le nombre de panneaux est celui que donne le calcul (cœur)
+            var nb = r.keyResults.FirstOrDefault(k => k.label == "Nombre de panneaux")?.value ?? "0";
+            vue3D.Mettre(values["orient"].asText, values["tilt"].asNumber, int.TryParse(new string(nb.Where(char.IsDigit).ToArray()), out var n) ? n : 0, values["su"].asNumber);
+        }
         Montrer(r);
     }
 

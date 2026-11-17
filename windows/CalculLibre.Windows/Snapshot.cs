@@ -52,7 +52,18 @@ static class Snapshot
                 }
             }
             // Carte de l'ensoleillement du calculateur photovoltaïque
-            if (prefixe == "ecl-carte")
+            // Vue 3D de l'installation photovoltaïque, sous trois angles et trois orientations
+            if (prefixe == "ecl-3d")
+            {
+                foreach (var (nom, orient, tilt, nb, angle) in new[] { ("sud", "s", 30.0, 8, -35.0), ("est", "eo", 15.0, 12, 30.0), ("cote", "s", 45.0, 20, -90.0) })
+                {
+                    var vue = new Installation3D();
+                    vue.Mettre(orient, tilt, nb, 1.95);
+                    vue.Angle(angle);
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = vue, Width = 680 },
+                                      hote, Path.Combine(dossier, $"ecl-3d-{nom}.png"), journal);
+                }
+            }            if (prefixe == "ecl-carte")
             {
                 var carte = new CarteSolaireView(_ => { });
                 carte.Mettre("sud", "s", 30);
