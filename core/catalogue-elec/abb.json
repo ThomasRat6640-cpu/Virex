@@ -1,0 +1,94 @@
+{
+    "marque":  "ABB",
+    "references":  [
+                       {
+                           "id":  "ab.2CSR255040R1104",
+                           "famille":  "disjDiff",
+                           "reference":  "2CSR255040R1104",
+                           "designation":  "DS201 C10 AC30 : disjoncteur différentiel 1P+N 10 A 30 mA type AC",
+                           "poles":  "1P+N",
+                           "calibre":  10,
+                           "courbe":  "C",
+                           "sensibilite":  30,
+                           "type":  "AC",
+                           "modules":  2,
+                           "source":  "https://library.e.abb.com/public/57606be65add4edd9a1ddee0ad27d6ba/2CSC422004B0203.pdf"
+                       },
+                       {
+                           "id":  "ab.2CSR255040R1164",
+                           "famille":  "disjDiff",
+                           "reference":  "2CSR255040R1164",
+                           "designation":  "DS201 C16 AC30 : disjoncteur différentiel 1P+N 16 A 30 mA type AC",
+                           "poles":  "1P+N",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "sensibilite":  30,
+                           "type":  "AC",
+                           "modules":  2,
+                           "source":  "https://library.e.abb.com/public/57606be65add4edd9a1ddee0ad27d6ba/2CSC422004B0203.pdf"
+                       },
+                       {
+                           "id":  "ab.2CSR255040R1204",
+                           "famille":  "disjDiff",
+                           "reference":  "2CSR255040R1204",
+                           "designation":  "DS201 C20 AC30 : disjoncteur différentiel 1P+N 20 A 30 mA type AC",
+                           "poles":  "1P+N",
+                           "calibre":  20,
+                           "courbe":  "C",
+                           "sensibilite":  30,
+                           "type":  "AC",
+                           "modules":  2,
+                           "source":  "https://library.e.abb.com/public/57606be65add4edd9a1ddee0ad27d6ba/2CSC422004B0203.pdf"
+                       },
+                       {
+                           "id":  "ab.2CSR255040R1324",
+                           "famille":  "disjDiff",
+                           "reference":  "2CSR255040R1324",
+                           "designation":  "DS201 C32 AC30 : disjoncteur différentiel 1P+N 32 A 30 mA type AC",
+                           "poles":  "1P+N",
+                           "calibre":  32,
+                           "courbe":  "C",
+                           "sensibilite":  30,
+                           "type":  "AC",
+                           "modules":  2,
+                           "source":  "https://library.e.abb.com/public/57606be65add4edd9a1ddee0ad27d6ba/2CSC422004B0203.pdf"
+                       },
+                       {
+                           "id":  "ab.2CSR255140R1164",
+                           "famille":  "disjDiff",
+                           "reference":  "2CSR255140R1164",
+                           "designation":  "DS201 C16 A30 : disjoncteur différentiel 1P+N 16 A 30 mA type A",
+                           "poles":  "1P+N",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "sensibilite":  30,
+                           "type":  "A",
+                           "modules":  2,
+                           "source":  "https://library.e.abb.com/public/57606be65add4edd9a1ddee0ad27d6ba/2CSC422004B0203.pdf"
+                       },
+                       {
+                           "id":  "ab.2CSR255140R1324",
+                           "famille":  "disjDiff",
+                           "reference":  "2CSR255140R1324",
+                           "designation":  "DS201 C32 A30 : disjoncteur différentiel 1P+N 32 A 30 mA type A",
+                           "poles":  "1P+N",
+                           "calibre":  32,
+                           "courbe":  "C",
+                           "sensibilite":  30,
+                           "type":  "A",
+                           "modules":  2,
+                           "source":  "https://library.e.abb.com/public/57606be65add4edd9a1ddee0ad27d6ba/2CSC422004B0203.pdf"
+                       },
+                       {
+                           "id":  "ab.2CSF202101R1400",
+                           "famille":  "interDiff",
+                           "reference":  "2CSF202101R1400",
+                           "designation":  "F202 A-40/0,03 : interrupteur différentiel 2P 40 A 30 mA type A",
+                           "poles":  "2P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "A",
+                           "source":  "https://luckinslive.com/data/db3aac12-cccd-4162-9f84-e4e84aeff40f/5f914dee-99db-4c4f-b22e-d9be0b293486.PDF"
+                       }
+                   ]
+}

@@ -1,0 +1,138 @@
+{
+    "marque":  "Siemens",
+    "references":  [
+                       {
+                           "id":  "si.5SL6110-7",
+                           "famille":  "disjoncteur",
+                           "reference":  "5SL6110-7",
+                           "designation":  "5SL6 disjoncteur 1P 6 kA courbe C 10 A",
+                           "poles":  "1P",
+                           "calibre":  10,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf"
+                       },
+                       {
+                           "id":  "si.5SL6116-7",
+                           "famille":  "disjoncteur",
+                           "reference":  "5SL6116-7",
+                           "designation":  "5SL6 disjoncteur 1P 6 kA courbe C 16 A",
+                           "poles":  "1P",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf"
+                       },
+                       {
+                           "id":  "si.5SL6120-7",
+                           "famille":  "disjoncteur",
+                           "reference":  "5SL6120-7",
+                           "designation":  "5SL6 disjoncteur 1P 6 kA courbe C 20 A",
+                           "poles":  "1P",
+                           "calibre":  20,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf"
+                       },
+                       {
+                           "id":  "si.5SL6132-7",
+                           "famille":  "disjoncteur",
+                           "reference":  "5SL6132-7",
+                           "designation":  "5SL6 disjoncteur 1P 6 kA courbe C 32 A",
+                           "poles":  "1P",
+                           "calibre":  32,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf"
+                       },
+                       {
+                           "id":  "si.5SL6116-6",
+                           "famille":  "disjoncteur",
+                           "reference":  "5SL6116-6",
+                           "designation":  "5SL6 disjoncteur 1P 6 kA courbe B 16 A",
+                           "poles":  "1P",
+                           "calibre":  16,
+                           "courbe":  "B",
+                           "modules":  1,
+                           "source":  "https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf"
+                       },
+                       {
+                           "id":  "si.5SL6316-7",
+                           "famille":  "disjoncteur",
+                           "reference":  "5SL6316-7",
+                           "designation":  "5SL6 disjoncteur 3P 6 kA courbe C 16 A",
+                           "poles":  "3P",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "modules":  3,
+                           "source":  "https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf"
+                       },
+                       {
+                           "id":  "si.5SV3312-6",
+                           "famille":  "interDiff",
+                           "reference":  "5SV3312-6",
+                           "designation":  "5SV3 interrupteur différentiel 2P 25 A 30 mA type A",
+                           "poles":  "2P",
+                           "calibre":  25,
+                           "sensibilite":  30,
+                           "type":  "A",
+                           "source":  "https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf"
+                       },
+                       {
+                           "id":  "si.5SV3314-6",
+                           "famille":  "interDiff",
+                           "reference":  "5SV3314-6",
+                           "designation":  "5SV3 interrupteur différentiel 2P 40 A 30 mA type A",
+                           "poles":  "2P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "A",
+                           "source":  "https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf"
+                       },
+                       {
+                           "id":  "si.5SV3316-6",
+                           "famille":  "interDiff",
+                           "reference":  "5SV3316-6",
+                           "designation":  "5SV3 interrupteur différentiel 2P 63 A 30 mA type A",
+                           "poles":  "2P",
+                           "calibre":  63,
+                           "sensibilite":  30,
+                           "type":  "A",
+                           "source":  "https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf"
+                       },
+                       {
+                           "id":  "si.5SV3344-6",
+                           "famille":  "interDiff",
+                           "reference":  "5SV3344-6",
+                           "designation":  "5SV3 interrupteur différentiel 4P 40 A 30 mA type A",
+                           "poles":  "4P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "A",
+                           "source":  "https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf"
+                       },
+                       {
+                           "id":  "si.5SV3314-3",
+                           "famille":  "interDiff",
+                           "reference":  "5SV3314-3",
+                           "designation":  "5SV3 interrupteur différentiel 2P 40 A 30 mA type F",
+                           "poles":  "2P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "F",
+                           "source":  "https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf"
+                       },
+                       {
+                           "id":  "si.5SU1356-7KK16",
+                           "famille":  "disjDiff",
+                           "reference":  "5SU1356-7KK16",
+                           "designation":  "5SU1 disjoncteur différentiel 1P+N 6 kA courbe C 16 A 30 mA type A",
+                           "poles":  "1P+N",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "sensibilite":  30,
+                           "type":  "A",
+                           "source":  "https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf"
+                       }
+                   ]
+}

@@ -1,0 +1,133 @@
+{
+    "marque":  "Schneider Electric",
+    "references":  [
+                       {
+                           "id":  "se.R9PFC616",
+                           "famille":  "disjoncteur",
+                           "reference":  "R9PFC616",
+                           "designation":  "Resi9 XP disjoncteur 1P+N 16 A courbe C, peignable",
+                           "poles":  "1P+N",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "source":  "https://www.123elec.com/media/wysiwyg/telechargement/document/PES_Schneider%20Electric_Resi9-Protection-et-distribution-peignable_R9PFC616.pdf"
+                       },
+                       {
+                           "id":  "se.R9EFC616",
+                           "famille":  "disjoncteur",
+                           "reference":  "R9EFC616",
+                           "designation":  "Resi9 XE disjoncteur 1P+N 16 A courbe C",
+                           "poles":  "1P+N",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "source":  "https://media.adeo.com/media/4355756/media.pdf"
+                       },
+                       {
+                           "id":  "se.R9F64206",
+                           "famille":  "disjoncteur",
+                           "reference":  "R9F64206",
+                           "designation":  "Resi9 disjoncteur 1P+N 6 A courbe C",
+                           "poles":  "1P+N",
+                           "calibre":  6,
+                           "courbe":  "C",
+                           "source":  "https://www.wattuneed.com/fr/materiel-electrique/6283-disjoncteur-schneider-resi9-1pn-6a-courbe-c-230v-ref-r9f64206-0712971137561.html",
+                           "image":  "https://www.wattuneed.com/38380-product_main_2x/disjoncteur-schneider-resi9-1pn-6a-courbe-c-230v-ref-r9f64206.jpg"
+                       },
+                       {
+                           "id":  "se.R9F64210",
+                           "famille":  "disjoncteur",
+                           "reference":  "R9F64210",
+                           "designation":  "Resi9 disjoncteur 1P+N 10 A courbe C",
+                           "poles":  "1P+N",
+                           "calibre":  10,
+                           "courbe":  "C",
+                           "source":  "https://www.wattuneed.com/fr/materiel-electrique/2311-disjoncteur-schneider-resi9-1pn-10a-courbe-c-230v-ref-r9f64210-0712971133228.html",
+                           "image":  "https://www.wattuneed.com/38382-product_main_2x/disjoncteur-schneider-resi9-1pn-10a-courbe-c-230v-ref-r9f64210.jpg"
+                       },
+                       {
+                           "id":  "se.R9F64216",
+                           "famille":  "disjoncteur",
+                           "reference":  "R9F64216",
+                           "designation":  "Resi9 disjoncteur 1P+N 16 A courbe C",
+                           "poles":  "1P+N",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "source":  "https://www.wattuneed.com/fr/materiel-electrique/2309-disjoncteur-schneider-resi9-1pn-16a-courbe-c-230v-ref-r9f64216-0712971133204.html",
+                           "image":  "https://www.wattuneed.com/38383-product_main_2x/disjoncteur-schneider-resi9-1pn-16a-courbe-c-230v-ref-r9f64216.jpg"
+                       },
+                       {
+                           "id":  "se.R9PDCF16",
+                           "famille":  "disjDiff",
+                           "reference":  "R9PDCF16",
+                           "designation":  "Resi9 XP disjoncteur différentiel 1P+N 16 A courbe C 30 mA type F",
+                           "poles":  "1P+N",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "sensibilite":  30,
+                           "type":  "F",
+                           "source":  "https://medias.descours-cabaud.com/d180001/medias/docus/202/R9PDCF16_document.pdf"
+                       },
+                       {
+                           "id":  "se.R9PRC240",
+                           "famille":  "interDiff",
+                           "reference":  "R9PRC240",
+                           "designation":  "Resi9 XP interrupteur différentiel 2P 40 A 30 mA type AC",
+                           "poles":  "2P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "AC",
+                           "modules":  2,
+                           "source":  "https://www.123elec.com/schneider-resi9-xp-interrupteur-differentiel-40a-30ma-type-ac-230v-r9prc240.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/s/c/schr9prc240-schneider-resi9-xp-interrupteur-differentiel-40a-30ma-type-ac-230v-.jpg"
+                       },
+                       {
+                           "id":  "se.R9ERC240",
+                           "famille":  "interDiff",
+                           "reference":  "R9ERC240",
+                           "designation":  "Resi9 XE interrupteur différentiel 2P 40 A 30 mA type AC",
+                           "poles":  "2P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "AC",
+                           "source":  "https://123elec.com/schneider-resi9-xe-interrupteur-differentiel-40a-30ma-type-ac-230v-r9erc240.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/s/c/schr9erc240-schneider-resi9-xe-interrupteur-differentiel-40a-30ma-type-ac-auto-230v-.jpg"
+                       },
+                       {
+                           "id":  "se.R9ERA240",
+                           "famille":  "interDiff",
+                           "reference":  "R9ERA240",
+                           "designation":  "Resi9 XE interrupteur différentiel 2P 40 A 30 mA type A",
+                           "poles":  "2P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "A",
+                           "source":  "https://www.123elec.com/schneider-resi9-xe-interrupteur-differentiel-40a-30ma-type-a-230v-r9era240.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/s/c/schr9era240-schneider-resi9-xe-interrupteur-differentiel-40a-30ma-type-a-auto-230v-.jpg"
+                       },
+                       {
+                           "id":  "se.R9PRC440",
+                           "famille":  "interDiff",
+                           "reference":  "R9PRC440",
+                           "designation":  "Resi9 XP interrupteur différentiel 4P 40 A 30 mA type AC",
+                           "poles":  "4P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "AC",
+                           "modules":  4,
+                           "source":  "https://www.123elec.com/schneider-resi9-xp-interrupteur-differentiel-tetrapolaire-40a-30ma-type-ac-4-modules-400v-r9prc440.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/s/c/schr9prc440-schneider-resi9-xp-interrupteur-differentiel-tetrapolaire-40a-30ma-type-ac-4-modules-400v-.jpg"
+                       },
+                       {
+                           "id":  "se.R9PRA440",
+                           "famille":  "interDiff",
+                           "reference":  "R9PRA440",
+                           "designation":  "Resi9 XP interrupteur différentiel 4P 40 A 30 mA type A",
+                           "poles":  "4P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "A",
+                           "modules":  4,
+                           "source":  "https://www.123elec.com/schneider-resi9-xp-interrupteur-differentiel-tetrapolaire-40a-30ma-type-a-4-modules-400v-r9pra440.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/s/c/schr9pra440-schneider-resi9-xp-interrupteur-differentiel-tetrapolaire-40a-30ma-type-a-4-modules-400v-.jpg"
+                       }
+                   ]
+}

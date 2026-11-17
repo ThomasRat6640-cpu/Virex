@@ -1,0 +1,51 @@
+# marque	prefixe	reference	famille	designation	poles	calibre	courbe	sensibilite	type	modules	source
+Schneider Electric	se	R9PFC616	disjoncteur	Resi9 XP disjoncteur 1P+N 16 A courbe C, peignable	1P+N	16	C				https://www.123elec.com/media/wysiwyg/telechargement/document/PES_Schneider%20Electric_Resi9-Protection-et-distribution-peignable_R9PFC616.pdf
+Schneider Electric	se	R9EFC616	disjoncteur	Resi9 XE disjoncteur 1P+N 16 A courbe C	1P+N	16	C				https://media.adeo.com/media/4355756/media.pdf
+Schneider Electric	se	R9F64206	disjoncteur	Resi9 disjoncteur 1P+N 6 A courbe C	1P+N	6	C				https://www.wattuneed.com/fr/materiel-electrique/6283-disjoncteur-schneider-resi9-1pn-6a-courbe-c-230v-ref-r9f64206-0712971137561.html
+Schneider Electric	se	R9F64210	disjoncteur	Resi9 disjoncteur 1P+N 10 A courbe C	1P+N	10	C				https://www.wattuneed.com/fr/materiel-electrique/2311-disjoncteur-schneider-resi9-1pn-10a-courbe-c-230v-ref-r9f64210-0712971133228.html
+Schneider Electric	se	R9F64216	disjoncteur	Resi9 disjoncteur 1P+N 16 A courbe C	1P+N	16	C				https://www.wattuneed.com/fr/materiel-electrique/2309-disjoncteur-schneider-resi9-1pn-16a-courbe-c-230v-ref-r9f64216-0712971133204.html
+Schneider Electric	se	R9PDCF16	disjDiff	Resi9 XP disjoncteur différentiel 1P+N 16 A courbe C 30 mA type F	1P+N	16	C	30	F		https://medias.descours-cabaud.com/d180001/medias/docus/202/R9PDCF16_document.pdf
+Schneider Electric	se	R9PRC240	interDiff	Resi9 XP interrupteur différentiel 2P 40 A 30 mA type AC	2P	40		30	AC	2	https://www.123elec.com/schneider-resi9-xp-interrupteur-differentiel-40a-30ma-type-ac-230v-r9prc240.html
+Schneider Electric	se	R9PRA240	interDiff	Resi9 XP interrupteur différentiel 2P 40 A 30 mA type A	2P	40		30	A		https://www.123elec.com/schneider-resi9xp-interrupteur-differentiel-40a-30ma-type-a-230v-r9pra240.html
+Schneider Electric	se	R9ERC240	interDiff	Resi9 XE interrupteur différentiel 2P 40 A 30 mA type AC	2P	40		30	AC		https://123elec.com/schneider-resi9-xe-interrupteur-differentiel-40a-30ma-type-ac-230v-r9erc240.html
+Schneider Electric	se	R9ERA240	interDiff	Resi9 XE interrupteur différentiel 2P 40 A 30 mA type A	2P	40		30	A		https://www.123elec.com/schneider-resi9-xe-interrupteur-differentiel-40a-30ma-type-a-230v-r9era240.html
+Schneider Electric	se	R9PRC440	interDiff	Resi9 XP interrupteur différentiel 4P 40 A 30 mA type AC	4P	40		30	AC	4	https://www.123elec.com/schneider-resi9-xp-interrupteur-differentiel-tetrapolaire-40a-30ma-type-ac-4-modules-400v-r9prc440.html
+Schneider Electric	se	R9PRA440	interDiff	Resi9 XP interrupteur différentiel 4P 40 A 30 mA type A	4P	40		30	A	4	https://www.123elec.com/schneider-resi9-xp-interrupteur-differentiel-tetrapolaire-40a-30ma-type-a-4-modules-400v-r9pra440.html
+Legrand	le	406774	disjoncteur	DNX³ disjoncteur 1P+N 16 A courbe C, bornes à vis	1P+N	16	C			1	https://www.123elec.com/legrand-disjoncteur-electrique-dnx3-uni-neutre-16a.html
+Legrand	le	406783	disjoncteur	DNX³ disjoncteur 1P+N 16 A courbe C, bornes automatiques	1P+N	16	C			1	https://www.123elec.com/legrand-disjoncteur-electrique-dnx3-bornes-auto-16a.html
+Legrand	le	411591	interDiff	DX³ interrupteur différentiel 2P 40 A 30 mA type F	2P	40		30	F		https://www.123elec.com/legrand-dx3-interrupteur-differentiel-40a-30ma-type-f-230v-411591.html
+Legrand	le	411658	interDiff	DX³ interrupteur différentiel 4P 40 A 30 mA type F	4P	40		30	F	5	https://www.123elec.com/legrand-dx3-interrupteur-differentiel-tetrapolaire-40a-30ma-type-f-5-modules-400v-411658.html
+Hager	ha	MFN706	disjoncteur	Disjoncteur 1P+N 3 kA courbe C 6 A, 1 module	1P+N	6	C			1	https://hager.com/fr/catalogue/produits/mfn706-disjoncteur-1p-n-3ka-c-6a-1m
+Hager	ha	MFN710	disjoncteur	Disjoncteur 1P+N 3 kA courbe C 10 A, 1 module	1P+N	10	C			1	https://hager.com/fr/catalogue/produits/mfn710-disjoncteur-1p-n-3ka-c-10a-1m
+Hager	ha	MFN716	disjoncteur	Disjoncteur 1P+N 3 kA courbe C 16 A, 1 module	1P+N	16	C			1	https://hager.com/fr/catalogue/produits/mfn716-disjoncteur-1p-n-3ka-c-16a-1m
+Hager	ha	MFN720	disjoncteur	Disjoncteur 1P+N 3 kA courbe C 20 A, 1 module	1P+N	20	C			1	https://hager.com/fr/catalogue/produits/mfn720-disjoncteur-1p-n-3ka-c-20a-1m
+Hager	ha	MFN725	disjoncteur	Disjoncteur 1P+N 3 kA courbe C 25 A, 1 module	1P+N	25	C			1	https://hager.com/fr/catalogue/produits/mfn725-disjoncteur-1p-n-3ka-c-25a-1m
+Hager	ha	MFN732	disjoncteur	Disjoncteur 1P+N 3 kA courbe C 32 A, 1 module	1P+N	32	C			1	https://hager.com/fr/catalogue/produits/mfn732-disjoncteur-1p-n-3ka-c-32a-1m
+Hager	ha	NFT716	disjoncteur	Disjoncteur 1P+N 6/10 kA courbe C 16 A, 1 module	1P+N	16	C			1	https://hager.com/fr/catalogue/produits/nft716-disj-1p-n-6-10ka-c-16a-1m
+Hager	ha	NRN432	disjoncteur	Disjoncteur 4P 20 kA courbe C 32 A	4P	32	C			4	https://hager.com/fr/catalogue/produits/nrn432-disjoncteur-4p-20ka-c-32a-4m
+Hager	ha	ADH716F	disjDiff	Disjoncteur différentiel 1P+N 3 kA courbe C 16 A 30 mA type Hi	1P+N	16	C	30	Hpi/Si		https://hager.com/fr/catalogue/produits/adh716f-disj-diff-1p-n-3ka-c-16a-30ma-a-hi
+Hager	ha	ADC416F	disjDiff	Disjoncteur différentiel 3P+N 6/10 kA courbe C 16 A 30 mA type AC	3P+N	16	C	30	AC		https://hager.com/fr/catalogue/produits/adc416f-disj-dif-3p-n-6-10ka-c-16a-30ma-ac
+Hager	ha	CDC742F	interDiff	Interrupteur différentiel 2P 40 A 30 mA type AC, bornes décalées	2P	40		30	AC		https://hager.com/fr/catalogue/produits/cdc742f-inter-diff-2p-40a-30ma-ac-borne-dec
+Hager	ha	CDA743F	interDiff	Interrupteur différentiel 2P 40 A 30 mA type A, bornes décalées	2P	40		30	A		https://hager.com/fr/catalogue/produits/cda743f-inter-diff-2p-40a-30ma-a-borne-dec
+Hager	ha	CDS740F	interDiff	Interrupteur différentiel 2P 40 A 30 mA type F, bornes décalées	2P	40		30	F		https://assets.hager.com/step-content/P/PDS_321155170501FR/Document/std.lang.all/CDS740F_0501_fr-FR.pdf
+Hager	ha	CDC163F	interDiff	Interrupteur différentiel 1P+N 63 A 30 mA type AC	2P	63		30	AC		https://hager.com/fr/catalogue/produits/cdc163f-inter-dif-1p-n-63a-30ma-ac-bd
+Hager	ha	CDB740F	interDiff	Interrupteur différentiel 3P+N 40 A 30 mA type B	4P	40		30	B		https://hager.com/fr/catalogue/produits/cdb740f-inter-diff-3p-n-40a-30ma-b
+ABB	ab	2CSR255040R1104	disjDiff	DS201 C10 AC30 : disjoncteur différentiel 1P+N 10 A 30 mA type AC	1P+N	10	C	30	AC	2	https://library.e.abb.com/public/57606be65add4edd9a1ddee0ad27d6ba/2CSC422004B0203.pdf
+ABB	ab	2CSR255040R1164	disjDiff	DS201 C16 AC30 : disjoncteur différentiel 1P+N 16 A 30 mA type AC	1P+N	16	C	30	AC	2	https://library.e.abb.com/public/57606be65add4edd9a1ddee0ad27d6ba/2CSC422004B0203.pdf
+ABB	ab	2CSR255040R1204	disjDiff	DS201 C20 AC30 : disjoncteur différentiel 1P+N 20 A 30 mA type AC	1P+N	20	C	30	AC	2	https://library.e.abb.com/public/57606be65add4edd9a1ddee0ad27d6ba/2CSC422004B0203.pdf
+ABB	ab	2CSR255040R1324	disjDiff	DS201 C32 AC30 : disjoncteur différentiel 1P+N 32 A 30 mA type AC	1P+N	32	C	30	AC	2	https://library.e.abb.com/public/57606be65add4edd9a1ddee0ad27d6ba/2CSC422004B0203.pdf
+ABB	ab	2CSR255140R1164	disjDiff	DS201 C16 A30 : disjoncteur différentiel 1P+N 16 A 30 mA type A	1P+N	16	C	30	A	2	https://library.e.abb.com/public/57606be65add4edd9a1ddee0ad27d6ba/2CSC422004B0203.pdf
+ABB	ab	2CSR255140R1324	disjDiff	DS201 C32 A30 : disjoncteur différentiel 1P+N 32 A 30 mA type A	1P+N	32	C	30	A	2	https://library.e.abb.com/public/57606be65add4edd9a1ddee0ad27d6ba/2CSC422004B0203.pdf
+ABB	ab	2CSF202101R1400	interDiff	F202 A-40/0,03 : interrupteur différentiel 2P 40 A 30 mA type A	2P	40		30	A		https://luckinslive.com/data/db3aac12-cccd-4162-9f84-e4e84aeff40f/5f914dee-99db-4c4f-b22e-d9be0b293486.PDF
+Siemens	si	5SL6110-7	disjoncteur	5SL6 disjoncteur 1P 6 kA courbe C 10 A	1P	10	C			1	https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf
+Siemens	si	5SL6116-7	disjoncteur	5SL6 disjoncteur 1P 6 kA courbe C 16 A	1P	16	C			1	https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf
+Siemens	si	5SL6120-7	disjoncteur	5SL6 disjoncteur 1P 6 kA courbe C 20 A	1P	20	C			1	https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf
+Siemens	si	5SL6132-7	disjoncteur	5SL6 disjoncteur 1P 6 kA courbe C 32 A	1P	32	C			1	https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf
+Siemens	si	5SL6116-6	disjoncteur	5SL6 disjoncteur 1P 6 kA courbe B 16 A	1P	16	B			1	https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf
+Siemens	si	5SL6316-7	disjoncteur	5SL6 disjoncteur 3P 6 kA courbe C 16 A	3P	16	C			3	https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf
+Siemens	si	5SV3312-6	interDiff	5SV3 interrupteur différentiel 2P 25 A 30 mA type A	2P	25		30	A		https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf
+Siemens	si	5SV3314-6	interDiff	5SV3 interrupteur différentiel 2P 40 A 30 mA type A	2P	40		30	A		https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf
+Siemens	si	5SV3316-6	interDiff	5SV3 interrupteur différentiel 2P 63 A 30 mA type A	2P	63		30	A		https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf
+Siemens	si	5SV3344-6	interDiff	5SV3 interrupteur différentiel 4P 40 A 30 mA type A	4P	40		30	A		https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf
+Siemens	si	5SV3314-3	interDiff	5SV3 interrupteur différentiel 2P 40 A 30 mA type F	2P	40		30	F		https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf
+Siemens	si	5SU1356-7KK16	disjDiff	5SU1 disjoncteur différentiel 1P+N 6 kA courbe C 16 A 30 mA type A	1P+N	16	C	30	A		https://content.voltimum.com/de/138930/2026_Schutzkonzept_Auswahlhilfe_Siemens.pdf

@@ -1,0 +1,54 @@
+{
+    "marque":  "Legrand",
+    "references":  [
+                       {
+                           "id":  "le.406774",
+                           "famille":  "disjoncteur",
+                           "reference":  "406774",
+                           "designation":  "DNX³ disjoncteur 1P+N 16 A courbe C, bornes à vis",
+                           "poles":  "1P+N",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://www.123elec.com/legrand-disjoncteur-electrique-dnx3-uni-neutre-16a.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/l/e/leg406774-legrand-dnx3-disjoncteur-16a-ph-n-courbe-c-4-5ka-230v-.jpg"
+                       },
+                       {
+                           "id":  "le.406783",
+                           "famille":  "disjoncteur",
+                           "reference":  "406783",
+                           "designation":  "DNX³ disjoncteur 1P+N 16 A courbe C, bornes automatiques",
+                           "poles":  "1P+N",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://www.123elec.com/legrand-disjoncteur-electrique-dnx3-bornes-auto-16a.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/l/e/leg406783-legrand-dnx3-disjoncteur-16a-auto-ph-n-courbe-c-4-5ka-230v-.jpg"
+                       },
+                       {
+                           "id":  "le.411591",
+                           "famille":  "interDiff",
+                           "reference":  "411591",
+                           "designation":  "DX³ interrupteur différentiel 2P 40 A 30 mA type F",
+                           "poles":  "2P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "F",
+                           "source":  "https://www.123elec.com/legrand-dx3-interrupteur-differentiel-40a-30ma-type-f-230v-411591.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/l/e/leg411591-legrand-dx3-interrupteur-differentiel-40a-30ma-type-f-230v-.jpg"
+                       },
+                       {
+                           "id":  "le.411658",
+                           "famille":  "interDiff",
+                           "reference":  "411658",
+                           "designation":  "DX³ interrupteur différentiel 4P 40 A 30 mA type F",
+                           "poles":  "4P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "F",
+                           "modules":  5,
+                           "source":  "https://www.123elec.com/legrand-dx3-interrupteur-differentiel-tetrapolaire-40a-30ma-type-f-5-modules-400v-411658.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/l/e/leg411658-legrand-dx3-interrupteur-differentiel-tetrapolaire-40a-30ma-type-f-5-modules-400v-.jpg"
+                       }
+                   ]
+}
