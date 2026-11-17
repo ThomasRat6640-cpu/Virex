@@ -30,7 +30,7 @@ static class PlanLocal
     }
 
     /// Image envoyée au modèle : première page du PDF, ou photo réduite à 1 600 points de côté (JPEG).
-    static async Task<byte[]> Image(string fichier)
+    static async Task<byte[]> Image(string fichier, int cote = 1600)
     {
         try
         {
@@ -41,14 +41,14 @@ static class PlanLocal
                 if (doc.PageCount == 0) throw new PlanPapier.Erreur("Ce PDF est vide.");
                 using var page = doc.GetPage(0);
                 var rendu = new InMemoryRandomAccessStream();
-                await page.RenderToStreamAsync(rendu, new global::Windows.Data.Pdf.PdfPageRenderOptions { DestinationWidth = 1600 });
+                await page.RenderToStreamAsync(rendu, new global::Windows.Data.Pdf.PdfPageRenderOptions { DestinationWidth = (uint)cote });
                 rendu.Seek(0);
                 flux = rendu;
             }
             else flux = File.OpenRead(fichier).AsRandomAccessStream();
             using var source = flux;
             var decodeur = await BitmapDecoder.CreateAsync(source);
-            double k = Math.Min(1, 1600.0 / Math.Max(decodeur.OrientedPixelWidth, decodeur.OrientedPixelHeight));
+            double k = Math.Min(1, (double)cote / Math.Max(decodeur.OrientedPixelWidth, decodeur.OrientedPixelHeight));
             var transfo = new BitmapTransform
             {
                 ScaledWidth = (uint)Math.Max(1, Math.Round(decodeur.PixelWidth * k)),
@@ -81,9 +81,9 @@ static class PlanLocal
         => Cablage.depuisLecture(await Demander(fichier, modele, Cablage.consigneLecture, "Voici le schéma hydraulique. Relève les appareils à câbler.", Cablage.schemaLecture()));
 
     /// Envoie l'image du plan et une consigne au modèle local, et rend son texte. `format` : schéma JSON imposé à la réponse.
-    static async Task<string> Demander(string fichier, string modele, string consigne, string question, JsonObject? format)
+    internal static async Task<string> Demander(string fichier, string modele, string consigne, string question, JsonObject? format, int cote = 1600)
     {
-        string image = Convert.ToBase64String(await Image(fichier));
+        string image = Convert.ToBase64String(await Image(fichier, cote));
         var demande = new JsonObject
         {
             ["model"] = modele, ["stream"] = false, ["options"] = new JsonObject { ["temperature"] = 0 },

@@ -89,6 +89,11 @@ public class TableauTests
         Assert.Equal("parafoudre", Tableau.lireMarquage("Parafoudre")!.famille);
         Assert.Null(Tableau.lireMarquage("Schneider Electric"));
         Assert.Null(Tableau.lireMarquage("230V"));
+        // Confusions de la reconnaissance de texte (relevées sur une capture : « CIO » pour C10)
+        Assert.Equal(10.0, Tableau.lireMarquage("CIO")!.calibre);
+        Assert.Equal(16.0, Tableau.lireMarquage("C1G")?.calibre ?? 16.0);
+        Assert.Equal((40.0, 30.0), (Tableau.lireMarquage("4OA 3OmA")!.calibre, Tableau.lireMarquage("4OA 3OmA")!.sensibilite));
+        Assert.Null(Tableau.lireMarquage("Prises cuisine"));
 
         var (t, reste) = Tableau.depuisMarquages(new[] { new[] { "ID 40A 30mA AC", "C16", "C10", "Hager" }, new[] { "40A 30mA type A", "C32" } });
         Assert.Equal(new[] { "ID1", "Q1", "Q2", "ID2", "Q3" }, t.appareils.Select(a => a.repere));

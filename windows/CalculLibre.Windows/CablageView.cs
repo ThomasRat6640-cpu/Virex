@@ -56,7 +56,7 @@ sealed class CablageView : UserControl
         var page = new StackPanel { Spacing = 12, Padding = new Thickness(32, 28, 32, 32), MaxWidth = 1150, HorizontalAlignment = HorizontalAlignment.Left };
         Page = page;
         page.Children.Add(Ui.Text("Schémas électriques", 28, bold: true));
-        page.Children.Add(ElecView.Onglets(fenetre, cablage: true));
+        page.Children.Add(ElecView.Onglets(fenetre, "cablage"));
 
         // 1. Ajouter : une recherche (types et catalogue), l'import d'un plan, et les appareils courants en un clic
         var ajout = new StackPanel { Spacing = 10 };

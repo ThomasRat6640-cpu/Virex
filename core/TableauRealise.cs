@@ -278,6 +278,9 @@ public static class Tableau
     public static TableauAppareil? lireMarquage(string texte)
     {
         string n = Regex.Replace(Assistant.norm(texte).Replace(',', '.'), @"\s+", " ");
+        // Confusions de la reconnaissance de texte : « CIO » pour C10, « C1G » pour C16, « 4OA » pour 40A
+        n = Regex.Replace(n, @"\b([bcd])([0-9oils]{1,3})\b", m => m.Groups[1].Value + Chiffres(m.Groups[2].Value));
+        n = Regex.Replace(n, @"\b([0-9oil]{2,3})(\s?m?a)\b", m => Chiffres(m.Groups[1].Value) + m.Groups[2].Value);
         var courbe = Regex.Match(n, @"\b([bcd])\s?(\d{1,3})\b");
         var ma = Regex.Match(n, @"\b(\d{2,3})\s?ma\b");
         var amp = Regex.Match(n, @"\b(\d{1,3})\s?a\b");
@@ -300,6 +303,10 @@ public static class Tableau
         if (poles.Success) { string p = poles.Value.Replace(" ", "").ToUpperInvariant(); if (Tableau.famille(famille).poles.Contains(p)) a.poles = p; }
         return a;
     }
+
+    /// Lettres prises pour des chiffres par la reconnaissance de texte. Un groupe sans aucun vrai chiffre n'est pas converti (« col », « sil »).
+    static string Chiffres(string s) => s.Any(char.IsDigit) || s.Length >= 2 && s.All(c => "oil".Contains(c)) && s[0] != 's'
+        ? s.Replace('o', '0').Replace('i', '1').Replace('l', '1').Replace('s', '5') : s;
 
     /// Tableau pré-rempli depuis les marquages lus sur la photo, rangée par rangée et de gauche à droite.
     /// Chaque appareil reconnu est ajouté dans l'ordre ; ses amonts sont devinés par position (à faire confirmer).

@@ -113,8 +113,8 @@ public sealed partial class MainWindow : Window
     internal void MontrerSchemas(string? description = null, Project? projet = null, SavedSchema? enregistre = null)
         => Afficher(new PidView(this, description, projet, enregistre), projet != null ? projets : schemas, projet != null ? () => MontrerProjets(projet) : null);
     /// Page des schémas électriques : unifilaire d'un tableau, ou câblage d'une chaufferie.
-    internal void MontrerSchemasElectriques(string? description = null, bool cablage = false)
-        => Afficher(cablage ? new CablageView(this, description) : new ElecView(this, description), electriques);
+    internal void MontrerSchemasElectriques(string? description = null, bool cablage = false, bool tableau = false)
+        => Afficher(tableau ? new TableauReelView(this) : cablage ? new CablageView(this, description) : new ElecView(this, description), electriques);
     internal void MontrerProjets(Project? ouvert = null, string? creer = null) => Afficher(new ProjectsView(this, ouvert, creer), projets);
     internal void MontrerProfil() => Afficher(new ProfilView(this), profil);
 

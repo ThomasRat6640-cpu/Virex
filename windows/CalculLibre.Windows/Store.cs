@@ -160,6 +160,8 @@ sealed class Donnees
     public string ModeleOllama { get; set; } = "";
     /// Catalogue chaufferie : les références de matériel ajoutées par l'utilisateur (câblage de chaufferie).
     public List<RefChaufferie> CatalogueChaufferie { get; set; } = [];
+    /// Largeur d'un module de tableau électrique pour les étiquettes, en mm (17,5 ou 18).
+    public double PasModule { get; set; } = 18;
 }
 
 /// Une référence du catalogue chaufferie saisie par l'utilisateur. `Type` : identifiant de Cablage.types.

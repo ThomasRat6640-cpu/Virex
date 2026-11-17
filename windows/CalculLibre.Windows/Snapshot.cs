@@ -175,6 +175,40 @@ static class Snapshot
                 }
             }
 
+            // Lecture d'une photo de tableau par la reconnaissance de texte de Windows : fichier donné par CALCUL_PHOTO
+            if (prefixe == "elec-photo" && Environment.GetEnvironmentVariable("CALCUL_PHOTO") is { Length: > 0 } image)
+            {
+                var rangees = await PhotoTableau.Rangees(image);
+                for (int k = 0; k < rangees.Count; k++) journal.Add($"rangée {k + 1} : " + string.Join(" | ", rangees[k]));
+                var (lu, reste) = Tableau.depuisMarquages(rangees);
+                journal.Add($"appareils reconnus ({lu.appareils.Count}) : " + string.Join(", ", lu.appareils.Select(x => $"{x.repere} {Tableau.caracteristiques(x)} (rangée {x.rangee}, amont {x.amont})")));
+                journal.Add("non compris : " + string.Join(" ; ", reste));
+            }
+            // La page Tableau réalisé : ajouts successifs, schéma unifilaire, étiquettes PDF à l'échelle
+            if ("elec-tableau".StartsWith(prefixe.Length > 12 ? prefixe[..12] : prefixe) && fenetre is MainWindow fen)
+            {
+                try
+                {
+                    var vue = new TableauReelView(fen);
+                    hote.Children.Clear(); hote.Children.Add(vue); await Task.Delay(200);
+                    foreach (var (fam, reference) in new[] { ("parafoudre", ""), ("interDiff", "ha.CDC742F"), ("disjoncteur", "ha.MFN716"), ("disjoncteur", "ha.MFN716"), ("disjoncteur", "ha.MFN710"),
+                                                             ("interDiff", "ha.CDA743F"), ("disjoncteur", "ha.MFN732"), ("disjoncteur", "ha.MFN720"), ("contacteur", "") })
+                    { vue.AjouterPourCapture(fam, reference); await Task.Delay(120); }
+                    journal.Add("tableau réalisé : 9 ajouts sans plantage");
+                    await Enregistrer(vue, hote, Path.Combine(dossier, "elec-tableau.png"), journal, vue.Page);
+                    var t = new TableauReel { name = "Tableau d'essai" };
+                    foreach (var (fam, reference, circuit) in new[] { ("parafoudre", "", ""), ("interDiff", "ha.CDC742F", ""), ("disjoncteur", "ha.MFN716", "Prises cuisine"), ("disjoncteur", "ha.MFN710", "Éclairage séjour"),
+                                                                       ("interDiff", "ha.CDA743F", ""), ("disjoncteur", "ha.MFN732", "Plaque de cuisson"), ("disjoncteur", "ha.MFN720", "Lave-linge") })
+                        Tableau.ajouter(t, fam, reference).circuit = circuit;
+                    await Enregistrer(PidDraw.Vue(TableauDraw.Unifilaire(t, Tableau.compute(t))), hote, Path.Combine(dossier, "elec-tableau-unifilaire.png"), journal);
+                    await Enregistrer(PidDraw.Vue(TableauDraw.Apercu(t, Tableau.etiquettes(t))), hote, Path.Combine(dossier, "elec-tableau-etiquettes.png"), journal);
+                    Directory.CreateDirectory(Path.Combine(dossier, "pdf"));
+                    string pdf = Path.Combine(dossier, "pdf", "elec-tableau-etiquettes.pdf");
+                    TableauDraw.EtiquettesPdf(pdf, t, Tableau.etiquettes(t), 18);
+                    if (prefixe.Length > 0) await PagesEnPng(pdf, journal);
+                }
+                catch (Exception e) { journal.Add($"PLANTAGE tableau réalisé : {e}"); }
+            }
             // La page Câblage de chaufferie elle-même, vide puis remplie : pour relire l'écran à l'œil
             if ("elec-page".StartsWith(prefixe.Length > 9 ? prefixe[..9] : prefixe) && fenetre is MainWindow principale)
             {

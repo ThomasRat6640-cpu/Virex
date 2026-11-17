@@ -77,7 +77,7 @@ static class ElecDraw
     }
 
     /// Disjoncteur (vue unifilaire) : contact ouvert et croix, sur 30 de haut autour de `c`.
-    static void Disjoncteur(Sk sk, P c)
+    internal static void Disjoncteur(Sk sk, P c)
     {
         sk.line(new P(c.x, c.y + 15), new P(c.x, c.y + 7), Sk.ink, 1.1);
         sk.line(new P(c.x - 2.6, c.y + 9.6), new P(c.x + 2.6, c.y + 4.4), Sk.ink, 1.1);
@@ -87,7 +87,7 @@ static class ElecDraw
     }
 
     /// Interrupteur différentiel : contact ouvert, tore sur le conducteur et liaison en pointillé vers le contact.
-    static void Differentiel(Sk sk, P c)
+    internal static void Differentiel(Sk sk, P c)
     {
         sk.line(new P(c.x, c.y + 15), new P(c.x, c.y + 7), Sk.ink, 1.1);
         sk.line(new P(c.x, c.y - 5), new P(c.x - 7.5, c.y + 7), Sk.ink, 1.1);
