@@ -79,3 +79,5 @@
 - Vue 3D d'une installation : demandée puis retirée par Ethan, pas faite.
 - Idée pour plus tard, à voir avec Thomas : valeurs par ville (PVGIS), ce qui change les champs du calcul.
 - 17/11/2026 : vue 3D d'une installation simple ajoutée sous la carte solaire (PR 18), demandée par Ethan. Vérifiée dans la fenêtre réelle.
+
+- 17/11/2026 : carte solaire par département (PVGIS au centre de chaque département, inclinaison optimale affichée), demande d'Ethan. Champ « dep » ajouté au calcul partagé : Thomas prévenu sur la PR 18. Vérifié dans la fenêtre réelle.
