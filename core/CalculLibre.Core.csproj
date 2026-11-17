@@ -15,6 +15,7 @@
   <!-- Catalogue chaufferie : un fichier JSON par marque, embarqué dans le cœur (lu par Cablage.Marques). -->
   <ItemGroup>
     <EmbeddedResource Include="catalogue\*.json" />
+    <EmbeddedResource Include="catalogue-elec\*.json" />
   </ItemGroup>
   <!-- Bibliothèque native pour l'app Mac : dotnet publish -r osx-arm64 -p:NativeLib=Shared -->
   <PropertyGroup Condition="'$(NativeLib)' != ''">
