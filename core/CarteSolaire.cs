@@ -1,0 +1,74 @@
+// Carte de France de l'ensoleillement, pour le calculateur photovoltaïque (ecl.photovoltaique) : les départements,
+// leur zone solaire, et l'irradiation reçue par le plan des panneaux selon la zone, l'orientation et l'inclinaison.
+// Les valeurs sont celles du calculateur (moyennes par grande zone, table d'orientation simplifiée) : la carte ne dit
+// rien de plus précis que le calcul. Les contours viennent de l'IGN (voir tools/carte/generer-france.ps1).
+using System.Text.Json.Nodes;
+using static CalculLibre.Core.EclairageModules;
+
+namespace CalculLibre.Core;
+
+public sealed record Departement(string code, string nom, string zone, List<List<(double lon, double lat)>> contours);
+
+public static class CarteSolaire
+{
+    public static readonly string source;
+    public static readonly List<Departement> departements = Charger(out source);
+
+    static List<Departement> Charger(out string src)
+    {
+        src = "";
+        var l = new List<Departement>();
+        var asm = typeof(CarteSolaire).Assembly;
+        string? nom = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("france-departements.json"));
+        if (nom == null) return l;
+        using var flux = asm.GetManifestResourceStream(nom)!;
+        if (JsonNode.Parse(flux) is not JsonObject o) return l;
+        src = o["source"]?.GetValue<string>() ?? "";
+        foreach (var d in (o["departements"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            var contours = (d["contours"] as JsonArray ?? []).OfType<JsonArray>()
+                .Select(a => a.OfType<JsonArray>().Select(p => (p[0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()).ToList();
+            l.Add(new Departement(d["code"]!.GetValue<string>(), d["nom"]!.GetValue<string>(), d["zone"]!.GetValue<string>(), contours));
+        }
+        return l;
+    }
+
+    /// Zones du calculateur : identifiant, libellé, irradiation annuelle à l'inclinaison optimale (kWh/m²/an).
+    public static IReadOnlyList<(string id, string label, double h)> zones => pvZones;
+
+    /// Facteur d'orientation et d'inclinaison du calculateur (table simplifiée, interpolée sur l'inclinaison).
+    public static double facteur(string orientation, double inclinaison)
+    {
+        var o = pvOrient.FirstOrDefault(x => x.id == orientation);
+        if (o.f == null) o = pvOrient[0];
+        return eclInterp(Math.Min(Math.Max(inclinaison, 0), 90), pvTilts, o.f);
+    }
+
+    /// Irradiation annuelle reçue par le plan des panneaux (kWh/m²/an) : H de la zone × facteur d'orientation et d'inclinaison.
+    /// Multipliée par le PR, c'est le « productible spécifique » du calculateur (kWh/kWc/an).
+    public static double irradiationPlan(string zone, string orientation, double inclinaison)
+    {
+        var z = pvZones.FirstOrDefault(x => x.id == zone);
+        if (z.label == null) z = pvZones[1];
+        return z.h * facteur(orientation, inclinaison);
+    }
+
+    /// Département qui contient le point (longitude, latitude), ou null (en mer, hors de la métropole).
+    public static Departement? departementEn(double lon, double lat)
+        => departements.FirstOrDefault(d => d.contours.Any(c => Contient(c, lon, lat)));
+
+    static bool Contient(List<(double lon, double lat)> c, double x, double y)
+    {
+        bool dedans = false;
+        for (int i = 0, j = c.Count - 1; i < c.Count; j = i++)
+            if ((c[i].lat > y) != (c[j].lat > y) && x < (c[j].lon - c[i].lon) * (y - c[i].lat) / (c[j].lat - c[i].lat) + c[i].lon) dedans = !dedans;
+        return dedans;
+    }
+
+    /// Ville de repère de chaque zone (pour placer son bouton sur la carte) : longitude, latitude.
+    public static readonly Dictionary<string, (string ville, double lon, double lat)> villes = new()
+    {
+        ["nord"] = ("Lille", 3.06, 50.63), ["idf"] = ("Paris", 2.35, 48.86), ["ouest"] = ("Nantes", -1.55, 47.22), ["centre-est"] = ("Lyon", 4.84, 45.76),
+        ["so"] = ("Toulouse", 1.44, 43.60), ["sud"] = ("Marseille", 5.37, 43.30), ["corse"] = ("Ajaccio", 8.74, 41.93),
+    };
+}

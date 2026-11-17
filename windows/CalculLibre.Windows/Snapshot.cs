@@ -51,7 +51,14 @@ static class Snapshot
                     await Enregistrer(FigureDraw.View(f), hote, Path.Combine(dossier, $"{c.id}-{f.kind}{k + 1}.png"), journal);
                 }
             }
-            // Schémas P&ID types, avec leurs calculs (flèches de sens, diamètres)
+            // Carte de l'ensoleillement du calculateur photovoltaïque
+            if (prefixe == "ecl-carte")
+            {
+                var carte = new CarteSolaireView(_ => { });
+                carte.Mettre("sud", "s", 30);
+                await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = carte, Width = 520 },
+                                  hote, Path.Combine(dossier, "ecl-carte.png"), journal);
+            }            // Schémas P&ID types, avec leurs calculs (flèches de sens, diamètres)
             string[] textes =
             [
                 "Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS",

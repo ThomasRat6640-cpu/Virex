@@ -23,6 +23,8 @@ sealed class CalculatorView : UserControl
     SavedCalc? enregistre;
     readonly StackPanel messages = new() { Spacing = 6 };
     readonly Button boutonEnregistrer = new();
+    /// Carte de France à la place de la liste « Zone géographique » (calculateur photovoltaïque).
+    CarteSolaireView? carte;
 
     /// `projet` et `enregistre` : calcul rouvert depuis un projet, avec ses valeurs.
     public CalculatorView(Calculator calc, MainWindow fenetre, Project? projet = null, SavedCalc? enregistre = null)
@@ -182,6 +184,16 @@ sealed class CalculatorView : UserControl
                     Recalculer();
                 };
                 controle = cb;
+                if (calc.id == "ecl.photovoltaique" && f.id == "zone")
+                {
+                    // La liste reste en premier enfant (masquée) : « Valeurs par défaut » et les calculs enregistrés la remplissent comme avant
+                    cb.Visibility = Visibility.Collapsed;
+                    carte = new CarteSolaireView(z => cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(c => c.id == z)));
+                    var avecCarte = new StackPanel { Spacing = 6 };
+                    avecCarte.Children.Add(cb);
+                    avecCarte.Children.Add(carte);
+                    return avecCarte;
+                }
                 break;
             case FieldKind.toggle:
                 var ts = new ToggleSwitch { Header = f.label, IsOn = f.defaultValue.asBool, OnContent = "Oui", OffContent = "Non" };
@@ -241,6 +253,7 @@ sealed class CalculatorView : UserControl
             }
             groupe.Visibility = unVisible ? Visibility.Visible : Visibility.Collapsed;
         }
+        carte?.Mettre(values["zone"].asText, values["orient"].asText, values["tilt"].asNumber);
         CalcResult r;
         try { r = calc.compute(saisie); }
         catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
