@@ -78,3 +78,4 @@
 - Panneaux solaires : carte de France interactive à la place de la liste des zones (PR 18). Calcul et référence Mac inchangés : la carte choisit une des 7 zones existantes. Vérifié dans la vraie fenêtre (Marseille 1 360, Lille 920, inclinaison 60° → 940 kWh/kWc/an).
 - Vue 3D d'une installation : demandée puis retirée par Ethan, pas faite.
 - Idée pour plus tard, à voir avec Thomas : valeurs par ville (PVGIS), ce qui change les champs du calcul.
+- 17/11/2026 : vue 3D d'une installation simple ajoutée sous la carte solaire (PR 18), demandée par Ethan. Vérifiée dans la fenêtre réelle.
