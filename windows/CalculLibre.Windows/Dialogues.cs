@@ -64,6 +64,14 @@ static class Fichiers
 
 static class Dialogues
 {
+    /// Choix dans une liste. Rend l'indice choisi, ou null si l'utilisateur annule.
+    public static async Task<int?> Choisir(XamlRoot racine, string titre, string libelle, List<string> options, string ok = "Valider")
+    {
+        if (options.Count == 0) return null;
+        var liste = new ComboBox { Header = libelle, ItemsSource = options, SelectedIndex = 0, MinWidth = 360 };
+        return await Montrer(racine, titre, liste, ok) ? liste.SelectedIndex : null;
+    }
+
     static async Task<bool> Montrer(XamlRoot racine, string titre, UIElement contenu, string ok = "Valider")
     {
         var d = new ContentDialog

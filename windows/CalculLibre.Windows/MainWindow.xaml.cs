@@ -170,6 +170,11 @@ public sealed partial class MainWindow : Window
         Afficher(vue, projet != null ? projets : itemsCategorie[calc.category.id], vers);
     }
 
+    /// Deux variantes d'un même calcul côte à côte (depuis un projet).
+    internal void MontrerComparaison(Calculator calc, Project projet, SavedCalc a, SavedCalc b)
+        => AfficherPage(() => MontrerComparaison(calc, projet, a, b),
+                        () => Afficher(new ComparaisonView(this, calc, projet, a, b), projets, () => MontrerProjets(projet)));
+
     /// Exécute une proposition de la mini IA.
     internal void Agir(Suggestion s)
     {

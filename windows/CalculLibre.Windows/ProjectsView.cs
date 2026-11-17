@@ -101,6 +101,16 @@ sealed class ProjectsView : UserControl
         var noteProjet = new Button { Content = "Note de projet PDF", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
         noteProjet.Click += async (_, _) => await NoteProjet(p, messages);
         actions.Children.Add(noteProjet);
+        var excel = new Button { Content = "Export Excel" };
+        excel.Click += async (_, _) =>
+        {
+            var chemin = await Fichiers.Enregistrer(fenetre, p.Name + " - calculs", "Classeur Excel", ".xlsx");
+            if (chemin == null) return;
+            messages.Children.Clear();
+            try { ExcelProjet(p).Enregistrer(chemin); messages.Children.Add(Ui.Info(true, "Classeur Excel enregistré", chemin, chemin)); }
+            catch (Exception e) { messages.Children.Add(Ui.Info(false, "Export impossible", e.Message)); }
+        };
+        actions.Children.Add(excel);
         actions.Children.Add(modifier); actions.Children.Add(copier); actions.Children.Add(supprimer);
         page.Children.Add(actions);
         page.Children.Add(messages);
@@ -178,8 +188,19 @@ sealed class ProjectsView : UserControl
                 Store.SaveCalc(copie, p.Id);
                 Fiche(p);
             };
+            // Comparaison avec un autre calcul du même type dans ce projet (variantes)
+            var autres = p.Calcs.Where(x => x.Id != c.Id && x.CalculatorId == c.CalculatorId).OrderBy(x => x.Date).ToList();
+            var comparer = new Button { Content = "Comparer…", IsEnabled = calc != null && autres.Count > 0 };
+            ToolTipService.SetToolTip(comparer, autres.Count > 0 ? "Comparer avec une autre variante de ce calcul" : "Aucune autre variante de ce calcul dans le projet");
+            comparer.Click += async (_, _) =>
+            {
+                if (calc == null) return;
+                int? k = autres.Count == 1 ? 0 : await Dialogues.Choisir(XamlRoot, "Comparer avec…", "Autre variante de ce calcul",
+                                                                          autres.Select(x => $"{x.Title} (indice {x.Indice}, {x.Date:dd/MM/yyyy})").ToList(), "Comparer");
+                if (k is int i) fenetre.MontrerComparaison(calc, p, c, autres[i]);
+            };
             var gauche = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            gauche.Children.Add(ouvrir); gauche.Children.Add(dupliquer);
+            gauche.Children.Add(ouvrir); gauche.Children.Add(dupliquer); gauche.Children.Add(comparer);
             Grid.SetColumn(gauche, 1);
             ligne.Children.Add(gauche);
             var retirer = new Button { Content = "Supprimer" };
@@ -248,5 +269,66 @@ sealed class ProjectsView : UserControl
             }
         }
         return (entrees, erreurs);
+    }
+
+    /// Classeur Excel du projet : une feuille de synthèse, puis une feuille par calcul (saisies, résultats, vérifications, tableaux).
+    public static Classeur ExcelProjet(Project p)
+    {
+        var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+        var x = new Classeur();
+        var synthese = x.Ajouter("Projet");
+        synthese.Ligne(true, "Projet", p.Name);
+        foreach (var (nom, val) in new[] { ("Type", p.KindLabel), ("Client", p.ClientLine), ("Site", p.Site), ("Créé le", p.Created.ToString("dd/MM/yyyy")) })
+            if (val.Length > 0) synthese.Ligne(false, nom, val);
+        synthese.Vide();
+        synthese.Ligne(true, "N°", "Titre", "Calcul", "Catégorie", "Indice", "Date", "Résultat principal", "Valeur", "Unité", "Statut");
+        int n = 0;
+        foreach (var c in p.Calcs.OrderBy(c => c.Date))
+        {
+            var calc = Catalog.calculator(c.CalculatorId);
+            if (calc == null) continue;
+            n++;
+            var values = calc.fields.ToDictionary(f => f.id, f => c.Values.TryGetValue(f.id, out var v) ? v.ToValue() : f.defaultValue);
+            CalcResult r;
+            try { r = calc.compute(new Inputs(values, calc.fields)); }
+            catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
+            var principal = r.keyResults.FirstOrDefault(k => k.highlight) ?? r.keyResults.FirstOrDefault();
+            string statut = r.error != null ? "calcul impossible" : r.globalStatus switch { Status.ok => "conforme", Status.warning => "à vérifier", Status.fail => "non conforme", _ => "indicatif" };
+            synthese.Ligne(false, $"{n}", c.Title, calc.title, calc.category.name, c.Indice, c.Date.ToString("dd/MM/yyyy"), principal?.label ?? "", principal?.value ?? "", principal?.unit ?? "", statut);
+
+            var f = x.Ajouter($"{n} {c.Title}");
+            f.Ligne(true, c.Title);
+            f.Ligne(false, calc.title + " — " + calc.category.name);
+            f.Ligne(false, "Indice " + c.Indice + " · " + c.Date.ToString("dd/MM/yyyy"));
+            if (c.Comment.Trim().Length > 0) f.Ligne(false, "Observations : " + c.Comment.Trim());
+            f.Vide();
+            f.Ligne(true, "Saisies");
+            f.Ligne(true, "Groupe", "Donnée", "Valeur", "Unité");
+            var saisie = new Inputs(values, calc.fields);
+            foreach (var champ in calc.fields.Where(champ => calc.isVisible(champ, saisie)))
+            {
+                if (champ.kind == FieldKind.number) f.Ligne(false, champ.group, champ.label, saisie.num(champ.id).ToString("0.######", fr), champ.unit);
+                else f.Ligne(false, champ.group, champ.label, NotePdf.Hypotheses(calc, values).FirstOrDefault(h => h.Libelle == champ.label)?.Valeur ?? "", "");
+            }
+            f.Vide();
+            f.Ligne(true, "Résultats");
+            if (r.error != null) f.Ligne(false, r.error);
+            foreach (var k in r.keyResults) f.Ligne(k.highlight, k.label, k.value, k.unit);
+            if (r.checks.Count > 0)
+            {
+                f.Vide();
+                f.Ligne(true, "Vérification", "Calculé", "Limite", "Statut");
+                foreach (var ch in r.checks) f.Ligne(false, ch.label, ch.computed, ch.limit, ch.status.label());
+            }
+            foreach (var t in r.tables)
+            {
+                f.Vide();
+                f.Ligne(true, t.title);
+                f.Ligne(true, t.headers.ToArray());
+                foreach (var ligne in t.rows) f.Ligne(false, ligne.ToArray());
+            }
+        }
+        if (n == 0) synthese.Ligne(false, "Aucun calcul dans ce projet.");
+        return x;
     }
 }

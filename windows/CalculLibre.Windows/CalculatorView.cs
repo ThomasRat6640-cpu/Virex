@@ -25,6 +25,7 @@ sealed class CalculatorView : UserControl
     SavedCalc? enregistre;
     readonly StackPanel messages = new() { Spacing = 6 };
     readonly Button boutonEnregistrer = new();
+    readonly Button boutonDupliquer = new() { Content = "Dupliquer (variante)" };
 
     /// `projet` et `enregistre` : calcul rouvert depuis un projet, avec ses valeurs.
     /// `depart` : valeurs à remettre dans les champs (page redessinée après un changement d'affichage).
@@ -53,6 +54,20 @@ sealed class CalculatorView : UserControl
         actions.Children.Add(pdf);
         actions.Children.Add(boutonEnregistrer);
         actions.Children.Add(etoile);
+        // Variante : copie du calcul (avec les valeurs à l'écran) dans le même projet, puis ouverture de la copie.
+        // Visible dès que le calcul est enregistré dans un projet.
+        boutonDupliquer.Visibility = projet != null && enregistre != null ? Visibility.Visible : Visibility.Collapsed;
+        Ui.Raccourci(boutonDupliquer, global::Windows.System.VirtualKey.D);
+        boutonDupliquer.Click += (_, _) =>
+        {
+            if (projet == null || enregistre == null) return;
+            var copie = Store.Copie(enregistre);
+            copie.Id = Guid.NewGuid().ToString(); copie.Title += " (variante)"; copie.Date = DateTime.Now;
+            copie.Values = values.ToDictionary(kv => kv.Key, kv => StoredValue.From(kv.Value));
+            Store.SaveCalc(copie, projet.Id);
+            fenetre.MontrerCalculateur(calc, projet, copie);
+        };
+        actions.Children.Add(boutonDupliquer);
         if (projet != null && enregistre != null)
         {
             var ou = Ui.Text($"📁 {projet.Name} — {enregistre.Title} (indice {enregistre.Indice})", 12, color: Ui.Secondaire);
@@ -140,6 +155,7 @@ sealed class CalculatorView : UserControl
         enregistre.Values = values.ToDictionary(kv => kv.Key, kv => StoredValue.From(kv.Value));
         Store.SaveCalc(enregistre, projet.Id);
         boutonEnregistrer.Content = "Mettre à jour dans le projet";
+        boutonDupliquer.Visibility = Visibility.Visible;
         messages.Children.Clear();
         messages.Children.Add(Ui.Info(true, "Calcul enregistré", $"« {enregistre.Title} » dans le projet « {projet.Name} »."));
     }

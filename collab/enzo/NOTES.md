@@ -21,7 +21,11 @@ Poste : Windows 11, dépôt dans `Bureau\CalculLibre` (OneDrive), .NET 8.0.428, 
 - Suivre les PR #11, #12, #13, #15. `gh` installé mais pas connecté ; le navigateur intégré est connecté à GitHub (PR par là).
 - CI GitHub : le job « cœur (macos-latest) » a été annulé le 17/11 (« job not acquired by Runner », souci GitHub ou quota
   macOS du dépôt privé) ; Windows et cœur Windows OK. À relancer ou à signaler à Thomas si ça se répète.
-- Idées gardées pour plus tard : export Excel d'un projet, comparer deux variantes côte à côte, Ctrl+D dupliquer.
+- 17/11 (`enzo/exports`, PR #15) : export Excel d'un projet (`Excel.cs` écrit le .xlsx à la main, `ProjectsView.ExcelProjet` ;
+  vérifié en l'ouvrant dans Excel), « Comparer… » deux variantes (`ComparaisonView.cs`, `MainWindow.MontrerComparaison`),
+  « Dupliquer (variante) » + Ctrl+D sur un calcul enregistré, README Windows à jour. Vérifiés à l'écran.
+  Projet « Essai Claude (a supprimer) » (2 vases) laissé dans les données d'Enzo.
+- Petit défaut vu : cliquer sur l'entrée du menu déjà sélectionnée (ex. « Projets » depuis un calcul du projet) ne fait rien.
 - Ouvrir un DXF dans AutoCAD 2027 (installé, mais licence Autodesk à valider par Enzo : AutoCAD s'est fermé au test du 16/11).
   DXF contrôlés par script le 16/11 : structure, calques déclarés, couleurs HYDRO, format R12, accents en \U+.
 - Boîtes testées au clic le 16/11 (OK) : note PDF, enregistrer dans un projet, nouveau projet, export DXF, nouveau cartouche,

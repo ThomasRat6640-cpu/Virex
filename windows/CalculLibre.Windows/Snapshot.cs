@@ -122,6 +122,7 @@ static class Snapshot
                 Directory.CreateDirectory(Path.Combine(dossier, "pdf"));
                 NotePdf.WriteProjet(pdf, projet.Name, "Site d'essai", ctx, new Company { Name = "Entreprise d'essai", Author = "Rédacteur d'essai" }, entrees);
                 journal.Add($"note de projet : {entrees.Count} entrées, {erreurs.Count} ignorées");
+                ProjectsView.ExcelProjet(projet).Enregistrer(Path.Combine(dossier, "projet.xlsx"));
                 await PagesEnPng(pdf, journal);
             }
             catch (Exception e) { journal.Add($"PLANTAGE note de projet : {e.Message}"); }
