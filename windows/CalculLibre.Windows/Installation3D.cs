@@ -37,6 +37,8 @@ sealed class Installation3D : UserControl
     readonly Slider rotation = new() { Minimum = -180, Maximum = 180, Value = -35, Width = 260, StepFrequency = 1, Header = "Tourner la vue" };
     double lacet = -35, tangage = 28;
     string orientation = "s";
+    /// Lieu de l'installation : département choisi sur la carte (vide = aucun) et sa latitude, qui fixe la hauteur du soleil.
+    string lieu = ""; double latitude = 46.5;
     double inclinaison = 30, surfacePanneau = 1.95;
     int panneaux = 8;
     bool glisse; double xDepart, lacetDepart;
@@ -69,8 +71,9 @@ sealed class Installation3D : UserControl
     static double Normaliser(double a) { while (a > 180) a -= 360; while (a < -180) a += 360; return a; }
 
     /// Met la vue à jour : orientation du pan (s, seso, eo), inclinaison (°), nombre et surface des panneaux.
-    public void Mettre(string orientation, double inclinaison, int panneaux, double surfacePanneau)
+    public void Mettre(string orientation, double inclinaison, int panneaux, double surfacePanneau, string lieu = "", double latitude = 46.5)
     {
+        this.lieu = lieu; this.latitude = latitude > 0 ? latitude : 46.5;
         this.orientation = orientation; this.inclinaison = inclinaison;
         this.panneaux = Math.Clamp(panneaux, 0, 200); this.surfacePanneau = surfacePanneau > 0.2 ? surfacePanneau : 1.95;
         Dessiner();
@@ -93,7 +96,9 @@ sealed class Installation3D : UserControl
             double k = focale / (distance - prof);
             return new P(W / 2 + q.Dot(droite) * k, H * 0.42 + q.Dot(haut) * k);   // le dessin (Sk) a son axe vertical vers le haut
         }
-        var soleil = new V(0, -0.55, 0.83).Unit();   // le sud est vers -y, soleil haut dans le ciel
+        // Soleil plein sud (vers -y) à midi, à sa hauteur des équinoxes à cette latitude : 90° − latitude
+        double hauteurSoleil = (90 - latitude) * Math.PI / 180;
+        var soleil = new V(0, -Math.Cos(hauteurSoleil), Math.Sin(hauteurSoleil)).Unit();
         var centreScene = new V(0, 0, 2.5);
         bool VueDeFace(Face f)
         {
@@ -126,12 +131,13 @@ sealed class Installation3D : UserControl
         }
         sk.line(Projeter(centre + new V(0, -1.2, 0), out _), Projeter(centre + new V(0, 1.2, 0), out _), Sk.soft, 0.8);
         sk.line(Projeter(centre + new V(-1.2, 0, 0), out _), Projeter(centre + new V(1.2, 0, 0), out _), Sk.soft, 0.8);
-        var ps = Projeter(new V(0, -26, 16), out _);
+        var ps = Projeter(soleil * 30, out _);
         if (ps.x > 10 && ps.x < W - 10 && ps.y > 10 && ps.y < H - 10) sk.circle(ps, 11, Color.FromArgb(255, 255, 208, 64), Color.FromArgb(255, 240, 160, 20), 1.2);
         dessin.Content = sk.canvas;
 
         string nomOrient = orientation switch { "seso" => "sud-est / sud-ouest", "eo" => "est / ouest", _ => "sud" };
-        info.Text = $"Toit incliné à {Fmt.n(pente, 0)}°, pan exposé au {nomOrient}. {poses} panneau(x) dessiné(s) sur {panneaux}"
+        string ou = lieu.Length > 0 ? $"{lieu} : soleil à {Fmt.n(90 - latitude, 0)}° au-dessus de l'horizon à midi aux équinoxes (latitude {Fmt.n(latitude, 1)}°). " : "Aucun département choisi : soleil d'une latitude moyenne de France. ";
+        info.Text = ou + $"Toit incliné à {Fmt.n(pente, 0)}°, pan exposé au {nomOrient}. {poses} panneau(x) dessiné(s) sur {panneaux}"
                   + (poses < panneaux ? " : ils ne tiennent pas tous sur ce toit de démonstration." : ".")
                   + (inclinaison > 60 ? " Inclinaison limitée à 60° pour le dessin du toit." : "")
                   + " Illustration seulement : maison de 11 × 8 m, ombres non calculées.";

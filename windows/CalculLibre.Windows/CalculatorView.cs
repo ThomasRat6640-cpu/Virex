@@ -266,7 +266,10 @@ sealed class CalculatorView : UserControl
         {
             // Le nombre de panneaux est celui que donne le calcul (cœur)
             var nb = r.keyResults.FirstOrDefault(k => k.label == "Nombre de panneaux")?.value ?? "0";
-            vue3D.Mettre(values["orient"].asText, values["tilt"].asNumber, int.TryParse(new string(nb.Where(char.IsDigit).ToArray()), out var n) ? n : 0, values["su"].asNumber);
+            // Lieu : le département choisi sur la carte (sa latitude donne la hauteur du soleil)
+            var dep = CarteSolaire.departements.FirstOrDefault(d => d.code == values["dep"].asText);
+            vue3D.Mettre(values["orient"].asText, values["tilt"].asNumber, int.TryParse(new string(nb.Where(char.IsDigit).ToArray()), out var n) ? n : 0, values["su"].asNumber,
+                         dep != null ? $"{dep.nom} ({dep.code})" : "", dep?.lat ?? 0);
         }
         Montrer(r);
     }
