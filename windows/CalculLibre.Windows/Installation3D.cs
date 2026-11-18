@@ -96,6 +96,20 @@ sealed class Installation3D : UserControl
     // Sens du toit : le faîtage est deviné le long des grands murs ; ce bouton le tourne de 90° si la pente n'est pas la bonne
     bool faitageTourne; Batiment? batimentInverse;
     readonly Button boutonInverser = new() { Content = "Inverser le sens du toit (pente pas dans le bon sens)", Visibility = Visibility.Collapsed };
+    // Choix des pans équipés de panneaux (toit à deux pans) : [0] le mieux exposé, [1] l'autre
+    readonly bool[] pansChoisis = [true, false];
+    readonly CheckBox[] casesPans = [new(), new()];
+    readonly StackPanel choixPans = new() { Spacing = 2 };
+    bool majCases;
+
+    /// Nom d'une direction (azimut depuis le sud, négatif à l'est), arrondie au huitième de tour.
+    static string NomAzimut(double az)
+    {
+        string[] noms = ["sud", "sud-ouest", "ouest", "nord-ouest", "nord", "nord-est", "est", "sud-est"];
+        int k = ((int)Math.Round(az / 45) % 8 + 8) % 8;
+        return noms[k];
+    }
+
     // Place sur le toit : nombre de panneaux du calcul qui tiennent ; au-delà, alerte et bouton pour limiter le calcul
     int capacite;
     readonly TextBlock alerte = new() { FontSize = 13, TextWrapping = TextWrapping.Wrap, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
@@ -148,6 +162,24 @@ sealed class Installation3D : UserControl
         corps.Children.Add(new Viewbox { Child = cadre, Stretch = Stretch.Uniform, MaxWidth = W, HorizontalAlignment = HorizontalAlignment.Left });
         // Nombre de panneaux du calcul posés sur le toit, et alerte si le toit est plein
         boutonLimiter.Click += (_, _) => { if (capacite > 0) LimiterPanneaux?.Invoke(capacite); };
+        // Pans à équiper : cocher l'autre pan ajoute de la place pour les panneaux du calcul
+        choixPans.Children.Add(Ui.Text("Pans du toit équipés de panneaux", 13, bold: true));
+        for (int i = 0; i < 2; i++)
+        {
+            int k = i;
+            void Changer()
+            {
+                if (majCases) return;
+                pansChoisis[k] = casesPans[k].IsChecked == true;
+                if (!pansChoisis[0] && !pansChoisis[1]) { pansChoisis[k] = true; majCases = true; casesPans[k].IsChecked = true; majCases = false; return; }   // au moins un pan
+                Dessiner();
+            }
+            casesPans[i].Checked += (_, _) => Changer();
+            casesPans[i].Unchecked += (_, _) => Changer();
+            choixPans.Children.Add(casesPans[i]);
+        }
+        choixPans.Children.Add(Ui.Text("Le calcul garde l'orientation saisie : des panneaux sur un pan moins bien exposé produiront moins que prévu.", 12, color: Ui.Secondaire));
+        corps.Children.Add(choixPans);
         corps.Children.Add(alerte);
         corps.Children.Add(boutonLimiter);
         // Zoom et recentrage
@@ -205,6 +237,9 @@ sealed class Installation3D : UserControl
     /// Contrôle en image (--snapshot) : comme le bouton « Inverser le sens du toit ».
     internal void InverserToit() { faitageTourne = !faitageTourne; Dessiner(); }
 
+    /// Contrôle en image (--snapshot) : comme les cases des pans.
+    internal void Pans(bool expose, bool autre) { pansChoisis[0] = expose; pansChoisis[1] = autre; Dessiner(); }
+
     void Zoomer(double facteur) { zoomVue = Math.Clamp(zoomVue * facteur, 0.4, 8); Dessiner(); }
 
     /// Contrôle en image (--snapshot) : jour, heure, zoom.
@@ -225,7 +260,7 @@ sealed class Installation3D : UserControl
     public void MettreBatiment(AdresseTrouvee? adresse, Batiment? batiment)
     {
         this.adresse = adresse; this.batiment = batiment;
-        if (batiment != this.batimentInverse) { faitageTourne = false; batimentInverse = batiment; }
+        if (batiment != this.batimentInverse) { faitageTourne = false; batimentInverse = batiment; pansChoisis[0] = true; pansChoisis[1] = false; }
         sousTitre.Text = batiment != null ? "Le bâtiment réel à l'adresse tapée sous la carte (épingle rouge), avec les panneaux du calcul. Fais glisser l'image ou utilise le curseur pour tourner autour." : TexteMaisonType;
         Dessiner();
     }
@@ -367,9 +402,21 @@ sealed class Installation3D : UserControl
                      : orientation switch { "seso" => -45, "eo" => -90, _ => 0 };
         var (hNow, azNow) = Soleil.position(latitude, jour, heure);
         double g = Soleil.eclairement(hNow, azNow, pente, azPan);
+        // Pans équipables : [0] le mieux exposé, [1] l'autre (azimut + 180°) ; cases à cocher sous la vue (toit à deux pans seulement)
+        bool deuxPans = batiment == null || forme.StartsWith("toit à deux");
+        var azPans = new[] { azPan, Normaliser(azPan + 180) };
+        choixPans.Visibility = deuxPans ? Visibility.Visible : Visibility.Collapsed;
+        for (int i = 0; i < 2; i++)
+        {
+            casesPans[i].Content = $"Panneaux sur le pan {NomAzimut(azPans[i])} ({(Math.Abs(azPans[i]) < 0.5 ? "plein sud" : $"{Fmt.n(Math.Abs(azPans[i]), 0)}° {(azPans[i] < 0 ? "est" : "ouest")} depuis le sud")})";
+            if (casesPans[i].IsChecked != pansChoisis[i]) { majCases = true; casesPans[i].IsChecked = pansChoisis[i]; majCases = false; }
+        }
+        string parPan = deuxPans && pansChoisis[0] && pansChoisis[1]
+            ? $"pan {NomAzimut(azPans[0])} {Fmt.n(Soleil.eclairement(hNow, azNow, pente, azPans[0]), 0)} W/m², pan {NomAzimut(azPans[1])} {Fmt.n(Soleil.eclairement(hNow, azNow, pente, azPans[1]), 0)} W/m²"
+            : $"{Fmt.n(Soleil.eclairement(hNow, azNow, pente, deuxPans && !pansChoisis[0] ? azPans[1] : azPan), 0)} W/m²";
         string ouSoleil = Math.Abs(azNow) < 2 ? "plein sud" : $"{Fmt.n(Math.Abs(azNow), 0)}° vers l'{(azNow < 0 ? "est" : "ouest")} depuis le sud";
         flux.Text = $"21 {nomsMois[mois - 1]}, {Soleil.heureTexte(heure)} (heure solaire) — lever {Soleil.heureTexte(lever)}, coucher {Soleil.heureTexte(coucher)}. "
-                  + (jourLe ? $"Soleil à {Fmt.n(hNow, 0)}° de hauteur, {ouSoleil}. Éclairement par ciel clair sur les panneaux : {Fmt.n(g, 0)} W/m²."
+                  + (jourLe ? $"Soleil à {Fmt.n(hNow, 0)}° de hauteur, {ouSoleil}. Éclairement par ciel clair sur les panneaux : {parPan}."
                             : "Nuit : le soleil est sous l'horizon, les panneaux ne produisent pas.");
         // Les triangles de photo débordent de leur cadre avant transformation : on coupe au cadre du dessin
         sk.canvas.Clip = new RectangleGeometry { Rect = new global::Windows.Foundation.Rect(0, 0, W, H) };
@@ -434,24 +481,32 @@ sealed class Installation3D : UserControl
         faces.Add(new([R(-3.2, -demi - 0.02, 0), R(-2.2, -demi - 0.02, 0), R(-2.2, -demi - 0.02, 2.1), R(-3.2, -demi - 0.02, 2.1)], Color.FromArgb(255, 120, 84, 60), support: facade));
         faces.Add(new([R(0.5, -demi - 0.02, 1), R(2.0, -demi - 0.02, 1), R(2.0, -demi - 0.02, 2.2), R(0.5, -demi - 0.02, 2.2)], Color.FromArgb(255, 170, 205, 230), support: facade));
 
-        // Panneaux en portrait : largeur 1,13 m, longueur selon la surface saisie ; rangées du bas du pan vers le faîtage
+        // Panneaux en portrait : largeur 1,13 m, longueur selon la surface saisie ; rangées du bas du pan vers le faîtage.
+        // Pans cochés (pansChoisis) : d'abord le pan exposé, puis l'autre pan s'il est coché
         double l = 1.13, h = surfacePanneau / l, marge = 0.4, jeu = 0.03;
-        double rampant = demi / Math.Cos(pente * Math.PI / 180);
+        double rampant = demi / Math.Cos(pente * Math.PI / 180), cp = Math.Cos(pente * Math.PI / 180), sp = Math.Sin(pente * Math.PI / 180);
         int colonnes = Math.Max(0, (int)((Longueur - 2 * marge + jeu) / (l + jeu))), rangees = Math.Max(0, (int)((rampant - 2 * marge + jeu) / (h + jeu)));
-        capacite = colonnes * rangees;
+        var cotes = new[] { 1, -1 }.Where((_, i) => pansChoisis[i]).ToList();
+        capacite = colonnes * rangees * cotes.Count;
         poses = Math.Min(panneaux, capacite);
-        // Repère sur le pan : u le long du faîtage, v vers le faîtage, légèrement au-dessus des tuiles
-        var u = new V(1, 0, 0); var v = new V(0, Math.Cos(pente * Math.PI / 180), Math.Sin(pente * Math.PI / 180)); var nrm = new V(0, -v.z, v.y);
-        var origine = new V(-L, -demi, Murs) + nrm * 0.08;
-        int parRangee = colonnes;
-        for (int k = 0; k < poses; k++)
+        int restants = poses;
+        foreach (int s in cotes)
         {
-            int r = k / Math.Max(1, parRangee), c = k % Math.Max(1, parRangee);
-            int dansRangee = Math.Min(parRangee, poses - r * parRangee);
-            double debut = (Longueur - dansRangee * (l + jeu) + jeu) / 2;   // rangée centrée
-            var p0 = origine + u * (debut + c * (l + jeu)) + v * (marge + r * (h + jeu));
-            V Tourne(V p) => R(p.x, p.y, p.z);
-            faces.Add(new([Tourne(p0), Tourne(p0 + u * l), Tourne(p0 + u * l + v * h), Tourne(p0 + v * h)], Color.FromArgb(255, 32, 52, 110), true, Color.FromArgb(255, 200, 210, 225), 0.8, support: panExpose));
+            int ici = Math.Min(restants, colonnes * rangees);
+            restants -= ici;
+            // Repère sur le pan : u le long du faîtage, v vers le faîtage, légèrement au-dessus des tuiles
+            var u = new V(1, 0, 0); var v = new V(0, s * cp, sp); var nrm = new V(0, -s * sp, cp);
+            var origine = new V(-L, -s * demi, Murs) + nrm * 0.08;
+            int support = s == 1 ? panExpose : panExpose + 1;
+            for (int k = 0; k < ici; k++)
+            {
+                int r = k / Math.Max(1, colonnes), c = k % Math.Max(1, colonnes);
+                int dansRangee = Math.Min(colonnes, ici - r * colonnes);
+                double debut = (Longueur - dansRangee * (l + jeu) + jeu) / 2;   // rangée centrée
+                var p0 = origine + u * (debut + c * (l + jeu)) + v * (marge + r * (h + jeu));
+                V Tourne(V p) => R(p.x, p.y, p.z);
+                faces.Add(new([Tourne(p0), Tourne(p0 + u * l), Tourne(p0 + u * l + v * h), Tourne(p0 + v * h)], Color.FromArgb(255, 32, 52, 110), true, Color.FromArgb(255, 200, 210, 225), 0.8, support: support));
+            }
         }
         return faces;
     }
@@ -523,33 +578,35 @@ sealed class Installation3D : UserControl
             // Le pan exposé est du côté où la normale horizontale regarde le plus vers le sud (y négatif)
             int sens = n.y < 0 ? 1 : -1;
             if (Math.Abs(n.y) < 1e-6) sens = n.x < 0 ? 1 : -1;   // faîtage nord-sud : pan est
-            int panExpose = -1;
-            foreach (int cote in new[] { sens, -sens })
+            // Les deux pans : [0] le mieux exposé, [1] l'autre ; on retient l'indice de chaque face
+            var indicePan = new[] { -1, -1 };
+            foreach (var (cote, i) in new[] { (sens, 0), (-sens, 1) })
             {
                 var pan = pts.Where(p => cote * (S(p) - sr) >= -1e-6).Select(p => new V(p.x, p.y, Z(p))).ToArray();
                 if (pan.Length < 3) continue;
-                if (cote == sens) panExpose = faces.Count;
+                indicePan[i] = faces.Count;
                 faces.Add(new(pan, toit, toiture: true, photo: true));
             }
-            // Panneaux : rangées depuis le bas du pan vers le faîtage, le long du faîtage ; on garde ceux entièrement sur le pan
+            // Panneaux : rangées depuis le bas du pan vers le faîtage, le long du faîtage ; on garde ceux entièrement sur le pan.
+            // Pans cochés (pansChoisis) : d'abord le pan exposé, puis l'autre
             double cosp = Math.Cos(pente * Math.PI / 180), sinPan = Math.Sin(pente * Math.PI / 180);
             double amin = plan.Min(A), amax = plan.Max(A);
-            (double x, double y) Plan(double a, double montee) { double s = sr + sens * (D - montee * cosp); return (a * u.x + s * n.x, a * u.y + s * n.y); }
-            V Sur(double a, double montee) { var p = Plan(a, montee); return new V(p.x, p.y, murs + montee * sinPan + 0.08); }
-            var places = new List<(double a, double m)>();
+            var places = new List<(V[] coins, int support)>();
             double rampant = D / Math.Max(cosp, 0.05);
-            for (double m = marge; m + h <= rampant - marge + 1e-6; m += h + jeu)
+            foreach (var (cote, i) in new[] { (sens, 0), (-sens, 1) })
             {
-                var rangee = new List<(double a, double m)>();
-                for (double a = amin + marge; a + l <= amax - marge + 1e-6; a += l + jeu)
-                    if (new[] { Plan(a, m), Plan(a + l, m), Plan(a + l, m + h), Plan(a, m + h) }.All(p => Libre(p.x, p.y))) rangee.Add((a, m));
-                places.AddRange(rangee);
+                if (!pansChoisis[i] || indicePan[i] < 0) continue;
+                (double x, double y) Plan(double a, double montee) { double s = sr + cote * (D - montee * cosp); return (a * u.x + s * n.x, a * u.y + s * n.y); }
+                V Sur(double a, double montee) { var p = Plan(a, montee); return new V(p.x, p.y, murs + montee * sinPan + 0.08); }
+                for (double m = marge; m + h <= rampant - marge + 1e-6; m += h + jeu)
+                    for (double a = amin + marge; a + l <= amax - marge + 1e-6; a += l + jeu)
+                        if (new[] { Plan(a, m), Plan(a + l, m), Plan(a + l, m + h), Plan(a, m + h) }.All(p => Libre(p.x, p.y)))
+                            places.Add(([Sur(a, m), Sur(a + l, m), Sur(a + l, m + h), Sur(a, m + h)], indicePan[i]));
             }
             capacite = places.Count;
             poses = Math.Min(panneaux, capacite);
-            if (panExpose >= 0)
-                foreach (var (a, m) in places.Take(poses))
-                    faces.Add(new([Sur(a, m), Sur(a + l, m), Sur(a + l, m + h), Sur(a, m + h)], bleu, true, cadre, 0.8, support: panExpose));
+            foreach (var (coins, support) in places.Take(poses))
+                faces.Add(new(coins, bleu, true, cadre, 0.8, support: support));
             centreZ = (murs + t * D) / 2;
         }
         else

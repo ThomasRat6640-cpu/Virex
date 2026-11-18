@@ -119,6 +119,15 @@ static class Snapshot
                     await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = vue, Width = 680 },
                                       hote, Path.Combine(dossier, $"ecl-3d-{nom}.png"), journal);
                 }
+                // 20 panneaux sur une maison type : toit plein sur un pan, puis les deux pans cochés
+                {
+                    var vue = new Installation3D();
+                    vue.Mettre("s", 30, 20, 1.95);
+                    vue.Pans(true, true);
+                    vue.Angle(-150);
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = vue, Width = 680 },
+                                      hote, Path.Combine(dossier, "ecl-3d-deux-pans.png"), journal);
+                }
             }            if (prefixe == "ecl-carte")
             {
                 var carte = new CarteSolaireView(_ => { }, (_, _) => { });
