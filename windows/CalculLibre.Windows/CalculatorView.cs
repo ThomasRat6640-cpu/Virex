@@ -17,6 +17,8 @@ sealed class CalculatorView : UserControl
     readonly StackPanel resultats = new() { Spacing = 14, Padding = new Thickness(8, 0, 28, 32) };
     /// Photovoltaïque : bande du haut (carte, 3D) et bas de page (saisie, résultats), dans une seule zone qui défile.
     Grid? bandePV, basPV;
+    /// Bloc du champ « dep » (liste masquée, carte, 3D) : la carte et la 3D en sont retirées pour la bande du haut.
+    StackPanel? blocCartePV;
     readonly Grid racine = new();
     readonly ScrollViewer zoneFormulaire, zoneResultats;
     bool pret;
@@ -107,7 +109,7 @@ sealed class CalculatorView : UserControl
         zoneFormulaire = new ScrollViewer { Content = formulaire };
         zoneResultats = new ScrollViewer { Content = resultats };
         // Photovoltaïque : carte et vue 3D côte à côte en haut de la page, puis saisie et résultats ; toute la page défile
-        if (carte != null && vue3D != null && carte.Parent is Panel avecCarte)
+        if (carte != null && vue3D != null && blocCartePV is { } avecCarte)
         {
             avecCarte.Children.Remove(carte); avecCarte.Children.Remove(vue3D);
             vue3D.Margin = new Thickness(0);
@@ -270,6 +272,7 @@ sealed class CalculatorView : UserControl
                     carte = new CarteSolaireView(code => cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(c => c.id == code)),
                                                  (adresse, batiment) => vue3D?.MettreBatiment(adresse, batiment));
                     var avecCarte = new StackPanel { Spacing = 6 };
+                    blocCartePV = avecCarte;
                     avecCarte.Children.Add(cb);
                     avecCarte.Children.Add(carte);
                     vue3D = new Installation3D { Margin = new Thickness(0, 10, 0, 0) };
