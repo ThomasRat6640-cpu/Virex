@@ -316,7 +316,7 @@ sealed class CarteSolaireView : UserControl
 
         var d = CarteSolaire.departements.FirstOrDefault(x => x.code == departement);
         info.Text = d == null
-            ? "Aucun département choisi : le calcul utilise la grande zone (liste « Zone géographique »). Clique sur un département."
+            ? "Aucun département choisi : tape l'adresse du projet plus bas, ou clique sur ton département (en attendant, le calcul prend une zone moyenne)."
             : $"{d.nom} ({d.code}) : {Fmt.n(d.hOptimale, 0)} kWh/m²/an plein sud à l'inclinaison optimale de {Fmt.n(d.penteOptimale, 0)}°. "
               + $"Avec {Fmt.n(inclinaison, 0)}° et l'orientation choisie : {Fmt.n(valeurs[d.code], 0)} kWh/m²/an sur les panneaux (facteur {Fmt.n(CarteSolaire.facteur(orientation, inclinaison), 2)}).";
 

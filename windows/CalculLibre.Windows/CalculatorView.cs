@@ -67,12 +67,25 @@ sealed class CalculatorView : UserControl
             bool tableau = calc.id == "ecl.photovoltaique";
             var contenu = new StackPanel { Spacing = tableau ? 0 : 12 };
             int rang = 0;
+            StackPanel? table = null;   // tableau du groupe : en-tête puis lignes, dans un cadre
             foreach (var f in champs)
             {
                 var ligne = Champ(f);
-                if (tableau && f.id != "dep") ligne = LigneTableau(f, ligne, rang++);
                 lignes[f.id] = ligne;
-                contenu.Children.Add(ligne);
+                if (tableau && f.id != "dep")
+                {
+                    ligne = LigneTableau(f, ligne, rang++);
+                    lignes[f.id] = ligne;
+                    if (table == null)
+                    {
+                        table = new StackPanel();
+                        table.Children.Add(EnteteTableau());
+                        contenu.Children.Add(new Border { Child = table, BorderBrush = Ui.Res("CardStrokeColorDefaultBrush"), BorderThickness = new Thickness(1),
+                                                          CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 6, 0, 0) });
+                    }
+                    table.Children.Add(ligne);
+                }
+                else contenu.Children.Add(ligne);
             }
             var groupe = new Expander
             {
@@ -242,6 +255,22 @@ sealed class CalculatorView : UserControl
     /// Saisie dans un champ du tableau (photovoltaïque) : le contrôle lui-même, la ligne étant une grille.
     readonly Dictionary<string, FrameworkElement> controles = new();
 
+    /// En-tête du tableau de saisie : Paramètre, Valeur, Unité (mêmes colonnes que les lignes).
+    static Grid EnteteTableau()
+    {
+        var g = new Grid { Padding = new Thickness(10, 6, 10, 6), ColumnSpacing = 10, Background = Ui.Res("SubtleFillColorTertiaryBrush") };
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star), MinWidth = 120 });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 110, MaxWidth = 220 });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 28 });
+        foreach (var (texte, col) in new[] { ("Paramètre", 0), ("Valeur", 1), ("Unité", 2) })
+        {
+            var t = Ui.Text(texte, 12, bold: true, color: Ui.Secondaire);
+            Grid.SetColumn(t, col);
+            g.Children.Add(t);
+        }
+        return g;
+    }
+
     /// Ligne du tableau de saisie : libellé (et aide en petit) à gauche, valeur au milieu, unité à droite ; une ligne sur deux teintée.
     FrameworkElement LigneTableau(Field f, FrameworkElement element, int rang)
     {
@@ -307,7 +336,8 @@ sealed class CalculatorView : UserControl
             bool unVisible = false;
             foreach (var f in champs)
             {
-                bool v = calc.isVisible(f, saisie);
+                // Photovoltaïque : pas de « Zone géographique », le lieu vient du département ou de l'adresse choisis sur la carte
+                bool v = calc.isVisible(f, saisie) && !(calc.id == "ecl.photovoltaique" && f.id == "zone");
                 lignes[f.id].Visibility = v ? Visibility.Visible : Visibility.Collapsed;
                 unVisible |= v;
             }
