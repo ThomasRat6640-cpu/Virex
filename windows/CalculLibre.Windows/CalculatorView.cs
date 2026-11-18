@@ -122,7 +122,18 @@ sealed class CalculatorView : UserControl
             CalcResult r;
             try { r = calc.compute(new Inputs(values, calc.fields)); }
             catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
-            NotePdf.Write(chemin, enregistre?.Title ?? calc.title, calc.category.name, calc.summary, NotePdf.Hypotheses(calc, values), r, calc.references, calc.limits, ctx, Store.Header);
+            var hypotheses = NotePdf.Hypotheses(calc, values);
+            // Photovoltaïque : adresse tapée sous la carte, bâtiment retenu et pose sur le toit, en tête des données d'entrée
+            if (carte?.Adresse is { } adresse)
+            {
+                var site = new List<Hypothese> { new("Site", "Adresse du projet", adresse.libelle) };
+                if (carte.BatimentRetenu is { } bat)
+                    site.Add(new("Site", bat.usage.StartsWith("Dessiné") ? "Bâtiment (dessiné sur la photo aérienne)" : "Bâtiment (BD TOPO de l'IGN)",
+                                 $"{Fmt.n(bat.surface, 0)} m² au sol, {Fmt.n(bat.hauteur, 1)} m de haut"));
+                if (vue3D?.PoseSurToit is { Length: > 0 } pose) site.Add(new("Site", "Panneaux sur le toit (vue 3D)", pose));
+                hypotheses.InsertRange(0, site);
+            }
+            NotePdf.Write(chemin, enregistre?.Title ?? calc.title, calc.category.name, calc.summary, hypotheses, r, calc.references, calc.limits, ctx, Store.Header);
             messages.Children.Add(Ui.Info(true, "Note de calcul enregistrée", chemin, chemin));
         }
         catch (Exception e) { messages.Children.Add(Ui.Info(false, "PDF impossible", e.Message)); }

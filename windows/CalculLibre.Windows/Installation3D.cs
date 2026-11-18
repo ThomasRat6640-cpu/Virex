@@ -116,6 +116,8 @@ sealed class Installation3D : UserControl
     readonly Button boutonLimiter = new() { Visibility = Visibility.Collapsed };
     /// Appelé avec le nombre de panneaux qui tiennent sur le toit (bouton « Limiter le calcul »).
     public Action<int>? LimiterPanneaux;
+    /// Résumé de la pose pour la note de calcul : « 16 sur 20 », pans équipés. Vide avant le premier dessin.
+    public string PoseSurToit { get; private set; } = "";
     double Faitage(Batiment b) => (AdresseSolaire.directionFaitage(b) + (faitageTourne ? 90 : 0)) % 180;
     readonly Button boutonOrientation = new() { Content = "Prendre l'orientation de ce toit pour le calcul", Visibility = Visibility.Collapsed };
 
@@ -332,6 +334,12 @@ sealed class Installation3D : UserControl
             if (n.Dot(oeil) < 0) n *= -1;   // faces vues des deux côtés : on éclaire la face tournée vers l'observateur
             double lum = f.ombree ? (jourLe ? 0.5 + 0.5 * Math.Max(0, n.Dot(lumiere)) : 0.45) : 1;
             var c = Color.FromArgb(255, (byte)(f.couleur.R * lum), (byte)(f.couleur.G * lum), (byte)(f.couleur.B * lum));
+            // Panneaux : reflet bleu clair quand le soleil les frappe de face
+            if (jourLe && f.couleur.R == 32 && f.couleur.G == 52 && f.couleur.B == 110)
+            {
+                double reflet = Math.Pow(Math.Max(0, n.Dot(soleil)), 3) * 0.55;
+                c = Color.FromArgb(255, (byte)(c.R + (150 - c.R) * reflet), (byte)(c.G + (185 - c.G) * reflet), (byte)(c.B + (240 - c.B) * reflet));
+            }
             var ecran = f.pts.Select(p => Projeter(p, out _)).ToArray();
             if (f.photo && photoSol != null)
             {
@@ -388,14 +396,39 @@ sealed class Installation3D : UserControl
         if (jourLe)
         {
             var sp = Projeter(soleil * rs, out _);
-            // Flux : rayons du soleil vers les panneaux (ou vers le toit s'il n'y en a pas)
+            // Flux : le soleil est très loin, ses rayons arrivent parallèles (direction `soleil`). On trace des faisceaux qui
+            // descendent du ciel vers les panneaux (ou le toit), de plus en plus lumineux jusqu'à l'impact, plus intenses
+            // quand ils frappent le panneau de face (cosinus de l'angle d'incidence)
             var bleu = Color.FromArgb(255, 32, 52, 110);
-            var cibles = faces.Where(f => f.couleur == bleu).Select(f => new V(f.pts.Average(p => p.x), f.pts.Average(p => p.y), f.pts.Average(p => p.z))).ToList();
-            if (cibles.Count == 0) cibles = faces.Where(f => f.toiture).Select(f => new V(f.pts.Average(p => p.x), f.pts.Average(p => p.y), f.pts.Average(p => p.z))).ToList();
-            int pas = Math.Max(1, cibles.Count / 6);
-            for (int i = 0; i < cibles.Count; i += pas)
-                sk.line(sp, Projeter(cibles[i], out _), Color.FromArgb(150, 255, 196, 0), 1.6);
-            sk.circle(sp, 13, Color.FromArgb(255, 255, 214, 64), Color.FromArgb(255, 240, 150, 20), 1.4);
+            var impacts = new List<(V p, double cos)>();
+            foreach (var pf in faces.Where(f => f.couleur == bleu || (f.toiture && !faces.Any(x => x.couleur == bleu))))
+            {
+                var nf = (pf.pts[1] - pf.pts[0]).Cross(pf.pts[2] - pf.pts[0]).Unit();
+                if (nf.z < 0) nf *= -1;
+                double cosI = nf.Dot(soleil);
+                if (cosI <= 0.02) continue;   // face à contre-jour : pas de rayon direct
+                var centreF = new V(pf.pts.Average(p => p.x), pf.pts.Average(p => p.y), pf.pts.Average(p => p.z));
+                impacts.Add((centreF, cosI));
+            }
+            int saut = Math.Max(1, impacts.Count / 16);
+            double longueurRayon = rs * 1.1;
+            for (int i = 0; i < impacts.Count; i += saut)
+            {
+                var (cible, cosI) = impacts[i];
+                // Quatre tronçons du ciel vers l'impact : transparents en haut, dorés en bas
+                for (int t = 0; t < 4; t++)
+                {
+                    var p0 = cible + soleil * (longueurRayon * (1 - t / 4.0)); var p1 = cible + soleil * (longueurRayon * (1 - (t + 1) / 4.0));
+                    byte alpha = (byte)(40 + 50 * t * (0.4 + 0.6 * cosI));
+                    sk.line(Projeter(p0, out _), Projeter(p1, out _), Color.FromArgb(alpha, 255, 214, 110), 0.9 + 0.5 * t);
+                }
+                // Lueur à l'impact, plus forte si le rayon arrive de face
+                var pi = Projeter(cible, out _);
+                sk.circle(pi, 1.5 + 3 * cosI, Color.FromArgb((byte)(60 + 110 * cosI), 255, 236, 160), null, 0);
+            }
+            // Soleil avec son halo
+            foreach (var (rh, ah) in new[] { (34.0, 30), (24.0, 50), (17.0, 80) }) sk.circle(sp, rh, Color.FromArgb((byte)ah, 255, 220, 90), null, 0);
+            sk.circle(sp, 12, Color.FromArgb(255, 255, 226, 90), Color.FromArgb(255, 245, 170, 30), 1.4);
         }
         // Flux d'ensoleillement sur les panneaux à cette heure (ciel clair)
         double azPan = batiment != null && forme.StartsWith("toit à deux") ? AdresseSolaire.azimutPanExpose(Faitage(batiment))
@@ -423,6 +456,7 @@ sealed class Installation3D : UserControl
         dessin.Content = sk.canvas;
         // Compteur dans l'image : panneaux posés / panneaux du calcul (rouge si le toit est plein)
         bool plein = panneaux > capacite;
+        PoseSurToit = $"{poses} panneau(x) posé(s) sur {panneaux} demandé(s), place pour {capacite} au maximum" + (plein ? " (toit plein)" : "");
         sk.text($"{poses} / {panneaux} panneaux", new P(12, H - 14), 13, plein ? Color.FromArgb(255, 200, 30, 30) : Color.FromArgb(255, 20, 90, 40), bold: true, v: VA.middle,
                 bg: Color.FromArgb(225, 255, 255, 255));
         alerte.Foreground = new SolidColorBrush(plein ? Color.FromArgb(255, 210, 40, 40) : Color.FromArgb(255, 40, 150, 70));

@@ -40,6 +40,9 @@ sealed class CarteSolaireView : UserControl
     };
     readonly Action<AdresseTrouvee?, Batiment?> adresseChoisie;
     AdresseTrouvee? adresse;
+    /// Adresse choisie et bâtiment retenu (BD TOPO ou dessiné), pour la note de calcul.
+    public AdresseTrouvee? Adresse => adresse;
+    public Batiment? BatimentRetenu { get; private set; }
     int demande;   // numéro de la dernière recherche : une réponse en retard ne remplace pas une plus récente
 
     /// Proposition d'adresse dans la liste du champ (classe, pas record : la liste compare les objets).
@@ -169,6 +172,7 @@ sealed class CarteSolaireView : UserControl
         {
             if (adresse == null) return;
             etatAdresse.Text = $"{adresse.libelle} : bâtiment dessiné sur la photo, {Fmt.n(b.surface, 0)} m² au sol, {Fmt.n(b.hauteur, 1)} m de haut.";
+            BatimentRetenu = b;
             adresseChoisie(adresse, b);
             satellite.Mettre(adresse, b);
         };
@@ -257,6 +261,7 @@ sealed class CarteSolaireView : UserControl
             ? $"{a.libelle} : " + (erreur.Length > 0 ? $"service des bâtiments injoignable ({erreur})" : "aucun bâtiment connu à moins de 30 m (construction récente ?)") + $" ; dessine-le sur la vue satellite ci-dessous (bouton « Dessiner le bâtiment sur la photo »), la vue 3D le montrera avec la photo.{dep}"
             : $"{a.libelle} : bâtiment de {Fmt.n(b.surface, 0)} m² au sol, {Fmt.n(b.hauteur, 1)} m de haut"
               + (b.etages > 0 ? $", {b.etages} niveau(x)" : "") + (b.dedans ? "" : " (le plus proche de l'adresse)") + $". {AdresseSolaire.source}.{dep}";
+        BatimentRetenu = b;
         adresseChoisie(a, b);
         satellite.Mettre(a, b);
     }
@@ -266,6 +271,7 @@ sealed class CarteSolaireView : UserControl
         adresse = null;
         epingle.Visibility = Visibility.Collapsed;
         etatAdresse.Text = "";
+        BatimentRetenu = null;
         adresseChoisie(null, null);
         satellite.Mettre(null, null);
     }
