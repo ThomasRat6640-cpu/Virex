@@ -61,6 +61,20 @@ public class AdresseSolaireTests
     }
 
     [Fact]
+    public void PhotoAerienne()
+    {
+        // Cadre de 2 × 60 m réels à 45,77° de latitude : 2 × 60 / cos(45,77°) ≈ 172,1 m Web Mercator
+        var u = AdresseSolaire.urlPhoto(Lon, Lat, 60);
+        var b = u[(u.IndexOf("BBOX=") + 5)..].Split('&')[0].Split(',').Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+        Assert.Equal(2 * 60 / Math.Cos(Lat * Math.PI / 180), b[2] - b[0], 1);
+        Assert.Equal(b[2] - b[0], b[3] - b[1], 6);
+        Assert.Contains("ORTHOIMAGERY.ORTHOPHOTOS", u);
+        // Le centre au milieu, 30 m à l'est et 30 m au nord : trois quarts à droite, un quart en haut
+        Assert.Equal((320.0, 320.0), AdresseSolaire.versPhoto(0, 0, 60, 640));
+        Assert.Equal((480.0, 160.0), AdresseSolaire.versPhoto(30, 30, 60, 640));
+    }
+
+    [Fact]
     public void OrientationsDuPan()
     {
         Assert.Equal(0, AdresseSolaire.azimutPanExpose(0));        // faîtage est-ouest : pan plein sud

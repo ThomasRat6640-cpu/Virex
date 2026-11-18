@@ -35,6 +35,23 @@ public static class AdresseSolaire
              + "&OUTPUTFORMAT=application/json&COUNT=20&CQL_FILTER=" + Uri.EscapeDataString(p);
     }
 
+    public const string sourcePhoto = "Photographies aériennes : IGN, BD ORTHO (Géoplateforme, licence ouverte Etalab 2.0)";
+
+    /// Photo aérienne carrée (JPEG) de `pixels` de côté, centrée sur le point, couvrant `demiCote` mètres de chaque côté.
+    /// Projection Web Mercator (EPSG:3857) : ses mètres sont étirés de 1 / cos(latitude), d'où la correction du cadre.
+    public static string urlPhoto(double lon, double lat, double demiCote, int pixels = 640)
+    {
+        double x = lon * 20037508.34 / 180, y = Math.Log(Math.Tan((90 + lat) * Math.PI / 360)) * 6378137;
+        double r = demiCote / Math.Cos(lat * Math.PI / 180);
+        string bbox = string.Create(CultureInfo.InvariantCulture, $"{x - r:0.##},{y - r:0.##},{x + r:0.##},{y + r:0.##}");
+        return "https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS&STYLES=&CRS=EPSG:3857"
+             + $"&BBOX={bbox}&WIDTH={pixels}&HEIGHT={pixels}&FORMAT=image/jpeg";
+    }
+
+    /// Position dans la photo (pixels, origine en haut à gauche) d'un point donné en mètres autour du centre de la photo (x est, y nord).
+    public static (double px, double py) versPhoto(double x, double y, double demiCote, int pixels)
+        => (pixels / 2.0 + x / (2 * demiCote) * pixels, pixels / 2.0 - y / (2 * demiCote) * pixels);
+
     /// Propositions du géocodage (réponse GeoJSON). Liste vide si la réponse est illisible.
     public static List<AdresseTrouvee> lireAdresses(string json)
     {

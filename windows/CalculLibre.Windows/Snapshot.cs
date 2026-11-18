@@ -88,8 +88,11 @@ static class Snapshot
             {
                 var carte = new CarteSolaireView(_ => { }, (_, _) => { });
                 carte.Mettre("13", "s", 30);
-                await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = carte, Width = 520 },
-                                  hote, Path.Combine(dossier, "ecl-carte.png"), journal);
+                var cadreCarte = new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = carte, Width = 520 };
+                await Enregistrer(cadreCarte, hote, Path.Combine(dossier, "ecl-carte.png"), journal);
+                // Même carte zoomée sur Clermont-Ferrand (une vue n'a qu'un parent : on la garde dans le même cadre)
+                carte.ZoomerSur(3.08, 45.77, 6);
+                await Enregistrer(cadreCarte, hote, Path.Combine(dossier, "ecl-carte-zoom.png"), journal);
             }            // Schémas P&ID types, avec leurs calculs (flèches de sens, diamètres)
             string[] textes =
             [

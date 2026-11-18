@@ -90,12 +90,44 @@ sealed class CarteSolaireView : UserControl
             canvas.Children.Add(b);
         }
         canvas.Children.Add(epingle);
-        var fond = new Border { Background = new SolidColorBrush(Color.FromArgb(255, 234, 242, 250)), CornerRadius = new CornerRadius(8), Padding = new Thickness(10), Child = canvas,
+        // Zoom de la carte : molette (autour du pointeur), boutons + / −, glisser pour se déplacer
+        canvas.RenderTransform = vue;
+        var cadre = new Border { Width = Largeur, Height = Hauteur, Child = canvas, Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
+                                 Clip = new RectangleGeometry { Rect = new global::Windows.Foundation.Rect(0, 0, Largeur, Hauteur) } };
+        cadre.PointerWheelChanged += (_, e) =>
+        {
+            var p = e.GetCurrentPoint(cadre);
+            ZoomerAutour(p.Position, p.Properties.MouseWheelDelta > 0 ? 1.4 : 1 / 1.4);
+            e.Handled = true;
+        };
+        cadre.PointerPressed += (_, e) => { var p = e.GetCurrentPoint(cadre).Position; appui = true; glisse = false; xDepart = p.X; yDepart = p.Y; txDepart = tx; tyDepart = ty; };
+        cadre.PointerMoved += (_, e) =>
+        {
+            if (!appui || zoom <= 1) return;
+            var p = e.GetCurrentPoint(cadre).Position;
+            // On ne déplace qu'au-delà de quelques pixels : un simple clic choisit toujours le département
+            if (!glisse && Math.Abs(p.X - xDepart) + Math.Abs(p.Y - yDepart) < 5) return;
+            if (!glisse) { glisse = true; cadre.CapturePointer(e.Pointer); }
+            tx = txDepart + p.X - xDepart; ty = tyDepart + p.Y - yDepart;
+            Appliquer();
+        };
+        cadre.PointerReleased += (_, e) => { appui = false; if (glisse) { glisse = false; cadre.ReleasePointerCapture(e.Pointer); } };
+        cadre.PointerCaptureLost += (_, _) => { appui = false; glisse = false; };
+        var fond = new Border { Background = new SolidColorBrush(Color.FromArgb(255, 234, 242, 250)), CornerRadius = new CornerRadius(8), Padding = new Thickness(10), Child = cadre,
                                 HorizontalAlignment = HorizontalAlignment.Left };
+        var plus = new Button { Content = "+", MinWidth = 36 }; var moins = new Button { Content = "−", MinWidth = 36 }; var france = new Button { Content = "Toute la France" };
+        AutomationProperties.SetName(plus, "Zoomer la carte"); AutomationProperties.SetName(moins, "Dézoomer la carte");
+        plus.Click += (_, _) => ZoomerAutour(new(Largeur / 2, Hauteur / 2), 1.6);
+        moins.Click += (_, _) => ZoomerAutour(new(Largeur / 2, Hauteur / 2), 1 / 1.6);
+        france.Click += (_, _) => { zoom = 1; tx = ty = 0; Appliquer(); };
+        var zoomBoutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        zoomBoutons.Children.Add(moins); zoomBoutons.Children.Add(plus); zoomBoutons.Children.Add(france);
+        zoomBoutons.Children.Add(Ui.Text("Molette pour zoomer, glisser pour se déplacer.", 12, color: Ui.Secondaire));
         var corps = new StackPanel { Spacing = 8 };
         corps.Children.Add(Ui.Text("Lieu de l'installation", 14, bold: true));
         corps.Children.Add(Ui.Text("Clique sur ton département. Couleur : énergie reçue par les panneaux avec l'orientation et l'inclinaison saisies plus bas. Le nombre écrit sur chaque département est son inclinaison optimale (plein sud).", 12, color: Ui.Secondaire));
         corps.Children.Add(new Viewbox { Child = fond, Stretch = Stretch.Uniform, MaxWidth = Largeur + 20, HorizontalAlignment = HorizontalAlignment.Left });
+        corps.Children.Add(zoomBoutons);
         corps.Children.Add(info);
         corps.Children.Add(legende);
         corps.Children.Add(Ui.Text("Adresse précise", 14, bold: true));
@@ -131,15 +163,60 @@ sealed class CarteSolaireView : UserControl
         ligneAdresse.Children.Add(effacer);
         corps.Children.Add(ligneAdresse);
         corps.Children.Add(etatAdresse);
+        satellite.Margin = new Thickness(0, 6, 0, 0);
+        corps.Children.Add(satellite);
         corps.Children.Add(Ui.Text("Ensoleillement PVGIS au centre de chaque département, sans masque de relief : pour un projet, reprendre la valeur PVGIS de l'adresse exacte. " + CarteSolaire.source + ".", 11, color: Ui.Secondaire));
         Content = corps;
+        Appliquer();
     }
 
-    /// Forme de l'épingle : une goutte dont la pointe (0, 0) est sur l'adresse.
-    static PointCollection Goutte()
+    // Zoom de la carte : échelle et décalage du dessin dans son cadre
+    readonly CompositeTransform vue = new();
+    double zoom = 1, tx, ty;
+    bool appui, glisse; double xDepart, yDepart, txDepart, tyDepart;
+    string departementChoisi = "";
+    readonly VueSatellite satellite = new();
+
+    /// Zoome d'un facteur en gardant fixe le point `p` du cadre (sous la souris, ou le centre).
+    void ZoomerAutour(global::Windows.Foundation.Point p, double facteur)
+    {
+        double nouveau = Math.Clamp(zoom * facteur, 1, 40);
+        tx = p.X - (p.X - tx) * nouveau / zoom;
+        ty = p.Y - (p.Y - ty) * nouveau / zoom;
+        zoom = nouveau;
+        Appliquer();
+    }
+
+    /// Met le point (coordonnées de la carte entière) au centre du cadre, à ce zoom.
+    void CentrerSur(global::Windows.Foundation.Point p, double niveau)
+    {
+        zoom = Math.Max(zoom, niveau);
+        tx = Largeur / 2 - p.X * zoom; ty = Hauteur / 2 - p.Y * zoom;
+        Appliquer();
+    }
+
+    /// Contrôle en image (--snapshot) : zoome sur un lieu (degrés).
+    internal void ZoomerSur(double lon, double lat, double niveau) => CentrerSur(Projeter(lon, lat), niveau);
+
+    void Appliquer()
+    {
+        // La carte couvre toujours le cadre : pas de vide sur les bords
+        tx = Math.Clamp(tx, Largeur - Largeur * zoom, 0); ty = Math.Clamp(ty, Hauteur - Hauteur * zoom, 0);
+        vue.ScaleX = vue.ScaleY = zoom; vue.TranslateX = tx; vue.TranslateY = ty;
+        // Épingle, villes et inclinaisons gardent leur taille à l'écran ; traits des départements aussi
+        var inverse = new ScaleTransform { ScaleX = 1 / zoom, ScaleY = 1 / zoom };
+        epingle.RenderTransform = inverse;
+        foreach (var b in boutons.Values) b.RenderTransform = inverse;
+        foreach (var t in pentes.Values) t.RenderTransform = inverse;
+        foreach (var (code, polys) in parDep)
+            foreach (var p in polys) p.StrokeThickness = (code == departementChoisi ? 1.6 : 0.5) / zoom;
+    }
+
+    /// Forme de l'épingle : une goutte dont la pointe (0, 0) est sur l'adresse (`taille` : 1 sur la carte).
+    internal static PointCollection Goutte(double taille = 1)
     {
         var p = new PointCollection { new(0, 0) };
-        for (int k = -60; k <= 240; k += 15) { double a = k * Math.PI / 180; p.Add(new(6 * Math.Cos(a), -11 - 6 * Math.Sin(a))); }
+        for (int k = -60; k <= 240; k += 15) { double a = k * Math.PI / 180; p.Add(new(taille * 6 * Math.Cos(a), taille * (-11 - 6 * Math.Sin(a)))); }
         return p;
     }
 
@@ -158,9 +235,10 @@ sealed class CarteSolaireView : UserControl
         Canvas.SetLeft(epingle, pos.X); Canvas.SetTop(epingle, pos.Y);
         bool metropole = CarteSolaire.departements.Any(d => d.code == a.departement);
         epingle.Visibility = metropole ? Visibility.Visible : Visibility.Collapsed;
-        if (metropole) choisir(a.departement);
+        if (metropole) { choisir(a.departement); CentrerSur(pos, 8); }
         etatAdresse.Text = $"{a.libelle} : recherche du bâtiment…";
         adresseChoisie(a, null);
+        satellite.Mettre(a, null);
         Batiment? b = null;
         string erreur = "";
         try { b = AdresseSolaire.lireBatiment(await client.GetStringAsync(AdresseSolaire.urlBatiments(a.lon, a.lat)), a.lon, a.lat); }
@@ -172,6 +250,7 @@ sealed class CarteSolaireView : UserControl
             : $"{a.libelle} : bâtiment de {Fmt.n(b.surface, 0)} m² au sol, {Fmt.n(b.hauteur, 1)} m de haut"
               + (b.etages > 0 ? $", {b.etages} niveau(x)" : "") + (b.dedans ? "" : " (le plus proche de l'adresse)") + $". {AdresseSolaire.source}.{dep}";
         adresseChoisie(a, b);
+        satellite.Mettre(a, b);
     }
 
     void Retirer()
@@ -180,6 +259,7 @@ sealed class CarteSolaireView : UserControl
         epingle.Visibility = Visibility.Collapsed;
         etatAdresse.Text = "";
         adresseChoisie(null, null);
+        satellite.Mettre(null, null);
     }
 
     /// Couleur d'une irradiation, du jaune pâle (faible) au rouge orangé (forte), entre `min` et `max`.
@@ -197,6 +277,7 @@ sealed class CarteSolaireView : UserControl
         {
             ++demande; champAdresse.Text = ""; Retirer();
         }
+        departementChoisi = departement;
         var valeurs = CarteSolaire.departements.ToDictionary(d => d.code, d => CarteSolaire.irradiationDepartement(d.code, orientation, inclinaison));
         double min = valeurs.Values.Min(), max = valeurs.Values.Max();
         foreach (var (code, polys) in parDep)
@@ -207,7 +288,7 @@ sealed class CarteSolaireView : UserControl
             {
                 p.Fill = fill;
                 p.Stroke = new SolidColorBrush(choisi ? Color.FromArgb(255, 20, 20, 20) : Color.FromArgb(255, 255, 255, 255));
-                p.StrokeThickness = choisi ? 1.6 : 0.5;
+                p.StrokeThickness = (choisi ? 1.6 : 0.5) / zoom;
             }
             if (pentes.TryGetValue(code, out var t)) t.FontWeight = choisi ? Microsoft.UI.Text.FontWeights.Bold : Microsoft.UI.Text.FontWeights.Normal;
         }
