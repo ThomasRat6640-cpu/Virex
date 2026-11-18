@@ -162,6 +162,24 @@ sealed class Installation3D : UserControl
         cadre.PointerWheelChanged += (_, e) => { Zoomer(e.GetCurrentPoint(cadre).Properties.MouseWheelDelta > 0 ? 1.2 : 1 / 1.2); e.Handled = true; };
         rotation.ValueChanged += (_, e) => { lacet = e.NewValue; Dessiner(); };
         corps.Children.Add(new Viewbox { Child = cadre, Stretch = Stretch.Uniform, MaxWidth = W, HorizontalAlignment = HorizontalAlignment.Left });
+        // Légende des couleurs du dessin
+        var legende = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 150, ItemHeight = 24 };
+        foreach (var (nom, couleur) in new[]
+        {
+            ("Toit en tuiles", Color.FromArgb(255, 176, 92, 70)), ("Toit-terrasse", Color.FromArgb(255, 170, 170, 165)),
+            ("Murs et façades", Color.FromArgb(255, 238, 228, 210)), ("Fenêtres", Color.FromArgb(255, 96, 128, 150)),
+            ("Panneaux solaires", Color.FromArgb(255, 32, 52, 110)), ("Ombre portée", Color.FromArgb(255, 70, 80, 95)),
+            ("Rayons du soleil", Color.FromArgb(255, 255, 214, 110)), ("Course du soleil", Color.FromArgb(255, 240, 150, 20)),
+        })
+        {
+            var ligne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            ligne.Children.Add(new Border { Width = 16, Height = 12, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(couleur),
+                                            BorderBrush = new SolidColorBrush(Color.FromArgb(120, 0, 0, 0)), BorderThickness = new Thickness(0.5), VerticalAlignment = VerticalAlignment.Center });
+            var t = Ui.Text(nom, 12); t.VerticalAlignment = VerticalAlignment.Center;
+            ligne.Children.Add(t);
+            legende.Children.Add(ligne);
+        }
+        corps.Children.Add(legende);
         // Nombre de panneaux du calcul posés sur le toit, et alerte si le toit est plein
         boutonLimiter.Click += (_, _) => { if (capacite > 0) LimiterPanneaux?.Invoke(capacite); };
         // Pans à équiper : cocher l'autre pan ajoute de la place pour les panneaux du calcul
@@ -218,14 +236,17 @@ sealed class Installation3D : UserControl
         corps.Children.Add(Ui.Text("Course du soleil", 14, bold: true));
         corps.Children.Add(soleilLigne);
         corps.Children.Add(flux);
-        var vues = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        // « Tourner la vue » : le curseur, puis les vues toutes faites en dessous
+        var vues = new StackPanel { Spacing = 6 };
         vues.Children.Add(rotation);
+        var boutonsVues = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         foreach (var (nom, angle) in new[] { ("Vue du sud", 0.0), ("Vue de trois quarts", -35.0), ("Vue de côté", -90.0) })
         {
-            var b = new Button { Content = nom, VerticalAlignment = VerticalAlignment.Bottom };
+            var b = new Button { Content = nom };
             b.Click += (_, _) => rotation.Value = angle;
-            vues.Children.Add(b);
+            boutonsVues.Children.Add(b);
         }
+        vues.Children.Add(boutonsVues);
         corps.Children.Add(vues);
         corps.Children.Add(info);
         boutonOrientation.Click += (_, _) => { if (batiment != null) OrientationDuToit?.Invoke(AdresseSolaire.orientationProche(AdresseSolaire.azimutPanExpose(Faitage(batiment)))); };
@@ -566,7 +587,8 @@ sealed class Installation3D : UserControl
         Color bleu = Color.FromArgb(255, 32, 52, 110), cadre = Color.FromArgb(255, 200, 210, 225);
         double sol = rayon * 1.5;
         // Photo aérienne centrée sur le centre du bâtiment, couvrant le sol de la scène
-        if (adresse != null)
+        if (adresse is not { enFrance: true }) { photoSol = null; photoCle = ""; }
+        if (adresse is { enFrance: true })   // photos aériennes de l'IGN : France seulement
         {
             double kx = 111_320 * Math.Cos(adresse.lat * Math.PI / 180), ky = 110_574;
             ChargerPhoto(adresse.lon + cx / kx, adresse.lat + cy / ky, sol);

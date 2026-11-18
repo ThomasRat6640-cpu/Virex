@@ -76,3 +76,26 @@ public class CarteEuropeTests
         Assert.True(lonMin < -5 && lonMax > 10 && latMin < 41 && latMax > 51.5);
     }
 }
+
+public class CalculParPaysTests
+{
+    [Fact]
+    public void EspagneDansLeCalcul()
+    {
+        // Les pays européens sont dans la liste « dep » et le calcul prend leur ensoleillement PVGIS
+        var calc = Catalog.calculator("ecl.photovoltaique")!;
+        var espagne = CarteSolaire.paysIso2("es")!;
+        Assert.Equal("pays:ESP", espagne.choix);
+        Assert.Contains(calc.fields[0].choices, c => c.id == "pays:ESP" && c.label == "Espagne (pays)");
+        Assert.True(CarteSolaire.paysCalculables.Count() >= 40);
+        Assert.Null(CarteSolaire.paysIso2("MA"));   // Maroc : fond de carte, hors calcul
+        var valeurs = calc.defaults.ToDictionary(kv => kv.Key, kv => kv.Value);
+        valeurs["dep"] = Value.text("pays:ESP");
+        var r = calc.compute(new Inputs(valeurs, calc.fields));
+        Assert.Contains(r.keyResults, k => k.label == "Inclinaison optimale du pays");
+        Assert.Contains(r.notes, n => n.StartsWith("Ensoleillement du pays (Espagne)"));
+        // 3 kWc visés → 8 panneaux de 425 Wc = 3,4 kWc ; × H Espagne × f (sud, 30° : 1) × PR 0,8
+        Assert.Equal(Fmt.n(3.4 * espagne.hOptimale * 1 * 0.8, 0), r.keyResults[0].value);
+        Assert.Equal(espagne.hOptimale * CarteSolaire.facteur("s", 30), CarteSolaire.irradiationDepartement("pays:ESP", "s", 30), 6);
+    }
+}

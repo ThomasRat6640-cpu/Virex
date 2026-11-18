@@ -31,7 +31,10 @@ sealed class CarteSolaireView : UserControl
     static global::Windows.Foundation.Point Projeter(double lon, double lat) => new((lon - LonMin) * kx * echelle, (LatMax - lat) * echelle);
 
     // Adresse précise : champ sous la carte, épingle sur la carte, bâtiment lu dans la BD TOPO
-    static readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(15) };
+    // Nom d'application envoyé aux services (OpenStreetMap le demande) ; aucune donnée personnelle
+    static readonly HttpClient client = Client();
+    static HttpClient Client() { var c = new HttpClient { Timeout = TimeSpan.FromSeconds(25) }; c.DefaultRequestHeaders.UserAgent.ParseAdd("CalculLibre/1.0 (application gratuite de calcul du batiment)"); return c; }
+    readonly Dictionary<string, List<Polygon>> parPays = new();
     readonly AutoSuggestBox champAdresse = new() { PlaceholderText = "Ex. 12 rue des Lilas 63000 Clermont-Ferrand", QueryIcon = new SymbolIcon(Symbol.Find), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
     readonly TextBlock etatAdresse = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
     readonly Polygon epingle = new()
@@ -65,7 +68,16 @@ sealed class CarteSolaireView : UserControl
                 var pts = new PointCollection();
                 foreach (var (lon, lat) in c) pts.Add(Projeter(lon, lat));
                 var poly = new Polygon { Points = pts, Fill = new SolidColorBrush(Color.FromArgb(255, 226, 229, 232)), Stroke = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255)), StrokeThickness = 0.6 };
-                ToolTipService.SetToolTip(poly, p.nom + " : hors du calcul (France métropolitaine seulement)");
+                // Pays européen avec une valeur PVGIS : cliquable comme un département (une valeur pour tout le pays)
+                if (p.europe && p.hOptimale > 0)
+                {
+                    ToolTipService.SetToolTip(poly, $"{p.nom} : {Fmt.n(p.hOptimale, 0)} kWh/m²/an plein sud, inclinaison optimale {Fmt.n(p.penteOptimale, 0)}° (une valeur pour le pays)");
+                    var choix = p.choix;
+                    poly.Tapped += (_, _) => choisir(choix);
+                    if (!parPays.TryGetValue(choix, out var liste)) parPays[choix] = liste = [];
+                    liste.Add(poly);
+                }
+                else ToolTipService.SetToolTip(poly, p.nom + " : hors du calcul");
                 bordsPays.Add(poly);
                 canvas.Children.Add(poly);
             }
@@ -175,8 +187,11 @@ sealed class CarteSolaireView : UserControl
             AdresseTrouvee? a = (e.ChosenSuggestion as Proposition)?.adresse;
             if (a == null && e.QueryText.Trim().Length > 0)
             {
+                // Adresse validée sans choisir de proposition : recherche dans toute l'Europe (OpenStreetMap) ;
+                // si elle est en France, la Base Adresse Nationale donne un point plus précis
                 etatAdresse.Text = "Recherche de l'adresse…";
-                a = (await Chercher(e.QueryText)).FirstOrDefault();
+                a = await ChercherMonde(e.QueryText);
+                if (a == null || a.enFrance) a = (await Chercher(e.QueryText)).FirstOrDefault() ?? a;
             }
             if (n != demande) return;
             if (a == null) { etatAdresse.Text = "Adresse introuvable (vérifie l'orthographe, ou la connexion Internet)."; return; }
@@ -268,6 +283,32 @@ sealed class CarteSolaireView : UserControl
         catch { return []; }
     }
 
+    /// Recherche dans toute l'Europe (Nominatim d'OpenStreetMap) : première proposition, ou null.
+    static async Task<AdresseTrouvee?> ChercherMonde(string texte)
+    {
+        try { return AdresseSolaire.lireAdressesMonde(await client.GetStringAsync(AdresseSolaire.urlRechercheMonde(texte, 1))).FirstOrDefault(); }
+        catch { return null; }
+    }
+
+    /// Bâtiment OpenStreetMap à l'adresse (Overpass) : les serveurs publics sont essayés l'un après l'autre.
+    static async Task<(Batiment? b, string erreur)> BatimentOsm(AdresseTrouvee a)
+    {
+        string erreur = "";
+        foreach (var serveur in AdresseSolaire.serveursOverpass)
+        {
+            try
+            {
+                using var corps = new FormUrlEncodedContent([new("data", AdresseSolaire.requeteBatimentsOsm(a.lon, a.lat))]);
+                using var rep = await client.PostAsync(serveur, corps);
+                var texte = await rep.Content.ReadAsStringAsync();
+                if (!rep.IsSuccessStatusCode || !texte.TrimStart().StartsWith("{")) { erreur = "serveurs OpenStreetMap saturés, réessaie dans un moment"; continue; }
+                return (AdresseSolaire.lireBatimentOsm(texte, a.lon, a.lat), "");
+            }
+            catch (Exception e) { erreur = e.Message; }
+        }
+        return (null, erreur);
+    }
+
     /// Pose l'épingle, choisit le département, puis cherche le bâtiment à l'adresse.
     async Task Placer(AdresseTrouvee a, Action<string> choisir, int n)
     {
@@ -275,22 +316,37 @@ sealed class CarteSolaireView : UserControl
         champAdresse.Text = a.libelle;
         var pos = Projeter(a.lon, a.lat);
         Canvas.SetLeft(epingle, pos.X); Canvas.SetTop(epingle, pos.Y);
-        bool metropole = CarteSolaire.departements.Any(d => d.code == a.departement);
-        epingle.Visibility = metropole ? Visibility.Visible : Visibility.Collapsed;
-        if (metropole) { choisir(a.departement); CentrerSur(pos, 14); }
+        // Dans le calcul : département de métropole ou pays européen avec une valeur PVGIS
+        bool calculable = a.departement.Length > 0;
+        bool surCarte = a.lon >= LonMin && a.lon <= LonMax && a.lat >= LatMin && a.lat <= LatMax;
+        epingle.Visibility = surCarte ? Visibility.Visible : Visibility.Collapsed;
+        if (calculable) choisir(a.departement);
+        if (surCarte) CentrerSur(pos, 14);
         etatAdresse.Text = $"{a.libelle} : recherche du bâtiment…";
         adresseChoisie(a, null);
         satellite.Mettre(a, null);
         Batiment? b = null;
-        string erreur = "";
-        try { b = AdresseSolaire.lireBatiment(await client.GetStringAsync(AdresseSolaire.urlBatiments(a.lon, a.lat)), a.lon, a.lat); }
-        catch (Exception e) { erreur = e.Message; }
+        string erreur = "", source = AdresseSolaire.source;
+        // En France : BD TOPO de l'IGN ; à l'étranger, ou si la BD TOPO n'a rien : OpenStreetMap
+        if (a.enFrance)
+        {
+            try { b = AdresseSolaire.lireBatiment(await client.GetStringAsync(AdresseSolaire.urlBatiments(a.lon, a.lat)), a.lon, a.lat); }
+            catch (Exception e) { erreur = e.Message; }
+        }
+        if (b == null && n == demande)
+        {
+            var (osm, err) = await BatimentOsm(a);
+            if (osm != null) { b = osm; source = AdresseSolaire.sourceOsm; erreur = ""; }
+            else if (!a.enFrance) erreur = err;
+        }
         if (n != demande || adresse != a) return;
-        string dep = metropole ? "" : " Ce département n'est pas sur la carte (outre-mer) : le calcul garde la zone choisie.";
+        string dep = calculable ? "" : " Ce lieu est hors du calcul (ni la France métropolitaine, ni un pays européen de la carte) : le calcul garde la zone choisie.";
+        string dessin = a.enFrance ? " ; dessine-le sur la vue satellite ci-dessous (bouton « Dessiner le bâtiment sur la photo »), la vue 3D le montrera."
+                                   : " ; dessine-le sur la grille de la vue ci-dessous (bouton « Dessiner le bâtiment »), la vue 3D le montrera.";
         etatAdresse.Text = b == null
-            ? $"{a.libelle} : " + (erreur.Length > 0 ? $"service des bâtiments injoignable ({erreur})" : "aucun bâtiment connu à moins de 30 m (construction récente ?)") + $" ; dessine-le sur la vue satellite ci-dessous (bouton « Dessiner le bâtiment sur la photo »), la vue 3D le montrera avec la photo.{dep}"
+            ? $"{a.libelle} : " + (erreur.Length > 0 ? $"service des bâtiments injoignable ({erreur})" : "aucun bâtiment connu à moins de 30 m (construction récente ?)") + dessin + dep
             : $"{a.libelle} : bâtiment de {Fmt.n(b.surface, 0)} m² au sol, {Fmt.n(b.hauteur, 1)} m de haut"
-              + (b.etages > 0 ? $", {b.etages} niveau(x)" : "") + (b.dedans ? "" : " (le plus proche de l'adresse)") + $". {AdresseSolaire.source}.{dep}";
+              + (b.etages > 0 ? $", {b.etages} niveau(x)" : "") + (b.dedans ? "" : " (le plus proche de l'adresse)") + $". {source}.{dep}";
         BatimentRetenu = b;
         adresseChoisie(a, b);
         satellite.Mettre(a, b);
@@ -317,13 +373,26 @@ sealed class CarteSolaireView : UserControl
     public void Mettre(string departement, string orientation, double inclinaison)
     {
         // Un autre département choisi à la main : l'adresse n'est plus celle du calcul
-        if (adresse != null && CarteSolaire.departements.Any(d => d.code == adresse.departement) && adresse.departement != departement)
+        if (adresse != null && adresse.departement.Length > 0 && adresse.departement != departement)
         {
             ++demande; champAdresse.Text = ""; Retirer();
         }
         departementChoisi = departement;
         var valeurs = CarteSolaire.departements.ToDictionary(d => d.code, d => CarteSolaire.irradiationDepartement(d.code, orientation, inclinaison));
+        foreach (var choix in parPays.Keys) valeurs[choix] = CarteSolaire.irradiationDepartement(choix, orientation, inclinaison);
         double min = valeurs.Values.Min(), max = valeurs.Values.Max();
+        // Pays européens : même échelle de couleurs que les départements ; le pays choisi est cerné de noir
+        foreach (var (choix, polys) in parPays)
+        {
+            bool choisi = choix == departement;
+            var fill = new SolidColorBrush(Teinte(valeurs[choix], min, max));
+            foreach (var p in polys)
+            {
+                p.Fill = fill;
+                p.Stroke = new SolidColorBrush(choisi ? Color.FromArgb(255, 20, 20, 20) : Color.FromArgb(255, 255, 255, 255));
+                p.StrokeThickness = (choisi ? 1.6 : 0.6) / zoom;
+            }
+        }
         foreach (var (code, polys) in parDep)
         {
             bool choisi = code == departement;
@@ -345,7 +414,11 @@ sealed class CarteSolaireView : UserControl
         }
 
         var d = CarteSolaire.departements.FirstOrDefault(x => x.code == departement);
-        info.Text = d == null
+        var pc = CarteSolaire.paysDuChoix(departement);
+        info.Text = pc != null
+            ? $"{pc.nom} : {Fmt.n(pc.hOptimale, 0)} kWh/m²/an plein sud à l'inclinaison optimale de {Fmt.n(pc.penteOptimale, 0)}° (une seule valeur pour le pays, PVGIS). "
+              + $"Avec {Fmt.n(inclinaison, 0)}° et l'orientation choisie : {Fmt.n(valeurs[departement], 0)} kWh/m²/an sur les panneaux."
+            : d == null
             ? "Aucun département choisi : tape l'adresse du projet plus bas, ou clique sur ton département (en attendant, le calcul prend une zone moyenne)."
             : $"{d.nom} ({d.code}) : {Fmt.n(d.hOptimale, 0)} kWh/m²/an plein sud à l'inclinaison optimale de {Fmt.n(d.penteOptimale, 0)}°. "
               + $"Avec {Fmt.n(inclinaison, 0)}° et l'orientation choisie : {Fmt.n(valeurs[d.code], 0)} kWh/m²/an sur les panneaux (facteur {Fmt.n(CarteSolaire.facteur(orientation, inclinaison), 2)}).";

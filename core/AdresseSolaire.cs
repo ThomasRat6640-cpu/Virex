@@ -9,7 +9,12 @@ using System.Text.Json.Nodes;
 namespace CalculLibre.Core;
 
 /// Adresse trouvée : libellé complet, position (degrés) et département (code INSEE, ex. "63", "2A").
-public sealed record AdresseTrouvee(string libelle, double lon, double lat, string departement);
+/// `departement` : code du département (France) ou choix « pays:XXX » du calculateur (pays européen) ; vide si hors du calcul.
+/// `pays` : code à deux lettres du pays (FR pour la France).
+public sealed record AdresseTrouvee(string libelle, double lon, double lat, string departement, string pays = "FR")
+{
+    public bool enFrance => pays == "FR";
+}
 
 /// Bâtiment à l'adresse, en mètres autour du point de l'adresse (x vers l'est, y vers le nord).
 /// `hauteur` : hauteur des murs (m) ; `etages` : nombre d'étages (0 = inconnu) ; `dedans` : l'adresse tombe dans son emprise.
@@ -119,6 +124,67 @@ public static class AdresseSolaire
             int etages = (int)Nombre(p?["nombre_d_etages"]);
             if (h <= 0) h = etages > 0 ? etages * 2.8 : 3;
             meilleur = new Batiment(contour, Math.Round(h, 1), etages, p?["usage_1"]?.GetValue<string>() ?? "", dedans);
+            distance = d;
+        }
+        return meilleur;
+    }
+
+    // ——— Hors de France : OpenStreetMap (adresse : Nominatim ; bâtiment : Overpass). Données © les contributeurs d'OpenStreetMap, licence ODbL.
+    public const string sourceOsm = "Adresse et bâtiment hors de France : © les contributeurs d'OpenStreetMap (licence ODbL), services Nominatim et Overpass";
+
+    /// Recherche d'adresse dans le monde (Nominatim) ; à n'appeler qu'à la validation (une demande par seconde au plus).
+    public static string urlRechercheMonde(string texte, int nombre = 5)
+        => $"https://nominatim.openstreetmap.org/search?q={Uri.EscapeDataString(texte.Trim())}&format=jsonv2&limit={nombre}&addressdetails=1&accept-language=fr";
+
+    /// Propositions de Nominatim : pays (code à deux lettres) et choix du calculateur (département en France, pays européen sinon).
+    public static List<AdresseTrouvee> lireAdressesMonde(string json)
+    {
+        var l = new List<AdresseTrouvee>();
+        JsonNode? racine;
+        try { racine = JsonNode.Parse(json); } catch { return l; }
+        foreach (var r in (racine as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (!double.TryParse(r["lat"]?.GetValue<string>(), NumberStyles.Float, CultureInfo.InvariantCulture, out var lat)
+                || !double.TryParse(r["lon"]?.GetValue<string>(), NumberStyles.Float, CultureInfo.InvariantCulture, out var lon)) continue;
+            string pays = (r["address"]?["country_code"]?.GetValue<string>() ?? "").ToUpperInvariant();
+            string choix = pays == "FR" ? CarteSolaire.departementEn(lon, lat)?.code ?? "" : CarteSolaire.paysIso2(pays)?.choix ?? "";
+            l.Add(new AdresseTrouvee(r["display_name"]?.GetValue<string>() ?? "", lon, lat, choix, pays.Length == 2 ? pays : "??"));
+        }
+        return l;
+    }
+
+    /// Serveurs publics Overpass, essayés dans l'ordre (ils sont souvent saturés).
+    public static readonly string[] serveursOverpass = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+
+    /// Requête Overpass : bâtiments à moins de 30 m du point, avec leur contour et leurs étiquettes.
+    public static string requeteBatimentsOsm(double lon, double lat)
+        => string.Create(CultureInfo.InvariantCulture, $"[out:json][timeout:20];way[\"building\"](around:30,{lat:0.######},{lon:0.######});out geom tags;");
+
+    /// Bâtiment d'OpenStreetMap à l'adresse : celui qui contient le point, sinon le plus proche. Hauteur : étiquette `height`,
+    /// sinon `building:levels` × 3 m, sinon 6 m (deux niveaux). Null s'il n'y en a aucun.
+    public static Batiment? lireBatimentOsm(string json, double lon, double lat)
+    {
+        JsonNode? racine;
+        try { racine = JsonNode.Parse(json); } catch { return null; }
+        double kx = 111_320 * Math.Cos(lat * Math.PI / 180), ky = 110_574;
+        Batiment? meilleur = null; double distance = double.MaxValue;
+        foreach (var w in (racine?["elements"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            var pts = (w["geometry"] as JsonArray ?? []).OfType<JsonObject>()
+                .Select(g => ((g["lon"]!.GetValue<double>() - lon) * kx, (g["lat"]!.GetValue<double>() - lat) * ky)).ToList();
+            if (pts.Count > 1 && pts[0] == pts[^1]) pts.RemoveAt(pts.Count - 1);
+            if (pts.Count < 3) continue;
+            pts = Simplifier(pts, 0.25);
+            if (Aire(pts) < 0) pts.Reverse();
+            bool dedans = Contient(pts, 0, 0);
+            double d = dedans ? 0 : DistanceAuContour(pts, 0, 0);
+            if (d >= distance) continue;
+            var t = w["tags"];
+            static double Lire(JsonNode? n) => n?.GetValue<string>() is { } s && double.TryParse(s.Replace(" m", "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var x) ? x : 0;
+            int niveaux = (int)Lire(t?["building:levels"]);
+            double h = Lire(t?["height"]);
+            if (h <= 0) h = niveaux > 0 ? niveaux * 3 : 6;
+            meilleur = new Batiment(pts, Math.Round(h, 1), niveaux, "OpenStreetMap", dedans);
             distance = d;
         }
         return meilleur;

@@ -47,7 +47,8 @@ foreach ($f in $geo.features) {
     }
     if ($anneaux.Count -eq 0) { continue }
     $nom = if ($p.NAME_FR) { $p.NAME_FR } else { $p.NAME }
-    $pays += [ordered]@{ code = $p.ADM0_A3; nom = $nom; lon = [Math]::Round([double]$p.LABEL_X, 2); lat = [Math]::Round([double]$p.LABEL_Y, 2); contours = $anneaux }
+    # iso2 : code à deux lettres (pour reconnaître le pays d'une adresse) ; europe : pays du continent européen (calculables)
+    $pays += [ordered]@{ code = $p.ADM0_A3; iso2 = $p.ISO_A2_EH; nom = $nom; europe = ($p.CONTINENT -eq 'Europe'); lon = [Math]::Round([double]$p.LABEL_X, 2); lat = [Math]::Round([double]$p.LABEL_Y, 2); contours = $anneaux }
 }
 $json = [ordered]@{ source = 'Natural Earth, Admin 0 – Countries 1:50 m v5.1.2 (domaine public) ; contours simplifiés'; cadre = @($lonMin, $lonMax, $latMin, $latMax); pays = $pays } | ConvertTo-Json -Depth 8 -Compress
 [IO.File]::WriteAllText($sortie, $json + "`n", (New-Object Text.UTF8Encoding $false))

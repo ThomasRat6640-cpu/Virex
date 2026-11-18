@@ -11,7 +11,14 @@ namespace CalculLibre.Core;
 public sealed record Departement(string code, string nom, string zone, List<List<(double lon, double lat)>> contours, double lat = 0, double lon = 0, double penteOptimale = 0, double hOptimale = 0);
 
 /// Pays voisin, pour le fond de la carte (la France est dessinée par départements) : contours et point où écrire son nom.
-public sealed record Pays(string code, string nom, double lon, double lat, List<List<(double lon, double lat)>> contours);
+/// `iso2` : code à deux lettres ; `europe` : pays européen, calculable avec `penteOptimale` (°) et `hOptimale` (kWh/m²/an, plein sud)
+/// tirés de PVGIS au point de repère du pays (latPvgis, lonPvgis).
+public sealed record Pays(string code, string nom, double lon, double lat, List<List<(double lon, double lat)>> contours,
+                         string iso2 = "", bool europe = false, double penteOptimale = 0, double hOptimale = 0, double latPvgis = 0, double lonPvgis = 0)
+{
+    /// Identifiant du pays dans la liste « dep » du calculateur photovoltaïque.
+    public string choix => "pays:" + code;
+}
 
 public static class CarteSolaire
 {
@@ -35,7 +42,9 @@ public static class CarteSolaire
         {
             var contours = (p["contours"] as JsonArray ?? []).OfType<JsonArray>()
                 .Select(a => a.OfType<JsonArray>().Select(q => (q[0]!.GetValue<double>(), q[1]!.GetValue<double>())).ToList()).ToList();
-            l.Add(new Pays(p["code"]!.GetValue<string>(), p["nom"]!.GetValue<string>(), p["lon"]!.GetValue<double>(), p["lat"]!.GetValue<double>(), contours));
+            static double N(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var x) ? x : 0;
+            l.Add(new Pays(p["code"]!.GetValue<string>(), p["nom"]!.GetValue<string>(), N(p["lon"]), N(p["lat"]), contours,
+                           p["iso2"]?.GetValue<string>() ?? "", p["europe"]?.GetValue<bool>() ?? false, N(p["penteOptimale"]), N(p["hOptimale"]), N(p["latPvgis"]), N(p["lonPvgis"])));
         }
         return l;
     }
@@ -86,8 +95,25 @@ public static class CarteSolaire
 
     /// Irradiation annuelle reçue par le plan des panneaux dans un département (kWh/m²/an) : H optimale PVGIS du département
     /// × facteur d'orientation et d'inclinaison du calculateur. × PR = le productible spécifique du calculateur.
+    /// Pays européens calculables (avec une valeur PVGIS), par nom.
+    public static IEnumerable<Pays> paysCalculables => pays.Where(p => p.europe && p.hOptimale > 0).OrderBy(p => SansAccents(p.nom), StringComparer.OrdinalIgnoreCase);
+
+    // Tri alphabétique sans accents (Égypte avec les E), sans dépendre des réglages de langue de l'ordinateur
+    // (table écrite à la main : la normalisation Unicode n'est pas disponible partout, ex. bibliothèque native du Mac)
+    static string SansAccents(string s)
+    {
+        const string avec = "ÅÀÂÄÁåàâäáÉÈÊËéèêëÎÏÍîïíÔÖÓôöóÛÜÙÚûüùúÇç", sans = "AAAAAaaaaaEEEEeeeeIIIiiiOOOoooUUUUuuuuCc";
+        return new string(s.Select(c => avec.IndexOf(c) is var k && k >= 0 ? sans[k] : c).ToArray());
+    }
+
+    /// Pays d'un choix « pays:XXX » de la liste du calculateur (null sinon).
+    public static Pays? paysDuChoix(string choix) => choix.StartsWith("pays:") ? pays.FirstOrDefault(p => p.choix == choix && p.hOptimale > 0) : null;
+
+    /// Pays européen calculable d'un code à deux lettres (adresse à l'étranger), ou null.
+    public static Pays? paysIso2(string iso2) => pays.FirstOrDefault(p => p.europe && p.hOptimale > 0 && string.Equals(p.iso2, iso2, StringComparison.OrdinalIgnoreCase));
+
     public static double irradiationDepartement(string code, string orientation, double inclinaison)
-        => (departements.FirstOrDefault(d => d.code == code)?.hOptimale ?? 0) * facteur(orientation, inclinaison);
+        => (departements.FirstOrDefault(d => d.code == code)?.hOptimale ?? paysDuChoix(code)?.hOptimale ?? 0) * facteur(orientation, inclinaison);
 
     /// Département qui contient le point (longitude, latitude), ou null (en mer, hors de la métropole).
     public static Departement? departementEn(double lon, double lat)

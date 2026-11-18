@@ -142,11 +142,26 @@ sealed class VueSatellite : UserControl
         return (a.lon + decX / (111_320 * Math.Cos(a.lat * Math.PI / 180)), a.lat + decY / 110_574);
     }
 
+    /// Pas de la grille (m) : environ huit carreaux sur la largeur de la vue.
+    double PasGrille() { double c = 2 * niveaux[niveau] / 8; foreach (var p in new[] { 2.0, 5, 10, 20, 50, 100, 200, 500 }) if (p >= c) return p; return 1000; }
+
     void Charger()
     {
         if (adresse == null) return;
         int n = ++demande;
         var (lon, lat) = Centre();
+        double coteGrille = 2 * niveaux[niveau];
+        if (!adresse.enFrance)
+        {
+            // Hors de France : pas de photo aérienne libre ; une grille à l'échelle sert à situer et dessiner le bâtiment
+            photo.Source = null;
+            etat.Text = "Photo aérienne disponible en France seulement : la grille (un carreau = " + Fmt.u(PasGrille(), "m", 0) + ") sert à dessiner le bâtiment à l'échelle. " + AdresseSolaire.sourceOsm + ".";
+            plus.IsEnabled = niveau > 0; moins.IsEnabled = niveau < niveaux.Length - 1;
+            recentrer.Visibility = decX != 0 || decY != 0 ? Visibility.Visible : Visibility.Collapsed;
+            echelle.Text = $"Largeur de la vue : {Fmt.n(coteGrille, 0)} m";
+            Dessiner();
+            return;
+        }
         var bitmap = new BitmapImage();
         bitmap.ImageOpened += (_, _) => { if (n == demande) etat.Text = AdresseSolaire.sourcePhoto + "."; };
         bitmap.ImageFailed += (_, _) => { if (n == demande) etat.Text = "Photo aérienne indisponible (pas de connexion, ou service de l'IGN injoignable)."; };
@@ -166,11 +181,20 @@ sealed class VueSatellite : UserControl
         dessus.Children.Clear();
         if (adresse == null) return;
         double demi = niveaux[niveau];
+        if (!adresse.enFrance)
+        {
+            // Grille métrique (hors de France), lignes toutes les PasGrille() mètres
+            double pas = PasGrille() / (2 * demi) * Pixels;
+            var trait = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255));
+            for (double x = Pixels / 2.0 % pas; x < Pixels; x += pas) dessus.Children.Add(new Line { X1 = x, Y1 = 0, X2 = x, Y2 = Pixels, Stroke = trait, StrokeThickness = 1 });
+            for (double y = Pixels / 2.0 % pas; y < Pixels; y += pas) dessus.Children.Add(new Line { X1 = 0, Y1 = y, X2 = Pixels, Y2 = y, Stroke = trait, StrokeThickness = 1 });
+        }
         // Les points sont en mètres autour de l'adresse ; la photo est centrée sur l'adresse décalée
         (double, double) P(double x, double y) => AdresseSolaire.versPhoto(x - decX, y - decY, demi, Pixels);
         // Mode dessin : boutons, aide, contour en cours (cyan) avec ses points
         dessiner.Visibility = dessin ? Visibility.Collapsed : Visibility.Visible;
-        dessiner.Content = batiment == null ? "Dessiner le bâtiment sur la photo" : "Redessiner le bâtiment sur la photo";
+        string ou = adresse.enFrance ? "la photo" : "la grille";
+        dessiner.Content = batiment == null ? $"Dessiner le bâtiment sur {ou}" : $"Redessiner le bâtiment sur {ou}";
         outilsDessin.Visibility = dessin ? Visibility.Visible : Visibility.Collapsed;
         terminer.IsEnabled = points.Count >= 3; retirer.IsEnabled = points.Count > 0;
         aideDessin.Text = $"Clique sur chaque coin du toit, l'un après l'autre ({points.Count} point(s)). Zoome si besoin. Puis saisis la hauteur des murs et « Terminer le bâtiment ».";

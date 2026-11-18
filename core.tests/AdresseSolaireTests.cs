@@ -96,3 +96,38 @@ public class AdresseSolaireTests
         Assert.Equal(20, AdresseSolaire.azimutPanExpose(AdresseSolaire.directionFaitage(carre)), 0);
     }
 }
+
+public class AdresseEtrangerTests
+{
+    [Fact]
+    public void AdresseEnEspagne()
+    {
+        // Réponse de Nominatim (format jsonv2) : l'adresse donne le pays et le choix « pays:ESP » du calculateur
+        const string json = "[{\"lat\":\"40.4155\",\"lon\":\"-3.7074\",\"display_name\":\"Plaza Mayor, Madrid, Espagne\",\"address\":{\"country_code\":\"es\"}},"
+                          + "{\"lat\":\"45.7797\",\"lon\":\"3.0861\",\"display_name\":\"Clermont-Ferrand, France\",\"address\":{\"country_code\":\"fr\"}}]";
+        var l = AdresseSolaire.lireAdressesMonde(json);
+        Assert.Equal(2, l.Count);
+        Assert.Equal("ES", l[0].pays); Assert.False(l[0].enFrance);
+        Assert.Equal("pays:ESP", l[0].departement);
+        Assert.Equal("63", l[1].departement); Assert.True(l[1].enFrance);   // en France : le département, par la carte
+        Assert.Contains("nominatim.openstreetmap.org", AdresseSolaire.urlRechercheMonde("Plaza Mayor Madrid"));
+        Assert.Empty(AdresseSolaire.lireAdressesMonde("pas du json"));
+    }
+
+    [Fact]
+    public void BatimentOpenStreetMap()
+    {
+        // Carré de 10 m autour du point, 4 niveaux sans hauteur : 4 × 3 m
+        double lon = -3.7074, lat = 40.4155, kx = 111_320 * Math.Cos(lat * Math.PI / 180), ky = 110_574;
+        string P(double x, double y) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{{\"lat\":{lat + y / ky:0.########},\"lon\":{lon + x / kx:0.########}}}");
+        string json = "{\"elements\":[{\"type\":\"way\",\"tags\":{\"building\":\"yes\",\"building:levels\":\"4\"},\"geometry\":["
+                    + string.Join(",", P(-5, -5), P(5, -5), P(5, 5), P(-5, 5), P(-5, -5)) + "]}]}";
+        var b = AdresseSolaire.lireBatimentOsm(json, lon, lat)!;
+        Assert.True(b.dedans);
+        Assert.Equal(100, b.surface, 0);
+        Assert.Equal(12, b.hauteur);
+        Assert.Equal(4, b.etages);
+        Assert.Null(AdresseSolaire.lireBatimentOsm("{\"elements\":[]}", lon, lat));
+        Assert.Contains("around:30,40.4155,-3.7074", AdresseSolaire.requeteBatimentsOsm(lon, lat));
+    }
+}

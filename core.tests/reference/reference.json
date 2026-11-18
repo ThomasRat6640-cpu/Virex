@@ -753585,16 +753585,196 @@
             {
               "id" : "95",
               "label" : "95 — Val-d'Oise"
+            },
+            {
+              "id" : "pays:ALD",
+              "label" : "Åland (pays)"
+            },
+            {
+              "id" : "pays:ALB",
+              "label" : "Albanie (pays)"
+            },
+            {
+              "id" : "pays:DEU",
+              "label" : "Allemagne (pays)"
+            },
+            {
+              "id" : "pays:AND",
+              "label" : "Andorre (pays)"
+            },
+            {
+              "id" : "pays:AUT",
+              "label" : "Autriche (pays)"
+            },
+            {
+              "id" : "pays:BEL",
+              "label" : "Belgique (pays)"
+            },
+            {
+              "id" : "pays:BLR",
+              "label" : "Biélorussie (pays)"
+            },
+            {
+              "id" : "pays:BIH",
+              "label" : "Bosnie-Herzégovine (pays)"
+            },
+            {
+              "id" : "pays:BGR",
+              "label" : "Bulgarie (pays)"
+            },
+            {
+              "id" : "pays:HRV",
+              "label" : "Croatie (pays)"
+            },
+            {
+              "id" : "pays:DNK",
+              "label" : "Danemark (pays)"
+            },
+            {
+              "id" : "pays:ESP",
+              "label" : "Espagne (pays)"
+            },
+            {
+              "id" : "pays:EST",
+              "label" : "Estonie (pays)"
+            },
+            {
+              "id" : "pays:FIN",
+              "label" : "Finlande (pays)"
+            },
+            {
+              "id" : "pays:GRC",
+              "label" : "Grèce (pays)"
+            },
+            {
+              "id" : "pays:HUN",
+              "label" : "Hongrie (pays)"
+            },
+            {
+              "id" : "pays:IMN",
+              "label" : "île de Man (pays)"
+            },
+            {
+              "id" : "pays:FRO",
+              "label" : "îles Féroé (pays)"
+            },
+            {
+              "id" : "pays:IRL",
+              "label" : "Irlande (pays)"
+            },
+            {
+              "id" : "pays:ISL",
+              "label" : "Islande (pays)"
+            },
+            {
+              "id" : "pays:ITA",
+              "label" : "Italie (pays)"
+            },
+            {
+              "id" : "pays:JEY",
+              "label" : "Jersey (pays)"
+            },
+            {
+              "id" : "pays:KOS",
+              "label" : "Kosovo (pays)"
+            },
+            {
+              "id" : "pays:LVA",
+              "label" : "Lettonie (pays)"
+            },
+            {
+              "id" : "pays:LIE",
+              "label" : "Liechtenstein (pays)"
+            },
+            {
+              "id" : "pays:LTU",
+              "label" : "Lituanie (pays)"
+            },
+            {
+              "id" : "pays:LUX",
+              "label" : "Luxembourg (pays)"
+            },
+            {
+              "id" : "pays:MKD",
+              "label" : "Macédoine du Nord (pays)"
+            },
+            {
+              "id" : "pays:MLT",
+              "label" : "Malte (pays)"
+            },
+            {
+              "id" : "pays:MDA",
+              "label" : "Moldavie (pays)"
+            },
+            {
+              "id" : "pays:MNE",
+              "label" : "Monténégro (pays)"
+            },
+            {
+              "id" : "pays:NOR",
+              "label" : "Norvège (pays)"
+            },
+            {
+              "id" : "pays:NLD",
+              "label" : "Pays-Bas (pays)"
+            },
+            {
+              "id" : "pays:POL",
+              "label" : "Pologne (pays)"
+            },
+            {
+              "id" : "pays:PRT",
+              "label" : "Portugal (pays)"
+            },
+            {
+              "id" : "pays:ROU",
+              "label" : "Roumanie (pays)"
+            },
+            {
+              "id" : "pays:GBR",
+              "label" : "Royaume-Uni (pays)"
+            },
+            {
+              "id" : "pays:RUS",
+              "label" : "Russie (pays)"
+            },
+            {
+              "id" : "pays:SRB",
+              "label" : "Serbie (pays)"
+            },
+            {
+              "id" : "pays:SVK",
+              "label" : "Slovaquie (pays)"
+            },
+            {
+              "id" : "pays:SVN",
+              "label" : "Slovénie (pays)"
+            },
+            {
+              "id" : "pays:SWE",
+              "label" : "Suède (pays)"
+            },
+            {
+              "id" : "pays:CHE",
+              "label" : "Suisse (pays)"
+            },
+            {
+              "id" : "pays:CZE",
+              "label" : "Tchéquie (pays)"
+            },
+            {
+              "id" : "pays:UKR",
+              "label" : "Ukraine (pays)"
             }
           ],
           "default" : {
             "s" : ""
           },
           "group" : "Site",
-          "help" : "Ensoleillement du département (PVGIS). Laisser « Par grande zone » pour l'ancienne méthode.",
+          "help" : "Ensoleillement du département ou du pays européen (PVGIS). Laisser « Par grande zone » pour l'ancienne méthode.",
           "id" : "dep",
           "kind" : "choice",
-          "label" : "Département"
+          "label" : "Département ou pays"
         },
         {
           "choices" : [
