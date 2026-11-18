@@ -200,6 +200,8 @@ sealed class CalculatorView : UserControl
                     vue3D = new Installation3D { Margin = new Thickness(0, 10, 0, 0) };
                     // Bouton de la vue 3D : reprendre l'orientation du toit réel dans le calcul
                     vue3D.OrientationDuToit = o => Appliquer(x => x.id == "orient" ? Value.text(o) : values[x.id]);
+                    // Toit plein : puissance visée ramenée à ce qui tient (arrondie vers le bas au centième de kWc, pour que le calcul trouve ce nombre)
+                    vue3D.LimiterPanneaux = n => Appliquer(x => x.id == "pvise" ? Value.number(Math.Floor(n * values["pu"].asNumber / 10) / 100) : values[x.id]);
                     avecCarte.Children.Add(vue3D);
                     return avecCarte;
                 }

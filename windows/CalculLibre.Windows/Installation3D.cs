@@ -96,6 +96,12 @@ sealed class Installation3D : UserControl
     // Sens du toit : le faîtage est deviné le long des grands murs ; ce bouton le tourne de 90° si la pente n'est pas la bonne
     bool faitageTourne; Batiment? batimentInverse;
     readonly Button boutonInverser = new() { Content = "Inverser le sens du toit (pente pas dans le bon sens)", Visibility = Visibility.Collapsed };
+    // Place sur le toit : nombre de panneaux du calcul qui tiennent ; au-delà, alerte et bouton pour limiter le calcul
+    int capacite;
+    readonly TextBlock alerte = new() { FontSize = 13, TextWrapping = TextWrapping.Wrap, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+    readonly Button boutonLimiter = new() { Visibility = Visibility.Collapsed };
+    /// Appelé avec le nombre de panneaux qui tiennent sur le toit (bouton « Limiter le calcul »).
+    public Action<int>? LimiterPanneaux;
     double Faitage(Batiment b) => (AdresseSolaire.directionFaitage(b) + (faitageTourne ? 90 : 0)) % 180;
     readonly Button boutonOrientation = new() { Content = "Prendre l'orientation de ce toit pour le calcul", Visibility = Visibility.Collapsed };
 
@@ -140,6 +146,10 @@ sealed class Installation3D : UserControl
         cadre.PointerWheelChanged += (_, e) => { Zoomer(e.GetCurrentPoint(cadre).Properties.MouseWheelDelta > 0 ? 1.2 : 1 / 1.2); e.Handled = true; };
         rotation.ValueChanged += (_, e) => { lacet = e.NewValue; Dessiner(); };
         corps.Children.Add(new Viewbox { Child = cadre, Stretch = Stretch.Uniform, MaxWidth = W, HorizontalAlignment = HorizontalAlignment.Left });
+        // Nombre de panneaux du calcul posés sur le toit, et alerte si le toit est plein
+        boutonLimiter.Click += (_, _) => { if (capacite > 0) LimiterPanneaux?.Invoke(capacite); };
+        corps.Children.Add(alerte);
+        corps.Children.Add(boutonLimiter);
         // Zoom et recentrage
         var zoom = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var moins = new Button { Content = "−", MinWidth = 36 }; var plus = new Button { Content = "+", MinWidth = 36 }; var recentrer = new Button { Content = "Recentrer la vue" };
@@ -364,6 +374,16 @@ sealed class Installation3D : UserControl
         // Les triangles de photo débordent de leur cadre avant transformation : on coupe au cadre du dessin
         sk.canvas.Clip = new RectangleGeometry { Rect = new global::Windows.Foundation.Rect(0, 0, W, H) };
         dessin.Content = sk.canvas;
+        // Compteur dans l'image : panneaux posés / panneaux du calcul (rouge si le toit est plein)
+        bool plein = panneaux > capacite;
+        sk.text($"{poses} / {panneaux} panneaux", new P(12, H - 14), 13, plein ? Color.FromArgb(255, 200, 30, 30) : Color.FromArgb(255, 20, 90, 40), bold: true, v: VA.middle,
+                bg: Color.FromArgb(225, 255, 255, 255));
+        alerte.Foreground = new SolidColorBrush(plein ? Color.FromArgb(255, 210, 40, 40) : Color.FromArgb(255, 40, 150, 70));
+        alerte.Text = plein
+            ? $"Toit plein : le calcul demande {panneaux} panneaux, seuls {capacite} tiennent sur le toit. Les {panneaux - capacite} autres ne sont pas posés : réduis la puissance visée."
+            : $"{panneaux} panneau(x) du calcul posé(s) sur le toit ; place restante pour {capacite - panneaux} panneau(x) de plus ({capacite} au maximum).";
+        boutonLimiter.Content = $"Limiter le calcul à {capacite} panneaux (ce qui tient sur le toit)";
+        boutonLimiter.Visibility = plein && capacite > 0 && LimiterPanneaux != null ? Visibility.Visible : Visibility.Collapsed;
 
         string nomOrient = orientation switch { "seso" => "sud-est / sud-ouest", "eo" => "est / ouest", _ => "sud" };
         boutonInverser.Visibility = batiment != null && forme.StartsWith("toit à deux") ? Visibility.Visible : Visibility.Collapsed;
@@ -418,7 +438,8 @@ sealed class Installation3D : UserControl
         double l = 1.13, h = surfacePanneau / l, marge = 0.4, jeu = 0.03;
         double rampant = demi / Math.Cos(pente * Math.PI / 180);
         int colonnes = Math.Max(0, (int)((Longueur - 2 * marge + jeu) / (l + jeu))), rangees = Math.Max(0, (int)((rampant - 2 * marge + jeu) / (h + jeu)));
-        poses = Math.Min(panneaux, colonnes * rangees);
+        capacite = colonnes * rangees;
+        poses = Math.Min(panneaux, capacite);
         // Repère sur le pan : u le long du faîtage, v vers le faîtage, légèrement au-dessus des tuiles
         var u = new V(1, 0, 0); var v = new V(0, Math.Cos(pente * Math.PI / 180), Math.Sin(pente * Math.PI / 180)); var nrm = new V(0, -v.z, v.y);
         var origine = new V(-L, -demi, Murs) + nrm * 0.08;
@@ -524,7 +545,8 @@ sealed class Installation3D : UserControl
                     if (new[] { Plan(a, m), Plan(a + l, m), Plan(a + l, m + h), Plan(a, m + h) }.All(p => Libre(p.x, p.y))) rangee.Add((a, m));
                 places.AddRange(rangee);
             }
-            poses = Math.Min(panneaux, places.Count);
+            capacite = places.Count;
+            poses = Math.Min(panneaux, capacite);
             if (panExpose >= 0)
                 foreach (var (a, m) in places.Take(poses))
                     faces.Add(new([Sur(a, m), Sur(a + l, m), Sur(a + l, m + h), Sur(a, m + h)], bleu, true, cadre, 0.8, support: panExpose));
@@ -549,7 +571,8 @@ sealed class Installation3D : UserControl
             for (double y = -rayon; y <= rayon; y += pas)
                 for (double x = -rayon; x <= rayon; x += l + jeu)
                     if (new[] { R(x, y), R(x + l, y), R(x + l, y + h * cosp), R(x, y + h * cosp) }.All(p => Libre(p.x, p.y))) places.Add((x, y));
-            poses = Math.Min(panneaux, places.Count);
+            capacite = places.Count;
+            poses = Math.Min(panneaux, capacite);
             V P3(double x, double y, double z) { var p = R(x, y); return new V(p.x, p.y, z); }
             foreach (var (x, y) in places.Take(poses))
                 faces.Add(new([P3(x, y, murs + 0.15), P3(x + l, y, murs + 0.15), P3(x + l, y + h * cosp, murs + 0.15 + h * sinp), P3(x, y + h * cosp, murs + 0.15 + h * sinp)],
