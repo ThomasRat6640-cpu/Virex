@@ -7,6 +7,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Microsoft.UI.Xaml.Shapes;
 using Color = global::Windows.UI.Color;
 
 namespace CalculLibre.Windows;
@@ -27,7 +29,47 @@ sealed class Installation3D : UserControl
     /// `support` : numéro de la face sur laquelle celle-ci est posée (panneau sur le toit, porte sur le mur) ; elle est dessinée
     /// juste après son support, et seulement s'il est vu de face (sinon le tri par profondeur la ferait passer derrière).
     /// `toiture` : face du toit du bâtiment réel, dessinée après tous les murs (vu d'en haut, un toit n'est jamais caché par ses propres murs).
-    sealed record Face(V[] pts, Color couleur, bool ombree = true, Color? trait = null, double epaisseur = 0.6, int support = -1, bool toiture = false);
+    /// `photo` : face recouverte de la photo aérienne (sol et toits du bâtiment réel) ; `sol` : morceau du sol, dessiné en premier.
+    sealed record Face(V[] pts, Color couleur, bool ombree = true, Color? trait = null, double epaisseur = 0.6, int support = -1, bool toiture = false,
+                       bool photo = false, bool sol = false);
+
+    // Photo aérienne plaquée sur le sol et les toits : carrée, centrée sur le centre du bâtiment, `photoDemi` m de chaque côté
+    const int PixelsPhoto = 1024;
+    BitmapImage? photoSol; string photoCle = ""; double photoDemi;
+
+    /// Charge (une fois par bâtiment et par cadre) la photo aérienne centrée sur le bâtiment.
+    void ChargerPhoto(double lon, double lat, double demi)
+    {
+        string cle = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{lon:0.0000000},{lat:0.0000000},{demi:0.0}");
+        if (cle == photoCle) return;
+        photoCle = cle; photoDemi = demi;
+        var image = new BitmapImage { DecodePixelWidth = PixelsPhoto };
+        image.ImageFailed += (_, _) => { if (photoSol == image) { photoSol = null; Dessiner(); } };
+        image.UriSource = new Uri(AdresseSolaire.urlPhoto(lon, lat, demi, PixelsPhoto));
+        photoSol = image;
+    }
+
+    /// Ajoute au dessin un triangle de la photo : `ecran` (repère du dessin, axe vertical vers le haut) et `plan` (m, autour du centre de la photo).
+    /// La photo est posée par une transformation affine exacte aux trois sommets ; le polygone est tracé dans le repère de la photo
+    /// avec deux pointes sans surface vers ses coins (0, 0) et (N, N), pour que l'image remplisse exactement son cadre.
+    static void Triangle(Canvas toile, double hauteur, ImageSource photo, double demi, P[] ecran, (double x, double y)[] plan)
+    {
+        var uv = plan.Select(q => AdresseSolaire.versPhoto(q.x, q.y, demi, PixelsPhoto)).ToArray();
+        var xy = ecran.Select(p => (x: p.x, y: hauteur - p.y)).ToArray();
+        double du1 = uv[1].px - uv[0].px, dv1 = uv[1].py - uv[0].py, du2 = uv[2].px - uv[0].px, dv2 = uv[2].py - uv[0].py;
+        double det = du1 * dv2 - du2 * dv1;
+        if (Math.Abs(det) < 1e-6) return;
+        double dx1 = xy[1].x - xy[0].x, dy1 = xy[1].y - xy[0].y, dx2 = xy[2].x - xy[0].x, dy2 = xy[2].y - xy[0].y;
+        double m11 = (dx1 * dv2 - dx2 * dv1) / det, m21 = (du1 * dx2 - du2 * dx1) / det;
+        double m12 = (dy1 * dv2 - dy2 * dv1) / det, m22 = (du1 * dy2 - du2 * dy1) / det;
+        var matrice = new Matrix(m11, m12, m21, m22, xy[0].x - (uv[0].px * m11 + uv[0].py * m21), xy[0].y - (uv[0].px * m12 + uv[0].py * m22));
+        // Petit débord (0,6 px de photo) pour cacher les joints entre triangles voisins
+        double gx = uv.Average(q => q.px), gy = uv.Average(q => q.py);
+        var pts = new PointCollection();
+        var a = uv.Select(q => { double d = Math.Sqrt((q.px - gx) * (q.px - gx) + (q.py - gy) * (q.py - gy)); double k = d > 0 ? 1 + 0.6 / d : 1; return new global::Windows.Foundation.Point(gx + (q.px - gx) * k, gy + (q.py - gy) * k); }).ToArray();
+        pts.Add(a[0]); pts.Add(new(0, 0)); pts.Add(a[0]); pts.Add(a[1]); pts.Add(a[2]); pts.Add(new(PixelsPhoto, PixelsPhoto)); pts.Add(a[2]);
+        toile.Children.Add(new Polygon { Points = pts, Fill = new ImageBrush { ImageSource = photo, Stretch = Stretch.Fill }, RenderTransform = new MatrixTransform { Matrix = matrice }, IsHitTestVisible = false });
+    }
 
     const double W = 620, H = 380;
     // Maison (m) : longueur le long du faîtage, profondeur, hauteur des murs
@@ -134,7 +176,7 @@ sealed class Installation3D : UserControl
         }
         var ordre = new List<Face>();
         var surSupport = faces.Where(f => f.support >= 0).ToList();
-        foreach (var (f, k) in faces.Select((f, k) => (f, k)).Where(x => x.f.support < 0).OrderBy(x => x.k == 0 ? 0 : x.f.toiture ? 2 : 1).ThenBy(x => x.f.pts.Average(p => p.Dot(oeil))))
+        foreach (var (f, k) in faces.Select((f, k) => (f, k)).Where(x => x.f.support < 0).OrderBy(x => x.k == 0 ? -1 : x.f.sol ? 0 : x.f.toiture ? 2 : 1).ThenBy(x => x.f.pts.Average(p => p.Dot(oeil))))
         {
             ordre.Add(f);
             if (VueDeFace(f)) ordre.AddRange(surSupport.Where(x => x.support == k));
@@ -145,7 +187,28 @@ sealed class Installation3D : UserControl
             if (n.Dot(oeil) < 0) n *= -1;   // faces vues des deux côtés : on éclaire la face tournée vers l'observateur
             double lum = f.ombree ? 0.55 + 0.45 * Math.Max(0, n.Dot(soleil)) : 1;
             var c = Color.FromArgb(255, (byte)(f.couleur.R * lum), (byte)(f.couleur.G * lum), (byte)(f.couleur.B * lum));
-            sk.path(f.pts.Select(p => Projeter(p, out _)), f.trait ?? Color.FromArgb(255, 60, 60, 60), close: true, fill: c, w: f.epaisseur);
+            var ecran = f.pts.Select(p => Projeter(p, out _)).ToArray();
+            if (f.photo && photoSol != null)
+            {
+                // Photo aérienne : en éventail depuis le premier sommet si la face est convexe (sol, pans simples),
+                // sinon une seule pose affine sur trois sommets éloignés
+                sk.path(ecran, null, close: true, fill: c, w: 0);   // fond de couleur, visible tant que la photo charge
+                var plan = f.pts.Select(p => (p.x, p.y)).ToArray();
+                if (Convexe(plan))
+                    for (int i = 1; i + 1 < plan.Length; i++)
+                        Triangle(sk.canvas, H, photoSol, photoDemi, [ecran[0], ecran[i], ecran[i + 1]], [plan[0], plan[i], plan[i + 1]]);
+                else
+                {
+                    int i1 = plan.Length / 3, i2 = 2 * plan.Length / 3;
+                    var pts = new PointCollection();
+                    foreach (var q in plan) { var (px, py) = AdresseSolaire.versPhoto(q.x, q.y, photoDemi, PixelsPhoto); pts.Add(new(px, py)); }
+                    Triangle(sk.canvas, H, photoSol, photoDemi, [ecran[0], ecran[i1], ecran[i2]], [plan[0], plan[i1], plan[i2]]);
+                    // On remplace le triangle par la face entière (même pose affine)
+                    if (sk.canvas.Children[^1] is Polygon tri) { pts.Add(pts[0]); pts.Add(new(0, 0)); pts.Add(pts[0]); pts.Add(new(PixelsPhoto, PixelsPhoto)); pts.Add(pts[0]); tri.Points = pts; }
+                }
+                if (f.trait != null) sk.path(ecran, f.trait, close: true, w: f.epaisseur);
+            }
+            else sk.path(ecran, f.trait ?? Color.FromArgb(255, 60, 60, 60), close: true, fill: c, w: f.epaisseur);
         }
         // Rose des vents au sol et soleil au sud
         double e = rayon / 7.5;   // échelle des repères selon la taille de la scène
@@ -166,6 +229,8 @@ sealed class Installation3D : UserControl
         }
         var ps = Projeter(soleil * (30 * e) + new V(0, 0, centreZ - 2.5), out _);
         if (ps.x > 10 && ps.x < W - 10 && ps.y > 10 && ps.y < H - 10) sk.circle(ps, 11, Color.FromArgb(255, 255, 208, 64), Color.FromArgb(255, 240, 160, 20), 1.2);
+        // Les triangles de photo débordent de leur cadre avant transformation : on coupe au cadre du dessin
+        sk.canvas.Clip = new RectangleGeometry { Rect = new global::Windows.Foundation.Rect(0, 0, W, H) };
         dessin.Content = sk.canvas;
 
         string nomOrient = orientation switch { "seso" => "sud-est / sud-ouest", "eo" => "est / ouest", _ => "sud" };
@@ -178,7 +243,7 @@ sealed class Installation3D : UserControl
             string sens = Math.Abs(az) < 0.5 ? "plein sud" : $"{Fmt.n(Math.Abs(az), 0)}° vers l'{(az < 0 ? "est" : "ouest")} depuis le sud";
             boutonOrientation.Visibility = proche != orientation && OrientationDuToit != null ? Visibility.Visible : Visibility.Collapsed;
             info.Text = $"{adresse?.libelle} : soleil à {Fmt.n(90 - latitude, 0)}° au-dessus de l'horizon à midi aux équinoxes. "
-                      + $"Bâtiment réel : {Fmt.n(batiment.surface, 0)} m² au sol, {Fmt.n(batiment.hauteur, 1)} m de haut, {forme}. "
+                      + (batiment.usage.StartsWith("Dessiné") ? "Bâtiment dessiné sur la photo : " : "Bâtiment réel : ") + $"{Fmt.n(batiment.surface, 0)} m² au sol, {Fmt.n(batiment.hauteur, 1)} m de haut, {forme}. "
                       + (forme.StartsWith("toit à deux") ? $"Pan le mieux exposé tourné {sens} (orientation du calcul la plus proche : {nomProche}). " : "")
                       + $"{poses} panneau(x) dessiné(s) sur {panneaux}" + (poses < panneaux ? " : ils ne tiennent pas tous sur ce toit." : ".")
                       + " Forme au sol réelle ; pente du toit = inclinaison saisie (la vraie pente n'est pas connue). Ombres des voisins non calculées.";
@@ -256,10 +321,24 @@ sealed class Installation3D : UserControl
         Color mur = Color.FromArgb(255, 238, 228, 210), toit = Color.FromArgb(255, 176, 92, 70), terrasse = Color.FromArgb(255, 170, 170, 165);
         Color bleu = Color.FromArgb(255, 32, 52, 110), cadre = Color.FromArgb(255, 200, 210, 225);
         double sol = rayon * 1.5;
+        // Photo aérienne centrée sur le centre du bâtiment, couvrant le sol de la scène
+        if (adresse != null)
+        {
+            double kx = 111_320 * Math.Cos(adresse.lat * Math.PI / 180), ky = 110_574;
+            ChargerPhoto(adresse.lon + cx / kx, adresse.lat + cy / ky, sol);
+        }
         var faces = new List<Face>
         {
             new([new V(-sol, -sol, -0.01), new V(sol, -sol, -0.01), new V(sol, sol, -0.01), new V(-sol, sol, -0.01)], Color.FromArgb(255, 150, 190, 120), false, Color.FromArgb(255, 150, 190, 120)),
         };
+        // Sol en 8 × 8 carreaux : la photo y est posée carreau par carreau, ce qui suit bien la perspective
+        const int carreaux = 8;
+        for (int i = 0; i < carreaux; i++)
+            for (int j = 0; j < carreaux; j++)
+            {
+                double x0 = -sol + 2 * sol * i / carreaux, x1 = -sol + 2 * sol * (i + 1) / carreaux, y0 = -sol + 2 * sol * j / carreaux, y1 = -sol + 2 * sol * (j + 1) / carreaux;
+                faces.Add(new([new V(x0, y0, -0.005), new V(x1, y0, -0.005), new V(x1, y1, -0.005), new V(x0, y1, -0.005)], Color.FromArgb(255, 150, 190, 120), false, null, 0, photo: true, sol: true));
+            }
         double l = 1.13, h = surfacePanneau / l, marge = 0.4, jeu = 0.03;
         bool Libre(double x, double y) => AdresseSolaire.Contient(plan, x, y) && DistanceBord(plan, x, y) >= marge;
         poses = 0;
@@ -296,7 +375,7 @@ sealed class Installation3D : UserControl
                 var pan = pts.Where(p => cote * (S(p) - sr) >= -1e-6).Select(p => new V(p.x, p.y, Z(p))).ToArray();
                 if (pan.Length < 3) continue;
                 if (cote == sens) panExpose = faces.Count;
-                faces.Add(new(pan, toit, toiture: true));
+                faces.Add(new(pan, toit, toiture: true, photo: true));
             }
             // Panneaux : rangées depuis le bas du pan vers le faîtage, le long du faîtage ; on garde ceux entièrement sur le pan
             double cosp = Math.Cos(pente * Math.PI / 180), sinPan = Math.Sin(pente * Math.PI / 180);
@@ -327,7 +406,7 @@ sealed class Installation3D : UserControl
                 faces.Add(new([new V(a.x, a.y, 0), new V(c.x, c.y, 0), new V(c.x, c.y, murs), new V(a.x, a.y, murs)], mur));
             }
             int dessus = faces.Count;
-            faces.Add(new(plan.Select(p => new V(p.x, p.y, murs)).ToArray(), terrasse, toiture: true));
+            faces.Add(new(plan.Select(p => new V(p.x, p.y, murs)).ToArray(), terrasse, toiture: true, photo: true));
             // Rangées tournées vers l'orientation saisie, espacées pour ne pas se faire d'ombre (≈ 2 × la hauteur du panneau relevé)
             double rot = orientation switch { "seso" => 45, "eo" => 90, _ => 0 } * Math.PI / 180;
             (double x, double y) R(double x, double y) => (x * Math.Cos(rot) - y * Math.Sin(rot), x * Math.Sin(rot) + y * Math.Cos(rot));
@@ -346,6 +425,21 @@ sealed class Installation3D : UserControl
         }
         recul = 34 * rayon / 7.5 + Math.Max(0, centreZ - 2.5) * 1.5;
         return faces;
+    }
+
+    /// Polygone convexe (tous les virages dans le même sens) ?
+    static bool Convexe((double x, double y)[] p)
+    {
+        int signe = 0;
+        for (int i = 0; i < p.Length; i++)
+        {
+            var a = p[i]; var b = p[(i + 1) % p.Length]; var c = p[(i + 2) % p.Length];
+            double z = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+            if (Math.Abs(z) < 1e-9) continue;
+            int s = Math.Sign(z);
+            if (signe == 0) signe = s; else if (s != signe) return false;
+        }
+        return true;
     }
 
     static double DistanceBord(List<(double x, double y)> c, double x, double y)

@@ -72,6 +72,15 @@ public class AdresseSolaireTests
         // Le centre au milieu, 30 m à l'est et 30 m au nord : trois quarts à droite, un quart en haut
         Assert.Equal((320.0, 320.0), AdresseSolaire.versPhoto(0, 0, 60, 640));
         Assert.Equal((480.0, 160.0), AdresseSolaire.versPhoto(30, 30, 60, 640));
+        Assert.Equal((30.0, 30.0), AdresseSolaire.depuisPhoto(480, 160, 60, 640));
+
+        // Bâtiment dessiné à la main, dans le sens des aiguilles d'une montre : remis dans l'autre sens, 10 × 8 m
+        var dessine = AdresseSolaire.batimentDessine([(-5, -4), (-5, 4), (5, 4), (5, -4)], 6)!;
+        Assert.Equal(80, dessine.surface, 3);
+        Assert.True(AdresseSolaire.Aire(dessine.emprise) > 0);
+        Assert.True(dessine.dedans);
+        Assert.True(AdresseSolaire.toitDeuxPans(dessine));
+        Assert.Null(AdresseSolaire.batimentDessine([(0, 0), (1, 1)], 6));
     }
 
     [Fact]

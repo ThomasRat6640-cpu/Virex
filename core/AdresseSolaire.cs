@@ -52,6 +52,21 @@ public static class AdresseSolaire
     public static (double px, double py) versPhoto(double x, double y, double demiCote, int pixels)
         => (pixels / 2.0 + x / (2 * demiCote) * pixels, pixels / 2.0 - y / (2 * demiCote) * pixels);
 
+    /// Inverse de `versPhoto` : point de la photo (pixels) → mètres autour du centre de la photo.
+    public static (double x, double y) depuisPhoto(double px, double py, double demiCote, int pixels)
+        => ((px - pixels / 2.0) / pixels * 2 * demiCote, (pixels / 2.0 - py) / pixels * 2 * demiCote);
+
+    /// Bâtiment dessiné à la main sur la photo aérienne (quand la BD TOPO n'a rien) : contour en mètres autour de l'adresse,
+    /// hauteur des murs saisie. Null s'il a moins de 3 points ou une surface quasi nulle.
+    public static Batiment? batimentDessine(List<(double x, double y)> contour, double hauteur)
+    {
+        var c = contour.ToList();
+        if (c.Count >= 2 && Math.Abs(c[0].x - c[^1].x) < 0.01 && Math.Abs(c[0].y - c[^1].y) < 0.01) c.RemoveAt(c.Count - 1);
+        if (c.Count < 3 || Math.Abs(Aire(c)) < 4) return null;
+        if (Aire(c) < 0) c.Reverse();
+        return new Batiment(c, Math.Round(Math.Clamp(hauteur, 2, 60), 1), 0, "Dessiné sur la photo", Contient(c, 0, 0));
+    }
+
     /// Propositions du géocodage (réponse GeoJSON). Liste vide si la réponse est illisible.
     public static List<AdresseTrouvee> lireAdresses(string json)
     {

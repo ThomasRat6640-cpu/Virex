@@ -164,6 +164,14 @@ sealed class CarteSolaireView : UserControl
         corps.Children.Add(ligneAdresse);
         corps.Children.Add(etatAdresse);
         satellite.Margin = new Thickness(0, 6, 0, 0);
+        // Bâtiment dessiné à la main sur la photo : il remplace celui de la BD TOPO (ou son absence) dans la vue 3D
+        satellite.BatimentDessine = b =>
+        {
+            if (adresse == null) return;
+            etatAdresse.Text = $"{adresse.libelle} : bâtiment dessiné sur la photo, {Fmt.n(b.surface, 0)} m² au sol, {Fmt.n(b.hauteur, 1)} m de haut.";
+            adresseChoisie(adresse, b);
+            satellite.Mettre(adresse, b);
+        };
         corps.Children.Add(satellite);
         corps.Children.Add(Ui.Text("Ensoleillement PVGIS au centre de chaque département, sans masque de relief : pour un projet, reprendre la valeur PVGIS de l'adresse exacte. " + CarteSolaire.source + ".", 11, color: Ui.Secondaire));
         Content = corps;
@@ -246,7 +254,7 @@ sealed class CarteSolaireView : UserControl
         if (n != demande || adresse != a) return;
         string dep = metropole ? "" : " Ce département n'est pas sur la carte (outre-mer) : le calcul garde la zone choisie.";
         etatAdresse.Text = b == null
-            ? $"{a.libelle} : " + (erreur.Length > 0 ? $"service des bâtiments injoignable ({erreur})" : "aucun bâtiment trouvé à moins de 30 m") + $" ; la vue 3D garde la maison type.{dep}"
+            ? $"{a.libelle} : " + (erreur.Length > 0 ? $"service des bâtiments injoignable ({erreur})" : "aucun bâtiment connu à moins de 30 m (construction récente ?)") + $" ; dessine-le sur la vue satellite ci-dessous (bouton « Dessiner le bâtiment sur la photo »), la vue 3D le montrera avec la photo.{dep}"
             : $"{a.libelle} : bâtiment de {Fmt.n(b.surface, 0)} m² au sol, {Fmt.n(b.hauteur, 1)} m de haut"
               + (b.etages > 0 ? $", {b.etages} niveau(x)" : "") + (b.dedans ? "" : " (le plus proche de l'adresse)") + $". {AdresseSolaire.source}.{dep}";
         adresseChoisie(a, b);

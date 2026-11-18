@@ -29,6 +29,16 @@ sealed class VueSatellite : UserControl
     double decX, decY;
     bool glisse; double xDepart, yDepart, decXDepart, decYDepart;
     int demande;
+    // Dessin du bâtiment à la main : clics sur la photo (points en mètres autour de l'adresse)
+    bool dessin;
+    readonly List<(double x, double y)> points = new();
+    readonly Button dessiner = new() { Content = "Dessiner le bâtiment sur la photo" }, terminer = new() { Content = "Terminer le bâtiment" },
+                    annuler = new() { Content = "Annuler" }, retirer = new() { Content = "Retirer le dernier point" };
+    readonly NumberBox hauteurMurs = new() { Header = "Hauteur des murs (m)", Value = 6, Minimum = 2, Maximum = 60, SmallChange = 0.5, SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact, Width = 170 };
+    readonly TextBlock aideDessin = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
+    readonly StackPanel outilsDessin = new() { Spacing = 6, Visibility = Visibility.Collapsed };
+    /// Appelé avec le bâtiment dessiné à la main (Terminer).
+    public Action<Batiment>? BatimentDessine;
 
     public VueSatellite()
     {
@@ -49,7 +59,20 @@ sealed class VueSatellite : UserControl
             double m = 2 * niveaux[niveau] / Pixels;
             decX = decXDepart - (p.X - xDepart) * m; decY = decYDepart + (p.Y - yDepart) * m;
         };
-        cadre.PointerReleased += (_, e) => { if (!glisse) return; glisse = false; cadre.ReleasePointerCapture(e.Pointer); image.RenderTransform = null; Charger(); };
+        cadre.PointerReleased += (_, e) =>
+        {
+            if (!glisse) return;
+            glisse = false; cadre.ReleasePointerCapture(e.Pointer); image.RenderTransform = null;
+            var p = e.GetCurrentPoint(cadre).Position;
+            if (Math.Abs(p.X - xDepart) + Math.Abs(p.Y - yDepart) < 4)
+            {
+                // Simple clic : pas de déplacement ; en mode dessin, un point du contour
+                decX = decXDepart; decY = decYDepart;
+                if (dessin) { var (x, y) = AdresseSolaire.depuisPhoto(p.X, p.Y, niveaux[niveau], Pixels); points.Add((x + decX, y + decY)); Dessiner(); }
+                return;
+            }
+            Charger();
+        };
         plus.Click += (_, _) => Zoomer(-1);
         moins.Click += (_, _) => Zoomer(1);
         recentrer.Click += (_, _) => { decX = decY = 0; Charger(); };
@@ -61,6 +84,21 @@ sealed class VueSatellite : UserControl
         var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         boutons.Children.Add(moins); boutons.Children.Add(plus); boutons.Children.Add(echelle); boutons.Children.Add(recentrer);
         corps.Children.Add(boutons);
+        dessiner.Click += (_, _) => { dessin = true; points.Clear(); Dessiner(); };
+        annuler.Click += (_, _) => { dessin = false; points.Clear(); Dessiner(); };
+        retirer.Click += (_, _) => { if (points.Count > 0) points.RemoveAt(points.Count - 1); Dessiner(); };
+        terminer.Click += (_, _) =>
+        {
+            var b = AdresseSolaire.batimentDessine(points, double.IsNaN(hauteurMurs.Value) ? 6 : hauteurMurs.Value);
+            if (b == null) { aideDessin.Text = "Il faut au moins 3 points autour du toit."; return; }
+            dessin = false; points.Clear();
+            BatimentDessine?.Invoke(b);
+        };
+        corps.Children.Add(dessiner);
+        var ligneDessin = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        ligneDessin.Children.Add(terminer); ligneDessin.Children.Add(retirer); ligneDessin.Children.Add(annuler);
+        outilsDessin.Children.Add(aideDessin); outilsDessin.Children.Add(hauteurMurs); outilsDessin.Children.Add(ligneDessin);
+        corps.Children.Add(outilsDessin);
         corps.Children.Add(etat);
         Content = corps;
         Visibility = Visibility.Collapsed;   // affichée dès qu'une adresse est choisie
@@ -70,6 +108,7 @@ sealed class VueSatellite : UserControl
     public void Mettre(AdresseTrouvee? adresse, Batiment? batiment)
     {
         bool nouvelle = adresse != this.adresse;
+        if (nouvelle) { dessin = false; points.Clear(); }
         this.adresse = adresse; this.batiment = batiment;
         Visibility = adresse != null ? Visibility.Visible : Visibility.Collapsed;
         if (adresse == null) return;
@@ -129,7 +168,27 @@ sealed class VueSatellite : UserControl
         double demi = niveaux[niveau];
         // Les points sont en mètres autour de l'adresse ; la photo est centrée sur l'adresse décalée
         (double, double) P(double x, double y) => AdresseSolaire.versPhoto(x - decX, y - decY, demi, Pixels);
-        if (batiment != null)
+        // Mode dessin : boutons, aide, contour en cours (cyan) avec ses points
+        dessiner.Visibility = dessin ? Visibility.Collapsed : Visibility.Visible;
+        dessiner.Content = batiment == null ? "Dessiner le bâtiment sur la photo" : "Redessiner le bâtiment sur la photo";
+        outilsDessin.Visibility = dessin ? Visibility.Visible : Visibility.Collapsed;
+        terminer.IsEnabled = points.Count >= 3; retirer.IsEnabled = points.Count > 0;
+        aideDessin.Text = $"Clique sur chaque coin du toit, l'un après l'autre ({points.Count} point(s)). Zoome si besoin. Puis saisis la hauteur des murs et « Terminer le bâtiment ».";
+        if (dessin)
+        {
+            var cyan = new SolidColorBrush(Color.FromArgb(255, 0, 230, 255));
+            var ligne = new PointCollection();
+            foreach (var q in points) { var (px, py) = P(q.x, q.y); ligne.Add(new(px, py)); }
+            if (points.Count >= 3) dessus.Children.Add(new Polygon { Points = ligne, Stroke = cyan, StrokeThickness = 2.5, Fill = new SolidColorBrush(Color.FromArgb(50, 0, 230, 255)) });
+            else if (points.Count == 2) dessus.Children.Add(new Polyline { Points = ligne, Stroke = cyan, StrokeThickness = 2.5 });
+            foreach (var q in ligne)
+            {
+                var rond = new Ellipse { Width = 10, Height = 10, Fill = cyan, Stroke = new SolidColorBrush(Color.FromArgb(255, 0, 0, 0)), StrokeThickness = 1 };
+                Canvas.SetLeft(rond, q.X - 5); Canvas.SetTop(rond, q.Y - 5);
+                dessus.Children.Add(rond);
+            }
+        }
+        else if (batiment != null)
         {
             var pts = new PointCollection();
             foreach (var q in batiment.emprise) { var (px, py) = P(q.x, q.y); pts.Add(new(px, py)); }

@@ -73,6 +73,27 @@ static class Snapshot
                     await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = vue, Width = 680 },
                                       hote, Path.Combine(dossier, $"ecl-maison-{nom}.png"), journal);
                 }
+                // Bâtiment réel lu en direct (mairie de Clermont-Ferrand, adresse publique) avec la photo aérienne : il faut Internet
+                try
+                {
+                    using var http = new System.Net.Http.HttpClient();
+                    var a = AdresseSolaire.lireAdresses(await http.GetStringAsync(AdresseSolaire.urlRecherche("10 rue Philippe Marcombes Clermont-Ferrand"))).First();
+                    var reel = AdresseSolaire.lireBatiment(await http.GetStringAsync(AdresseSolaire.urlBatiments(a.lon, a.lat)), a.lon, a.lat);
+                    var vue = new Installation3D();
+                    vue.Mettre("s", 30, 12, 1.95);
+                    vue.MettreBatiment(a, reel);
+                    vue.Angle(-35);
+                    var cadre = new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = vue, Width = 680 };
+                    hote.Children.Clear(); hote.Children.Add(cadre);
+                    await Task.Delay(5000);   // le temps de recevoir la photo aérienne
+                    await Enregistrer(cadre, hote, Path.Combine(dossier, "ecl-maison-reel.png"), journal);
+                    // Bâtiment dessiné à la main au même endroit (maison de 12 × 9 m)
+                    var dessine = AdresseSolaire.batimentDessine([(-6, -4.5), (6, -4.5), (6, 4.5), (-6, 4.5)], 5.5);
+                    vue.MettreBatiment(a, dessine);
+                    await Task.Delay(5000);
+                    await Enregistrer(cadre, hote, Path.Combine(dossier, "ecl-maison-dessinee.png"), journal);
+                }
+                catch (Exception e) { journal.Add($"PLANTAGE bâtiment réel : {e.Message}"); }
             }
             if (prefixe == "ecl-3d")
             {
