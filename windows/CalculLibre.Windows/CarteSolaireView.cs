@@ -36,6 +36,7 @@ sealed class CarteSolaireView : UserControl
     static HttpClient Client() { var c = new HttpClient { Timeout = TimeSpan.FromSeconds(25) }; c.DefaultRequestHeaders.UserAgent.ParseAdd("CalculLibre/1.0 (application gratuite de calcul du batiment)"); return c; }
     readonly Dictionary<string, List<Polygon>> parPays = new();
     readonly Dictionary<string, List<Polygon>> parRegion = new();
+    readonly List<Polygon> frontiere = new();
     readonly Action<string, string>? choisirRegion;
     readonly AutoSuggestBox champAdresse = new() { PlaceholderText = "Ex. 12 rue des Lilas 63000 Clermont-Ferrand", QueryIcon = new SymbolIcon(Symbol.Find), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
     readonly AutoSuggestBox champEtranger = new() { PlaceholderText = "Ex. Plaza Mayor, Madrid, Espagne", QueryIcon = new SymbolIcon(Symbol.Find), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -114,6 +115,17 @@ sealed class CarteSolaireView : UserControl
         }
         // Noms des pays au-dessus des régions
         foreach (var t in nomsPays) { canvas.Children.Remove(t); canvas.Children.Add(t); }
+        // Frontière de la France en noir : un trait épais sous les départements ; leurs couleurs cachent les limites intérieures,
+        // seule la frontière extérieure (et les côtes) reste visible
+        foreach (var d in CarteSolaire.departements)
+            foreach (var c in d.contours)
+            {
+                var pts = new PointCollection();
+                foreach (var (lon, lat) in c) pts.Add(Projeter(lon, lat));
+                var bord = new Polygon { Points = pts, Stroke = new SolidColorBrush(Color.FromArgb(255, 0, 0, 0)), StrokeThickness = 3, StrokeLineJoin = PenLineJoin.Round, IsHitTestVisible = false };
+                frontiere.Add(bord);
+                canvas.Children.Add(bord);
+            }
         foreach (var d in CarteSolaire.departements)
         {
             var l = parDep[d.code] = [];
@@ -321,6 +333,7 @@ sealed class CarteSolaireView : UserControl
         foreach (var t in pentes.Values) t.RenderTransform = inverse;
         foreach (var t in nomsPays) t.RenderTransform = inverse;
         foreach (var p in bordsPays) p.StrokeThickness = 0.6 / zoom;
+        foreach (var p in frontiere) p.StrokeThickness = 3 / zoom;
         foreach (var (code, polys) in parDep)
             foreach (var p in polys) p.StrokeThickness = (code == departementChoisi ? 1.6 : 0.5) / zoom;
     }
