@@ -11,11 +11,11 @@ Dépôt privé : https://github.com/ThomasRat6640-cpu/CalculLibre
 
 ## Architecture
 ```
-core/          Cœur commun C# .NET 8, sans interface graphique : les 111 calculateurs, les schémas P&ID
+core/          Cœur commun C# .NET 8, sans interface graphique : les 110 calculateurs, les schémas P&ID
                (génération depuis un texte, tronçons, HMT, vannes d'équilibrage, export DXF), les données
                des notes de calcul (résultats, vérifications, étapes, tableaux, diagrammes, schémas décrits).
 core.tests/    Tests du cœur : il doit donner exactement les résultats de référence
-               (reference/reference.json : 111 calculateurs, 2 331 cas ; reference/pid-reference.json : 14 schémas).
+               (reference/reference.json : 110 calculateurs, 2 319 cas ; reference/pid-reference.json : 14 schémas).
 Sources/       Interface Mac (SwiftUI). Appelle le cœur compilé en bibliothèque native
                (core/out/libCalculLibreCore.dylib, par Core/CoreBridge.swift et Core/PidBridge.swift).
 windows/       Interface Windows (WinUI 3). Référence directement le projet core/ (même code C#).
@@ -48,7 +48,7 @@ Enzo est sur Windows : toutes ses commandes se font dans PowerShell, avec `winge
 8. **Décision technique (figée, ne pas la rediscuter).** Cœur commun C# .NET 8 dans `core/` ; interface Windows en **WinUI 3** dans `windows/CalculLibre.Windows` (le projet vide existe et affiche déjà la liste des calculateurs). Ne propose pas d'autre technologie : avance directement sur l'interface Windows, en suivant `windows/README.md`.
 
 ## Cohérence Mac / Windows
-- Les deux apps utilisent le même cœur : mêmes 111 calculateurs, mêmes chiffres, mêmes données de notes, même moteur P&ID.
+- Les deux apps utilisent le même cœur : mêmes 110 calculateurs, mêmes chiffres, mêmes données de notes, même moteur P&ID.
 - `core.tests` vérifie le cœur sur les 2 331 cas de référence et les 14 schémas types ; la vérification automatique GitHub (`.github/workflows/ci.yml`) le lance sur Windows et macOS, et compile l'app Windows.
 - La présentation (mise en page, PDF, dessin) est propre à chaque interface ; elle reste fidèle à l'app Mac.
 - Une correction de calcul se fait dans `core/` par une pull request ; l'autre est prévenu par la PR elle-même.
@@ -81,7 +81,7 @@ Enzo est sur Windows : toutes ses commandes se font dans PowerShell, avec `winge
 ## Construire et tester
 **Cœur (Windows et Mac)**
 ```
-dotnet test core.tests                       # 128 tests : 111 calculateurs, catalogue, symboles, 14 schémas P&ID
+dotnet test core.tests                       # 127 tests : 110 calculateurs, catalogue, symboles, 14 schémas P&ID
 ```
 **Windows (Enzo)**
 ```
@@ -91,7 +91,7 @@ dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -c Release -
 ```
 core/build_native.sh                         # bibliothèque native universelle du cœur → core/out/libCalculLibreCore.dylib
 DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build --scratch-path "$HOME/Library/Developer/CalculLibre-build"
-"$HOME/Library/Developer/CalculLibre-build/debug/CalculLibre" --selftest /tmp/calcul-selftest     # 111 calculateurs, 0 échec
+"$HOME/Library/Developer/CalculLibre-build/debug/CalculLibre" --selftest /tmp/calcul-selftest     # 110 calculateurs, 0 échec
 "$HOME/Library/Developer/CalculLibre-build/debug/CalculLibre" --snapshot /tmp/shots --pid "chaudière gaz 24 kW, 4 radiateurs, ballon ECS 200 L"
 ./build_app.sh        # installe dans ~/Applications (cœur embarqué dans Contents/Frameworks)
 ./make_dmg.sh 1.1     # fabrique dist/CalculLibre-1.1.dmg (universel)

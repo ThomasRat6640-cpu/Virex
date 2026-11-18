@@ -3,7 +3,7 @@ namespace CalculLibre.Core;
 
 public static partial class EclairageModules
 {
-    public static List<Calculator> all => [new EclairageInterieur(), new ProductionPV(), new MatEclairage()];
+    public static List<Calculator> all => [new EclairageInterieur(), new ProductionPV()];
     public static double eclInterp(double x, List<double> xs, List<double> ys) {
         if (!(!xs.isEmpty() && (xs.count() == ys.count()))) {
             return 0;
@@ -120,59 +120,6 @@ public static partial class EclairageModules
             r.steps = [new Step(label: "Nombre de panneaux", formula: "n = ⌈P visée / P panneau⌉", substituted: $"n = ⌈{(Fmt.n(pv, 0))} / {(Fmt.n(pu, 0))}⌉", result: $"n = {(Fmt.n(n, 0))} → Pc = {(Fmt.n(pc, 2))} kWc"), new Step(label: "Facteur d'orientation", formula: "f = table(orientation ; inclinaison)", substituted: $"{(o.label)}, {(Fmt.n(tilt, 0))}°", result: $"f = {(Fmt.n(f, 2))}"), new Step(label: "Production annuelle", formula: "E = Pc × H opt × f × PR", substituted: $"E = {(Fmt.n(pc, 2))} × {(Fmt.n(z.h, 0))} × {(Fmt.n(f, 2))} × {(Fmt.n(pr, 2))}", result: $"E = {(Fmt.n(prod, 0))} kWh/an"), ];
             r.tables = [new ResultTable(title: "Facteur d'orientation et d'inclinaison", headers: ["Orientation", .. pvTilts.map(a0 => Fmt.u(a0, "°", 0))], rows: pvOrient.map(a0 => new List<string> { a0.label }.Concat(a0.f.map(a1 => Fmt.n(a1, 2))).ToList()), highlightRow: pvOrient.firstIndex(a0 => a0.id == o.id))];
             r.notes = ["Répartition mensuelle indicative : environ 70 % de la production d'avril à septembre."];
-            return r;
-        }
-    }
-    public static readonly List<(string id, string label, double z0, double zmin)> eclTerrains = [("0", "0 — mer, lac", 0.005, 1), ("II", "II — rase campagne", 0.05, 2), ("IIIa", "IIIa — campagne avec haies, bocage", 0.2, 5), ("IIIb", "IIIb — zone industrielle, urbaine dispersée", 0.5, 9), ("IV", "IV — zone urbaine dense", 1.0, 15), ];
-    public static (double qp, double vm, double iv) eclQp(double z, double vb, double z0, double zmin) {
-        var ze = max(z, zmin);
-        var kr = 0.19 * pow(z0 / 0.05, 0.07);
-        var cr = kr * log(ze / z0);
-        var vm = cr * vb;
-        var iv = 1 / log(ze / z0);
-        return ((1 + 7 * iv) * 0.5 * 1.225 * vm * vm, vm, iv);
-    }
-    public sealed class MatEclairage : Calculator {
-        public override string id => "ecl.mat";
-        public override string title => "Mât d'éclairage au vent";
-        public override Category category => Cat.eclairage;
-        public override string summary => "Vérification simplifiée d'un mât tubulaire en acier encastré en pied, soumis au vent sur le fût et la lanterne.";
-        public override List<string> references => ["NF EN 40-3-1 et NF EN 40-3-3 (candélabres : charges et vérification)", "NF EN 1991-1-4 et son Annexe nationale (vent : vb,0 par région, catégories de terrain)", "NF EN 1993-1-1 (résistance des sections acier, γM0 = 1,0)"];
-        public override List<string> limits => ["Fût cylindrique de section constante (pour un mât conique, saisir le diamètre moyen et vérifier le pied séparément)", "Pression de pointe calculée en tête et appliquée sur toute la hauteur (conservatif) ; cs·cd = 1", "Pas de vérification dynamique (détachement tourbillonnaire), ni de la platine, des tiges d'ancrage et du massif", "Flèche limitée à 4 % de la hauteur : critère indicatif, la classe de déformation EN 40-3-3 est à fixer au marché"];
-        public override List<Field> fields => [Field.number("h", "Hauteur du mât", unit: "m", 6, min: 1, step: 0.5, group: "Mât"), Field.number("d", "Diamètre extérieur du fût", unit: "mm", 114.3, min: 20, step: 1, group: "Mât"), Field.number("t", "Épaisseur du tube", unit: "mm", 4, min: 1, step: 0.5, group: "Mât"), Field.choice("acier", "Nuance d'acier", [new Choice("235", "S235"), new Choice("275", "S275"), new Choice("355", "S355")], "235", group: "Mât"), Field.number("cfm", "Coefficient de force du fût cf", unit: "", 1.0, min: 0.5, max: 2, step: 0.05, group: "Mât", help: "0,7 à 1,2 pour un cylindre selon Reynolds"), Field.number("al", "Surface au vent de la lanterne", unit: "m²", 0.15, min: 0, step: 0.01, group: "Lanterne"), Field.number("cfl", "Coefficient de force de la lanterne", unit: "", 1.0, min: 0.3, max: 2, step: 0.05, group: "Lanterne"), Field.number("ml", "Masse de la lanterne et crosse", unit: "kg", 15, min: 0, step: 1, group: "Lanterne"), Field.choice("zone", "Région de vent", [new Choice("1", "Région 1 — 22 m/s"), new Choice("2", "Région 2 — 24 m/s"), new Choice("3", "Région 3 — 26 m/s"), new Choice("4", "Région 4 — 28 m/s")], "2", group: "Vent"), Field.choice("terrain", "Catégorie de terrain", eclTerrains.map(a0 => new Choice(a0.id, a0.label)), "IIIa", group: "Vent"), ];
-        public override CalcResult compute(Inputs i) {
-            var H = i.num("h");
-            var D = i.num("d") / 1000;
-            var t = i.num("t") / 1000;
-            var fy = Double(i.str("acier")) ?? 235;
-            if (!((H > 0) && (D > 0) && (t > 0) && (2 * t < D))) {
-                return CalcResult.failure("Hauteur, diamètre et épaisseur doivent être positifs (épaisseur < rayon).");
-            }
-            Dictionary<string, double> vents = new() { ["1"] = 22, ["2"] = 24, ["3"] = 26, ["4"] = 28 };
-            double vb = vents.getV(i.str("zone")) ?? 24;
-            var ter = eclTerrains.firstV(a0 => a0.id == i.str("terrain")) ?? eclTerrains [2];
-            var (qp, vm, iv) = eclQp(z: H, vb: vb, z0: ter.z0, zmin: ter.zmin);
-            var Fl = i.num("cfl") * i.num("al") * qp;
-            var wm = i.num("cfm") * D * qp;
-            var Fm = wm * H;
-            var Mser = Fl * H + wm * H * H / 2;
-            var Med = 1.5 * Mser;
-            var di = D - 2 * t;
-            var I = Math.PI * (pow(D, 4) - pow(di, 4)) / 64;
-            var W = I / (D / 2);
-            var A = Math.PI * (D * D - di * di) / 4;
-            var masse = A * 7850 * H + i.num("ml");
-            var Ned = 1.35 * masse * 9.81;
-            var sigma = Med / W / 1e6 + Ned / A / 1e6;
-            var E = 210e9;
-            var fl = Fl * pow(H, 3) / (3 * E * I) + wm * pow(H, 4) / (8 * E * I);
-            var flLim = 0.04 * H;
-            var classeOK = D / t <= 70 * pow(235 / fy, 1);
-            var r = new CalcResult();
-            r.keyResults = [new KeyResult(label: "Taux de travail en pied", value: Fmt.n(sigma / fy * 100, 0), unit: "%", highlight: true), new KeyResult(label: "Moment ELU en pied MEd", value: Fmt.n(Med / 1000, 2), unit: "kN·m"), new KeyResult(label: "Contrainte σ", value: Fmt.n(sigma, 0), unit: "MPa"), new KeyResult(label: "Flèche en tête (ELS)", value: Fmt.n(fl * 1000, 0), unit: "mm"), new KeyResult(label: "Pression dynamique de pointe qp(h)", value: Fmt.n(qp, 0), unit: "Pa"), new KeyResult(label: "Masse du mât équipé", value: Fmt.n(masse, 0), unit: "kg"), ];
-            r.checks = [checkLE("Contrainte en pied σ ≤ fy / γM0", sigma, fy, unit: "MPa", decimals: 0, warnAbove: 0.9), checkLE("Flèche en tête (indicatif 4 % H)", fl * 1000, flLim * 1000, unit: "mm", decimals: 0), new Check(label: "Élancement de paroi d/t (classe 1-2 : ≤ 70 ε²)", computed: Fmt.n(D / t, 1), limit: "≤ " + Fmt.n(70 * 235 / fy, 1), status: classeOK ? Status.ok : Status.warning), ];
-            r.steps = [new Step(label: "Vitesse moyenne et turbulence en tête", formula: "vm = kr × ln(z/z0) × vb ; Iv = 1 / ln(z/z0)", substituted: $"z = {(Fmt.n(max(H, ter.zmin)))} m, z0 = {(Fmt.n(ter.z0, 3))} m, vb = {(Fmt.n(vb, 0))} m/s", result: $"vm = {(Fmt.n(vm, 1))} m/s ; Iv = {(Fmt.n(iv, 3))}"), new Step(label: "Pression dynamique de pointe", formula: "qp = (1 + 7 Iv) × ½ ρ vm²", substituted: $"qp = (1 + 7 × {(Fmt.n(iv, 3))}) × 0,5 × 1,225 × {(Fmt.n(vm, 1))}²", result: $"qp = {(Fmt.n(qp, 0))} Pa"), new Step(label: "Efforts de vent", formula: "Fl = cf × Al × qp ; w = cf × D × qp", substituted: $"Fl = {(Fmt.n(i.num("cfl")))} × {(Fmt.n(i.num("al")))} × {(Fmt.n(qp, 0))} ; w = {(Fmt.n(i.num("cfm")))} × {(Fmt.n(D, 4))} × {(Fmt.n(qp, 0))}", result: $"Fl = {(Fmt.n(Fl, 0))} N ; w = {(Fmt.n(wm, 1))} N/m (Ffût = {(Fmt.n(Fm, 0))} N)"), new Step(label: "Moment ELU en pied", formula: "MEd = 1,5 × (Fl × H + w × H² / 2)", substituted: $"MEd = 1,5 × ({(Fmt.n(Fl, 0))} × {(Fmt.n(H))} + {(Fmt.n(wm, 1))} × {(Fmt.n(H))}² / 2)", result: $"MEd = {(Fmt.n(Med / 1000, 2))} kN·m"), new Step(label: "Contrainte en pied", formula: "σ = MEd / Wel + NEd / A", substituted: $"Wel = {(Fmt.n(W * 1e6, 1))} cm³ ; A = {(Fmt.n(A * 1e4, 2))} cm² ; NEd = {(Fmt.n(Ned / 1000, 2))} kN", result: $"σ = {(Fmt.n(sigma, 0))} MPa"), new Step(label: "Flèche en tête", formula: "f = Fl H³ / (3 E I) + w H⁴ / (8 E I)", substituted: $"I = {(Fmt.n(I * 1e8, 1))} cm⁴", result: $"f = {(Fmt.n(fl * 1000, 0))} mm"), ];
-            r.notes = [$"Moment de service à reprendre par la platine et le massif : {(Fmt.n(Mser / 1000, 2))} kN·m (ELU : {(Fmt.n(Med / 1000, 2))} kN·m)."];
             return r;
         }
     }
