@@ -28,8 +28,30 @@ sealed class CarteSolaireView : UserControl
 
     static global::Windows.Foundation.Point Projeter(double lon, double lat) => new((lon - LonMin) * kx * echelle, (LatMax - lat) * echelle);
 
-    public CarteSolaireView(Action<string> choisir)
+    // Adresse précise : champ sous la carte, épingle sur la carte, bâtiment lu dans la BD TOPO
+    static readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(15) };
+    readonly AutoSuggestBox champAdresse = new() { PlaceholderText = "Ex. 12 rue des Lilas 63000 Clermont-Ferrand", QueryIcon = new SymbolIcon(Symbol.Find), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
+    readonly TextBlock etatAdresse = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
+    readonly Polygon epingle = new()
     {
+        Points = Goutte(),
+        Fill = new SolidColorBrush(Color.FromArgb(255, 214, 40, 40)), Stroke = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255)), StrokeThickness = 1.2,
+        Visibility = Visibility.Collapsed, IsHitTestVisible = false,
+    };
+    readonly Action<AdresseTrouvee?, Batiment?> adresseChoisie;
+    AdresseTrouvee? adresse;
+    int demande;   // numéro de la dernière recherche : une réponse en retard ne remplace pas une plus récente
+
+    /// Proposition d'adresse dans la liste du champ (classe, pas record : la liste compare les objets).
+    sealed class Proposition(AdresseTrouvee a)
+    {
+        public AdresseTrouvee adresse = a;
+        public override string ToString() => adresse.libelle;
+    }
+
+    public CarteSolaireView(Action<string> choisir, Action<AdresseTrouvee?, Batiment?> adresseChoisie)
+    {
+        this.adresseChoisie = adresseChoisie;
         foreach (var d in CarteSolaire.departements)
         {
             var l = parDep[d.code] = [];
@@ -67,6 +89,7 @@ sealed class CarteSolaireView : UserControl
             boutons[dep.code] = b;
             canvas.Children.Add(b);
         }
+        canvas.Children.Add(epingle);
         var fond = new Border { Background = new SolidColorBrush(Color.FromArgb(255, 234, 242, 250)), CornerRadius = new CornerRadius(8), Padding = new Thickness(10), Child = canvas,
                                 HorizontalAlignment = HorizontalAlignment.Left };
         var corps = new StackPanel { Spacing = 8 };
@@ -75,8 +98,88 @@ sealed class CarteSolaireView : UserControl
         corps.Children.Add(new Viewbox { Child = fond, Stretch = Stretch.Uniform, MaxWidth = Largeur + 20, HorizontalAlignment = HorizontalAlignment.Left });
         corps.Children.Add(info);
         corps.Children.Add(legende);
+        corps.Children.Add(Ui.Text("Adresse précise", 14, bold: true));
+        corps.Children.Add(Ui.Text("Tape l'adresse du projet : une épingle se pose sur la carte, le département est choisi et la vue 3D dessine le bâtiment réel (forme au sol et hauteur de la BD TOPO de l'IGN). L'adresse est envoyée aux services publics de l'IGN ; il faut Internet.", 12, color: Ui.Secondaire));
+        AutomationProperties.SetName(champAdresse, "Adresse du projet");
+        champAdresse.TextChanged += async (box, e) =>
+        {
+            if (e.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
+            if (box.Text.Trim().Length < 4) { box.ItemsSource = null; return; }
+            int n = ++demande;
+            await Task.Delay(300);   // on attend la fin de la frappe
+            if (n != demande) return;
+            var l = await Chercher(box.Text);
+            if (n == demande) box.ItemsSource = l.Select(a => new Proposition(a)).ToList();
+        };
+        champAdresse.QuerySubmitted += async (box, e) =>
+        {
+            int n = ++demande;
+            AdresseTrouvee? a = (e.ChosenSuggestion as Proposition)?.adresse;
+            if (a == null && e.QueryText.Trim().Length > 0)
+            {
+                etatAdresse.Text = "Recherche de l'adresse…";
+                a = (await Chercher(e.QueryText)).FirstOrDefault();
+            }
+            if (n != demande) return;
+            if (a == null) { etatAdresse.Text = "Adresse introuvable (vérifie l'orthographe, ou la connexion Internet)."; return; }
+            await Placer(a, choisir, n);
+        };
+        var ligneAdresse = new StackPanel { Spacing = 6 };   // champ puis bouton dessous : le formulaire est étroit
+        ligneAdresse.Children.Add(champAdresse);
+        var effacer = new Button { Content = "Effacer l'adresse" };
+        effacer.Click += (_, _) => { ++demande; champAdresse.Text = ""; Retirer(); };
+        ligneAdresse.Children.Add(effacer);
+        corps.Children.Add(ligneAdresse);
+        corps.Children.Add(etatAdresse);
         corps.Children.Add(Ui.Text("Ensoleillement PVGIS au centre de chaque département, sans masque de relief : pour un projet, reprendre la valeur PVGIS de l'adresse exacte. " + CarteSolaire.source + ".", 11, color: Ui.Secondaire));
         Content = corps;
+    }
+
+    /// Forme de l'épingle : une goutte dont la pointe (0, 0) est sur l'adresse.
+    static PointCollection Goutte()
+    {
+        var p = new PointCollection { new(0, 0) };
+        for (int k = -60; k <= 240; k += 15) { double a = k * Math.PI / 180; p.Add(new(6 * Math.Cos(a), -11 - 6 * Math.Sin(a))); }
+        return p;
+    }
+
+    static async Task<List<AdresseTrouvee>> Chercher(string texte)
+    {
+        try { return AdresseSolaire.lireAdresses(await client.GetStringAsync(AdresseSolaire.urlRecherche(texte))); }
+        catch { return []; }
+    }
+
+    /// Pose l'épingle, choisit le département, puis cherche le bâtiment à l'adresse.
+    async Task Placer(AdresseTrouvee a, Action<string> choisir, int n)
+    {
+        adresse = a;
+        champAdresse.Text = a.libelle;
+        var pos = Projeter(a.lon, a.lat);
+        Canvas.SetLeft(epingle, pos.X); Canvas.SetTop(epingle, pos.Y);
+        bool metropole = CarteSolaire.departements.Any(d => d.code == a.departement);
+        epingle.Visibility = metropole ? Visibility.Visible : Visibility.Collapsed;
+        if (metropole) choisir(a.departement);
+        etatAdresse.Text = $"{a.libelle} : recherche du bâtiment…";
+        adresseChoisie(a, null);
+        Batiment? b = null;
+        string erreur = "";
+        try { b = AdresseSolaire.lireBatiment(await client.GetStringAsync(AdresseSolaire.urlBatiments(a.lon, a.lat)), a.lon, a.lat); }
+        catch (Exception e) { erreur = e.Message; }
+        if (n != demande || adresse != a) return;
+        string dep = metropole ? "" : " Ce département n'est pas sur la carte (outre-mer) : le calcul garde la zone choisie.";
+        etatAdresse.Text = b == null
+            ? $"{a.libelle} : " + (erreur.Length > 0 ? $"service des bâtiments injoignable ({erreur})" : "aucun bâtiment trouvé à moins de 30 m") + $" ; la vue 3D garde la maison type.{dep}"
+            : $"{a.libelle} : bâtiment de {Fmt.n(b.surface, 0)} m² au sol, {Fmt.n(b.hauteur, 1)} m de haut"
+              + (b.etages > 0 ? $", {b.etages} niveau(x)" : "") + (b.dedans ? "" : " (le plus proche de l'adresse)") + $". {AdresseSolaire.source}.{dep}";
+        adresseChoisie(a, b);
+    }
+
+    void Retirer()
+    {
+        adresse = null;
+        epingle.Visibility = Visibility.Collapsed;
+        etatAdresse.Text = "";
+        adresseChoisie(null, null);
     }
 
     /// Couleur d'une irradiation, du jaune pâle (faible) au rouge orangé (forte), entre `min` et `max`.
@@ -89,6 +192,11 @@ sealed class CarteSolaireView : UserControl
     /// Met la carte à jour : département choisi (code, "" = aucun), orientation et inclinaison saisies.
     public void Mettre(string departement, string orientation, double inclinaison)
     {
+        // Un autre département choisi à la main : l'adresse n'est plus celle du calcul
+        if (adresse != null && CarteSolaire.departements.Any(d => d.code == adresse.departement) && adresse.departement != departement)
+        {
+            ++demande; champAdresse.Text = ""; Retirer();
+        }
         var valeurs = CarteSolaire.departements.ToDictionary(d => d.code, d => CarteSolaire.irradiationDepartement(d.code, orientation, inclinaison));
         double min = valeurs.Values.Min(), max = valeurs.Values.Max();
         foreach (var (code, polys) in parDep)

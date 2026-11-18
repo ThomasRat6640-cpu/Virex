@@ -1,4 +1,4 @@
-// Contrôle des dessins : `CalculLibre.exe --snapshot <dossier> [préfixe]` calcule chaque calculateur avec ses
+﻿// Contrôle des dessins : `CalculLibre.exe --snapshot <dossier> [préfixe]` calcule chaque calculateur avec ses
 // valeurs par défaut et enregistre ses diagrammes et schémas en PNG (équivalent du --snapshot de l'app Mac).
 using System.Runtime.InteropServices.WindowsRuntime;
 using CalculLibre.Core;
@@ -53,6 +53,27 @@ static class Snapshot
             }
             // Carte de l'ensoleillement du calculateur photovoltaïque
             // Vue 3D de l'installation photovoltaïque, sous trois angles et trois orientations
+            if (prefixe == "ecl-maison")
+            {
+                // Bâtiments réels (formes écrites à la main, sans réseau) : maison en L tournée, puis grand bâtiment à toit-terrasse
+                static List<(double x, double y)> Tourne(IEnumerable<(double x, double y)> pts, double deg)
+                    => pts.Select(p => (p.x * Math.Cos(deg * Math.PI / 180) - p.y * Math.Sin(deg * Math.PI / 180), p.x * Math.Sin(deg * Math.PI / 180) + p.y * Math.Cos(deg * Math.PI / 180))).ToList();
+                var essais = new[]
+                {
+                    ("l", new Batiment(Tourne([(-7, -4), (7, -4), (7, 4), (1, 4), (1, 10), (-7, 10)], 25), 5.8, 2, "Résidentiel", true), 30.0, 10, -35.0),
+                    ("l-dessus", new Batiment(Tourne([(-7, -4), (7, -4), (7, 4), (1, 4), (1, 10), (-7, 10)], 25), 5.8, 2, "Résidentiel", true), 30.0, 10, 0.0),
+                    ("terrasse", new Batiment(Tourne([(-15, -10), (15, -10), (15, 10), (-15, 10)], -10), 12, 4, "Résidentiel", true), 30.0, 40, -35.0),
+                };
+                foreach (var (nom, b, tilt, nb, angle) in essais)
+                {
+                    var vue = new Installation3D();
+                    vue.Mettre("s", tilt, nb, 1.95, "Département d'essai", 45.8);
+                    vue.MettreBatiment(new AdresseTrouvee("1 rue d'essai 63000 Ville d'essai", 3.08, 45.77, "63"), b);
+                    vue.Angle(angle, nom.EndsWith("dessus") ? 80 : null);
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = vue, Width = 680 },
+                                      hote, Path.Combine(dossier, $"ecl-maison-{nom}.png"), journal);
+                }
+            }
             if (prefixe == "ecl-3d")
             {
                 foreach (var (nom, orient, tilt, nb, angle) in new[] { ("sud", "s", 30.0, 8, -35.0), ("est", "eo", 15.0, 12, 30.0), ("cote", "s", 45.0, 20, -90.0) })
@@ -65,7 +86,7 @@ static class Snapshot
                 }
             }            if (prefixe == "ecl-carte")
             {
-                var carte = new CarteSolaireView(_ => { });
+                var carte = new CarteSolaireView(_ => { }, (_, _) => { });
                 carte.Mettre("13", "s", 30);
                 await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = carte, Width = 520 },
                                   hote, Path.Combine(dossier, "ecl-carte.png"), journal);

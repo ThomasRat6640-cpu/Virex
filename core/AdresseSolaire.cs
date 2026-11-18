@@ -1,0 +1,183 @@
+// Adresse d'une installation photovoltaïque : lecture des réponses des services publics de l'IGN (Géoplateforme)
+// et forme du bâtiment à cette adresse, pour la carte et la vue 3D du calculateur photovoltaïque.
+// Aucun accès réseau ici : l'interface interroge les services et passe leurs réponses (GeoJSON) à ces fonctions.
+//  - Géocodage : https://data.geopf.fr/geocodage/search (Base Adresse Nationale).
+//  - Bâtiments : flux WFS BDTOPO_V3:batiment (BD TOPO de l'IGN : emprise au sol, hauteur, nombre d'étages).
+using System.Globalization;
+using System.Text.Json.Nodes;
+
+namespace CalculLibre.Core;
+
+/// Adresse trouvée : libellé complet, position (degrés) et département (code INSEE, ex. "63", "2A").
+public sealed record AdresseTrouvee(string libelle, double lon, double lat, string departement);
+
+/// Bâtiment à l'adresse, en mètres autour du point de l'adresse (x vers l'est, y vers le nord).
+/// `hauteur` : hauteur des murs (m) ; `etages` : nombre d'étages (0 = inconnu) ; `dedans` : l'adresse tombe dans son emprise.
+public sealed record Batiment(List<(double x, double y)> emprise, double hauteur, int etages, string usage, bool dedans)
+{
+    /// Surface au sol (m²).
+    public double surface => Math.Abs(AdresseSolaire.Aire(emprise));
+}
+
+public static class AdresseSolaire
+{
+    public const string source = "Adresse : Base Adresse Nationale ; bâtiment : BD TOPO de l'IGN (Géoplateforme, licence ouverte Etalab 2.0)";
+
+    /// Adresse du service de géocodage pour un texte saisi (`nombre` propositions au plus).
+    public static string urlRecherche(string texte, int nombre = 5)
+        => $"https://data.geopf.fr/geocodage/search?q={Uri.EscapeDataString(texte.Trim())}&limit={nombre}";
+
+    /// Adresse du flux des bâtiments à moins de 30 m du point (la BD TOPO attend latitude puis longitude).
+    public static string urlBatiments(double lon, double lat)
+    {
+        string p = string.Create(CultureInfo.InvariantCulture, $"DWITHIN(geometrie,POINT({lat:0.######} {lon:0.######}),30,meters)");
+        return "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:batiment"
+             + "&OUTPUTFORMAT=application/json&COUNT=20&CQL_FILTER=" + Uri.EscapeDataString(p);
+    }
+
+    /// Propositions du géocodage (réponse GeoJSON). Liste vide si la réponse est illisible.
+    public static List<AdresseTrouvee> lireAdresses(string json)
+    {
+        var l = new List<AdresseTrouvee>();
+        JsonNode? racine;
+        try { racine = JsonNode.Parse(json); } catch { return l; }
+        foreach (var f in (racine?["features"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (f["geometry"]?["coordinates"] is not JsonArray c || c.Count < 2) continue;
+            var p = f["properties"];
+            string libelle = p?["label"]?.GetValue<string>() ?? "";
+            string dep = p?["depcode"]?.GetValue<string>() ?? "";
+            if (dep.Length == 0 && p?["citycode"]?.GetValue<string>() is { Length: >= 2 } insee) dep = insee[..2];
+            l.Add(new AdresseTrouvee(libelle, c[0]!.GetValue<double>(), c[1]!.GetValue<double>(), dep));
+        }
+        return l;
+    }
+
+    /// Bâtiment de l'adresse dans la réponse des bâtiments : celui qui contient le point, sinon le plus proche.
+    /// Null s'il n'y en a aucun (réponse vide ou illisible).
+    public static Batiment? lireBatiment(string json, double lon, double lat)
+    {
+        JsonNode? racine;
+        try { racine = JsonNode.Parse(json); } catch { return null; }
+        double kx = 111_320 * Math.Cos(lat * Math.PI / 180), ky = 110_574;
+        Batiment? meilleur = null; double distance = double.MaxValue;
+        foreach (var f in (racine?["features"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            var p = f["properties"];
+            if (p?["construction_legere"] is JsonValue leger && leger.TryGetValue<bool>(out var l) && l) continue;
+            // Polygon ou MultiPolygon : on garde le contour extérieur du plus grand morceau
+            var g = f["geometry"];
+            var morceaux = g?["type"]?.GetValue<string>() == "MultiPolygon" ? (g["coordinates"] as JsonArray ?? []).OfType<JsonArray>().ToList()
+                         : g?["coordinates"] is JsonArray seul ? [seul] : [];
+            List<(double x, double y)>? contour = null;
+            foreach (var m in morceaux)
+            {
+                if (m.Count == 0 || m[0] is not JsonArray ext) continue;
+                var pts = ext.OfType<JsonArray>().Select(q => ((q[0]!.GetValue<double>() - lon) * kx, (q[1]!.GetValue<double>() - lat) * ky)).ToList();
+                if (pts.Count > 1 && pts[0] == pts[^1]) pts.RemoveAt(pts.Count - 1);
+                if (pts.Count >= 3 && (contour == null || Math.Abs(Aire(pts)) > Math.Abs(Aire(contour)))) contour = pts;
+            }
+            if (contour == null) continue;
+            contour = Simplifier(contour, 0.25);
+            if (Aire(contour) < 0) contour.Reverse();      // sens trigonométrique
+            bool dedans = Contient(contour, 0, 0);
+            double d = dedans ? 0 : DistanceAuContour(contour, 0, 0);
+            if (d >= distance) continue;
+            double h = Nombre(p?["hauteur"]);
+            int etages = (int)Nombre(p?["nombre_d_etages"]);
+            if (h <= 0) h = etages > 0 ? etages * 2.8 : 3;
+            meilleur = new Batiment(contour, Math.Round(h, 1), etages, p?["usage_1"]?.GetValue<string>() ?? "", dedans);
+            distance = d;
+        }
+        return meilleur;
+    }
+
+    static double Nombre(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var x) ? x : 0;
+
+    /// Aire signée d'un contour (positive dans le sens trigonométrique).
+    public static double Aire(List<(double x, double y)> c)
+    {
+        double a = 0;
+        for (int i = 0, j = c.Count - 1; i < c.Count; j = i++) a += c[j].x * c[i].y - c[i].x * c[j].y;
+        return a / 2;
+    }
+
+    public static bool Contient(List<(double x, double y)> c, double x, double y)
+    {
+        bool dedans = false;
+        for (int i = 0, j = c.Count - 1; i < c.Count; j = i++)
+            if ((c[i].y > y) != (c[j].y > y) && x < (c[j].x - c[i].x) * (y - c[i].y) / (c[j].y - c[i].y) + c[i].x) dedans = !dedans;
+        return dedans;
+    }
+
+    static double DistanceAuContour(List<(double x, double y)> c, double x, double y)
+    {
+        double d = double.MaxValue;
+        for (int i = 0, j = c.Count - 1; i < c.Count; j = i++)
+        {
+            double dx = c[i].x - c[j].x, dy = c[i].y - c[j].y, l2 = dx * dx + dy * dy;
+            double t = l2 > 0 ? Math.Clamp(((x - c[j].x) * dx + (y - c[j].y) * dy) / l2, 0, 1) : 0;
+            double ex = c[j].x + t * dx - x, ey = c[j].y + t * dy - y;
+            d = Math.Min(d, Math.Sqrt(ex * ex + ey * ey));
+        }
+        return d;
+    }
+
+    /// Retire les sommets presque alignés (écart < `tolerance` m) : le cadastre découpe souvent un mur droit en plusieurs points.
+    static List<(double x, double y)> Simplifier(List<(double x, double y)> c, double tolerance)
+    {
+        var l = new List<(double x, double y)>(c);
+        bool change = true;
+        while (change && l.Count > 3)
+        {
+            change = false;
+            for (int i = 0; i < l.Count && l.Count > 3; i++)
+            {
+                var a = l[(i + l.Count - 1) % l.Count]; var b = l[i]; var n = l[(i + 1) % l.Count];
+                double dx = n.x - a.x, dy = n.y - a.y, lg = Math.Sqrt(dx * dx + dy * dy);
+                double ecart = lg > 0 ? Math.Abs((b.x - a.x) * dy - (b.y - a.y) * dx) / lg : 0;
+                if (ecart < tolerance) { l.RemoveAt(i); change = true; i--; }
+            }
+        }
+        return l;
+    }
+
+    /// Direction du faîtage (degrés depuis l'est, 0 à 180) : direction des murs la plus représentée, pondérée par leur longueur.
+    public static double directionFaitage(Batiment b)
+    {
+        // Moyenne des directions modulo 90° (angle × 4), puis on garde, des deux axes, celui des murs les plus longs
+        double sx = 0, sy = 0;
+        var e = b.emprise;
+        for (int i = 0, j = e.Count - 1; i < e.Count; j = i++)
+        {
+            double dx = e[i].x - e[j].x, dy = e[i].y - e[j].y, l = Math.Sqrt(dx * dx + dy * dy), a = Math.Atan2(dy, dx);
+            sx += l * Math.Cos(4 * a); sy += l * Math.Sin(4 * a);
+        }
+        double axe = Math.Atan2(sy, sx) / 4;
+        double Etendue(double ang) { double ux = Math.Cos(ang), uy = Math.Sin(ang); var proj = e.Select(p => p.x * ux + p.y * uy).ToList(); return proj.Max() - proj.Min(); }
+        double e1 = Etendue(axe), e2 = Etendue(axe + Math.PI / 2);
+        if (Math.Max(e1, e2) > 1.15 * Math.Min(e1, e2)) { if (e2 > e1) axe += Math.PI / 2; }
+        // Bâtiment presque carré : le sens du faîtage n'est pas lisible ; on prend celui qui donne le pan le plus au sud
+        else if (Math.Abs(azimutPanExpose(axe * 180 / Math.PI + 90)) < Math.Abs(azimutPanExpose(axe * 180 / Math.PI))) axe += Math.PI / 2;
+        double deg = axe * 180 / Math.PI;
+        while (deg < 0) deg += 180; while (deg >= 180) deg -= 180;
+        return Math.Round(deg, 1);
+    }
+
+    /// Azimut du pan de toit le mieux exposé (degrés, 0 = plein sud, négatif vers l'est, positif vers l'ouest) pour un faîtage donné.
+    public static double azimutPanExpose(double faitage)
+    {
+        // Les deux pans regardent à faitage ± 90° (angles depuis l'est) ; on garde celui le plus tourné vers le sud (−90°)
+        double a = faitage - 90;
+        double azimut = -(a + 90);                       // depuis le sud, positif vers l'ouest
+        while (azimut > 90) azimut -= 180; while (azimut < -90) azimut += 180;
+        return Math.Round(azimut, 1) + 0.0;
+    }
+
+    /// Orientation du calculateur la plus proche d'un azimut de pan : "s" (±22,5°), "seso" (jusqu'à ±67,5°), sinon "eo".
+    public static string orientationProche(double azimut)
+        => Math.Abs(azimut) <= 22.5 ? "s" : Math.Abs(azimut) <= 67.5 ? "seso" : "eo";
+
+    /// Toit à deux pans dessinable : bâtiment bas (2 étages ou moins) et pas trop grand ; sinon toit-terrasse.
+    public static bool toitDeuxPans(Batiment b) => (b.etages is >= 0 and <= 2 || b.hauteur <= 7.5) && b.surface <= 450;
+}

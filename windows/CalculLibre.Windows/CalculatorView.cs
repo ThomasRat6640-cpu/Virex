@@ -191,11 +191,15 @@ sealed class CalculatorView : UserControl
                     // Carte des départements à la place de la liste ; la liste reste le premier enfant (masquée) :
                     // « Valeurs par défaut » et les calculs enregistrés la remplissent comme avant
                     cb.Visibility = Visibility.Collapsed;
-                    carte = new CarteSolaireView(code => cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(c => c.id == code)));
+                    // L'adresse tapée sous la carte pose une épingle et donne le bâtiment réel à la vue 3D
+                    carte = new CarteSolaireView(code => cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(c => c.id == code)),
+                                                 (adresse, batiment) => vue3D?.MettreBatiment(adresse, batiment));
                     var avecCarte = new StackPanel { Spacing = 6 };
                     avecCarte.Children.Add(cb);
                     avecCarte.Children.Add(carte);
                     vue3D = new Installation3D { Margin = new Thickness(0, 10, 0, 0) };
+                    // Bouton de la vue 3D : reprendre l'orientation du toit réel dans le calcul
+                    vue3D.OrientationDuToit = o => Appliquer(x => x.id == "orient" ? Value.text(o) : values[x.id]);
                     avecCarte.Children.Add(vue3D);
                     return avecCarte;
                 }
