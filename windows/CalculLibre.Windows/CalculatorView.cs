@@ -19,6 +19,8 @@ sealed class CalculatorView : UserControl
     Grid? bandePV, basPV;
     /// Bloc du champ « dep » (liste masquée, carte, 3D) : la carte et la 3D en sont retirées pour la bande du haut.
     StackPanel? blocCartePV;
+    /// Photovoltaïque : remarques, références et limites, sous la saisie.
+    StackPanel? notesPV;
     readonly Grid racine = new();
     readonly ScrollViewer zoneFormulaire, zoneResultats;
     bool pret;
@@ -132,6 +134,12 @@ sealed class CalculatorView : UserControl
             basPV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             basPV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             basPV.Children.Add(formulaire);
+            notesPV = new StackPanel { Spacing = 14, Padding = new Thickness(28, 0, 12, 32) };
+            formulaire.Padding = new Thickness(28, 0, 12, 12);
+            var gauche = new StackPanel();
+            basPV.Children.Remove(formulaire);
+            gauche.Children.Add(formulaire); gauche.Children.Add(notesPV);
+            basPV.Children.Insert(0, gauche);
             basPV.Children.Add(resultats);
             var page = new StackPanel();
             page.Children.Add(bandePV);
@@ -409,5 +417,21 @@ sealed class CalculatorView : UserControl
         Montrer(r);
     }
 
-    void Montrer(CalcResult r) => ResultsView.Fill(resultats, r, calc.references, calc.limits);
+    void Montrer(CalcResult r)
+    {
+        ResultsView.Fill(resultats, r, calc.references, calc.limits);
+        if (notesPV != null) DeplacerNotes(r);
+    }
+
+    /// Photovoltaïque : Remarques, Références et Limites de validité passent sous la saisie (colonne de gauche),
+    /// pour que les deux colonnes finissent à peu près à la même hauteur. Ce sont les derniers blocs avant la mention de bas de page.
+    void DeplacerNotes(CalcResult r)
+    {
+        notesPV!.Children.Clear();
+        int n = (r.notes.Count > 0 ? 1 : 0) + (calc.references.Count > 0 ? 1 : 0) + (calc.limits.Count > 0 ? 1 : 0);
+        int debut = resultats.Children.Count - 1 - n;
+        if (n == 0 || debut < 0) return;
+        var blocs = Enumerable.Range(debut, n).Select(k => resultats.Children[k]).ToList();
+        foreach (var b in blocs) { resultats.Children.Remove(b); notesPV.Children.Add(b); }
+    }
 }
