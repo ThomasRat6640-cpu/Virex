@@ -520,6 +520,7 @@ sealed class Installation3D : UserControl
     List<Face> SceneBatiment(Batiment b, out int poses, out double pente, out string forme)
     {
         // Centre de l'emprise à l'origine
+        porteFaite = false;
         double cx = b.emprise.Average(p => p.x), cy = b.emprise.Average(p => p.y);
         var plan = b.emprise.Select(p => (x: p.x - cx, y: p.y - cy)).ToList();
         adressePos = new V(-cx, -cy, 0);
@@ -574,6 +575,7 @@ sealed class Installation3D : UserControl
             {
                 var a = pts[i]; var c = pts[(i + 1) % pts.Count];
                 faces.Add(new([new V(a.x, a.y, 0), new V(c.x, c.y, 0), new V(c.x, c.y, Z(c)), new V(a.x, a.y, Z(a))], mur));
+                Facade(faces, a, c, murs, b.etages);
             }
             // Le pan exposé est du côté où la normale horizontale regarde le plus vers le sud (y négatif)
             int sens = n.y < 0 ? 1 : -1;
@@ -616,6 +618,7 @@ sealed class Installation3D : UserControl
             {
                 var a = plan[i]; var c = plan[(i + 1) % plan.Count];
                 faces.Add(new([new V(a.x, a.y, 0), new V(c.x, c.y, 0), new V(c.x, c.y, murs), new V(a.x, a.y, murs)], mur));
+                Facade(faces, a, c, murs, b.etages);
             }
             int dessus = faces.Count;
             faces.Add(new(plan.Select(p => new V(p.x, p.y, murs)).ToArray(), terrasse, toiture: true, photo: true));
@@ -639,6 +642,42 @@ sealed class Installation3D : UserControl
         recul = 34 * rayon / 7.5 + Math.Max(0, centreZ - 2.5) * 1.5;
         return faces;
     }
+
+    /// Façade d'un mur du bâtiment réel (a → c, contour dans le sens trigonométrique) : fenêtres à chaque niveau,
+    /// espacées d'environ 3 m, et une porte au rez-de-chaussée du mur le plus long tourné vers la rue (le plus au sud).
+    /// Les photos aériennes ne montrent pas les murs : c'est une façade type, posée à l'échelle réelle du bâtiment.
+    void Facade(List<Face> faces, (double x, double y) a, (double x, double y) c, double hauteur, int etages)
+    {
+        int support = faces.Count - 1;
+        double dx = c.x - a.x, dy = c.y - a.y, longueur = Math.Sqrt(dx * dx + dy * dy);
+        if (longueur < 2.2) return;
+        var u = new V(dx / longueur, dy / longueur, 0);
+        var dehors = new V(u.y, -u.x, 0) * 0.04;   // contour trigonométrique : l'extérieur est à droite du sens de parcours
+        int niveaux = etages > 0 ? etages : Math.Max(1, (int)Math.Round(hauteur / 2.8));
+        double hn = hauteur / niveaux;
+        int nb = Math.Max(1, (int)((longueur - 1.2) / 3.0));
+        double pas = longueur / nb;
+        var verre = Color.FromArgb(255, 96, 128, 150); var cadre = Color.FromArgb(255, 245, 245, 240);
+        V Point(double s, double z) => new V(a.x, a.y, 0) + u * s + new V(0, 0, z) + dehors;
+        for (int j = 0; j < niveaux; j++)
+        {
+            double z0 = j * hn + Math.Min(0.9, hn * 0.32), hf = Math.Min(1.35, hn * 0.48);
+            if (z0 + hf > hauteur - 0.2) continue;
+            for (int i = 0; i < nb; i++)
+            {
+                double s = (i + 0.5) * pas, lf = Math.Min(1.15, pas * 0.45);
+                faces.Add(new([Point(s - lf / 2, z0), Point(s + lf / 2, z0), Point(s + lf / 2, z0 + hf), Point(s - lf / 2, z0 + hf)], verre, true, cadre, 1.1, support: support));
+            }
+        }
+        // Porte : sur le mur long dont l'extérieur regarde le plus vers le sud (y négatif)
+        if (longueur >= 5 && u.x > 0.7 && !porteFaite)   // u vers l'est : l'extérieur (à droite) regarde vers le sud
+        {
+            porteFaite = true;
+            double s = longueur * 0.3, z = Math.Min(2.15, hn * 0.8);
+            faces.Add(new([Point(s - 0.5, 0), Point(s + 0.5, 0), Point(s + 0.5, z), Point(s - 0.5, z)], Color.FromArgb(255, 110, 78, 56), true, Color.FromArgb(255, 70, 50, 36), 0.8, support: support));
+        }
+    }
+    bool porteFaite;
 
     /// Enveloppe convexe de points du plan (chaîne monotone), dans le sens trigonométrique.
     static List<(double x, double y)> Enveloppe(List<(double x, double y)> pts)

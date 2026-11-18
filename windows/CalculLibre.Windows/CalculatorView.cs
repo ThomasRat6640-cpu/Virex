@@ -63,10 +63,14 @@ sealed class CalculatorView : UserControl
         foreach (var nom in calc.fields.Select(f => f.group).Distinct())
         {
             var champs = calc.fields.Where(f => f.group == nom).ToList();
-            var contenu = new StackPanel { Spacing = 12 };
+            // Photovoltaïque : saisie en tableau (libellé, valeur, unité) ; les autres calculs gardent la présentation habituelle
+            bool tableau = calc.id == "ecl.photovoltaique";
+            var contenu = new StackPanel { Spacing = tableau ? 0 : 12 };
+            int rang = 0;
             foreach (var f in champs)
             {
                 var ligne = Champ(f);
+                if (tableau && f.id != "dep") ligne = LigneTableau(f, ligne, rang++);
                 lignes[f.id] = ligne;
                 contenu.Children.Add(ligne);
             }
@@ -224,6 +228,40 @@ sealed class CalculatorView : UserControl
         return bloc;
     }
 
+    /// Saisie dans un champ du tableau (photovoltaïque) : le contrôle lui-même, la ligne étant une grille.
+    readonly Dictionary<string, FrameworkElement> controles = new();
+
+    /// Ligne du tableau de saisie : libellé (et aide en petit) à gauche, valeur au milieu, unité à droite ; une ligne sur deux teintée.
+    FrameworkElement LigneTableau(Field f, FrameworkElement element, int rang)
+    {
+        var controle = element;
+        if (element is StackPanel bloc && bloc.Children.Count > 0 && bloc.Children[0] is FrameworkElement premier) { bloc.Children.Clear(); controle = premier; }
+        switch (controle)
+        {
+            case NumberBox nb: nb.Header = null; break;
+            case ComboBox cb: cb.Header = null; break;
+            case ToggleSwitch ts: ts.Header = null; break;
+            case TextBox tb: tb.Header = null; break;
+        }
+        controles[f.id] = controle;
+        controle.HorizontalAlignment = HorizontalAlignment.Stretch;
+        controle.VerticalAlignment = VerticalAlignment.Center;
+        var grille = new Grid { Padding = new Thickness(12, 8, 12, 8), ColumnSpacing = 12, MinHeight = 48,
+                                Background = rang % 2 == 1 ? Ui.Res("SubtleFillColorSecondaryBrush") : null, CornerRadius = new CornerRadius(4) };
+        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(52) });
+        var libelle = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
+        libelle.Children.Add(Ui.Text(f.label, 14));
+        if (!string.IsNullOrEmpty(f.help)) libelle.Children.Add(Ui.Text(f.help, 11, color: Ui.Secondaire));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(controle, f.label);
+        var unite = Ui.Text(f.unit, 13, color: Ui.Secondaire);
+        unite.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(controle, 1); Grid.SetColumn(unite, 2);
+        grille.Children.Add(libelle); grille.Children.Add(controle); grille.Children.Add(unite);
+        return grille;
+    }
+
     void Reinitialiser() => Appliquer(f => f.defaultValue);
 
     /// Met une valeur dans chaque champ (valeurs par défaut, ou valeurs d'un calcul enregistré), puis recalcule.
@@ -234,7 +272,7 @@ sealed class CalculatorView : UserControl
         {
             var v = valeur(f);
             values[f.id] = v;
-            var c = lignes[f.id] is StackPanel sp ? (FrameworkElement)sp.Children[0] : lignes[f.id];
+            var c = controles.TryGetValue(f.id, out var ct) ? ct : lignes[f.id] is StackPanel sp ? (FrameworkElement)sp.Children[0] : lignes[f.id];
             switch (c)
             {
                 case NumberBox nb: nb.Value = v.asNumber; break;
