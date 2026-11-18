@@ -20,8 +20,41 @@ public sealed record Pays(string code, string nom, double lon, double lat, List<
     public string choix => "pays:" + code;
 }
 
+/// Région d'un pays européen (province, canton, comté…) avec son ensoleillement PVGIS au point de repère (lat, lon).
+public sealed record Region(string id, string pays, string nom, double lon, double lat, double penteOptimale, double hOptimale, List<List<(double lon, double lat)>> contours);
+
 public static class CarteSolaire
 {
+    /// Régions des pays européens (Natural Earth, PVGIS), pour la carte et le calcul hors de France.
+    public static readonly List<Region> regions = ChargerRegions(out sourceRegions);
+    public static readonly string sourceRegions;
+
+    static List<Region> ChargerRegions(out string src)
+    {
+        src = "";
+        var l = new List<Region>();
+        var asm = typeof(CarteSolaire).Assembly;
+        string? nom = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("europe-regions.json"));
+        if (nom == null) return l;
+        using var flux = asm.GetManifestResourceStream(nom)!;
+        if (JsonNode.Parse(flux) is not JsonObject o) return l;
+        src = o["source"]?.GetValue<string>() ?? "";
+        static double N(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var x) ? x : 0;
+        foreach (var r in (o["regions"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            var contours = (r["contours"] as JsonArray ?? []).OfType<JsonArray>()
+                .Select(a => a.OfType<JsonArray>().Select(q => (q[0]!.GetValue<double>(), q[1]!.GetValue<double>())).ToList()).ToList();
+            l.Add(new Region(r["id"]!.GetValue<string>(), r["pays"]!.GetValue<string>(), r["nom"]!.GetValue<string>(), N(r["lon"]), N(r["lat"]), N(r["penteOptimale"]), N(r["hOptimale"]), contours));
+        }
+        return l;
+    }
+
+    /// Région d'identifiant donné, si elle appartient au pays (code à trois lettres) ; sinon null.
+    public static Region? regionDuCode(string id, string pays) => id.Length == 0 ? null : regions.FirstOrDefault(r => r.id == id && r.pays == pays && r.hOptimale > 0);
+
+    /// Région européenne qui contient le point, ou null.
+    public static Region? regionEn(double lon, double lat) => regions.FirstOrDefault(r => r.contours.Any(c => Contient(c, lon, lat)));
+
     /// Fond de carte : pays d'Europe (Natural Earth), et cadre de la carte (longitudes, latitudes).
     public static readonly List<Pays> pays = ChargerPays(out sourcePays, out cadre);
     public static readonly string sourcePays;

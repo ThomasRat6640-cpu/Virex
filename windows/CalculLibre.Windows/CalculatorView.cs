@@ -277,8 +277,10 @@ sealed class CalculatorView : UserControl
                     // « Valeurs par défaut » et les calculs enregistrés la remplissent comme avant
                     cb.Visibility = Visibility.Collapsed;
                     // L'adresse tapée sous la carte pose une épingle et donne le bâtiment réel à la vue 3D
-                    carte = new CarteSolaireView(code => cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(c => c.id == code)),
-                                                 (adresse, batiment) => vue3D?.MettreBatiment(adresse, batiment));
+                    // Un clic sur un département ou un pays remet la région à vide ; une région choisit son pays et sa région
+                    carte = new CarteSolaireView(code => { values["region"] = Value.text(""); cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(c => c.id == code)); Recalculer(); },
+                                                 (adresse, batiment) => vue3D?.MettreBatiment(adresse, batiment),
+                                                 (pays, region) => Appliquer(x => x.id == "dep" ? Value.text(pays) : x.id == "region" ? Value.text(region) : values[x.id]));
                     var avecCarte = new StackPanel { Spacing = 6 };
                     blocCartePV = avecCarte;
                     avecCarte.Children.Add(cb);
@@ -395,13 +397,13 @@ sealed class CalculatorView : UserControl
             foreach (var f in champs)
             {
                 // Photovoltaïque : pas de « Zone géographique », le lieu vient du département ou de l'adresse choisis sur la carte
-                bool v = calc.isVisible(f, saisie) && !(calc.id == "ecl.photovoltaique" && f.id == "zone");
+                bool v = calc.isVisible(f, saisie) && !(calc.id == "ecl.photovoltaique" && f.id is "zone" or "region");   // la carte les remplace
                 lignes[f.id].Visibility = v ? Visibility.Visible : Visibility.Collapsed;
                 unVisible |= v;
             }
             groupe.Visibility = unVisible ? Visibility.Visible : Visibility.Collapsed;
         }
-        carte?.Mettre(values["dep"].asText, values["orient"].asText, values["tilt"].asNumber);
+        carte?.Mettre(values["dep"].asText, values["orient"].asText, values["tilt"].asNumber, values["region"].asText);
         CalcResult r;
         try { r = calc.compute(saisie); }
         catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }

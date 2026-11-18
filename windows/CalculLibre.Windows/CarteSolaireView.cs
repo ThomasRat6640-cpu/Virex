@@ -35,7 +35,10 @@ sealed class CarteSolaireView : UserControl
     static readonly HttpClient client = Client();
     static HttpClient Client() { var c = new HttpClient { Timeout = TimeSpan.FromSeconds(25) }; c.DefaultRequestHeaders.UserAgent.ParseAdd("CalculLibre/1.0 (application gratuite de calcul du batiment)"); return c; }
     readonly Dictionary<string, List<Polygon>> parPays = new();
+    readonly Dictionary<string, List<Polygon>> parRegion = new();
+    readonly Action<string, string>? choisirRegion;
     readonly AutoSuggestBox champAdresse = new() { PlaceholderText = "Ex. 12 rue des Lilas 63000 Clermont-Ferrand", QueryIcon = new SymbolIcon(Symbol.Find), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
+    readonly AutoSuggestBox champEtranger = new() { PlaceholderText = "Ex. Plaza Mayor, Madrid, Espagne", QueryIcon = new SymbolIcon(Symbol.Find), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
     readonly TextBlock etatAdresse = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
     readonly Polygon epingle = new()
     {
@@ -57,8 +60,10 @@ sealed class CarteSolaireView : UserControl
         public override string ToString() => adresse.libelle;
     }
 
-    public CarteSolaireView(Action<string> choisir, Action<AdresseTrouvee?, Batiment?> adresseChoisie)
+    /// `choisirRegion` : région d'un pays européen choisie (choix « pays:XXX » et identifiant de la région).
+    public CarteSolaireView(Action<string> choisir, Action<AdresseTrouvee?, Batiment?> adresseChoisie, Action<string, string>? choisirRegion = null)
     {
+        this.choisirRegion = choisirRegion;
         this.adresseChoisie = adresseChoisie;
         // Fond : pays d'Europe en gris clair, avec leur nom (la France est dessinée par départements, par-dessus)
         foreach (var p in CarteSolaire.pays)
@@ -87,6 +92,25 @@ sealed class CarteSolaireView : UserControl
             Canvas.SetLeft(t, pos.X - 4 * p.nom.Length * 0.5); Canvas.SetTop(t, pos.Y - 6);
             nomsPays.Add(t);
             canvas.Children.Add(t);
+        }
+        // Régions des pays européens (provinces, cantons, comtés…), cliquables, par-dessus leur pays
+        foreach (var r in CarteSolaire.regions)
+        {
+            var pays = CarteSolaire.pays.FirstOrDefault(p => p.code == r.pays && p.europe && p.hOptimale > 0);
+            if (pays == null || r.hOptimale <= 0) continue;
+            var liste = parRegion[r.id] = [];
+            foreach (var c in r.contours)
+            {
+                var pts = new PointCollection();
+                foreach (var (lon, lat) in c) pts.Add(Projeter(lon, lat));
+                var poly = new Polygon { Points = pts, StrokeThickness = 0.4, Stroke = new SolidColorBrush(Color.FromArgb(160, 255, 255, 255)) };
+                ToolTipService.SetToolTip(poly, $"{r.nom} ({pays.nom}) : {Fmt.n(r.hOptimale, 0)} kWh/m²/an plein sud, inclinaison optimale {Fmt.n(r.penteOptimale, 0)}°");
+                string choixPays = pays.choix, id = r.id;
+                poly.Tapped += (_, _) => { if (this.choisirRegion != null) this.choisirRegion(choixPays, id); else choisir(choixPays); };
+                liste.Add(poly);
+                bordsPays.Add(poly);
+                canvas.Children.Add(poly);
+            }
         }
         foreach (var d in CarteSolaire.departements)
         {
@@ -128,7 +152,8 @@ sealed class CarteSolaireView : UserControl
         canvas.Children.Add(epingle);
         // Zoom de la carte : molette (autour du pointeur), boutons + / −, glisser pour se déplacer
         canvas.RenderTransform = vue;
-        var cadre = new Border { Width = Largeur, Height = VueHauteur, Child = canvas, Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
+        // Fond du cadre : la mer et les lacs, en bleu (tout ce qui n'est pas une terre)
+        var cadre = new Border { Width = Largeur, Height = VueHauteur, Child = canvas, Background = new SolidColorBrush(Color.FromArgb(255, 158, 202, 236)),
                                  Clip = new RectangleGeometry { Rect = new global::Windows.Foundation.Rect(0, 0, Largeur, VueHauteur) } };
         cadre.PointerWheelChanged += (_, e) =>
         {
@@ -149,7 +174,7 @@ sealed class CarteSolaireView : UserControl
         };
         cadre.PointerReleased += (_, e) => { appui = false; if (glisse) { glisse = false; cadre.ReleasePointerCapture(e.Pointer); } };
         cadre.PointerCaptureLost += (_, _) => { appui = false; glisse = false; };
-        var fond = new Border { Background = new SolidColorBrush(Color.FromArgb(255, 234, 242, 250)), CornerRadius = new CornerRadius(8), Padding = new Thickness(10), Child = cadre,
+        var fond = new Border { Background = new SolidColorBrush(Color.FromArgb(255, 158, 202, 236)), CornerRadius = new CornerRadius(8), Padding = new Thickness(10), Child = cadre,
                                 HorizontalAlignment = HorizontalAlignment.Left };
         var plus = new Button { Content = "+", MinWidth = 36 }; var moins = new Button { Content = "−", MinWidth = 36 }; var france = new Button { Content = "Toute la France" };
         AutomationProperties.SetName(plus, "Zoomer la carte"); AutomationProperties.SetName(moins, "Dézoomer la carte");
@@ -169,8 +194,9 @@ sealed class CarteSolaireView : UserControl
         corps.Children.Add(info);
         corps.Children.Add(legende);
         corps.Children.Add(Ui.Text("Adresse précise", 14, bold: true));
-        corps.Children.Add(Ui.Text("Tape l'adresse du projet : une épingle se pose sur la carte, le département est choisi et la vue 3D dessine le bâtiment réel (forme au sol et hauteur de la BD TOPO de l'IGN). L'adresse est envoyée aux services publics de l'IGN ; il faut Internet.", 12, color: Ui.Secondaire));
-        AutomationProperties.SetName(champAdresse, "Adresse du projet");
+        corps.Children.Add(Ui.Text("Tape l'adresse du projet : une épingle se pose sur la carte, le lieu est choisi pour le calcul et la vue 3D dessine le bâtiment réel. En France : services publics de l'IGN ; hors de France : OpenStreetMap. Il faut Internet.", 12, color: Ui.Secondaire));
+        AutomationProperties.SetName(champAdresse, "Adresse en France");
+        AutomationProperties.SetName(champEtranger, "Adresse hors de France");
         champAdresse.TextChanged += async (box, e) =>
         {
             if (e.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
@@ -181,26 +207,54 @@ sealed class CarteSolaireView : UserControl
             var l = await Chercher(box.Text);
             if (n == demande) box.ItemsSource = l.Select(a => new Proposition(a)).ToList();
         };
+        // France : Base Adresse Nationale (propositions pendant la frappe)
         champAdresse.QuerySubmitted += async (box, e) =>
         {
             int n = ++demande;
             AdresseTrouvee? a = (e.ChosenSuggestion as Proposition)?.adresse;
-            if (a == null && e.QueryText.Trim().Length > 0)
-            {
-                // Adresse validée sans choisir de proposition : recherche dans toute l'Europe (OpenStreetMap) ;
-                // si elle est en France, la Base Adresse Nationale donne un point plus précis
-                etatAdresse.Text = "Recherche de l'adresse…";
-                a = await ChercherMonde(e.QueryText);
-                if (a == null || a.enFrance) a = (await Chercher(e.QueryText)).FirstOrDefault() ?? a;
-            }
+            if (a == null && e.QueryText.Trim().Length > 0) { etatAdresse.Text = "Recherche de l'adresse…"; a = (await Chercher(e.QueryText)).FirstOrDefault(); }
             if (n != demande) return;
-            if (a == null) { etatAdresse.Text = "Adresse introuvable (vérifie l'orthographe, ou la connexion Internet)."; return; }
+            if (a == null) { etatAdresse.Text = "Adresse introuvable en France (vérifie l'orthographe ou la connexion ; hors de France, utilise le second champ)."; return; }
+            champEtranger.Text = "";
             await Placer(a, choisir, n);
         };
-        var ligneAdresse = new StackPanel { Spacing = 6 };   // champ puis bouton dessous : le formulaire est étroit
-        ligneAdresse.Children.Add(champAdresse);
+        // Hors de France (Europe, Suisse et Royaume-Uni compris) : OpenStreetMap, à la validation seulement (règle du service)
+        champEtranger.QuerySubmitted += async (box, e) =>
+        {
+            if (e.QueryText.Trim().Length == 0) return;
+            int n = ++demande;
+            etatAdresse.Text = "Recherche de l'adresse…";
+            var a = await ChercherMonde(e.QueryText);
+            if (n != demande) return;
+            if (a == null) { etatAdresse.Text = "Adresse introuvable (vérifie l'orthographe, ajoute la ville et le pays, ou la connexion Internet)."; return; }
+            champEtranger.Text = a.libelle; champAdresse.Text = "";
+            await Placer(a, choisir, n);
+        };
+        // Drapeaux : France (bleu, blanc, rouge) et Europe (globe : pays de l'Union européenne ou non, comme la Suisse ou le Royaume-Uni)
+        static FrameworkElement LigneAvec(FrameworkElement drapeau, string titre, FrameworkElement champ)
+        {
+            var g = new Grid { ColumnSpacing = 10 };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var bloc = new StackPanel { Spacing = 3 };
+            bloc.Children.Add(Ui.Text(titre, 12, color: Ui.Secondaire));
+            bloc.Children.Add(champ);
+            drapeau.VerticalAlignment = VerticalAlignment.Bottom; drapeau.Margin = new Thickness(0, 0, 0, 6);
+            Grid.SetColumn(bloc, 1);
+            g.Children.Add(drapeau); g.Children.Add(bloc);
+            return g;
+        }
+        var drapeauFrance = new StackPanel { Orientation = Orientation.Horizontal, BorderBrush = new SolidColorBrush(Color.FromArgb(90, 0, 0, 0)), BorderThickness = new Thickness(0.5) };
+        foreach (var c in new[] { Color.FromArgb(255, 0, 35, 149), Color.FromArgb(255, 255, 255, 255), Color.FromArgb(255, 237, 41, 57) })
+            drapeauFrance.Children.Add(new Rectangle { Width = 10, Height = 20, Fill = new SolidColorBrush(c) });
+        AutomationProperties.SetName(drapeauFrance, "Drapeau de la France");
+        var drapeauEurope = new TextBlock { Text = "🌍", FontSize = 22, FontFamily = new FontFamily("Segoe UI Emoji") };
+        AutomationProperties.SetName(drapeauEurope, "Europe");
+        var ligneAdresse = new StackPanel { Spacing = 8 };
+        ligneAdresse.Children.Add(LigneAvec(drapeauFrance, "Adresse en France", champAdresse));
+        ligneAdresse.Children.Add(LigneAvec(drapeauEurope, "Adresse hors de France (Europe : Suisse, Royaume-Uni, Espagne…)", champEtranger));
         var effacer = new Button { Content = "Effacer l'adresse" };
-        effacer.Click += (_, _) => { ++demande; champAdresse.Text = ""; Retirer(); };
+        effacer.Click += (_, _) => { ++demande; champAdresse.Text = ""; champEtranger.Text = ""; Retirer(); };
         ligneAdresse.Children.Add(effacer);
         corps.Children.Add(ligneAdresse);
         corps.Children.Add(etatAdresse);
@@ -320,7 +374,10 @@ sealed class CarteSolaireView : UserControl
         bool calculable = a.departement.Length > 0;
         bool surCarte = a.lon >= LonMin && a.lon <= LonMax && a.lat >= LatMin && a.lat <= LatMax;
         epingle.Visibility = surCarte ? Visibility.Visible : Visibility.Collapsed;
-        if (calculable) choisir(a.departement);
+        // À l'étranger, la région de l'adresse (province, canton…) si on la connaît, sinon le pays entier
+        var regionAdresse = !a.enFrance && calculable ? CarteSolaire.regionEn(a.lon, a.lat) : null;
+        if (regionAdresse != null && choisirRegion != null) choisirRegion(a.departement, regionAdresse.id);
+        else if (calculable) choisir(a.departement);
         if (surCarte) CentrerSur(pos, 14);
         etatAdresse.Text = $"{a.libelle} : recherche du bâtiment…";
         adresseChoisie(a, null);
@@ -370,7 +427,7 @@ sealed class CarteSolaireView : UserControl
     }
 
     /// Met la carte à jour : département choisi (code, "" = aucun), orientation et inclinaison saisies.
-    public void Mettre(string departement, string orientation, double inclinaison)
+    public void Mettre(string departement, string orientation, double inclinaison, string region = "")
     {
         // Un autre département choisi à la main : l'adresse n'est plus celle du calcul
         if (adresse != null && adresse.departement.Length > 0 && adresse.departement != departement)
@@ -380,6 +437,8 @@ sealed class CarteSolaireView : UserControl
         departementChoisi = departement;
         var valeurs = CarteSolaire.departements.ToDictionary(d => d.code, d => CarteSolaire.irradiationDepartement(d.code, orientation, inclinaison));
         foreach (var choix in parPays.Keys) valeurs[choix] = CarteSolaire.irradiationDepartement(choix, orientation, inclinaison);
+        // Régions européennes : leur propre valeur, sur la même échelle
+        foreach (var id in parRegion.Keys) { var rg = CarteSolaire.regions.First(x => x.id == id); valeurs["r:" + id] = rg.hOptimale * CarteSolaire.facteur(orientation, inclinaison); }
         double min = valeurs.Values.Min(), max = valeurs.Values.Max();
         // Pays européens : même échelle de couleurs que les départements ; le pays choisi est cerné de noir
         foreach (var (choix, polys) in parPays)
@@ -414,8 +473,18 @@ sealed class CarteSolaireView : UserControl
         }
 
         var d = CarteSolaire.departements.FirstOrDefault(x => x.code == departement);
+        foreach (var (id, polys) in parRegion)
+        {
+            bool choisie = id == region;
+            var fill = new SolidColorBrush(Teinte(valeurs["r:" + id], min, max));
+            foreach (var p in polys) { p.Fill = fill; p.Stroke = new SolidColorBrush(choisie ? Color.FromArgb(255, 20, 20, 20) : Color.FromArgb(160, 255, 255, 255)); p.StrokeThickness = (choisie ? 1.6 : 0.4) / zoom; }
+        }
         var pc = CarteSolaire.paysDuChoix(departement);
-        info.Text = pc != null
+        var rc = pc != null ? CarteSolaire.regionDuCode(region, pc.code) : null;
+        info.Text = rc != null && pc != null
+            ? $"{rc.nom} ({pc.nom}) : {Fmt.n(rc.hOptimale, 0)} kWh/m²/an plein sud à l'inclinaison optimale de {Fmt.n(rc.penteOptimale, 0)}° (PVGIS au point de repère de la région). "
+              + $"Avec {Fmt.n(inclinaison, 0)}° et l'orientation choisie : {Fmt.n(valeurs["r:" + rc.id], 0)} kWh/m²/an sur les panneaux."
+            : pc != null
             ? $"{pc.nom} : {Fmt.n(pc.hOptimale, 0)} kWh/m²/an plein sud à l'inclinaison optimale de {Fmt.n(pc.penteOptimale, 0)}° (une seule valeur pour le pays, PVGIS). "
               + $"Avec {Fmt.n(inclinaison, 0)}° et l'orientation choisie : {Fmt.n(valeurs[departement], 0)} kWh/m²/an sur les panneaux."
             : d == null

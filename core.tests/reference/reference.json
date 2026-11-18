@@ -753777,6 +753777,16 @@
           "label" : "Département ou pays"
         },
         {
+          "default" : {
+            "s" : ""
+          },
+          "group" : "Site",
+          "help" : "Province, canton ou comté du pays choisi (code rempli par la carte ou l'adresse) ; vide = valeur du pays entier.",
+          "id" : "region",
+          "kind" : "text",
+          "label" : "Région du pays"
+        },
+        {
           "choices" : [
             {
               "id" : "nord",
