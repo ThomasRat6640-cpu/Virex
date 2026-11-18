@@ -20,8 +20,8 @@ Poste : Windows 11, dépôt dans `Bureau\CalculLibre` (OneDrive), .NET 8.0.428, 
 ## Reste à faire
 - Suivre les PR #11, #12, #13, #15. `gh` installé mais pas connecté ; le navigateur intégré est connecté à GitHub (PR par là).
 - CI GitHub : le job macOS était annulé à chaque commit (17/11, « job not acquired by Runner ») et les tests partaient deux fois.
-  Correctif du 18/11 : macOS seulement sur `main`, PR sur Windows seul, `push` limité à `main`. Branche `enzo/ci-mac` (PR vers
-  `main` à ouvrir, navigateur à reconnecter à GitHub) ; même commit sur `enzo/exports`. Les autres branches l'auront à la fusion.
+  Correctif du 18/11 : macOS seulement sur `main`, PR sur Windows seul, `push` limité à `main`. PR #19 (`enzo/ci-mac` → `main`),
+  à relire par Thomas ; même commit sur `enzo/exports` (#15 : 2 contrôles OK, sans macOS). Les autres branches l'auront à la fusion.
 - 17/11 (`enzo/exports`, PR #15) : export Excel d'un projet (`Excel.cs` écrit le .xlsx à la main, `ProjectsView.ExcelProjet` ;
   vérifié en l'ouvrant dans Excel), « Comparer… » deux variantes (`ComparaisonView.cs`, `MainWindow.MontrerComparaison`),
   « Dupliquer (variante) » + Ctrl+D sur un calcul enregistré, README Windows à jour. Vérifiés à l'écran.
