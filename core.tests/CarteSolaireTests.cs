@@ -58,3 +58,21 @@ public class CarteSolaireTests
                 }
     }
 }
+
+public class CarteEuropeTests
+{
+    [Fact]
+    public void PaysVoisins()
+    {
+        // Fond de carte : les voisins sont là, la France n'y est pas (dessinée par départements)
+        Assert.True(CarteSolaire.pays.Count > 30);
+        foreach (var nom in new[] { "Espagne", "Italie", "Allemagne", "Belgique", "Suisse", "Royaume-Uni" })
+            Assert.Contains(CarteSolaire.pays, p => p.nom == nom);
+        Assert.DoesNotContain(CarteSolaire.pays, p => p.code == "FRA");
+        Assert.All(CarteSolaire.pays, p => Assert.NotEmpty(p.contours));
+        Assert.Contains("Natural Earth", CarteSolaire.sourcePays);
+        // Le cadre de la carte contient toute la France métropolitaine
+        var (lonMin, lonMax, latMin, latMax) = CarteSolaire.cadre;
+        Assert.True(lonMin < -5 && lonMax > 10 && latMin < 41 && latMax > 51.5);
+    }
+}

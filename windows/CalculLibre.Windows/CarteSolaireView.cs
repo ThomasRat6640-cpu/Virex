@@ -14,8 +14,10 @@ namespace CalculLibre.Windows;
 
 sealed class CarteSolaireView : UserControl
 {
-    const double Largeur = 520, LonMin = -5.3, LonMax = 9.7, LatMin = 41.3, LatMax = 51.15;
-    static readonly double kx = Math.Cos(46.3 * Math.PI / 180);
+    // Carte de l'Europe (cadre du fond de carte, cœur) ; vue de départ zoomée sur la France
+    const double Largeur = 900, VueHauteur = 640, ZoomFrance = 2.1;
+    static readonly double LonMin = CarteSolaire.cadre.lonMin, LonMax = CarteSolaire.cadre.lonMax, LatMin = CarteSolaire.cadre.latMin, LatMax = CarteSolaire.cadre.latMax;
+    static readonly double kx = Math.Cos((LatMin + LatMax) / 2 * Math.PI / 180);
     static readonly double echelle = Largeur / ((LonMax - LonMin) * kx);
     static readonly double Hauteur = (LatMax - LatMin) * echelle;
 
@@ -55,6 +57,25 @@ sealed class CarteSolaireView : UserControl
     public CarteSolaireView(Action<string> choisir, Action<AdresseTrouvee?, Batiment?> adresseChoisie)
     {
         this.adresseChoisie = adresseChoisie;
+        // Fond : pays d'Europe en gris clair, avec leur nom (la France est dessinée par départements, par-dessus)
+        foreach (var p in CarteSolaire.pays)
+        {
+            foreach (var c in p.contours)
+            {
+                var pts = new PointCollection();
+                foreach (var (lon, lat) in c) pts.Add(Projeter(lon, lat));
+                var poly = new Polygon { Points = pts, Fill = new SolidColorBrush(Color.FromArgb(255, 226, 229, 232)), Stroke = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255)), StrokeThickness = 0.6 };
+                ToolTipService.SetToolTip(poly, p.nom + " : hors du calcul (France métropolitaine seulement)");
+                bordsPays.Add(poly);
+                canvas.Children.Add(poly);
+            }
+            if (p.lon < LonMin || p.lon > LonMax || p.lat < LatMin || p.lat > LatMax) continue;
+            var t = new TextBlock { Text = p.nom, FontSize = 9, FontStyle = global::Windows.UI.Text.FontStyle.Italic, Foreground = new SolidColorBrush(Color.FromArgb(255, 130, 136, 142)), IsHitTestVisible = false };
+            var pos = Projeter(p.lon, p.lat);
+            Canvas.SetLeft(t, pos.X - 4 * p.nom.Length * 0.5); Canvas.SetTop(t, pos.Y - 6);
+            nomsPays.Add(t);
+            canvas.Children.Add(t);
+        }
         foreach (var d in CarteSolaire.departements)
         {
             var l = parDep[d.code] = [];
@@ -95,8 +116,8 @@ sealed class CarteSolaireView : UserControl
         canvas.Children.Add(epingle);
         // Zoom de la carte : molette (autour du pointeur), boutons + / −, glisser pour se déplacer
         canvas.RenderTransform = vue;
-        var cadre = new Border { Width = Largeur, Height = Hauteur, Child = canvas, Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
-                                 Clip = new RectangleGeometry { Rect = new global::Windows.Foundation.Rect(0, 0, Largeur, Hauteur) } };
+        var cadre = new Border { Width = Largeur, Height = VueHauteur, Child = canvas, Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
+                                 Clip = new RectangleGeometry { Rect = new global::Windows.Foundation.Rect(0, 0, Largeur, VueHauteur) } };
         cadre.PointerWheelChanged += (_, e) =>
         {
             var p = e.GetCurrentPoint(cadre);
@@ -120,11 +141,13 @@ sealed class CarteSolaireView : UserControl
                                 HorizontalAlignment = HorizontalAlignment.Left };
         var plus = new Button { Content = "+", MinWidth = 36 }; var moins = new Button { Content = "−", MinWidth = 36 }; var france = new Button { Content = "Toute la France" };
         AutomationProperties.SetName(plus, "Zoomer la carte"); AutomationProperties.SetName(moins, "Dézoomer la carte");
-        plus.Click += (_, _) => ZoomerAutour(new(Largeur / 2, Hauteur / 2), 1.6);
-        moins.Click += (_, _) => ZoomerAutour(new(Largeur / 2, Hauteur / 2), 1 / 1.6);
-        france.Click += (_, _) => { zoom = 1; tx = ty = 0; Appliquer(); };
+        plus.Click += (_, _) => ZoomerAutour(new(Largeur / 2, VueHauteur / 2), 1.6);
+        moins.Click += (_, _) => ZoomerAutour(new(Largeur / 2, VueHauteur / 2), 1 / 1.6);
+        france.Click += (_, _) => VueFrance();
+        var europe = new Button { Content = "Toute l'Europe" };
+        europe.Click += (_, _) => { zoom = 1; tx = 0; ty = (VueHauteur - Hauteur) / 2; Appliquer(); };
         var zoomBoutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        zoomBoutons.Children.Add(moins); zoomBoutons.Children.Add(plus); zoomBoutons.Children.Add(france);
+        zoomBoutons.Children.Add(moins); zoomBoutons.Children.Add(plus); zoomBoutons.Children.Add(france); zoomBoutons.Children.Add(europe);
         zoomBoutons.Children.Add(Ui.Text("Molette pour zoomer, glisser pour se déplacer.", 12, color: Ui.Secondaire));
         var corps = new StackPanel { Spacing = 8 };
         corps.Children.Add(Ui.Text("Lieu de l'installation", 14, bold: true));
@@ -179,11 +202,16 @@ sealed class CarteSolaireView : UserControl
         corps.Children.Add(satellite);
         corps.Children.Add(Ui.Text("Ensoleillement PVGIS au centre de chaque département, sans masque de relief : pour un projet, reprendre la valeur PVGIS de l'adresse exacte. " + CarteSolaire.source + ".", 11, color: Ui.Secondaire));
         Content = corps;
-        Appliquer();
+        VueFrance();
     }
 
     // Zoom de la carte : échelle et décalage du dessin dans son cadre
     readonly CompositeTransform vue = new();
+    readonly List<TextBlock> nomsPays = new();
+    readonly List<Polygon> bordsPays = new();
+
+    /// Vue de départ : la France entière, au centre du cadre.
+    void VueFrance() { zoom = ZoomFrance; var c = Projeter(2.55, 46.45); tx = Largeur / 2 - c.X * zoom; ty = VueHauteur / 2 - c.Y * zoom; Appliquer(); }
     double zoom = 1, tx, ty;
     bool appui, glisse; double xDepart, yDepart, txDepart, tyDepart;
     string departementChoisi = "";
@@ -192,7 +220,7 @@ sealed class CarteSolaireView : UserControl
     /// Zoome d'un facteur en gardant fixe le point `p` du cadre (sous la souris, ou le centre).
     void ZoomerAutour(global::Windows.Foundation.Point p, double facteur)
     {
-        double nouveau = Math.Clamp(zoom * facteur, 1, 40);
+        double nouveau = Math.Clamp(zoom * facteur, 1, 60);
         tx = p.X - (p.X - tx) * nouveau / zoom;
         ty = p.Y - (p.Y - ty) * nouveau / zoom;
         zoom = nouveau;
@@ -203,7 +231,7 @@ sealed class CarteSolaireView : UserControl
     void CentrerSur(global::Windows.Foundation.Point p, double niveau)
     {
         zoom = Math.Max(zoom, niveau);
-        tx = Largeur / 2 - p.X * zoom; ty = Hauteur / 2 - p.Y * zoom;
+        tx = Largeur / 2 - p.X * zoom; ty = VueHauteur / 2 - p.Y * zoom;
         Appliquer();
     }
 
@@ -213,13 +241,15 @@ sealed class CarteSolaireView : UserControl
     void Appliquer()
     {
         // La carte couvre toujours le cadre : pas de vide sur les bords
-        tx = Math.Clamp(tx, Largeur - Largeur * zoom, 0); ty = Math.Clamp(ty, Hauteur - Hauteur * zoom, 0);
+        tx = Math.Clamp(tx, Largeur - Largeur * zoom, 0); ty = Math.Clamp(ty, Math.Min(0, VueHauteur - Hauteur * zoom), Math.Max(0, VueHauteur - Hauteur * zoom));
         vue.ScaleX = vue.ScaleY = zoom; vue.TranslateX = tx; vue.TranslateY = ty;
         // Épingle, villes et inclinaisons gardent leur taille à l'écran ; traits des départements aussi
         var inverse = new ScaleTransform { ScaleX = 1 / zoom, ScaleY = 1 / zoom };
         epingle.RenderTransform = inverse;
         foreach (var b in boutons.Values) b.RenderTransform = inverse;
         foreach (var t in pentes.Values) t.RenderTransform = inverse;
+        foreach (var t in nomsPays) t.RenderTransform = inverse;
+        foreach (var p in bordsPays) p.StrokeThickness = 0.6 / zoom;
         foreach (var (code, polys) in parDep)
             foreach (var p in polys) p.StrokeThickness = (code == departementChoisi ? 1.6 : 0.5) / zoom;
     }
@@ -247,7 +277,7 @@ sealed class CarteSolaireView : UserControl
         Canvas.SetLeft(epingle, pos.X); Canvas.SetTop(epingle, pos.Y);
         bool metropole = CarteSolaire.departements.Any(d => d.code == a.departement);
         epingle.Visibility = metropole ? Visibility.Visible : Visibility.Collapsed;
-        if (metropole) { choisir(a.departement); CentrerSur(pos, 8); }
+        if (metropole) { choisir(a.departement); CentrerSur(pos, 14); }
         etatAdresse.Text = $"{a.libelle} : recherche du bâtiment…";
         adresseChoisie(a, null);
         satellite.Mettre(a, null);
@@ -307,7 +337,7 @@ sealed class CarteSolaireView : UserControl
             if (pentes.TryGetValue(code, out var t)) t.FontWeight = choisi ? Microsoft.UI.Text.FontWeights.Bold : Microsoft.UI.Text.FontWeights.Normal;
         }
         // Le département choisi est dessiné par-dessus ses voisins, pour que son contour se voie en entier
-        if (parDep.TryGetValue(departement, out var dessus)) foreach (var p in dessus) { canvas.Children.Remove(p); canvas.Children.Insert(parDep.Values.Sum(l => l.Count) - 1, p); }
+        if (parDep.TryGetValue(departement, out var dessus)) foreach (var p in dessus) { canvas.Children.Remove(p); canvas.Children.Insert(bordsPays.Count + parDep.Values.Sum(l => l.Count) - 1, p); }
         foreach (var (code, b) in boutons)
         {
             b.Background = new SolidColorBrush(code == departement ? Color.FromArgb(255, 30, 30, 30) : Color.FromArgb(235, 255, 255, 255));

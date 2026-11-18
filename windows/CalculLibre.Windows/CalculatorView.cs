@@ -121,8 +121,8 @@ sealed class CalculatorView : UserControl
                 Background = Ui.Res("CardBackgroundFillColorDefaultBrush"), BorderBrush = Ui.Res("CardStrokeColorDefaultBrush"), BorderThickness = new Thickness(1),
             };
             bandePV = new Grid { ColumnSpacing = 20, RowSpacing = 20, Padding = new Thickness(28, 4, 28, 20) };
-            bandePV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            bandePV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            bandePV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });   // carte plus large que la 3D
+            bandePV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
             bandePV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             bandePV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             bandePV.Children.Add(Carte(carte));

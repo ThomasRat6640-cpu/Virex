@@ -621,7 +621,7 @@ sealed class Installation3D : UserControl
                 var pan = pts.Where(p => cote * (S(p) - sr) >= -1e-6).Select(p => new V(p.x, p.y, Z(p))).ToArray();
                 if (pan.Length < 3) continue;
                 indicePan[i] = faces.Count;
-                faces.Add(new(pan, toit, toiture: true, photo: true));
+                faces.Add(new(pan, toit, toiture: true));   // toit en tuiles (couleur), sans la photo aérienne
             }
             // Panneaux : rangées depuis le bas du pan vers le faîtage, le long du faîtage ; on garde ceux entièrement sur le pan.
             // Pans cochés (pansChoisis) : d'abord le pan exposé, puis l'autre
@@ -655,7 +655,7 @@ sealed class Installation3D : UserControl
                 Facade(faces, a, c, murs, b.etages);
             }
             int dessus = faces.Count;
-            faces.Add(new(plan.Select(p => new V(p.x, p.y, murs)).ToArray(), terrasse, toiture: true, photo: true));
+            faces.Add(new(plan.Select(p => new V(p.x, p.y, murs)).ToArray(), terrasse, toiture: true));   // toit-terrasse en couleur, sans la photo aérienne
             // Rangées tournées vers l'orientation saisie, espacées pour ne pas se faire d'ombre (≈ 2 × la hauteur du panneau relevé)
             double rot = orientation switch { "seso" => 45, "eo" => 90, _ => 0 } * Math.PI / 180;
             (double x, double y) R(double x, double y) => (x * Math.Cos(rot) - y * Math.Sin(rot), x * Math.Sin(rot) + y * Math.Cos(rot));

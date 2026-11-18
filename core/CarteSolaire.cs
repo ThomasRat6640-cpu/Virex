@@ -10,8 +10,36 @@ namespace CalculLibre.Core;
 /// `penteOptimale` (°) et `hOptimale` (kWh/m²/an à cette pente, plein sud) : PVGIS au centre du département (lat, lon).
 public sealed record Departement(string code, string nom, string zone, List<List<(double lon, double lat)>> contours, double lat = 0, double lon = 0, double penteOptimale = 0, double hOptimale = 0);
 
+/// Pays voisin, pour le fond de la carte (la France est dessinée par départements) : contours et point où écrire son nom.
+public sealed record Pays(string code, string nom, double lon, double lat, List<List<(double lon, double lat)>> contours);
+
 public static class CarteSolaire
 {
+    /// Fond de carte : pays d'Europe (Natural Earth), et cadre de la carte (longitudes, latitudes).
+    public static readonly List<Pays> pays = ChargerPays(out sourcePays, out cadre);
+    public static readonly string sourcePays;
+    public static readonly (double lonMin, double lonMax, double latMin, double latMax) cadre;
+
+    static List<Pays> ChargerPays(out string src, out (double, double, double, double) c)
+    {
+        src = ""; c = (-5.3, 9.7, 41.3, 51.15);
+        var l = new List<Pays>();
+        var asm = typeof(CarteSolaire).Assembly;
+        string? nom = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("europe-pays.json"));
+        if (nom == null) return l;
+        using var flux = asm.GetManifestResourceStream(nom)!;
+        if (JsonNode.Parse(flux) is not JsonObject o) return l;
+        src = o["source"]?.GetValue<string>() ?? "";
+        if (o["cadre"] is JsonArray k && k.Count == 4) c = (k[0]!.GetValue<double>(), k[1]!.GetValue<double>(), k[2]!.GetValue<double>(), k[3]!.GetValue<double>());
+        foreach (var p in (o["pays"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            var contours = (p["contours"] as JsonArray ?? []).OfType<JsonArray>()
+                .Select(a => a.OfType<JsonArray>().Select(q => (q[0]!.GetValue<double>(), q[1]!.GetValue<double>())).ToList()).ToList();
+            l.Add(new Pays(p["code"]!.GetValue<string>(), p["nom"]!.GetValue<string>(), p["lon"]!.GetValue<double>(), p["lat"]!.GetValue<double>(), contours));
+        }
+        return l;
+    }
+
     public static readonly string source;
     public static readonly List<Departement> departements = Charger(out source);
 
