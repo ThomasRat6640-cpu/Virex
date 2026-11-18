@@ -246,11 +246,11 @@ sealed class CalculatorView : UserControl
         controles[f.id] = controle;
         controle.HorizontalAlignment = HorizontalAlignment.Stretch;
         controle.VerticalAlignment = VerticalAlignment.Center;
-        var grille = new Grid { Padding = new Thickness(12, 8, 12, 8), ColumnSpacing = 12, MinHeight = 48,
+        var grille = new Grid { Padding = new Thickness(10, 6, 10, 6), ColumnSpacing = 10, MinHeight = 44,
                                 Background = rang % 2 == 1 ? Ui.Res("SubtleFillColorSecondaryBrush") : null, CornerRadius = new CornerRadius(4) };
-        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
-        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(52) });
+        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star), MinWidth = 120 });
+        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 110, MaxWidth = 220 });
+        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 28 });
         var libelle = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
         libelle.Children.Add(Ui.Text(f.label, 14));
         if (!string.IsNullOrEmpty(f.help)) libelle.Children.Add(Ui.Text(f.help, 11, color: Ui.Secondaire));
