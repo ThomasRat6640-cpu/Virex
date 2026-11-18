@@ -93,6 +93,10 @@ sealed class Installation3D : UserControl
     double centreZ = 2.5, recul = 34, rayon = 7.5;
     /// Appelé par le bouton « Prendre l'orientation de ce toit » avec l'orientation du calculateur (s, seso, eo).
     public Action<string>? OrientationDuToit;
+    // Sens du toit : le faîtage est deviné le long des grands murs ; ce bouton le tourne de 90° si la pente n'est pas la bonne
+    bool faitageTourne; Batiment? batimentInverse;
+    readonly Button boutonInverser = new() { Content = "Inverser le sens du toit (pente pas dans le bon sens)", Visibility = Visibility.Collapsed };
+    double Faitage(Batiment b) => (AdresseSolaire.directionFaitage(b) + (faitageTourne ? 90 : 0)) % 180;
     readonly Button boutonOrientation = new() { Content = "Prendre l'orientation de ce toit pour le calcul", Visibility = Visibility.Collapsed };
 
     // Course du soleil : jour (le 21 du mois) et heure solaire choisis avec la jauge
@@ -180,11 +184,16 @@ sealed class Installation3D : UserControl
         }
         corps.Children.Add(vues);
         corps.Children.Add(info);
-        boutonOrientation.Click += (_, _) => { if (batiment != null) OrientationDuToit?.Invoke(AdresseSolaire.orientationProche(AdresseSolaire.azimutPanExpose(AdresseSolaire.directionFaitage(batiment)))); };
+        boutonOrientation.Click += (_, _) => { if (batiment != null) OrientationDuToit?.Invoke(AdresseSolaire.orientationProche(AdresseSolaire.azimutPanExpose(Faitage(batiment)))); };
         corps.Children.Add(boutonOrientation);
+        boutonInverser.Click += (_, _) => { faitageTourne = !faitageTourne; Dessiner(); };
+        corps.Children.Add(boutonInverser);
         Content = corps;
         Dessiner();
     }
+
+    /// Contrôle en image (--snapshot) : comme le bouton « Inverser le sens du toit ».
+    internal void InverserToit() { faitageTourne = !faitageTourne; Dessiner(); }
 
     void Zoomer(double facteur) { zoomVue = Math.Clamp(zoomVue * facteur, 0.4, 8); Dessiner(); }
 
@@ -206,6 +215,7 @@ sealed class Installation3D : UserControl
     public void MettreBatiment(AdresseTrouvee? adresse, Batiment? batiment)
     {
         this.adresse = adresse; this.batiment = batiment;
+        if (batiment != this.batimentInverse) { faitageTourne = false; batimentInverse = batiment; }
         sousTitre.Text = batiment != null ? "Le bâtiment réel à l'adresse tapée sous la carte (épingle rouge), avec les panneaux du calcul. Fais glisser l'image ou utilise le curseur pour tourner autour." : TexteMaisonType;
         Dessiner();
     }
@@ -343,7 +353,7 @@ sealed class Installation3D : UserControl
             sk.circle(sp, 13, Color.FromArgb(255, 255, 214, 64), Color.FromArgb(255, 240, 150, 20), 1.4);
         }
         // Flux d'ensoleillement sur les panneaux à cette heure (ciel clair)
-        double azPan = batiment != null && forme.StartsWith("toit à deux") ? AdresseSolaire.azimutPanExpose(AdresseSolaire.directionFaitage(batiment))
+        double azPan = batiment != null && forme.StartsWith("toit à deux") ? AdresseSolaire.azimutPanExpose(Faitage(batiment))
                      : orientation switch { "seso" => -45, "eo" => -90, _ => 0 };
         var (hNow, azNow) = Soleil.position(latitude, jour, heure);
         double g = Soleil.eclairement(hNow, azNow, pente, azPan);
@@ -356,10 +366,11 @@ sealed class Installation3D : UserControl
         dessin.Content = sk.canvas;
 
         string nomOrient = orientation switch { "seso" => "sud-est / sud-ouest", "eo" => "est / ouest", _ => "sud" };
+        boutonInverser.Visibility = batiment != null && forme.StartsWith("toit à deux") ? Visibility.Visible : Visibility.Collapsed;
         boutonOrientation.Visibility = Visibility.Collapsed;
         if (batiment != null)
         {
-            double az = AdresseSolaire.azimutPanExpose(AdresseSolaire.directionFaitage(batiment));
+            double az = AdresseSolaire.azimutPanExpose(Faitage(batiment));
             string proche = AdresseSolaire.orientationProche(az);
             string nomProche = proche switch { "seso" => "sud-est / sud-ouest", "eo" => "est / ouest", _ => "sud" };
             string sens = Math.Abs(az) < 0.5 ? "plein sud" : $"{Fmt.n(Math.Abs(az), 0)}° vers l'{(az < 0 ? "est" : "ouest")} depuis le sud";
@@ -468,7 +479,7 @@ sealed class Installation3D : UserControl
         if (AdresseSolaire.toitDeuxPans(b))
         {
             forme = "toit à deux pans";
-            double ang = AdresseSolaire.directionFaitage(b) * Math.PI / 180;
+            double ang = Faitage(b) * Math.PI / 180;
             var u = (x: Math.Cos(ang), y: Math.Sin(ang)); var n = (x: -Math.Sin(ang), y: Math.Cos(ang));
             double S((double x, double y) p) => p.x * n.x + p.y * n.y;
             double A((double x, double y) p) => p.x * u.x + p.y * u.y;

@@ -104,6 +104,8 @@ static class Snapshot
                     vue.MettreBatiment(a, dessine);
                     await Task.Delay(5000);
                     await Enregistrer(cadre, hote, Path.Combine(dossier, "ecl-maison-dessinee.png"), journal);
+                    vue.InverserToit();
+                    await Enregistrer(cadre, hote, Path.Combine(dossier, "ecl-maison-dessinee-inverse.png"), journal);
                 }
                 catch (Exception e) { journal.Add($"PLANTAGE bâtiment réel : {e.Message}"); }
             }
