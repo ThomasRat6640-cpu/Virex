@@ -141,27 +141,12 @@ sealed class Installation3D : UserControl
         sousTitre = Ui.Text(TexteMaisonType, 12, color: Ui.Secondaire);
         corps.Children.Add(sousTitre);
         var cadre = new Border { CornerRadius = new CornerRadius(8), Child = dessin, Background = new SolidColorBrush(Color.FromArgb(255, 214, 233, 248)), HorizontalAlignment = HorizontalAlignment.Left };
-        cadre.PointerPressed += (_, e) =>
-        {
-            var p = e.GetCurrentPoint(cadre);
-            // Bouton droit ou Maj : déplacer la vue ; bouton gauche : tourner autour (gauche-droite) et changer la hauteur de vue (haut-bas)
-            deplace = p.Properties.IsRightButtonPressed || e.KeyModifiers.HasFlag(global::Windows.System.VirtualKeyModifiers.Shift);
-            glisse = true; xDepart = p.Position.X; yDepart = p.Position.Y; lacetDepart = lacet; tangageDepart = tangage; decalXDepart = decalX; decalYDepart = decalY;
-            cadre.CapturePointer(e.Pointer);
-        };
-        cadre.PointerMoved += (_, e) =>
-        {
-            if (!glisse) return;
-            var p = e.GetCurrentPoint(cadre).Position;
-            if (deplace) { decalX = decalXDepart + p.X - xDepart; decalY = decalYDepart + p.Y - yDepart; Dessiner(); return; }
-            tangage = Math.Clamp(tangageDepart + (p.Y - yDepart) * 0.3, 8, 85);
-            lacet = Normaliser(lacetDepart + (p.X - xDepart) * 0.6);
-            if (rotation.Value != lacet) rotation.Value = lacet; else Dessiner();
-        };
-        cadre.PointerReleased += (_, e) => { glisse = false; cadre.ReleasePointerCapture(e.Pointer); };
-        cadre.PointerWheelChanged += (_, e) => { Zoomer(e.GetCurrentPoint(cadre).Properties.MouseWheelDelta > 0 ? 1.2 : 1 / 1.2); e.Handled = true; };
+        Brancher(cadre);
         rotation.ValueChanged += (_, e) => { lacet = e.NewValue; Dessiner(); };
         corps.Children.Add(new Viewbox { Child = cadre, Stretch = Stretch.Uniform, MaxWidth = W, HorizontalAlignment = HorizontalAlignment.Left });
+        var pleinEcran = new Button { Content = "⛶ Plein écran" };
+        pleinEcran.Click += (_, _) => OuvrirPleinEcran();
+        corps.Children.Add(pleinEcran);
         // Légende des couleurs du dessin
         var legende = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 150, ItemHeight = 24 };
         foreach (var (nom, couleur) in new[]
@@ -214,23 +199,17 @@ sealed class Installation3D : UserControl
         // Jauge horaire : le soleil suit sa course du jour choisi
         foreach (var m in nomsMois) choixJour.Items.Add("21 " + m);
         choixJour.SelectedIndex = mois - 1;
-        choixJour.SelectionChanged += (_, _) => { mois = choixJour.SelectedIndex + 1; Dessiner(); };
-        jaugeHeure.ValueChanged += (_, e) => { heure = e.NewValue; Dessiner(); };
+        choixJour.SelectionChanged += (_, _) => { mois = choixJour.SelectedIndex + 1; if (jourPE != null && jourPE.SelectedIndex != choixJour.SelectedIndex) jourPE.SelectedIndex = choixJour.SelectedIndex; Dessiner(); };
+        jaugeHeure.ValueChanged += (_, e) => { heure = e.NewValue; if (heurePE != null && heurePE.Value != e.NewValue) heurePE.Value = e.NewValue; Dessiner(); };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(jaugeHeure, "Heure solaire");
-        animer.Click += (_, _) =>
-        {
-            if (minuterie.IsEnabled) { minuterie.Stop(); animer.Content = "▶ Animer la journée"; return; }
-            var (lever, _) = Soleil.leverCoucher(adresse?.lat ?? latitude, Soleil.jour21(mois));
-            if (heure >= Soleil.leverCoucher(adresse?.lat ?? latitude, Soleil.jour21(mois)).coucher - 0.1) jaugeHeure.Value = Math.Max(jaugeHeure.Minimum, Math.Floor(lever * 4) / 4);
-            minuterie.Start(); animer.Content = "⏸ Pause";
-        };
+        animer.Click += (_, _) => BasculerAnimation();
         minuterie.Tick += (_, _) =>
         {
             var (_, coucher) = Soleil.leverCoucher(adresse?.lat ?? latitude, Soleil.jour21(mois));
             if (heure + 0.1 > Math.Min(coucher, jaugeHeure.Maximum)) { minuterie.Stop(); animer.Content = "▶ Animer la journée"; return; }
             jaugeHeure.Value = heure + 0.1;
         };
-        Unloaded += (_, _) => minuterie.Stop();
+        Unloaded += (_, _) => { minuterie.Stop(); fenetrePE?.Close(); };
         var soleilLigne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         soleilLigne.Children.Add(choixJour); soleilLigne.Children.Add(jaugeHeure); soleilLigne.Children.Add(animer);
         corps.Children.Add(Ui.Text("Course du soleil", 14, bold: true));
@@ -262,6 +241,85 @@ sealed class Installation3D : UserControl
 
     /// Contrôle en image (--snapshot) : comme les cases des pans.
     internal void Pans(bool expose, bool autre) { pansChoisis[0] = expose; pansChoisis[1] = autre; Dessiner(); }
+
+    /// Souris sur un cadre de dessin (la vue de la page ou celle du plein écran) : tourner, monter / descendre, déplacer, zoomer.
+    void Brancher(Border cadre)
+    {
+        cadre.PointerPressed += (_, e) =>
+        {
+            var p = e.GetCurrentPoint(cadre);
+            // Bouton droit ou Maj : déplacer la vue ; bouton gauche : tourner autour (gauche-droite) et changer la hauteur de vue (haut-bas)
+            deplace = p.Properties.IsRightButtonPressed || e.KeyModifiers.HasFlag(global::Windows.System.VirtualKeyModifiers.Shift);
+            glisse = true; xDepart = p.Position.X; yDepart = p.Position.Y; lacetDepart = lacet; tangageDepart = tangage; decalXDepart = decalX; decalYDepart = decalY;
+            cadre.CapturePointer(e.Pointer);
+        };
+        cadre.PointerMoved += (_, e) =>
+        {
+            if (!glisse) return;
+            var p = e.GetCurrentPoint(cadre).Position;
+            if (deplace) { decalX = decalXDepart + p.X - xDepart; decalY = decalYDepart + p.Y - yDepart; Dessiner(); return; }
+            tangage = Math.Clamp(tangageDepart + (p.Y - yDepart) * 0.3, 8, 85);
+            lacet = Normaliser(lacetDepart + (p.X - xDepart) * 0.6);
+            if (rotation.Value != lacet) rotation.Value = lacet; else Dessiner();
+        };
+        cadre.PointerReleased += (_, e) => { glisse = false; cadre.ReleasePointerCapture(e.Pointer); };
+        cadre.PointerWheelChanged += (_, e) => { Zoomer(e.GetCurrentPoint(cadre).Properties.MouseWheelDelta > 0 ? 1.2 : 1 / 1.2); e.Handled = true; };
+    }
+
+    void BasculerAnimation()
+    {
+        if (minuterie.IsEnabled) { minuterie.Stop(); animer.Content = "▶ Animer la journée"; Dessiner(); return; }
+        var (lever, coucher) = Soleil.leverCoucher(adresse?.lat ?? latitude, Soleil.jour21(mois));
+        if (heure >= coucher - 0.1) jaugeHeure.Value = Math.Max(jaugeHeure.Minimum, Math.Floor(lever * 4) / 4);
+        minuterie.Start(); animer.Content = "⏸ Pause";
+        Dessiner();
+    }
+
+    // Plein écran : une fenêtre à part, avec le dessin en grand et ses propres commandes (jour, heure, animation, zoom),
+    // reliées à celles de la page
+    Window? fenetrePE; ContentControl? hotePleinEcran; ComboBox? jourPE; Slider? heurePE; Button? animPE; TextBlock? fluxPE;
+
+    void OuvrirPleinEcran()
+    {
+        if (fenetrePE != null) { fenetrePE.Activate(); return; }
+        var w = new Window { Title = "Installation en 3D — plein écran" };
+        var hote = new ContentControl();
+        var cadre = new Border { Child = hote, CornerRadius = new CornerRadius(8), Background = new SolidColorBrush(Color.FromArgb(255, 214, 233, 248)) };
+        Brancher(cadre);
+        var jour = new ComboBox { Header = "Jour", MinWidth = 150 };
+        foreach (var m in nomsMois) jour.Items.Add("21 " + m);
+        jour.SelectedIndex = mois - 1;
+        jour.SelectionChanged += (_, _) => { if (jour.SelectedIndex >= 0) choixJour.SelectedIndex = jour.SelectedIndex; };
+        var h = new Slider { Header = "Heure solaire", Minimum = jaugeHeure.Minimum, Maximum = jaugeHeure.Maximum, StepFrequency = 0.25, Width = 480, Value = heure };
+        h.ValueChanged += (_, e) => { if (jaugeHeure.Value != e.NewValue) jaugeHeure.Value = e.NewValue; };
+        var anim = new Button { Content = animer.Content, VerticalAlignment = VerticalAlignment.Bottom };
+        anim.Click += (_, _) => BasculerAnimation();
+        var moins = new Button { Content = "−", MinWidth = 40, VerticalAlignment = VerticalAlignment.Bottom }; var plus = new Button { Content = "+", MinWidth = 40, VerticalAlignment = VerticalAlignment.Bottom };
+        moins.Click += (_, _) => Zoomer(1 / 1.3); plus.Click += (_, _) => Zoomer(1.3);
+        var recentrer = new Button { Content = "Recentrer", VerticalAlignment = VerticalAlignment.Bottom };
+        recentrer.Click += (_, _) => { zoomVue = 1; decalX = decalY = 0; tangage = 28; Dessiner(); };
+        var quitter = new Button { Content = "✕ Quitter le plein écran (Échap)", VerticalAlignment = VerticalAlignment.Bottom };
+        quitter.Click += (_, _) => w.Close();
+        var barre = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Padding = new Thickness(20, 12, 20, 8) };
+        foreach (var c in new FrameworkElement[] { jour, h, anim, moins, plus, recentrer, quitter }) barre.Children.Add(c);
+        var texte = new TextBlock { FontSize = 15, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(20, 6, 20, 14), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+        var grille = new Grid { Background = Ui.Res("SolidBackgroundFillColorBaseBrush") };
+        grille.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grille.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        grille.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var grand = new Viewbox { Child = cadre, Stretch = Stretch.Uniform, Margin = new Thickness(20, 0, 20, 0) };
+        Grid.SetRow(grand, 1); Grid.SetRow(texte, 2);
+        grille.Children.Add(barre); grille.Children.Add(grand); grille.Children.Add(texte);
+        var echap = new Microsoft.UI.Xaml.Input.KeyboardAccelerator { Key = global::Windows.System.VirtualKey.Escape };
+        echap.Invoked += (_, e) => { e.Handled = true; w.Close(); };
+        grille.KeyboardAccelerators.Add(echap);
+        w.Content = grille;
+        w.Closed += (_, _) => { fenetrePE = null; hotePleinEcran = null; jourPE = null; heurePE = null; animPE = null; fluxPE = null; Dessiner(); };
+        (fenetrePE, hotePleinEcran, jourPE, heurePE, animPE, fluxPE) = (w, hote, jour, h, anim, texte);
+        w.AppWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen);
+        Dessiner();
+        w.Activate();
+    }
 
     void Zoomer(double facteur) { zoomVue = Math.Clamp(zoomVue * facteur, 0.4, 8); Dessiner(); }
 
@@ -474,7 +532,9 @@ sealed class Installation3D : UserControl
                             : "Nuit : le soleil est sous l'horizon, les panneaux ne produisent pas.");
         // Les triangles de photo débordent de leur cadre avant transformation : on coupe au cadre du dessin
         sk.canvas.Clip = new RectangleGeometry { Rect = new global::Windows.Foundation.Rect(0, 0, W, H) };
-        dessin.Content = sk.canvas;
+        // En plein écran, le dessin va dans la fenêtre plein écran (un élément n'a qu'un parent)
+        if (hotePleinEcran != null) { dessin.Content = null; hotePleinEcran.Content = sk.canvas; if (fluxPE != null) fluxPE.Text = flux.Text; if (animPE != null) animPE.Content = animer.Content; }
+        else dessin.Content = sk.canvas;
         // Compteur dans l'image : panneaux posés / panneaux du calcul (rouge si le toit est plein)
         bool plein = panneaux > capacite;
         PoseSurToit = $"{poses} panneau(x) posé(s) sur {panneaux} demandé(s), place pour {capacite} au maximum" + (plein ? " (toit plein)" : "");
