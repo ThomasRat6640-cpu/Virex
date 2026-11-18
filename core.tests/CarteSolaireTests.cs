@@ -99,3 +99,29 @@ public class CalculParPaysTests
         Assert.Equal(espagne.hOptimale * CarteSolaire.facteur("s", 30), CarteSolaire.irradiationDepartement("pays:ESP", "s", 30), 6);
     }
 }
+
+public class RegionsTests
+{
+    [Fact]
+    public void CantonsEtProvinces()
+    {
+        // Régions européennes chargées, avec une valeur PVGIS ; Genève est dans un canton suisse
+        Assert.True(CarteSolaire.regions.Count > 300);
+        Assert.All(CarteSolaire.regions, r => Assert.True(r.hOptimale > 0 && r.contours.Count > 0));
+        Assert.Contains("Natural Earth", CarteSolaire.sourceRegions);
+        var geneve = CarteSolaire.regionEn(6.14, 46.20);
+        Assert.NotNull(geneve);
+        Assert.Equal("CHE", geneve!.pays);
+        // Le calcul prend la valeur de la région quand elle appartient au pays choisi
+        var calc = Catalog.calculator("ecl.photovoltaique")!;
+        var valeurs = calc.defaults.ToDictionary(kv => kv.Key, kv => kv.Value);
+        valeurs["dep"] = Value.text("pays:CHE");
+        valeurs["region"] = Value.text(geneve.id);
+        var r = calc.compute(new Inputs(valeurs, calc.fields));
+        Assert.Contains(r.keyResults, k => k.label == "Inclinaison optimale de la région");
+        Assert.Equal(Fmt.n(3.4 * geneve.hOptimale * 0.8, 0), r.keyResults[0].value);
+        // Région d'un autre pays : ignorée, valeur du pays entier
+        valeurs["dep"] = Value.text("pays:ESP");
+        Assert.Contains(calc.compute(new Inputs(valeurs, calc.fields)).keyResults, k => k.label == "Inclinaison optimale du pays");
+    }
+}

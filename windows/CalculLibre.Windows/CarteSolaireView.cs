@@ -112,6 +112,8 @@ sealed class CarteSolaireView : UserControl
                 canvas.Children.Add(poly);
             }
         }
+        // Noms des pays au-dessus des régions
+        foreach (var t in nomsPays) { canvas.Children.Remove(t); canvas.Children.Add(t); }
         foreach (var d in CarteSolaire.departements)
         {
             var l = parDep[d.code] = [];
@@ -465,7 +467,13 @@ sealed class CarteSolaireView : UserControl
             if (pentes.TryGetValue(code, out var t)) t.FontWeight = choisi ? Microsoft.UI.Text.FontWeights.Bold : Microsoft.UI.Text.FontWeights.Normal;
         }
         // Le département choisi est dessiné par-dessus ses voisins, pour que son contour se voie en entier
-        if (parDep.TryGetValue(departement, out var dessus)) foreach (var p in dessus) { canvas.Children.Remove(p); canvas.Children.Insert(bordsPays.Count + parDep.Values.Sum(l => l.Count) - 1, p); }
+        if (parDep.TryGetValue(departement, out var dessus))
+            foreach (var p in dessus)
+            {
+                canvas.Children.Remove(p);
+                int fin = parDep.Values.SelectMany(l => l).Where(x => x != p).Max(x => canvas.Children.IndexOf(x));
+                canvas.Children.Insert(fin + 1, p);   // juste après le dernier département, sous les étiquettes
+            }
         foreach (var (code, b) in boutons)
         {
             b.Background = new SolidColorBrush(code == departement ? Color.FromArgb(255, 30, 30, 30) : Color.FromArgb(235, 255, 255, 255));
