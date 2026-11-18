@@ -15,6 +15,8 @@ sealed class CalculatorView : UserControl
     readonly Dictionary<string, FrameworkElement> lignes = new();
     readonly List<(Expander groupe, List<Field> champs)> groupes = [];
     readonly StackPanel resultats = new() { Spacing = 14, Padding = new Thickness(8, 0, 28, 32) };
+    /// Photovoltaïque : bande du haut (carte, 3D) et bas de page (saisie, résultats), dans une seule zone qui défile.
+    Grid? bandePV, basPV;
     readonly Grid racine = new();
     readonly ScrollViewer zoneFormulaire, zoneResultats;
     bool pret;
@@ -104,6 +106,37 @@ sealed class CalculatorView : UserControl
 
         zoneFormulaire = new ScrollViewer { Content = formulaire };
         zoneResultats = new ScrollViewer { Content = resultats };
+        // Photovoltaïque : carte et vue 3D côte à côte en haut de la page, puis saisie et résultats ; toute la page défile
+        if (carte != null && vue3D != null && carte.Parent is Panel avecCarte)
+        {
+            avecCarte.Children.Remove(carte); avecCarte.Children.Remove(vue3D);
+            vue3D.Margin = new Thickness(0);
+            Border Carte(UIElement contenu) => new()
+            {
+                Child = contenu, Padding = new Thickness(18), CornerRadius = new CornerRadius(10),
+                Background = Ui.Res("CardBackgroundFillColorDefaultBrush"), BorderBrush = Ui.Res("CardStrokeColorDefaultBrush"), BorderThickness = new Thickness(1),
+            };
+            bandePV = new Grid { ColumnSpacing = 20, RowSpacing = 20, Padding = new Thickness(28, 4, 28, 20) };
+            bandePV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            bandePV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            bandePV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            bandePV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            bandePV.Children.Add(Carte(carte));
+            bandePV.Children.Add(Carte(vue3D));
+            zoneFormulaire.Content = null; zoneResultats.Content = null;
+            basPV = new Grid { ColumnSpacing = 0 };
+            basPV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            basPV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+            basPV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            basPV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            basPV.Children.Add(formulaire);
+            basPV.Children.Add(resultats);
+            var page = new StackPanel();
+            page.Children.Add(bandePV);
+            page.Children.Add(basPV);
+            zoneFormulaire.Content = page;
+            zoneResultats.Visibility = Visibility.Collapsed;
+        }
         racine.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         racine.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         racine.RowDefinitions.Add(new RowDefinition { Height = new GridLength(0) });
@@ -167,6 +200,20 @@ sealed class CalculatorView : UserControl
     /// Deux colonnes sur un écran large, formulaire au-dessus des résultats sinon.
     void Disposer(bool large)
     {
+        if (basPV != null && bandePV != null)
+        {
+            // Photovoltaïque : une seule zone qui défile ; carte et 3D côte à côte si la fenêtre est large (sinon l'une sous l'autre)
+            Grid.SetRow(zoneFormulaire, 1); Grid.SetColumn(zoneFormulaire, 0); Grid.SetColumnSpan(zoneFormulaire, 2);
+            racine.RowDefinitions[2].Height = new GridLength(0);
+            bool cote = ActualWidth == 0 || ActualWidth >= 1100;
+            var (c0, c1) = (bandePV.Children[0] as FrameworkElement, bandePV.Children[1] as FrameworkElement);
+            Grid.SetColumn(c0, 0); Grid.SetRow(c0, 0); Grid.SetColumnSpan(c0, cote ? 1 : 2);
+            Grid.SetColumn(c1, cote ? 1 : 0); Grid.SetRow(c1, cote ? 0 : 1); Grid.SetColumnSpan(c1, cote ? 1 : 2);
+            Grid.SetColumn(resultats, large ? 1 : 0); Grid.SetRow(resultats, large ? 0 : 1); Grid.SetColumnSpan(resultats, large ? 1 : 2);
+            Grid.SetColumnSpan((FrameworkElement)basPV.Children[0], large ? 1 : 2);
+            resultats.Padding = large ? new Thickness(8, 0, 28, 32) : new Thickness(28, 12, 28, 32);
+            return;
+        }
         Grid.SetRow(zoneFormulaire, 1); Grid.SetColumn(zoneFormulaire, 0);
         Grid.SetColumnSpan(zoneFormulaire, large ? 1 : 2);
         Grid.SetRow(zoneResultats, large ? 1 : 2); Grid.SetColumn(zoneResultats, large ? 1 : 0);
