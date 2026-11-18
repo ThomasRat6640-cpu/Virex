@@ -53,6 +53,18 @@ static class Snapshot
             }
             // Carte de l'ensoleillement du calculateur photovoltaïque
             // Vue 3D de l'installation photovoltaïque, sous trois angles et trois orientations
+            if (prefixe == "ecl-soleil")
+            {
+                // Course du soleil : maison type le 21 juin à 8 h, 12 h et 17 h, puis zoom ×2
+                foreach (var (nom, h, zoom) in new[] { ("8h", 8.0, 1.0), ("12h", 12.0, 1.0), ("17h", 17.0, 1.0), ("zoom", 15.0, 2.0) })
+                {
+                    var vue = new Installation3D();
+                    vue.Mettre("s", 30, 10, 1.95, "Département d'essai", 45.8);
+                    vue.Moment(6, h, zoom);
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = vue, Width = 680 },
+                                      hote, Path.Combine(dossier, $"ecl-soleil-{nom}.png"), journal);
+                }
+            }
             if (prefixe == "ecl-maison")
             {
                 // Bâtiments réels (formes écrites à la main, sans réseau) : maison en L tournée, puis grand bâtiment à toit-terrasse

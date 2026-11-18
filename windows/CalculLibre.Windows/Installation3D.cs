@@ -95,6 +95,19 @@ sealed class Installation3D : UserControl
     public Action<string>? OrientationDuToit;
     readonly Button boutonOrientation = new() { Content = "Prendre l'orientation de ce toit pour le calcul", Visibility = Visibility.Collapsed };
 
+    // Course du soleil : jour (le 21 du mois) et heure solaire choisis avec la jauge
+    double heure = 12; int mois = 6;
+    readonly Slider jaugeHeure = new() { Minimum = 4, Maximum = 20, Value = 12, StepFrequency = 0.25, Width = 300, Header = "Heure solaire" };
+    readonly ComboBox choixJour = new() { Header = "Jour" };
+    readonly Button animer = new() { Content = "▶ Animer la journée", VerticalAlignment = VerticalAlignment.Bottom };
+    readonly DispatcherTimer minuterie = new() { Interval = TimeSpan.FromMilliseconds(70) };
+    readonly TextBlock flux = new() { FontSize = 13, TextWrapping = TextWrapping.Wrap, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+    // Zoom et déplacement de la vue : molette, glisser avec le bouton droit (ou Maj + glisser)
+    double zoomVue = 1, decalX, decalY;
+    bool deplace; double yDepart, tangageDepart, decalXDepart, decalYDepart;
+
+    static readonly string[] nomsMois = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
     public Installation3D()
     {
         var corps = new StackPanel { Spacing = 8 };
@@ -102,11 +115,61 @@ sealed class Installation3D : UserControl
         sousTitre = Ui.Text(TexteMaisonType, 12, color: Ui.Secondaire);
         corps.Children.Add(sousTitre);
         var cadre = new Border { CornerRadius = new CornerRadius(8), Child = dessin, Background = new SolidColorBrush(Color.FromArgb(255, 214, 233, 248)), HorizontalAlignment = HorizontalAlignment.Left };
-        cadre.PointerPressed += (_, e) => { glisse = true; xDepart = e.GetCurrentPoint(cadre).Position.X; lacetDepart = lacet; cadre.CapturePointer(e.Pointer); };
-        cadre.PointerMoved += (_, e) => { if (!glisse) return; lacet = Normaliser(lacetDepart + (e.GetCurrentPoint(cadre).Position.X - xDepart) * 0.6); rotation.Value = lacet; };
+        cadre.PointerPressed += (_, e) =>
+        {
+            var p = e.GetCurrentPoint(cadre);
+            // Bouton droit ou Maj : déplacer la vue ; bouton gauche : tourner autour (gauche-droite) et changer la hauteur de vue (haut-bas)
+            deplace = p.Properties.IsRightButtonPressed || e.KeyModifiers.HasFlag(global::Windows.System.VirtualKeyModifiers.Shift);
+            glisse = true; xDepart = p.Position.X; yDepart = p.Position.Y; lacetDepart = lacet; tangageDepart = tangage; decalXDepart = decalX; decalYDepart = decalY;
+            cadre.CapturePointer(e.Pointer);
+        };
+        cadre.PointerMoved += (_, e) =>
+        {
+            if (!glisse) return;
+            var p = e.GetCurrentPoint(cadre).Position;
+            if (deplace) { decalX = decalXDepart + p.X - xDepart; decalY = decalYDepart + p.Y - yDepart; Dessiner(); return; }
+            tangage = Math.Clamp(tangageDepart + (p.Y - yDepart) * 0.3, 8, 85);
+            lacet = Normaliser(lacetDepart + (p.X - xDepart) * 0.6);
+            if (rotation.Value != lacet) rotation.Value = lacet; else Dessiner();
+        };
         cadre.PointerReleased += (_, e) => { glisse = false; cadre.ReleasePointerCapture(e.Pointer); };
+        cadre.PointerWheelChanged += (_, e) => { Zoomer(e.GetCurrentPoint(cadre).Properties.MouseWheelDelta > 0 ? 1.2 : 1 / 1.2); e.Handled = true; };
         rotation.ValueChanged += (_, e) => { lacet = e.NewValue; Dessiner(); };
         corps.Children.Add(new Viewbox { Child = cadre, Stretch = Stretch.Uniform, MaxWidth = W, HorizontalAlignment = HorizontalAlignment.Left });
+        // Zoom et recentrage
+        var zoom = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var moins = new Button { Content = "−", MinWidth = 36 }; var plus = new Button { Content = "+", MinWidth = 36 }; var recentrer = new Button { Content = "Recentrer la vue" };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(moins, "Dézoomer la vue 3D"); Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(plus, "Zoomer la vue 3D");
+        moins.Click += (_, _) => Zoomer(1 / 1.3); plus.Click += (_, _) => Zoomer(1.3);
+        recentrer.Click += (_, _) => { zoomVue = 1; decalX = decalY = 0; tangage = 28; Dessiner(); };
+        zoom.Children.Add(moins); zoom.Children.Add(plus); zoom.Children.Add(recentrer);
+        zoom.Children.Add(Ui.Text("Molette : zoom. Glisser : tourner et monter / descendre. Clic droit + glisser (ou Maj) : se déplacer.", 12, color: Ui.Secondaire));
+        corps.Children.Add(zoom);
+        // Jauge horaire : le soleil suit sa course du jour choisi
+        foreach (var m in nomsMois) choixJour.Items.Add("21 " + m);
+        choixJour.SelectedIndex = mois - 1;
+        choixJour.SelectionChanged += (_, _) => { mois = choixJour.SelectedIndex + 1; Dessiner(); };
+        jaugeHeure.ValueChanged += (_, e) => { heure = e.NewValue; Dessiner(); };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(jaugeHeure, "Heure solaire");
+        animer.Click += (_, _) =>
+        {
+            if (minuterie.IsEnabled) { minuterie.Stop(); animer.Content = "▶ Animer la journée"; return; }
+            var (lever, _) = Soleil.leverCoucher(adresse?.lat ?? latitude, Soleil.jour21(mois));
+            if (heure >= Soleil.leverCoucher(adresse?.lat ?? latitude, Soleil.jour21(mois)).coucher - 0.1) jaugeHeure.Value = Math.Max(jaugeHeure.Minimum, Math.Floor(lever * 4) / 4);
+            minuterie.Start(); animer.Content = "⏸ Pause";
+        };
+        minuterie.Tick += (_, _) =>
+        {
+            var (_, coucher) = Soleil.leverCoucher(adresse?.lat ?? latitude, Soleil.jour21(mois));
+            if (heure + 0.1 > Math.Min(coucher, jaugeHeure.Maximum)) { minuterie.Stop(); animer.Content = "▶ Animer la journée"; return; }
+            jaugeHeure.Value = heure + 0.1;
+        };
+        Unloaded += (_, _) => minuterie.Stop();
+        var soleilLigne = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        soleilLigne.Children.Add(choixJour); soleilLigne.Children.Add(jaugeHeure); soleilLigne.Children.Add(animer);
+        corps.Children.Add(Ui.Text("Course du soleil", 14, bold: true));
+        corps.Children.Add(soleilLigne);
+        corps.Children.Add(flux);
         var vues = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         vues.Children.Add(rotation);
         foreach (var (nom, angle) in new[] { ("Vue du sud", 0.0), ("Vue de trois quarts", -35.0), ("Vue de côté", -90.0) })
@@ -122,6 +185,11 @@ sealed class Installation3D : UserControl
         Content = corps;
         Dessiner();
     }
+
+    void Zoomer(double facteur) { zoomVue = Math.Clamp(zoomVue * facteur, 0.4, 8); Dessiner(); }
+
+    /// Contrôle en image (--snapshot) : jour, heure, zoom.
+    internal void Moment(int m, double h, double zoom = 1) { zoomVue = zoom; choixJour.SelectedIndex = m - 1; jaugeHeure.Value = h; Dessiner(); }
 
     static double Normaliser(double a) { while (a > 180) a -= 360; while (a < -180) a += 360; return a; }
 
@@ -160,12 +228,21 @@ sealed class Installation3D : UserControl
         {
             var q = p - new V(0, 0, centreZ);
             prof = q.Dot(oeil);
-            double k = focale / (distance - prof);
-            return new P(W / 2 + q.Dot(droite) * k, H * 0.42 + q.Dot(haut) * k);   // le dessin (Sk) a son axe vertical vers le haut
+            double k = focale * zoomVue / Math.Max(distance - prof, 1);
+            return new P(W / 2 + decalX + q.Dot(droite) * k, H * 0.36 - decalY + q.Dot(haut) * k);   // le dessin (Sk) a son axe vertical vers le haut
         }
-        // Soleil plein sud (vers -y) à midi, à sa hauteur des équinoxes à cette latitude : 90° − latitude
-        double hauteurSoleil = (90 - latitude) * Math.PI / 180;
-        var soleil = new V(0, -Math.Cos(hauteurSoleil), Math.Sin(hauteurSoleil)).Unit();
+        // Soleil au jour et à l'heure de la jauge (cœur : Soleil) ; direction vers le soleil : sud = −y, ouest = −x
+        int jour = Soleil.jour21(mois);
+        V Direction(double h)
+        {
+            var (hs, azs) = Soleil.position(latitude, jour, h);
+            double hr = hs * Math.PI / 180, ar = azs * Math.PI / 180;
+            return new V(-Math.Cos(hr) * Math.Sin(ar), -Math.Cos(hr) * Math.Cos(ar), Math.Sin(hr));
+        }
+        var soleil = Direction(heure);
+        bool jourLe = soleil.z > 0;
+        // La nuit, un éclairage doux venu du haut (pas d'ombre propre)
+        var lumiere = jourLe ? soleil : new V(0, 0, 1);
         var centreScene = new V(0, 0, centreZ);
         bool VueDeFace(Face f)
         {
@@ -181,11 +258,24 @@ sealed class Installation3D : UserControl
             ordre.Add(f);
             if (VueDeFace(f)) ordre.AddRange(surSupport.Where(x => x.support == k));
         }
+        // Ombre portée du bâtiment au sol : sommets des murs et des toits projetés selon les rayons du soleil, puis leur enveloppe
+        bool ombreFaite = false;
+        void Ombre()
+        {
+            ombreFaite = true;
+            if (!jourLe || soleil.z < 0.03) return;
+            var pts = faces.Where((f, k) => k > 0 && !f.sol && f.support < 0).SelectMany(f => f.pts)
+                           .Select(p => p.z > 0.01 ? p - soleil * (p.z / soleil.z) : p).Select(p => (p.x, p.y)).ToList();
+            var env = Enveloppe(pts);
+            if (env.Count >= 3)
+                sk.path(env.Select(q => Projeter(new V(q.x, q.y, 0.01), out _)), null, close: true, fill: Color.FromArgb((byte)Math.Clamp((int)(120 * soleil.z + 50), 50, 120), 10, 20, 40), w: 0);
+        }
         foreach (var f in ordre)
         {
+            if (!ombreFaite && f != faces[0] && !f.sol) Ombre();
             var n = (f.pts[1] - f.pts[0]).Cross(f.pts[2] - f.pts[0]).Unit();
             if (n.Dot(oeil) < 0) n *= -1;   // faces vues des deux côtés : on éclaire la face tournée vers l'observateur
-            double lum = f.ombree ? 0.55 + 0.45 * Math.Max(0, n.Dot(soleil)) : 1;
+            double lum = f.ombree ? (jourLe ? 0.5 + 0.5 * Math.Max(0, n.Dot(lumiere)) : 0.45) : 1;
             var c = Color.FromArgb(255, (byte)(f.couleur.R * lum), (byte)(f.couleur.G * lum), (byte)(f.couleur.B * lum));
             var ecran = f.pts.Select(p => Projeter(p, out _)).ToArray();
             if (f.photo && photoSol != null)
@@ -227,8 +317,40 @@ sealed class Installation3D : UserControl
             sk.line(pied, tete, Color.FromArgb(255, 90, 20, 20), 1.4);
             sk.circle(tete, 4.5, Color.FromArgb(255, 214, 40, 40), Color.FromArgb(255, 255, 255, 255), 1);
         }
-        var ps = Projeter(soleil * (30 * e) + new V(0, 0, centreZ - 2.5), out _);
-        if (ps.x > 10 && ps.x < W - 10 && ps.y > 10 && ps.y < H - 10) sk.circle(ps, 11, Color.FromArgb(255, 255, 208, 64), Color.FromArgb(255, 240, 160, 20), 1.2);
+        // Course du soleil : arc pointillé du lever au coucher, heures marquées, soleil à l'heure de la jauge
+        double rs = 9.5 * e;   // rayon de la course du soleil autour de la maison : assez petit pour rester dans le cadre
+        var (lever, coucher) = Soleil.leverCoucher(latitude, jour);
+        var arc = new List<P>();
+        for (double t = lever; t <= coucher + 1e-6; t += 0.25) arc.Add(Projeter(Direction(Math.Min(t, coucher)) * rs, out _));
+        if (arc.Count > 1) sk.path(arc, Color.FromArgb(255, 240, 150, 20), w: 1.4, dash: [5, 4]);
+        for (int t = (int)Math.Ceiling(lever); t <= coucher; t++)
+        {
+            if (t % 2 != 0) continue;
+            var pt = Projeter(Direction(t) * rs, out _);
+            sk.circle(pt, 2.2, Color.FromArgb(255, 240, 150, 20), null, 0);
+            sk.text($"{t} h", new P(pt.x, pt.y + 9), 9, Color.FromArgb(255, 150, 80, 0), h: HA.center, v: VA.middle);
+        }
+        if (jourLe)
+        {
+            var sp = Projeter(soleil * rs, out _);
+            // Flux : rayons du soleil vers les panneaux (ou vers le toit s'il n'y en a pas)
+            var bleu = Color.FromArgb(255, 32, 52, 110);
+            var cibles = faces.Where(f => f.couleur == bleu).Select(f => new V(f.pts.Average(p => p.x), f.pts.Average(p => p.y), f.pts.Average(p => p.z))).ToList();
+            if (cibles.Count == 0) cibles = faces.Where(f => f.toiture).Select(f => new V(f.pts.Average(p => p.x), f.pts.Average(p => p.y), f.pts.Average(p => p.z))).ToList();
+            int pas = Math.Max(1, cibles.Count / 6);
+            for (int i = 0; i < cibles.Count; i += pas)
+                sk.line(sp, Projeter(cibles[i], out _), Color.FromArgb(150, 255, 196, 0), 1.6);
+            sk.circle(sp, 13, Color.FromArgb(255, 255, 214, 64), Color.FromArgb(255, 240, 150, 20), 1.4);
+        }
+        // Flux d'ensoleillement sur les panneaux à cette heure (ciel clair)
+        double azPan = batiment != null && forme.StartsWith("toit à deux") ? AdresseSolaire.azimutPanExpose(AdresseSolaire.directionFaitage(batiment))
+                     : orientation switch { "seso" => -45, "eo" => -90, _ => 0 };
+        var (hNow, azNow) = Soleil.position(latitude, jour, heure);
+        double g = Soleil.eclairement(hNow, azNow, pente, azPan);
+        string ouSoleil = Math.Abs(azNow) < 2 ? "plein sud" : $"{Fmt.n(Math.Abs(azNow), 0)}° vers l'{(azNow < 0 ? "est" : "ouest")} depuis le sud";
+        flux.Text = $"21 {nomsMois[mois - 1]}, {Soleil.heureTexte(heure)} (heure solaire) — lever {Soleil.heureTexte(lever)}, coucher {Soleil.heureTexte(coucher)}. "
+                  + (jourLe ? $"Soleil à {Fmt.n(hNow, 0)}° de hauteur, {ouSoleil}. Éclairement par ciel clair sur les panneaux : {Fmt.n(g, 0)} W/m²."
+                            : "Nuit : le soleil est sous l'horizon, les panneaux ne produisent pas.");
         // Les triangles de photo débordent de leur cadre avant transformation : on coupe au cadre du dessin
         sk.canvas.Clip = new RectangleGeometry { Rect = new global::Windows.Foundation.Rect(0, 0, W, H) };
         dessin.Content = sk.canvas;
@@ -242,18 +364,18 @@ sealed class Installation3D : UserControl
             string nomProche = proche switch { "seso" => "sud-est / sud-ouest", "eo" => "est / ouest", _ => "sud" };
             string sens = Math.Abs(az) < 0.5 ? "plein sud" : $"{Fmt.n(Math.Abs(az), 0)}° vers l'{(az < 0 ? "est" : "ouest")} depuis le sud";
             boutonOrientation.Visibility = proche != orientation && OrientationDuToit != null ? Visibility.Visible : Visibility.Collapsed;
-            info.Text = $"{adresse?.libelle} : soleil à {Fmt.n(90 - latitude, 0)}° au-dessus de l'horizon à midi aux équinoxes. "
+            info.Text = $"{adresse?.libelle}. "
                       + (batiment.usage.StartsWith("Dessiné") ? "Bâtiment dessiné sur la photo : " : "Bâtiment réel : ") + $"{Fmt.n(batiment.surface, 0)} m² au sol, {Fmt.n(batiment.hauteur, 1)} m de haut, {forme}. "
                       + (forme.StartsWith("toit à deux") ? $"Pan le mieux exposé tourné {sens} (orientation du calcul la plus proche : {nomProche}). " : "")
                       + $"{poses} panneau(x) dessiné(s) sur {panneaux}" + (poses < panneaux ? " : ils ne tiennent pas tous sur ce toit." : ".")
-                      + " Forme au sol réelle ; pente du toit = inclinaison saisie (la vraie pente n'est pas connue). Ombres des voisins non calculées.";
+                      + " Forme au sol réelle ; pente du toit = inclinaison saisie (la vraie pente n'est pas connue). Ombre portée : celle du bâtiment seul (les voisins ne sont pas en relief).";
             return;
         }
-        string ou = lieu.Length > 0 ? $"{lieu} : soleil à {Fmt.n(90 - latitude, 0)}° au-dessus de l'horizon à midi aux équinoxes (latitude {Fmt.n(latitude, 1)}°). " : "Aucun département choisi : soleil d'une latitude moyenne de France. ";
+        string ou = lieu.Length > 0 ? $"{lieu} (latitude {Fmt.n(latitude, 1)}°). " : "Aucun département choisi : soleil d'une latitude moyenne de France. ";
         info.Text = ou + $"Toit incliné à {Fmt.n(pente, 0)}°, pan exposé au {nomOrient}. {poses} panneau(x) dessiné(s) sur {panneaux}"
                   + (poses < panneaux ? " : ils ne tiennent pas tous sur ce toit de démonstration." : ".")
                   + (inclinaison > 60 ? " Inclinaison limitée à 60° pour le dessin du toit." : "")
-                  + " Illustration seulement : maison de 11 × 8 m, ombres non calculées.";
+                  + " Illustration seulement : maison de 11 × 8 m, ombre portée de la maison seule.";
     }
 
     /// Les faces de la scène : sol, murs, toit à deux pans, panneaux sur le pan exposé.
@@ -425,6 +547,20 @@ sealed class Installation3D : UserControl
         }
         recul = 34 * rayon / 7.5 + Math.Max(0, centreZ - 2.5) * 1.5;
         return faces;
+    }
+
+    /// Enveloppe convexe de points du plan (chaîne monotone), dans le sens trigonométrique.
+    static List<(double x, double y)> Enveloppe(List<(double x, double y)> pts)
+    {
+        var p = pts.Distinct().OrderBy(q => q.x).ThenBy(q => q.y).ToList();
+        if (p.Count < 3) return p;
+        static double Croix((double x, double y) o, (double x, double y) a, (double x, double y) b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+        var h = new List<(double x, double y)>();
+        foreach (var q in p) { while (h.Count >= 2 && Croix(h[^2], h[^1], q) <= 0) h.RemoveAt(h.Count - 1); h.Add(q); }
+        int bas = h.Count + 1;
+        for (int i = p.Count - 2; i >= 0; i--) { var q = p[i]; while (h.Count >= bas && Croix(h[^2], h[^1], q) <= 0) h.RemoveAt(h.Count - 1); h.Add(q); }
+        h.RemoveAt(h.Count - 1);
+        return h;
     }
 
     /// Polygone convexe (tous les virages dans le même sens) ?
