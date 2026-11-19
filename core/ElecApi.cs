@@ -63,6 +63,22 @@ public static class ElecApi
             }
             catch (MoteurIA.Erreur e) { return new JsonObject { ["erreur"] = e.Message }; }
         };
+        // Carte de l'ensoleillement (calculateur photovoltaïque) : départements de France et pays d'Europe calculables, avec leur
+        // irradiation sur le plan des panneaux. { "orient": "s", "tilt": 30 }
+        Api.Extensions["solaire.carte"] = q =>
+        {
+            string o = q["orient"]?.GetValue<string>() ?? "s"; double t = q["tilt"] is JsonValue v && v.TryGetValue<double>(out var x) ? x : 30;
+            JsonArray contours(List<List<(double lon, double lat)>> l) => new(l.Select(c => (JsonNode)new JsonArray(c.Select(p => (JsonNode)new JsonArray(p.lon, p.lat)).ToArray())).ToArray());
+            return new JsonObject
+            {
+                ["cadre"] = new JsonArray(CarteSolaire.cadre.lonMin, CarteSolaire.cadre.lonMax, CarteSolaire.cadre.latMin, CarteSolaire.cadre.latMax),
+                ["departements"] = new JsonArray(CarteSolaire.departements.Select(d => (JsonNode)new JsonObject
+                    { ["code"] = d.code, ["nom"] = d.nom, ["h"] = CarteSolaire.irradiationDepartement(d.code, o, t), ["pente"] = d.penteOptimale, ["lon"] = d.lon, ["lat"] = d.lat, ["contours"] = contours(d.contours) }).ToArray()),
+                ["pays"] = new JsonArray(CarteSolaire.pays.Select(p => (JsonNode)new JsonObject
+                    { ["choix"] = p.choix, ["nom"] = p.nom, ["calculable"] = p.europe && p.hOptimale > 0, ["h"] = p.hOptimale > 0 ? CarteSolaire.irradiationDepartement(p.choix, o, t) : 0,
+                      ["lon"] = p.lon, ["lat"] = p.lat, ["contours"] = contours(p.contours) }).ToArray()),
+            };
+        };
         // { "op": "elec.types" } → types de circuits proposés dans la liste
         Api.Extensions["elec.types"] = _ => new JsonArray(Elec.types.Select(t => (JsonNode)new JsonObject
             { ["id"] = t.id, ["label"] = t.label, ["puissance"] = t.puissance, ["section"] = t.section, ["calibre"] = t.calibre, ["typeA"] = t.typeA }).ToArray());
