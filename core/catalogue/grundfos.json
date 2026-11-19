@@ -1,0 +1,124 @@
+{
+    "marque":  "Grundfos",
+    "references":  [
+                       {
+                           "id":  "gr.99411165",
+                           "type":  "pompe",
+                           "reference":  "99411165",
+                           "designation":  "ALPHA2 25-40 180",
+                           "source":  "https://res.cloudinary.com/afdb/raw/upload/s--c7Fvn5v7--/v1/documents/2160963_circulateurs_domesti.pdf"
+                       },
+                       {
+                           "id":  "gr.99411175",
+                           "type":  "pompe",
+                           "reference":  "99411175",
+                           "designation":  "ALPHA2 25-60 180",
+                           "source":  "https://res.cloudinary.com/afdb/raw/upload/s--c7Fvn5v7--/v1/documents/2160963_circulateurs_domesti.pdf"
+                       },
+                       {
+                           "id":  "gr.99411424",
+                           "type":  "pompe",
+                           "reference":  "99411424",
+                           "designation":  "ALPHA2 25-60 N 180",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--OVI5umiA--/v1/documents/6879/99411424_Fiche.pdf"
+                       },
+                       {
+                           "id":  "gr.95047561",
+                           "type":  "pompe",
+                           "reference":  "95047561",
+                           "designation":  "ALPHA2 L 25-40",
+                           "source":  "https://www.motralec.com/public/fichiers/docs/Grundfos_ALPHA2_L.pdf"
+                       },
+                       {
+                           "id":  "gr.95047566",
+                           "type":  "pompe",
+                           "reference":  "95047566",
+                           "designation":  "ALPHA2 L 32-60",
+                           "source":  "https://www.motralec.com/public/fichiers/docs/Grundfos_ALPHA2_L.pdf"
+                       },
+                       {
+                           "id":  "gr.97924244",
+                           "type":  "pompe",
+                           "reference":  "97924244",
+                           "designation":  "MAGNA3 25-40 180",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--ZRYVX_Xv--/v1/documents/6879/97924256.pdf"
+                       },
+                       {
+                           "id":  "gr.97924245",
+                           "type":  "pompe",
+                           "reference":  "97924245",
+                           "designation":  "MAGNA3 25-60 180",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--ZRYVX_Xv--/v1/documents/6879/97924256.pdf"
+                       },
+                       {
+                           "id":  "gr.97924246",
+                           "type":  "pompe",
+                           "reference":  "97924246",
+                           "designation":  "MAGNA3 25-80 180",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--ZRYVX_Xv--/v1/documents/6879/97924256.pdf"
+                       },
+                       {
+                           "id":  "gr.97924247",
+                           "type":  "pompe",
+                           "reference":  "97924247",
+                           "designation":  "MAGNA3 25-100 180",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--ZRYVX_Xv--/v1/documents/6879/97924256.pdf"
+                       },
+                       {
+                           "id":  "gr.97924248",
+                           "type":  "pompe",
+                           "reference":  "97924248",
+                           "designation":  "MAGNA3 25-120 180",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--ZRYVX_Xv--/v1/documents/6879/97924256.pdf"
+                       },
+                       {
+                           "id":  "gr.97924254",
+                           "type":  "pompe",
+                           "reference":  "97924254",
+                           "designation":  "MAGNA3 32-40 180",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--ZRYVX_Xv--/v1/documents/6879/97924256.pdf"
+                       },
+                       {
+                           "id":  "gr.97924255",
+                           "type":  "pompe",
+                           "reference":  "97924255",
+                           "designation":  "MAGNA3 32-60 180",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--ZRYVX_Xv--/v1/documents/6879/97924256.pdf"
+                       },
+                       {
+                           "id":  "gr.97924256",
+                           "type":  "pompe",
+                           "reference":  "97924256",
+                           "designation":  "MAGNA3 32-80 180",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--ZRYVX_Xv--/v1/documents/6879/97924256.pdf"
+                       },
+                       {
+                           "id":  "gr.97924257",
+                           "type":  "pompe",
+                           "reference":  "97924257",
+                           "designation":  "MAGNA3 32-100 180",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--ZRYVX_Xv--/v1/documents/6879/97924256.pdf"
+                       },
+                       {
+                           "id":  "gr.97924258",
+                           "type":  "pompe",
+                           "reference":  "97924258",
+                           "designation":  "MAGNA3 32-100 F 220",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--ZRYVX_Xv--/v1/documents/6879/97924256.pdf"
+                       },
+                       {
+                           "id":  "gr.97924266",
+                           "type":  "pompe",
+                           "reference":  "97924266",
+                           "designation":  "MAGNA3 40-40 F 220",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--ZRYVX_Xv--/v1/documents/6879/97924256.pdf"
+                       },
+                       {
+                           "id":  "gr.97924267",
+                           "type":  "pompe",
+                           "reference":  "97924267",
+                           "designation":  "MAGNA3 40-60 F 220",
+                           "source":  "https://res.cloudinary.com/sonepar-fr/raw/upload/s--ZRYVX_Xv--/v1/documents/6879/97924256.pdf"
+                       }
+                   ]
+}

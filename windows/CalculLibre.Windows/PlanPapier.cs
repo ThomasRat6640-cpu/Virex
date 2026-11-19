@@ -91,6 +91,10 @@ static class PlanPapier
 
     /// Envoie le plan à l'IA et rend la description à donner au générateur.
     public static async Task<Lecture> Lire(string fichier)
+        => Analyser(await Demander(fichier, PidGen.SchemaGenerator.consigneLecturePlan, "Voici le plan. Décris l'installation comme demandé."));
+
+    /// Envoie le fichier à l'IA avec une consigne, et rend son texte. Sert aussi à lire la photo d'un tableau électrique (Tableau.consigneLecture).
+    public static async Task<string> Demander(string fichier, string consigne, string question)
     {
         var cle = CleIA.Valeur ?? throw new Erreur("Aucune clé d'accès enregistrée. Ajoute-la dans « Mon profil ».");
         var bloc = await Bloc(fichier);
@@ -106,12 +110,12 @@ static class PlanPapier
                 // Si le modèle décline la demande, l'API la rejoue sur un modèle de secours.
                 Betas = [AnthropicBeta.ServerSideFallback2026_07_01],
                 Fallbacks = new([new("claude-opus-4-8")]),
-                System = PidGen.SchemaGenerator.consigneLecturePlan,
+                System = consigne,
                 Messages =
                 [
                     new BetaUserMessageParam
                     {
-                        Content = new List<BetaContentBlockParam> { bloc, new BetaTextBlockParam { Text = "Voici le plan. Décris l'installation comme demandé." } },
+                        Content = new List<BetaContentBlockParam> { bloc, new BetaTextBlockParam { Text = question } },
                     },
                 ],
             });
@@ -126,6 +130,12 @@ static class PlanPapier
 
         if (reponse.StopReason == "refusal") throw new Erreur("L'IA n'a pas voulu lire ce document.");
         string texte = string.Join("\n", reponse.Content.Select(b => b.Value).OfType<BetaTextBlock>().Select(t => t.Text));
+        return texte;
+    }
+
+    /// Sépare la description des lignes « à vérifier ».
+    static Lecture Analyser(string texte)
+    {
         var lignes = texte.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
         string? premiere = lignes.FirstOrDefault(l => !l.StartsWith("à vérifier", StringComparison.OrdinalIgnoreCase));
         if (premiere == null) throw new Erreur("L'IA n'a rien reconnu sur ce plan.");

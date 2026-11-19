@@ -1,0 +1,158 @@
+{
+    "marque":  "Sauter",
+    "references":  [
+                       {
+                           "id":  "sa.EGT301F102",
+                           "type":  "sondeExt",
+                           "reference":  "EGT301F102",
+                           "designation":  "Sonde de température extérieure Ni1000",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/ImportPDM/1078923.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT401F102",
+                           "type":  "sondeExt",
+                           "reference":  "EGT401F102",
+                           "designation":  "Sonde de température extérieure Pt1000",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/ImportPDM/1078923.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT601F102",
+                           "type":  "sondeExt",
+                           "reference":  "EGT601F102",
+                           "designation":  "Sonde de température extérieure Ni1000 TK5000",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/ImportPDM/1078923.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT301F031",
+                           "type":  "sondeExt",
+                           "reference":  "EGT301F031",
+                           "designation":  "Transmetteur de température extérieure 0-10 V",
+                           "cable":  "3 × 0,75 mm²",
+                           "fonction":  "Mesure de température par signal 0-10 V (entrée analogique), transmetteur alimenté en 24 V",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/ImportPDM/1078923.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT311F102",
+                           "type":  "sonde",
+                           "reference":  "EGT311F102",
+                           "designation":  "Sonde de température d'applique Ni1000",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2020/09/1078925.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT311F103",
+                           "type":  "sonde",
+                           "reference":  "EGT311F103",
+                           "designation":  "Sonde de température d'applique passive Ni1000",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/ImportPDM/1178608.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT411F102",
+                           "type":  "sonde",
+                           "reference":  "EGT411F102",
+                           "designation":  "Sonde de température d'applique Pt1000",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2020/09/1078925.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT611F102",
+                           "type":  "sonde",
+                           "reference":  "EGT611F102",
+                           "designation":  "Sonde de température d'applique Ni1000 TK5000",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2020/09/1078925.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT311F031",
+                           "type":  "sonde",
+                           "reference":  "EGT311F031",
+                           "designation":  "Transmetteur de température d'applique 0-10 V",
+                           "cable":  "3 × 0,75 mm²",
+                           "fonction":  "Mesure de température par signal 0-10 V (entrée analogique), transmetteur alimenté en 24 V",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2020/09/1078925.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT330F102",
+                           "type":  "sondeAmb",
+                           "reference":  "EGT330F102",
+                           "designation":  "Sonde de température ambiante Ni1000, en saillie",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2019/02/890796.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT430F102",
+                           "type":  "sondeAmb",
+                           "reference":  "EGT430F102",
+                           "designation":  "Sonde de température ambiante Pt1000, en saillie",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2019/02/890796.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT386F101",
+                           "type":  "sondeAmb",
+                           "reference":  "EGT386F101",
+                           "designation":  "Sonde de température ambiante encastrée Ni1000",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2019/02/911031.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT486F101",
+                           "type":  "sondeAmb",
+                           "reference":  "EGT486F101",
+                           "designation":  "Sonde de température ambiante encastrée Pt1000",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2019/02/911031.pdf"
+                       },
+                       {
+                           "id":  "sa.EGT686F101",
+                           "type":  "sondeAmb",
+                           "reference":  "EGT686F101",
+                           "designation":  "Sonde de température ambiante encastrée NTC 10 kΩ",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2019/02/911031.pdf"
+                       },
+                       {
+                           "id":  "sa.AVM105F100",
+                           "type":  "vanne3V",
+                           "reference":  "AVM105F100",
+                           "designation":  "Servomoteur de vanne 230 V, 250 N, course en 30 s",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2019/04/1013810.pdf"
+                       },
+                       {
+                           "id":  "sa.AVM105F120",
+                           "type":  "vanne3V",
+                           "reference":  "AVM105F120",
+                           "designation":  "Servomoteur de vanne 230 V, 250 N, course en 120 s",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2019/04/1013810.pdf"
+                       },
+                       {
+                           "id":  "sa.AVM115F122",
+                           "type":  "vanne3V",
+                           "reference":  "AVM115F122",
+                           "designation":  "Servomoteur de vanne 24 V, 500 N",
+                           "cable":  "3 × 0,75 mm²",
+                           "bornes":  "relais2tbt",
+                           "fonction":  "Servomoteur 3 points alimenté en 24 V (2 sorties relais, par un transformateur 24 V)",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2019/04/1013810.pdf"
+                       },
+                       {
+                           "id":  "sa.AVM115F901",
+                           "type":  "vanne3V",
+                           "reference":  "AVM115F901",
+                           "designation":  "Servomoteur de vanne 230 V, 500 N, pour vannes Valveco",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2019/04/1013810.pdf"
+                       },
+                       {
+                           "id":  "sa.AVM105SF132",
+                           "type":  "vanne3V",
+                           "reference":  "AVM105SF132",
+                           "designation":  "Servomoteur de vanne 24 V, 250 N, 0-10 V",
+                           "cable":  "3 × 0,75 mm²",
+                           "bornes":  "analog",
+                           "fonction":  "Position de la vanne par signal 0-10 V (sortie analogique), moteur alimenté en 24 V",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2019/04/1013804.pdf"
+                       },
+                       {
+                           "id":  "sa.AVM115SF132",
+                           "type":  "vanne3V",
+                           "reference":  "AVM115SF132",
+                           "designation":  "Servomoteur de vanne 24 V, 500 N, 0-10 V",
+                           "cable":  "3 × 0,75 mm²",
+                           "bornes":  "analog",
+                           "fonction":  "Position de la vanne par signal 0-10 V (sortie analogique), moteur alimenté en 24 V",
+                           "source":  "https://www.sauter-controls.com/wp-content/uploads/2019/04/1013804.pdf"
+                       }
+                   ]
+}

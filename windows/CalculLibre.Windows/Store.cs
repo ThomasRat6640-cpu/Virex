@@ -172,6 +172,25 @@ sealed class Donnees
     public Profile Profile { get; set; } = new();
     public List<Project> Projects { get; set; } = [];
     public List<string> Recents { get; set; } = [];
+    /// Lecture des plans et schémas : "claude" (service en ligne) ou "ollama" (IA locale, sur le PC).
+    public string LecturePlans { get; set; } = "claude";
+    /// Modèle d'IA locale choisi la dernière fois dans Ollama.
+    public string ModeleOllama { get; set; } = "";
+    /// Catalogue chaufferie : les références de matériel ajoutées par l'utilisateur (câblage de chaufferie).
+    public List<RefChaufferie> CatalogueChaufferie { get; set; } = [];
+    /// Largeur d'un module de tableau électrique pour les étiquettes, en mm (17,5 ou 18).
+    public double PasModule { get; set; } = 18;
+}
+
+/// Une référence du catalogue chaufferie saisie par l'utilisateur. `Type` : identifiant de Cablage.types.
+sealed class RefChaufferie
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString();
+    public string Type { get; set; } = "pompe";
+    public string Marque { get; set; } = "";
+    public string Reference { get; set; } = "";
+    /// Câble de cette référence ; vide = le câble habituel du type.
+    public string Cable { get; set; } = "";
 }
 
 static class Store

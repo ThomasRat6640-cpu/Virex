@@ -1,0 +1,151 @@
+{
+    "marque":  "Siemens",
+    "references":  [
+                       {
+                           "id":  "si.QAC22",
+                           "type":  "sondeExt",
+                           "reference":  "QAC22",
+                           "designation":  "Sonde de température extérieure LG-Ni1000",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.QAD22",
+                           "type":  "sonde",
+                           "reference":  "QAD22",
+                           "designation":  "Sonde de température d'applique LG-Ni1000",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.QAP21.2",
+                           "type":  "sonde",
+                           "reference":  "QAP21.2",
+                           "designation":  "Sonde de température chemisée LG-Ni1000",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.QAP21.3",
+                           "type":  "sonde",
+                           "reference":  "QAP21.3",
+                           "designation":  "Sonde de température chemisée LG-Ni1000, pour eau chaude sanitaire",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.QAA24",
+                           "type":  "sondeAmb",
+                           "reference":  "QAA24",
+                           "designation":  "Sonde de température ambiante LG-Ni1000",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.QAA32",
+                           "type":  "sondeAmb",
+                           "reference":  "QAA32",
+                           "designation":  "Sonde de température ambiante CTN 3 kΩ",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.QAA2012",
+                           "type":  "sondeAmb",
+                           "reference":  "QAA2012",
+                           "designation":  "Sonde de température ambiante Pt1000",
+                           "source":  "https://sid.siemens.com/api/khub/documents/ZYWTv6J1QXaPS~JlyzifNA/content"
+                       },
+                       {
+                           "id":  "si.QAA2030",
+                           "type":  "sondeAmb",
+                           "reference":  "QAA2030",
+                           "designation":  "Sonde de température ambiante NTC 10 kΩ",
+                           "source":  "https://sid.siemens.com/api/khub/documents/ZYWTv6J1QXaPS~JlyzifNA/content"
+                       },
+                       {
+                           "id":  "si.QAA2110",
+                           "type":  "sondeAmb",
+                           "reference":  "QAA2110",
+                           "designation":  "Sonde de température ambiante Pt1000, classe B",
+                           "source":  "https://sid.siemens.com/api/khub/documents/ZYWTv6J1QXaPS~JlyzifNA/content"
+                       },
+                       {
+                           "id":  "si.QAA2120",
+                           "type":  "sondeAmb",
+                           "reference":  "QAA2120",
+                           "designation":  "Sonde de température ambiante LG-Ni1000",
+                           "source":  "https://sid.siemens.com/api/khub/documents/ZYWTv6J1QXaPS~JlyzifNA/content"
+                       },
+                       {
+                           "id":  "si.RAA11",
+                           "type":  "thermostat",
+                           "reference":  "RAA11",
+                           "designation":  "Thermostat d'ambiance, consigne interne 8 à 30 °C",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.RAA21",
+                           "type":  "thermostat",
+                           "reference":  "RAA21",
+                           "designation":  "Thermostat d'ambiance, consigne en façade 8 à 30 °C",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.RDH100",
+                           "type":  "thermostat",
+                           "reference":  "RDH100",
+                           "designation":  "Thermostat d'ambiance filaire, à piles",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.RDJ100",
+                           "type":  "thermostat",
+                           "reference":  "RDJ100",
+                           "designation":  "Thermostat d'ambiance programmable filaire, à piles",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.RAK-TB.1400S-M",
+                           "type":  "aquastat",
+                           "reference":  "RAK-TB.1400S-M",
+                           "designation":  "Thermostat de sécurité",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.SAS31.00",
+                           "type":  "vanne3V",
+                           "reference":  "SAS31.00",
+                           "designation":  "Servomoteur de vanne 230 V, 3 points",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.GDB341.9E",
+                           "type":  "vanne3V",
+                           "reference":  "GDB341.9E",
+                           "designation":  "Servomoteur rotatif pour vanne mélangeuse, 230 V, 3 points",
+                           "source":  "https://assets.new.siemens.com/siemens/assets/api/uuid:ca092be5-ad43-4cba-aea6-41e44fbedbbd/catalogue-siemens-habitat-individuel-collectif-2021.pdf"
+                       },
+                       {
+                           "id":  "si.SSB31",
+                           "type":  "vanne3V",
+                           "reference":  "SSB31",
+                           "designation":  "Servomoteur de petite vanne 230 V, 3 points",
+                           "source":  "https://arbo.it/content/product_assets/03/e8/03e818e55f399e6b738d6366710b9241/schede_tecniche/SSB.pdf"
+                       },
+                       {
+                           "id":  "si.SSB81",
+                           "type":  "vanne3V",
+                           "reference":  "SSB81",
+                           "designation":  "Servomoteur de petite vanne 24 V, 3 points",
+                           "cable":  "3 × 0,75 mm²",
+                           "bornes":  "relais2tbt",
+                           "fonction":  "Servomoteur 3 points alimenté en 24 V (2 sorties relais, par un transformateur 24 V)",
+                           "source":  "https://arbo.it/content/product_assets/03/e8/03e818e55f399e6b738d6366710b9241/schede_tecniche/SSB.pdf"
+                       },
+                       {
+                           "id":  "si.SSB61",
+                           "type":  "vanne3V",
+                           "reference":  "SSB61",
+                           "designation":  "Servomoteur de petite vanne 24 V, 0-10 V",
+                           "cable":  "3 × 0,75 mm²",
+                           "bornes":  "analog",
+                           "fonction":  "Position de la vanne par signal 0-10 V (sortie analogique), moteur alimenté en 24 V",
+                           "source":  "https://arbo.it/content/product_assets/03/e8/03e818e55f399e6b738d6366710b9241/schede_tecniche/SSB.pdf"
+                       }
+                   ]
+}

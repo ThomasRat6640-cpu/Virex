@@ -1,0 +1,42 @@
+{
+    "marque":  "De Dietrich",
+    "references":  [
+                       {
+                           "id":  "dd.FM46",
+                           "type":  "sondeExt",
+                           "reference":  "FM46",
+                           "designation":  "Sonde extérieure (colis)",
+                           "source":  "https://www.richardson.fr/files/richardson/technical_document/339/357380_t9318d.pdf"
+                       },
+                       {
+                           "id":  "dd.AD212",
+                           "type":  "sonde",
+                           "reference":  "AD212",
+                           "designation":  "Sonde pour eau chaude sanitaire, 5 m (colis)",
+                           "source":  "https://www.richardson.fr/files/richardson/technical_document/339/357380_t9318d.pdf"
+                       },
+                       {
+                           "id":  "dd.AD199",
+                           "type":  "sonde",
+                           "reference":  "AD199",
+                           "designation":  "Sonde départ après vanne, 2,5 m (colis)",
+                           "source":  "https://www.richardson.fr/files/richardson/technical_document/339/357380_t9318d.pdf"
+                       },
+                       {
+                           "id":  "dd.AD250",
+                           "type":  "sonde",
+                           "reference":  "AD250",
+                           "designation":  "Sonde système 5 m, ballon tampon ou départ cascade (colis)",
+                           "source":  "https://www.richardson.fr/files/richardson/technical_document/339/357380_t9318d.pdf"
+                       },
+                       {
+                           "id":  "dd.FM52",
+                           "type":  "sondeAmb",
+                           "reference":  "FM52",
+                           "designation":  "Commande à distance simplifiée avec sonde d'ambiance (colis)",
+                           "bornes":  "bus",
+                           "fonction":  "Température et réglages de la pièce, par le bus de la régulation",
+                           "source":  "https://www.richardson.fr/files/richardson/technical_document/339/357380_t9318d.pdf"
+                       }
+                   ]
+}

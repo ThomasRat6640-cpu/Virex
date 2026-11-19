@@ -1,0 +1,12 @@
+{
+    "marque":  "Distech Controls",
+    "references":  [
+                       {
+                           "id":  "di.TS-I",
+                           "type":  "sonde",
+                           "reference":  "TS-I",
+                           "designation":  "Série TS-I : sonde à immersion 10 kΩ NTC type 2, avec doigt de gant",
+                           "source":  "https://www.cochranesupply.com/media/assets/product/documents/Distech/TS-I Sensor Series_DS_11_EN.pdf"
+                       }
+                   ]
+}

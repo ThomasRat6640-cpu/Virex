@@ -13,7 +13,7 @@ public sealed partial class MainWindow : Window
         public override string ToString() => calc.title;
     }
 
-    readonly NavigationViewItem accueil, schemas, projets, profil, terrain;
+    readonly NavigationViewItem accueil, schemas, electriques, projets, profil, terrain;
     /// Redessine la page en cours (après un changement d'affichage).
     Action? rafraichir;
     NavigationViewItem? itemCourant;
@@ -38,10 +38,12 @@ public sealed partial class MainWindow : Window
         // Menu : accueil, schémas, projets, puis les catégories du cœur regroupées par pôle (même ordre que l'app Mac).
         accueil = new NavigationViewItem { Content = "Accueil", Icon = new SymbolIcon(Symbol.Home) };
         schemas = new NavigationViewItem { Content = "Schémas P&ID", Icon = new SymbolIcon(Symbol.Edit) };
+        electriques = new NavigationViewItem { Content = "Schémas électriques", Icon = new FontIcon { Glyph = "⚡", FontFamily = new FontFamily("Segoe UI Emoji") } };
         projets = new NavigationViewItem { Content = "Projets", Icon = new SymbolIcon(Symbol.Folder) };
         profil = new NavigationViewItem { Content = "Mon profil", Icon = new SymbolIcon(Symbol.Contact) };
         Nav.MenuItems.Add(accueil);
         Nav.MenuItems.Add(schemas);
+        Nav.MenuItems.Add(electriques);
         Nav.MenuItems.Add(projets);
         foreach (var pole in Cat.all.Select(c => c.pole).Distinct())
         {
@@ -176,6 +178,7 @@ public sealed partial class MainWindow : Window
     {
         if (item?.Tag is Category cat) MontrerCategorie(cat);
         else if (item == schemas) MontrerSchemas();
+        else if (item == electriques) MontrerSchemasElectriques();
         else if (item == projets) MontrerProjets();
         else if (item == profil) MontrerProfil();
         else MontrerAccueil();
