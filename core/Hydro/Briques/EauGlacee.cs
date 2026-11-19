@@ -1,0 +1,157 @@
+// Briques d'eau glacée : groupes froids en parallèle à pompes individuelles (R1 p. 46 et p. 95), collecteurs verticaux, un ballon froid par
+// départ (doctrine Thomas : le secondaire boucle sur son ballon), batteries avec vanne d'équilibrage et vanne 2 voies, pompes de départ à
+// vitesse variable. Sécurité : soupape avant toute vanne, vase relié par une vanne condamnée avec purge.
+using static Virex.Core.PidGen;
+using static Virex.Core.PidGen.SchemaGenerator;
+
+namespace Virex.Core.Hydro;
+
+public static partial class Briques
+{
+    public static (Schema, Comprehension) eauGlacee(Fiche f, List<Generateur> groupes, List<Circuit> circuits, string nom, Comprehension c)
+    {
+        if (groupes.Count > 4) { c.questions.Add($"{groupes.Count} groupes froids demandés : 4 sont dessinés."); groupes = groupes.Take(4).ToList(); }
+        if (circuits.Count == 0) { circuits.Add(new Circuit { nom = "Batteries", emetteur = "batterie froide", nombre = 2 }); c.hypotheses.Add("Aucun départ décrit : un départ de 2 batteries froides."); }
+        if (circuits.Count > 8) { c.questions.Add($"{circuits.Count} départs demandés : 8 sont dessinés."); circuits = circuits.Take(8).ToList(); }
+        var provisoire = false;
+        foreach (var ci in circuits)
+        {
+            if (ci.nombre > 6) c.questions.Add($"Départ « {(ci.nom == "" ? "sans nom" : ci.nom)} » : {ci.nombre} émetteurs demandés, 6 sont dessinés (les autres sont identiques).");
+            ci.nombre = Math.Max(1, Math.Min(ci.nombre, 6));
+            if (ci.kW <= 0) { ci.kW = 10 * ci.nombre; provisoire = true; }
+        }
+        if (provisoire) c.hypotheses.Add("Puissance des batteries non donnée : 10 kW chacune en attendant le bilan frigorifique.");
+        var pDonnee = groupes.Sum(g => g.kW);
+        var pTot = pDonnee > 0 ? pDonnee : circuits.Sum(x => x.kW);
+        c.production = Production.groupeFroid; c.puissance = pTot; c.puissanceDonnee = pDonnee > 0;
+        var regimeDit = f.depart > 0 && f.depart < f.retour;
+        c.regimeDepart = regimeDit ? f.depart : 7; c.regimeRetour = regimeDit ? f.retour : 12;
+        if (!regimeDit) c.hypotheses.Add($"Régime non dit : 7/12 °C ({defaut}).");
+        if (pDonnee <= 0) c.hypotheses.Add($"Puissance frigorifique non donnée : elle se calcule (bilan frigorifique). Débits provisoires établis avec {Fmt.n(pTot, 0)} kW.");
+
+        // Option : une bouteille commune au lieu d'un ballon par départ (divergence DIV-EG-BOUTEILLE), avec les briques du chauffage en couleurs d'eau glacée
+        if (f.decouplage == Decouplage.bouteille)
+        {
+            c.hypotheses.Add("Bouteille commune demandée à la place d'un ballon par départ (option ; la doctrine met un ballon par départ).");
+            var k = new Chaud(new B(new Schema(nom)), c, f) { A = PipeRole.egAller, R = PipeRole.egRetour, froid = true, gens = groupes, circuits = circuits, dec = SymbolKind.bouteilleMelange, decouple = true, pTot = pTot };
+            k.dT = Math.Max(3, c.regimeRetour - c.regimeDepart);
+            foreach (var ci in circuits) { ci.pompe = true; ci.emetteur = "batterie froide"; }
+            var (fd, xd) = k.production();
+            var (ca, cr, rd, xr, xcol) = k.decouplage(fd, xd);
+            var xc = k.collecteurs(ca, xcol, sd: false, prioriteEcs: false);
+            k.departs(xc);
+            k.retour(cr, rd, xr, xcol);
+            k.finir(xcol + 60);
+            fluide(k.b.s, f, c);
+            return (k.b.s, c);
+        }
+
+        c.hypotheses.Add("Chaque départ a son ballon froid : découplage entre les pompes des groupes et la pompe du départ.");
+        var b = new B(new Schema(nom));
+        fluide(b.s, f, c);
+        var A = PipeRole.egAller; var R = PipeRole.egRetour;
+        const double pasLigne = 420.0, pasGroupe = 200.0;
+        int n = groupes.Count, m = circuits.Count;
+        var yMilieu = -(m - 1) * pasLigne / 2;
+        List<(double y, UUID id)> colA = [], colR = [];
+        List<UUID> tesExp = [];
+        double xCR = 0, xCA = 0;
+
+        // 1. Production : un groupe froid par ligne. Départ (bas) : soupape avant toute vanne, vanne, thermomètre. Retour (haut) : pompe avec filtre et clapet.
+        for (int i = 0; i < n; i++)
+        {
+            var ty = yMilieu + (n - 1) * pasGroupe / 2 - i * pasGroupe;
+            var gf = b.put(SymbolKind.groupeFroid, 40, ty, rot: 90, label: "Groupe froid" + (n > 1 ? $" {i + 1}" : "") + (groupes[i].kW > 0 ? $" {Fmt.n(groupes[i].kW, 0)} kW" : ""), kW: groupes[i].kW);
+            b.s.items[^1].mirror = true;
+            var pg = b.port(new Ref(gf, 1));
+            if (i == 0) { xCR = pg.x + 10 + 46 * 6 + 70; xCA = xCR + 40; }
+            var (d1, _, _) = b.chaine(new Ref(gf, 1), pg.x + 10, ty - 34, Dir.droite, [soupape("4 bar"), new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.thermometre)], A, pas: 46);
+            var na = b.noeud(xCA, ty - 34); b.link(d1, new Ref(na, 0), A); colA.Add((ty - 34, na));
+            var nr = b.noeud(xCR, ty + 34); colR.Add((ty + 34, nr));
+            List<Org> ret = [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre),
+                .. (groupes[i].pompeDouble && groupes[i].clapetIntegre ? [new Org.o(SymbolKind.pompeDouble, n > 1 ? $"P gf{i + 1}" : "P prim")] : new List<Org> { new Org.o(groupes[i].pompeDouble ? SymbolKind.pompeDouble : SymbolKind.pompe, n > 1 ? $"P gf{i + 1}" : "P prim"), new Org.o(SymbolKind.clapet) }),
+                new Org.o(SymbolKind.vanne), new Org.te($"exp{i}")];
+            var (r1, _, _) = b.chaine(new Ref(nr, 0), xCR - 20, ty + 34, Dir.gauche, ret, R, pas: 46);
+            b.link(r1, new Ref(gf, 0), R);
+            tesExp.Add(b.tes[$"exp{i}"]);
+        }
+        // Chaque groupe reste relié au vase commun par une conduite d'expansion qu'aucune vanne ne coupe (décision Thomas)
+        if (f.vaseParGenerateur) foreach (var te in tesExp) b.vase(te, b.s.item(te)!.x, b.s.item(te)!.y, horiz: true, volumeVase(0, 0), R);
+        else vaseCommun(b, tesExp, volumeVase(f.volumeEauL, 40, 4), R);
+
+        // 2. Distribution : un départ par ligne, du haut vers le bas, chacun derrière son ballon
+        var bx = xCA + 200;
+        int k2 = 0;
+        foreach (var ci in circuits)
+        {
+            var ty = -k2 * pasLigne; k2++;
+            var nomC = ci.nom.Trim() == "" ? $"Départ {k2}" : (ci.nom.Trim().Length > 22 ? ci.nom.Trim()[..22] : ci.nom.Trim());
+            var tp = b.put(SymbolKind.ballonTampon, bx, ty, label: nomC.Length > 14 ? $"Ballon {k2}" : $"Ballon {nomC}");
+            var na = b.noeud(xCA, ty - 34); colA.Add((ty - 34, na));
+            var (a1, _, _) = b.chaine(new Ref(na, 0), xCA, ty - 34, Dir.droite, [new Org.o(SymbolKind.vanne)], A, pas: 46);
+            b.link(a1, new Ref(tp, 1), A);
+            var (r1, _, _) = b.chaine(new Ref(tp, 0), bx - 24, ty + 34, Dir.gauche, [new Org.pique(SymbolKind.thermometre), new Org.o(SymbolKind.vanneTA), new Org.espace(8), new Org.o(SymbolKind.vanne)], R, pas: 38);
+            var nr = b.noeud(xCR, ty + 34); b.link(r1, new Ref(nr, 0), R); colR.Add((ty + 34, nr));
+            // Ballon : en haut, un purgeur derrière sa vanne et le vase derrière sa vanne condamnée ; en bas, la vidange
+            var nT = b.noeud(bx, ty + 76); b.link(new Ref(tp, 4), new Ref(nT, 0), R);
+            var pv = b.put(SymbolKind.vanne, bx, ty + 106, rot: 90); b.link(new Ref(nT, 0), new Ref(pv, 0), R);
+            var pu = b.put(SymbolKind.purgeur, bx, ty + 142); b.link(new Ref(pv, 1), new Ref(pu, 0), R);
+            b.vase(nT, bx, ty + 76, horiz: false, volumeVase(f.volumeEauL, 40, 4), R);
+            var vd = b.put(SymbolKind.vanneNF, bx, ty - 84, rot: 270, label: "Vidange"); b.link(new Ref(tp, 5), new Ref(vd, 0), A);
+            // Secondaire : filtre, pompe à vitesse variable, clapet, soupape, puis les batteries
+            List<Org> plusA = [], plusR = [];
+            foreach (var p in ci.plus)
+            {
+                if (p.Contains("thermo")) plusA.Add(new Org.pique(SymbolKind.thermometre));
+                else if (p.Contains("mano")) plusA.Add(new Org.pique(SymbolKind.manometre));
+                else if (p.Contains("compteur")) plusR.Add(new Org.o(SymbolKind.compteurCalo));
+                else if (p.Contains("desemb") || p.Contains("boue")) plusR.Add(new Org.o(SymbolKind.desembouer));
+            }
+            List<Org> sec = [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre),
+                new Org.o(ci.pompeDouble ? SymbolKind.pompeDouble : SymbolKind.pompe, $"P{k2}"), new Org.o(SymbolKind.clapet), soupape("4 bar"), .. plusA.Take(2), .. plusR.Take(2), new Org.o(SymbolKind.vanne)];
+            var (s1, xs, _) = b.chaine(new Ref(tp, 3), bx + 24, ty - 34, Dir.droite, sec, A, pas: 46);
+            var prevA = s1; List<UUID> rN = [];
+            var x = xs + 60; var kWun = ci.kW / ci.nombre;
+            for (int j = 0; j < ci.nombre; j++)
+            {
+                var nA = b.noeud(x, ty - 34); b.link(prevA, new Ref(nA, 0), A); prevA = new Ref(nA, 0);
+                var (h, _, yh) = b.chaine(new Ref(nA, 0), x, ty - 34, Dir.haut, [new Org.espace(120), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanneTA)], A, pas: 40);
+                var bt = b.put(SymbolKind.batterieFroide, x + 40, yh + 70, label: ci.nombre > 1 ? $"{nomC} {j + 1}" : nomC, kW: kWun, dT: 5, info: $"{Fmt.n(kWun, 0)} kW");
+                b.link(h, new Ref(bt, 0), A);
+                var (r, _, _) = b.chaine(new Ref(bt, 1), x + 80, yh + 30, Dir.bas, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanne2VMot), new Org.pique(SymbolKind.thermometre), new Org.o(SymbolKind.vanne)], R, pas: 34);
+                var nR = b.noeud(x + 80, ty + 34); b.link(r, new Ref(nR, 0), R); rN.Add(nR);
+                x += 190;
+            }
+            for (int i = rN.Count - 1; i > 0; i--) b.link(new Ref(rN[i], 0), new Ref(rN[i - 1], 0), R);
+            var vr = b.put(SymbolKind.vanne, bx + 50, ty + 34, rot: 180);
+            b.link(new Ref(rN[0], 0), new Ref(vr, 0), R); b.link(new Ref(vr, 1), new Ref(tp, 2), R);
+        }
+
+        // 3. Collecteurs verticaux : les piquages se suivent du haut vers le bas
+        void collecteur(List<(double y, UUID id)> col, PipeRole role)
+        {
+            var tri = col.OrderByDescending(p => p.y).ToList();
+            for (int i = 1; i < tri.Count; i++) b.link(new Ref(tri[i - 1].id, 0), new Ref(tri[i].id, 0), role);
+        }
+        collecteur(colA, A); collecteur(colR, R);
+        var yBas = Math.Min(-(m - 1) * pasLigne, yMilieu - (n - 1) * pasGroupe / 2) - 220;
+        if (b.piquageVase is { } pv0) remplissage(b, pv0, b.s.item(pv0)!.y + 40);
+        SchemaGenerator.cablerRegulation(b, x: xCA + 120, y: yBas);
+        finirPompes(b);
+
+        c.lignes.Add($"Production : {(n > 1 ? $"{n} groupes froids en parallèle" : "groupe froid")}{(c.puissanceDonnee ? $", {Fmt.n(pTot, 0)} kW" : " (puissance à calculer)")}, eau glacée {Fmt.n(c.regimeDepart, 0)}/{Fmt.n(c.regimeRetour, 0)} °C, une pompe avec filtre et clapet par groupe");
+        c.lignes.Add("Collecteurs aller et retour verticaux, un départ par ligne");
+        foreach (var ci in circuits)
+            c.lignes.Add($"Départ « {(ci.nom.Trim() == "" ? "sans nom" : ci.nom.Trim())} » : ballon froid, pompe à vitesse variable, vase et soupape, {ci.nombre} batterie{(ci.nombre > 1 ? "s" : "")} froide{(ci.nombre > 1 ? "s" : "")} avec vanne d'équilibrage et vanne 2 voies{(ci.plus.Count > 0 ? ", " + string.Join(", ", ci.plus) : "")}");
+        return (b.s, c);
+    }
+
+    /// Fluide de l'eau glacée : de l'eau, sauf antigel demandé (règle EG-FLUIDE-NON-DIT).
+    static void fluide(Schema s, Fiche f, Comprehension c)
+    {
+        var t = f.fluide;
+        s.temperature = (c.regimeDepart + c.regimeRetour) / 2;
+        s.fluide = t.Contains("ethyl") ? "meg30" : t.Contains("glycol") || t.Contains("propyl") || t.Contains("mpg") ? (t.Contains("40") ? "mpg40" : "mpg30") : "eau";
+        if (s.fluide == "eau") c.questions.Add("Antigel non dit : le circuit est dessiné en eau ; à préciser s'il peut geler (eau glycolée).");
+    }
+}
