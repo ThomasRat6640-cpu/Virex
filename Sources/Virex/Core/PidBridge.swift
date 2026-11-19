@@ -192,6 +192,19 @@ enum SchemaGenerator {
     }
 }
 
+// MARK: - Vérificateur hydraulique (règles du cœur, core/Hydro)
+
+enum Verificateur {
+    struct Constat: Hashable { let regle, gravite, organe, message, source: String }
+    /// Constats du cœur, bloquants d'abord : règle, gravité (bloquant, avertissement, conseil), organe, message, source.
+    static func verifier(_ s: Schema) -> [Constat] {
+        ((PidJSON.call("pid.verifier", s) as? [[String: Any]]) ?? []).map {
+            Constat(regle: $0["regle"] as? String ?? "", gravite: $0["gravite"] as? String ?? "", organe: $0["organe"] as? String ?? "",
+                    message: $0["message"] as? String ?? "", source: $0["source"] as? String ?? "")
+        }
+    }
+}
+
 // MARK: - Note de calcul du schéma
 
 struct SchemaNote: Calculator {

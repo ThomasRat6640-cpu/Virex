@@ -230,6 +230,7 @@ struct SchemaEditorView: View {
                     canvas(i, s, res)
                     Divider()
                     bottomBar(s, res)
+                    if s.kind == .hydraulique { ControleHydro(schema: s) }
                 }
                 Divider()
                 ScrollView { inspector(i, s, res).padding(14) }.frame(width: 300).background(Theme.page)
@@ -587,6 +588,41 @@ struct SchemaEditorView: View {
 // MARK: - Feuilles
 
 /// Tableau de calcul : saisie des tronçons comme dans un tableur (en haut), résultats recalculés à chaque frappe (en dessous).
+/// Contrôle hydraulique sous le schéma : les constats du vérificateur du cœur, bloquants d'abord, avec leur source.
+struct ControleHydro: View {
+    let schema: Schema
+    var body: some View {
+        let v = Verificateur.verifier(schema)
+        let nb = v.filter { $0.gravite == "bloquant" }.count, na = v.filter { $0.gravite == "avertissement" }.count, nc = v.count - nb - na
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Image(systemName: nb > 0 ? "xmark.octagon.fill" : (na > 0 ? "exclamationmark.triangle.fill" : "checkmark.seal.fill"))
+                    .foregroundStyle(nb > 0 ? Color.red : (na > 0 ? Theme.warn : Color.green))
+                Text(nb + na == 0 ? "Contrôle hydraulique : rien à corriger" : "Contrôle hydraulique : \(nb) bloquant\(nb > 1 ? "s" : ""), \(na) avertissement\(na > 1 ? "s" : "")")
+                    .font(.callout.weight(.semibold))
+                if nc > 0 { Text("\(nc) conseil\(nc > 1 ? "s" : "")").font(.callout).foregroundStyle(.secondary) }
+                Spacer()
+                Text("Schéma de principe proposé, à valider avant exécution").font(.caption).foregroundStyle(.secondary)
+            }
+            if !v.isEmpty {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(v, id: \.self) { c in
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Circle().fill(c.gravite == "bloquant" ? Color.red : (c.gravite == "avertissement" ? Theme.warn : Color.secondary)).frame(width: 7, height: 7)
+                                Text(c.message).font(.caption)
+                                Text(c.source).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            }.help("\(c.regle) — \(c.source)")
+                        }
+                    }
+                }.frame(maxHeight: 96)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 7)
+        .background(Theme.card)
+    }
+}
+
 struct SchemaTableSheet: View {
     @EnvironmentObject var store: Store
     let schemaID: UUID
