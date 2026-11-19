@@ -11,7 +11,7 @@ et une IA embarquée qui fonctionne sans clé et sans internet : rien ne sort de
 Par Thomas RAT, Enzo DEMAILLY et Ethan DILLY, Licence professionnelle TEFER.
 
 ## Ce que fait Virex
-- **62 calculateurs** de l'énergie, chacun avec ses formules, ses vérifications et sa note de calcul PDF.
+- **65 calculateurs** de l'énergie (dont l'acoustique, rangée avec l'isolation), chacun avec ses formules, ses vérifications et sa note de calcul PDF.
 - **Schémas P&ID** : décrire l'installation (ou faire lire un plan papier par l'IA), Virex dessine le schéma selon la
   doctrine hydraulique, puis calcule les tronçons, les pertes de charge, la HMT des pompes et les vannes d'équilibrage.
   Export DXF avec cadre et cartouche.

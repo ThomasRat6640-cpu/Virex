@@ -8,7 +8,7 @@ Dépôt privé : https://github.com/ThomasRat6640-cpu/Virex — logo : `Resource
 
 ## Architecture : un cœur, deux apps
 ```
-core/            Cœur commun C# .NET 8, sans interface : les 62 calculateurs, les schémas P&ID (Pid*.cs), les schémas
+core/            Cœur commun C# .NET 8, sans interface : les 65 calculateurs, les schémas P&ID (Pid*.cs), les schémas
                  électriques (Elec*.cs, TableauRealise.cs), les catalogues (catalogue/, catalogue-elec/), le solaire
                  (CarteSolaire.cs, AdresseSolaire.cs) et l'IA embarquée (Ia.cs, IaSavoir.cs).
 core.tests/      Tests du cœur : il doit donner exactement les résultats de référence (reference/*.json).
@@ -24,7 +24,7 @@ Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `
 - Une interface ne fait qu'afficher : formulaires depuis `Calculator.fields`, résultats depuis `CalcResult`, dessins depuis `FigureSpec` et `SymbolKind.primitives`.
 - Après une modification de `core/` : `dotnet test core.tests`. Si un résultat change volontairement, l'expliquer dans la PR et régénérer la
   référence depuis l'app Mac (`Virex --reference core.tests/reference/reference.json`, `--pid-reference core.tests/reference/pid-reference.json`).
-- Périmètre : uniquement le métier de l'énergie. Pas de structure (béton, acier, bois), d'escaliers, de mécanique, d'acoustique ni de second œuvre.
+- Périmètre : uniquement le métier de l'énergie. Pas de structure (béton, acier, bois), d'escaliers, de mécanique ni de second œuvre. L'acoustique est gardée, rangée dans « Isolation & Thermique ».
 
 ## L'IA embarquée (sans clé, sans internet)
 - Tout est dans le cœur : `core/Ia.cs` lance le moteur `llama-server` (dossier `ia/` livré avec l'app), porte les consignes et lit les réponses.
@@ -43,7 +43,7 @@ Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `
 ## Construire et tester
 **Cœur (Mac et Windows)**
 ```
-dotnet test core.tests                     # 147 tests : calculateurs, catalogue, symboles, schémas P&ID, schémas composés, électricité, solaire, IA
+dotnet test core.tests                     # 150 tests : calculateurs, catalogue, symboles, schémas P&ID, schémas composés, électricité, solaire, IA
 ```
 **Windows (Enzo, Ethan ; PowerShell)**
 ```
@@ -57,7 +57,7 @@ powershell -File windows\make_installer.ps1                             # instal
 tools/telecharger_ia.sh                    # une seule fois : l'IA (3,4 Go)
 core/build_native.sh                       # bibliothèque native universelle du cœur → core/out/libVirexCore.dylib
 DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build --scratch-path "$HOME/Library/Developer/Virex-build"
-"$HOME/Library/Developer/Virex-build/debug/Virex" --selftest /tmp/virex-selftest        # 62 calculateurs, 0 échec
+"$HOME/Library/Developer/Virex-build/debug/Virex" --selftest /tmp/virex-selftest        # 65 calculateurs, 0 échec
 "$HOME/Library/Developer/Virex-build/debug/Virex" --ia "à quoi sert une bouteille de découplage"   # essai de l'IA
 "$HOME/Library/Developer/Virex-build/debug/Virex" --snapshot /tmp/shots --fiche "<texte ou plan.pdf>" # schéma composé par l'IA
 ./build_app.sh        # installe ~/Applications/Virex.app (cœur et IA embarqués)
@@ -84,7 +84,7 @@ Le dépôt et l'app ont changé de nom le 19/11/2026 ; tout le travail des trois
 2. Facultatif : renommer le dossier local du projet en `Virex` (fermer Visual Studio et Claude Code avant), puis rouvrir Claude Code dedans.
 3. Données de l'app Windows (profil, projets, cartouches) : dans `%AppData%`, renommer l'ancien dossier de l'appli (celui qui porte l'ancien nom)
    en `Virex`, l'app fermée. Sur Mac, même chose dans `~/Library/Application Support`.
-4. `powershell -ExecutionPolicy Bypass -File tools\telecharger_ia.ps1` (3,4 Go, une seule fois), puis `dotnet test core.tests` (147 réussis)
+4. `powershell -ExecutionPolicy Bypass -File tools\telecharger_ia.ps1` (3,4 Go, une seule fois), puis `dotnet test core.tests` (150 réussis)
    et `dotnet build windows/Virex.Windows/Virex.Windows.csproj -c Release -r win-x64`.
 5. Lancer `Virex.exe` : logo et slogan sur l'accueil ; « Composer avec l'IA » dans Schémas P&ID ; une demande que les mots-clés ne
    comprennent pas part à l'IA (touche Entrée). L'ancienne app peut être désinstallée.

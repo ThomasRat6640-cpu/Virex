@@ -58,6 +58,7 @@ enum Assistant {
         (["solaire thermique", "cesi", "capteur solaire", "chauffe eau solaire"], ["sol.cesi", "sol.simulation", "sol.circuit-primaire"]),
         (["eau chaude", "ecs", "ballon"], ["plomb.production-ecs", "plomb.bouclage-ecs"]),
         (["gaz"], ["gaz.tuyauterie", "gaz.conversion-gpl"]),
+        (["acoustique", "bruit", "isolement", "reverberation", "affaiblissement"], ["acou.loi-masse", "acou.double-paroi", "acou.salle"]),
     ]
 
     static func norm(_ s: String) -> String {
