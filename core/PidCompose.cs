@@ -3,10 +3,10 @@
 // La fiche vient d'une IA (qui range ce que l'utilisateur décrit) ou d'une interface ; le tracé et la doctrine restent ici.
 using System.Globalization;
 using System.Text.Json.Nodes;
-using static CalculLibre.Core.PidGen;
-using static CalculLibre.Core.PidGen.SchemaGenerator;
+using static Virex.Core.PidGen;
+using static Virex.Core.PidGen.SchemaGenerator;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 public static class PidCompose
 {

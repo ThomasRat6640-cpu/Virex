@@ -1,7 +1,7 @@
 // Le cœur C# doit donner exactement les résultats de l'app Mac (reference.json, généré par
-// « CalculLibre --reference »). Toute différence de texte ou de chiffre fait échouer le test.
+// « Virex --reference »). Toute différence de texte ou de chiffre fait échouer le test.
 using System.Text.Json.Nodes;
-using CalculLibre.Core;
+using Virex.Core;
 using Xunit;
 
 public class ReferenceTests

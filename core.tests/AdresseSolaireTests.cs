@@ -1,6 +1,6 @@
 // Adresse de l'installation PV : lecture des réponses de l'IGN (sans réseau : réponses écrites à la main au même format).
 using System.Globalization;
-using CalculLibre.Core;
+using Virex.Core;
 using Xunit;
 
 public class AdresseSolaireTests

@@ -1,11 +1,11 @@
-﻿# Fabrique dist\CalculLibre-Setup-<version>.exe : l'application Windows complète (rien d'autre à installer).
+﻿# Fabrique dist\Virex-Setup-<version>.exe : l'application Windows complète (rien d'autre à installer).
 # Équivalent Windows de make_dmg.sh. Usage, depuis la racine du dépôt :
 #     powershell -ExecutionPolicy Bypass -File windows\make_installer.ps1
 # Prérequis : SDK .NET 8, et Inno Setup 6 (winget install --id JRSoftware.InnoSetup -e).
-# La version vient de <Version> dans CalculLibre.Windows.csproj : l'augmenter avant chaque publication.
+# La version vient de <Version> dans Virex.Windows.csproj : l'augmenter avant chaque publication.
 $ErrorActionPreference = 'Stop'
 $racine = Split-Path $PSScriptRoot -Parent
-$projet = Join-Path $PSScriptRoot 'CalculLibre.Windows\CalculLibre.Windows.csproj'
+$projet = Join-Path $PSScriptRoot 'Virex.Windows\Virex.Windows.csproj'
 $publie = Join-Path $PSScriptRoot 'publish'
 
 $version = ([xml](Get-Content $projet)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
@@ -24,13 +24,13 @@ if ($LASTEXITCODE -ne 0) { throw "Tests du cœur en échec : pas de publication.
 if (Test-Path $publie) { Remove-Item -Recurse -Force $publie }
 & $dotnet publish $projet -c Release -r win-x64 --self-contained true -p:Platform=x64 -o $publie --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw "Publication en échec." }
-if (-not (Test-Path (Join-Path $publie 'CalculLibre.exe'))) { throw "CalculLibre.exe absent du dossier publié." }
+if (-not (Test-Path (Join-Path $publie 'Virex.exe'))) { throw "Virex.exe absent du dossier publié." }
 
 # 3. Fichier d'installation.
-& $iscc "/DVersion=$version" "/DSource=$publie" /Q (Join-Path $PSScriptRoot 'installer\CalculLibre.iss')
+& $iscc "/DVersion=$version" "/DSource=$publie" /Q (Join-Path $PSScriptRoot 'installer\Virex.iss')
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup en échec." }
 
-$fichier = Join-Path $racine "dist\CalculLibre-Setup-$version.exe"
+$fichier = Join-Path $racine "dist\Virex-Setup-$version.exe"
 $empreinte = (Get-FileHash $fichier -Algorithm SHA256).Hash.ToLower()
 "Fichier d'installation : $fichier"
 "Taille : {0:N0} Mo" -f ((Get-Item $fichier).Length / 1MB)

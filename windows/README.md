@@ -1,11 +1,11 @@
-# CalculLibre pour Windows (WinUI 3)
+# Virex pour Windows (WinUI 3)
 
-Interface Windows de CalculLibre. **Aucun calcul ici** : tout vient du cœur commun `../core` (C# .NET 8),
+Interface Windows de Virex. **Aucun calcul ici** : tout vient du cœur commun `../core` (C# .NET 8),
 le même que celui de l'app Mac. Un calcul faux se corrige dans `core/`, puis les deux apps en profitent.
 
 ## Compiler (Windows 10/11, SDK .NET 8)
 ```powershell
-dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -c Release -r win-x64
+dotnet build windows/Virex.Windows/Virex.Windows.csproj -c Release -r win-x64
 dotnet test core.tests        # le cœur doit rester identique à la référence (98 tests)
 ```
 
@@ -21,7 +21,7 @@ dotnet test core.tests        # le cœur doit rester identique à la référence
   résultats et vérifications, dessins en traits vectoriels, justification, références. Bibliothèque PDFsharp (licence MIT),
   police Segoe UI de Windows incorporée.
 - Profil et entreprise (`ProfilView.cs`), projets et calculs enregistrés (`ProjectsView.cs`, `Dialogues.cs`), données dans
-  `%AppData%\CalculLibre\donnees.json` (`Store.cs`).
+  `%AppData%\Virex\donnees.json` (`Store.cs`).
 - Mini IA de l'accueil (`MiniIA.cs`, portage de `Assistant.swift` ; à déplacer dans `core/` si les deux apps doivent la partager).
 - Cartouche facultatif : sur chaque schéma, on choisit « Cartouche standard », « Sans cartouche » ou un modèle personnalisé.
   La mention « à valider par un professionnel » n'est pas écrite depuis Windows (`CartoucheModele.mention = false`).
@@ -34,11 +34,11 @@ dotnet test core.tests        # le cœur doit rester identique à la référence
   modèle `claude-opus-5-5`, même consigne que le Mac : `consigneLecturePlan` du cœur). Chacun utilise sa propre clé, rangée dans
   le coffre d'identifiants de Windows (`CleIA`). Rien n'est envoyé sans une confirmation de l'utilisateur.
 - Mise à jour (`Maj.cs`) : cherche une version plus récente dans les versions publiées sur GitHub, télécharge
-  `CalculLibre-Setup-<version>.exe` avec une barre de progression, vérifie son empreinte SHA-256, lance l'installation.
+  `Virex-Setup-<version>.exe` avec une barre de progression, vérifie son empreinte SHA-256, lance l'installation.
 - Saisie rapide : recalcul à chaque touche, avertissement quand une valeur sort des bornes, favoris, cas types, méthode et
   hypothèses en tête des résultats, jauges de taux d'utilisation sur les vérifications (`Taux.cs`, lit les textes de `Check`).
 - Mode terrain (bouton du menu ou profil) : textes agrandis et thème clair forcé, pour la tablette ou le plein soleil (`Ui.cs`).
-- Icône de l'appli (`Assets\CalculLibre.ico`, reprise de l'icône Mac) ; logo de l'entreprise dans le cartouche des plans.
+- Icône de l'appli (`Assets\Virex.ico`, reprise de l'icône Mac) ; logo de l'entreprise dans le cartouche des plans.
 - Projets : « Note de projet PDF » (un seul PDF : page de garde, sommaire, puis chaque schéma et chaque calcul,
   `NotePdf.WriteProjet`), « Export Excel » (synthèse + une feuille par calcul : saisies, résultats, vérifications, tableaux ;
   `.xlsx` écrit sans bibliothèque, `Excel.cs`), variantes (« Dupliquer », « Comparer… » côte à côte, `ComparaisonView.cs`).
@@ -49,19 +49,19 @@ dotnet test core.tests        # le cœur doit rester identique à la référence
 
 ## Fabriquer le fichier d'installation
 ```powershell
-powershell -ExecutionPolicy Bypass -File windows\make_installer.ps1     # → dist\CalculLibre-Setup-<version>.exe
+powershell -ExecutionPolicy Bypass -File windows\make_installer.ps1     # → dist\Virex-Setup-<version>.exe
 ```
 Prérequis : Inno Setup 6 (`winget install --id JRSoftware.InnoSetup -e`). Le script lance les tests du cœur, publie l'application
-autonome (rien d'autre à installer chez l'utilisateur) et fabrique l'installateur (`installer\CalculLibre.iss`, installation
+autonome (rien d'autre à installer chez l'utilisateur) et fabrique l'installateur (`installer\Virex.iss`, installation
 sans droits d'administrateur). Pour publier une version : augmenter `<Version>` dans le `.csproj`, lancer le script, puis
-joindre le `.exe` à une version GitHub (son nom doit rester `CalculLibre-Setup-<version>.exe`).
+joindre le `.exe` à une version GitHub (son nom doit rester `Virex-Setup-<version>.exe`).
 Limites : le fichier n'est pas signé (Windows affiche un avertissement SmartScreen au premier lancement) ; tant que le dépôt
 est privé, l'application ne peut pas lire la page des versions, donc elle ne propose pas de mise à jour.
 
 ## Contrôler les dessins et les notes
 ```powershell
-windows\CalculLibre.Windows\bin\Release\net8.0-windows10.0.19041.0\win-x64\CalculLibre.exe --snapshot C:\Temp\dessins
-windows\CalculLibre.Windows\bin\Release\net8.0-windows10.0.19041.0\win-x64\CalculLibre.exe --snapshot C:\Temp\dessins froid.chambre
+windows\Virex.Windows\bin\Release\net8.0-windows10.0.19041.0\win-x64\Virex.exe --snapshot C:\Temp\dessins
+windows\Virex.Windows\bin\Release\net8.0-windows10.0.19041.0\win-x64\Virex.exe --snapshot C:\Temp\dessins froid.chambre
 ```
 Enregistre en PNG les diagrammes et schémas de chaque calculateur (valeurs par défaut), leur DXF dans `dxf\`, sa note PDF
 dans `pdf\`, une note de projet et un classeur Excel d'essai (`pdf\note-projet.pdf`, `projet.xlsx`), et un journal
@@ -74,7 +74,7 @@ et chaque page de leur PDF est aussi rendue en PNG. Ce mode n'écrit rien dans l
 ## IA embarquée (sans clé, sans internet) — déjà dans le cœur
 L'IA est dans `core/Ia.cs`, la même pour le Mac et pour Windows. Rien à recoder côté Windows, seulement des boutons.
 1. **Une fois** : `powershell -ExecutionPolicy Bypass -File tools\telecharger_ia.ps1` (3,4 Go : moteur llama.cpp pour Windows + modèle Qwen3.5 4B, empreintes vérifiées). Le dossier `ia\` n'est pas dans le dépôt (trop lourd pour GitHub).
-2. `dotnet build` copie `ia\` à côté de `CalculLibre.exe`. Le cœur le trouve tout seul.
+2. `dotnet build` copie `ia\` à côté de `Virex.exe`. Le cœur le trouve tout seul.
 3. Appels, à faire hors du fil de l'interface (`await Task.Run(...)`) car une réponse prend de 5 secondes à 2 minutes :
    - `MoteurIA.disponible()` : l'IA est-elle livrée ? (immédiat ; sinon cacher les boutons IA)
    - `Ia.assistant(question)` → `Reponse(texte, calculateurs, schema)` : barre d'accueil, « Demander à l'IA ».

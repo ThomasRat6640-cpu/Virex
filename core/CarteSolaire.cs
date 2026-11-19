@@ -3,9 +3,9 @@
 // Les valeurs sont celles du calculateur (moyennes par grande zone, table d'orientation simplifiée) : la carte ne dit
 // rien de plus précis que le calcul. Les contours viennent de l'IGN (voir tools/carte/generer-france.ps1).
 using System.Text.Json.Nodes;
-using static CalculLibre.Core.EclairageModules;
+using static Virex.Core.EclairageModules;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 /// `penteOptimale` (°) et `hOptimale` (kWh/m²/an à cette pente, plein sud) : PVGIS au centre du département (lat, lon).
 public sealed record Departement(string code, string nom, string zone, List<List<(double lon, double lat)>> contours, double lat = 0, double lon = 0, double penteOptimale = 0, double hOptimale = 0);

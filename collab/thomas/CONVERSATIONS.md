@@ -46,7 +46,7 @@ Résumé des séances, du plus ancien au plus récent.
 - Demande : version Mac téléchargeable, version Windows si possible ; partager avec Enzo via un projet commun.
 - Fait :
   - DMG universel (Apple Silicon + Intel) : `make_dmg.sh`, publié en release v1.0 ;
-  - dépôt GitHub privé https://github.com/ThomasRat6640-cpu/CalculLibre ;
+  - dépôt GitHub privé https://github.com/ThomasRat6640-cpu/Virex ;
   - espace commun : `CLAUDE.md` (règles + arrivée d'Enzo), `collab/thomas/`, `collab/TABLEAU.md`.
 - Windows : impossible sans refaire l'interface (SwiftUI = Mac seulement). À décider.
 - Enzo invité comme collaborateur du dépôt.
@@ -85,7 +85,7 @@ Résumé des séances, du plus ancien au plus récent.
 - Fait côté Mac : saisie des tronçons en tableau dans la feuille « Tableau » (recalcul à chaque frappe), pressions relevées sur la pompe, abaque sur les vannes.
 - Non vérifié à l'écran : la feuille « Tableau » et les nouveaux champs (compilés, pas regardés dans l'app).
 - Plan papier (accord de Thomas pour une IA en ligne) : bouton « Depuis un plan papier… » dans l'écran des schémas. La photo, le scan ou le PDF part à l'API Claude d'Anthropic, qui rend une description dans les mots du générateur ; Thomas la relit, puis « Dessiner ». Ce que l'IA voit sans pouvoir le dire s'affiche en « à ajouter à la main ». Clé d'accès personnelle dans le trousseau du Mac. Consigne de lecture dans le cœur (`pid.planPrompt`) pour Windows.
-- Non vérifié : l'appel réel à l'IA (aucune clé enregistrée). Essai possible : `CalculLibre --plan <fichier>`.
+- Non vérifié : l'appel réel à l'IA (aucune clé enregistrée). Essai possible : `Virex --plan <fichier>`.
 - Reste : pompe solaire non calculée (le capteur n'est pas un terminal), plusieurs générateurs, modèles tirés de la schémathèque.
 
 ## Séance 12 — symboles refaits et note de calcul des schémas (15/11/2026, même branche)
@@ -124,5 +124,5 @@ Résumé des séances, du plus ancien au plus récent.
 - Fait (branche thomas/release-coeur) : chemins de dev limités au build debug ; build_app.sh et make_dmg.sh vérifient le cœur embarqué, l'absence du chemin du dépôt et lancent le selftest depuis l'app finie ; version en paramètre. App 1.1 reconstruite (111 calculateurs, 0 échec) et DMG 1.1 fabriqué.
 ## 2026-11-19 — Nouveau nom : Virex
 - Demande de Thomas : renommer l'app en **Virex** (slogan : « la première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet »), nouveau logo, charte de couleurs tirée du logo, renommer le dépôt.
-- Fait : logo redessiné en vectoriel (`Resources/logo/virex-logo.svg`, icône `virex-icon.svg`, PNG 1024), `Resources/AppIcon.icns` et `windows/CalculLibre.Windows/Virex.ico` régénérés. Charte brun #4A382B / crème #F5EFE6 / cuivre #B07A4A dans `Theme.swift` (fonds, accent global) et `App.xaml`. Nom affiché « Virex » : fenêtre, pied de page, note PDF, Info.plist, fenêtre Windows. Noms internes (dossiers, exécutable, dylib, bundle id, dossier de données, trousseau) gardés pour ne rien casser.
+- Fait : logo redessiné en vectoriel (`Resources/logo/virex-logo.svg`, icône `virex-icon.svg`, PNG 1024), `Resources/AppIcon.icns` et `windows/Virex.Windows/Virex.ico` régénérés. Charte brun #4A382B / crème #F5EFE6 / cuivre #B07A4A dans `Theme.swift` (fonds, accent global) et `App.xaml`. Nom affiché « Virex » : fenêtre, pied de page, note PDF, Info.plist, fenêtre Windows. Noms internes (dossiers, exécutable, dylib, bundle id, dossier de données, trousseau) gardés pour ne rien casser.
 - Non fait : renommage du dépôt GitHub (pas d'accès réglages depuis la session cloud, à faire par Thomas). Non vérifié : build Swift et Windows (pas de Mac ni Windows dans la session).

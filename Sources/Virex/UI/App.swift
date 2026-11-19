@@ -1,0 +1,199 @@
+import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+
+@main
+struct VirexApp: App {
+    @StateObject private var store = Store()
+
+    init() {
+        Reference.runIfRequested()
+        PidReference.runIfRequested()
+        PlanPapier.runIfRequested()
+        Assistant.runIfRequested()
+        SelfTest.runIfRequested()
+        Snapshot.runIfRequested()
+        NSApplication.shared.setActivationPolicy(.regular)
+        // Le moteur de l'IA (lancé par le cœur) s'arrête avec l'app.
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in MoteurIA.arreter() }
+    }
+
+    var body: some Scene {
+        WindowGroup("Virex") {
+            RootView()
+                .environmentObject(store)
+                .tint(Theme.brand)
+                .frame(minWidth: 1100, minHeight: 680)
+        }
+        .defaultSize(width: 1380, height: 860)
+        .windowToolbarStyle(.unified(showsTitle: false))
+        .commands { CommandGroup(replacing: .newItem) {} }
+    }
+}
+
+// MARK: - Navigation
+
+enum SidebarItem: Hashable {
+    case home
+    case projects
+    case project(UUID)
+    case category(String)
+    case favorites
+    case profile
+    case schemas
+    case schema(UUID)
+}
+
+struct CalcRoute: Hashable {
+    var calcID: String
+    var savedID: UUID? = nil
+    var projectID: UUID? = nil
+}
+
+struct RootView: View {
+    @EnvironmentObject var store: Store
+    @State private var sidebar: SidebarItem?
+    @State private var path: [CalcRoute]
+    @State private var newProject: ProjectKind?? = nil
+    @State private var toolsOpen = true
+    @State private var projectsOpen = true
+
+    init(initialSidebar: SidebarItem = .home, initialPath: [CalcRoute] = []) {
+        _sidebar = State(initialValue: initialSidebar)
+        _path = State(initialValue: initialPath)
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            sidebarList.navigationSplitViewColumnWidth(min: 230, ideal: 250, max: 320)
+        } detail: {
+            NavigationStack(path: $path) {
+                rootContent
+                    .navigationDestination(for: CalcRoute.self) { rt in
+                        if let c = Catalog.calculator(rt.calcID) {
+                            CalculatorView(calculator: c, saved: store.savedCalc(rt.savedID, in: rt.projectID), projectID: rt.projectID).id(rt)
+                        }
+                    }
+            }
+        }
+        .onChange(of: sidebar) { path = [] }
+        .sheet(item: Binding(get: { newProject.map { NewProjectRequest(kind: $0) } }, set: { newProject = $0.map { $0.kind } })) { req in
+            NewProjectSheet(initialKind: req.kind) { p in sidebar = .project(p.id) }
+        }
+        .sheet(isPresented: Binding(get: { !store.profile.isComplete && !Snapshot.active }, set: { _ in })) {
+            ProfileForm(onboarding: true).frame(width: 560, height: 640).interactiveDismissDisabled()
+        }
+    }
+
+    private func perform(_ a: Assistant.Action) {
+        switch a {
+        case .open(let id): store.touchRecent(id); path.append(CalcRoute(calcID: id))
+        case .newProject(let k): newProject = .some(k)
+        case .category(let c): sidebar = .category(c)
+        case .profile: sidebar = .profile
+        case .schema(let texte):
+            let (s, _) = SchemaGenerator.generer(texte, nom: String(texte.prefix(60)))
+            store.schemas.append(s); sidebar = .schema(s.id)
+        case .schemas: sidebar = .schemas
+        }
+    }
+
+    // MARK: Menu latéral
+
+    private var sidebarList: some View {
+        List(selection: $sidebar) {
+            Label("Accueil", systemImage: "sparkle.magnifyingglass").tag(SidebarItem.home)
+            Button { newProject = .some(nil) } label: {
+                Label("Création de projet complet", systemImage: "folder.badge.plus")
+            }
+            .buttonStyle(.plain)
+            if !store.favorites.isEmpty {
+                Label("Favoris", systemImage: "star").badge(store.favorites.count).tag(SidebarItem.favorites)
+            }
+            Label("Schémas P&ID", systemImage: "point.3.connected.trianglepath.dotted").badge(store.schemas.count).tag(SidebarItem.schemas)
+            Section(isExpanded: $projectsOpen) {
+                if store.projects.isEmpty {
+                    Text("Aucun projet").font(.callout).foregroundStyle(.tertiary)
+                }
+                ForEach(store.projects) { p in
+                    Label(p.name, systemImage: p.kind.symbol).tag(SidebarItem.project(p.id))
+                        .contextMenu {
+                            Button("Supprimer le projet", role: .destructive) {
+                                if sidebar == .project(p.id) { sidebar = .home }
+                                store.projects.removeAll { $0.id == p.id }
+                            }
+                        }
+                }
+            } header: { Text("Mes projets") }
+            Section(isExpanded: $toolsOpen) {
+                ForEach(Cat.all.filter { !Catalog.inCategory($0).isEmpty }) { c in
+                    Label { Text(c.name) } icon: { Image(systemName: c.symbol).foregroundStyle(c.tint) }
+                        .tag(SidebarItem.category(c.id))
+                }
+            } header: { Text("Outils de calcul") }
+        }
+        .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom) { profileButton }
+    }
+
+    private var profileButton: some View {
+        Button { sidebar = .profile } label: {
+            HStack(spacing: 10) {
+                Text(store.profile.initials.isEmpty ? "?" : store.profile.initials)
+                    .font(.callout.weight(.bold)).foregroundStyle(.white)
+                    .frame(width: 34, height: 34).background(Theme.brand.gradient, in: Circle())
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(store.profile.fullName.isEmpty ? "Mon profil" : store.profile.fullName).font(.callout.weight(.semibold)).lineLimit(1)
+                    Text(store.profile.hasCompany && !store.company.name.isEmpty ? store.company.name : (store.profile.jobTitle.isEmpty ? "Profil" : store.profile.jobTitle))
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "gearshape").foregroundStyle(.secondary)
+            }
+            .padding(10)
+            .background(sidebar == .profile ? Theme.brand.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 10).padding(.bottom, 10)
+    }
+
+    // MARK: Contenu
+
+    @ViewBuilder private var rootContent: some View {
+        switch sidebar {
+        case .category(let cid):
+            if let c = Cat.all.first(where: { $0.id == cid }) {
+                CalculatorGridPage(title: c.name, subtitle: nil, symbol: c.symbol, tint: c.tint,
+                                   calculators: Catalog.inCategory(c), showCategory: false, emptyText: "") { perform(.open($0)) }
+            }
+        case .favorites:
+            CalculatorGridPage(title: "Favoris", subtitle: nil, symbol: "star.fill", tint: Theme.warn,
+                               calculators: store.favorites.compactMap { Catalog.calculator($0) }, showCategory: true,
+                               emptyText: "Aucun favori.") { perform(.open($0)) }
+        case .project(let pid):
+            if let p = store.project(pid) {
+                ProjectView(project: p, openCalc: { perform(.open($0)) }, openSaved: { s in
+                    path.append(CalcRoute(calcID: s.calculatorID, savedID: s.id, projectID: pid))
+                })
+            }
+        case .schemas:
+            SchemasHome { sidebar = .schema($0) }
+        case .schema(let id):
+            SchemaEditorView(schemaID: id).id(id)
+        case .profile:
+            ScrollView { ProfileForm(onboarding: false).frame(maxWidth: 680).padding(30).frame(maxWidth: .infinity) }
+                .background(Theme.page).navigationTitle("Mon profil")
+        default:
+            AssistantHome(perform: perform)
+        }
+    }
+}
+
+private struct NewProjectRequest: Identifiable { let kind: ProjectKind?; var id: String { kind?.rawValue ?? "any" } }
+
+extension Catalog {
+    static func search(_ query: String) -> [any Calculator] {
+        Assistant.suggestions(for: query).compactMap { if case .open(let id) = $0.action { return calculator(id) } else { return nil } }
+    }
+}

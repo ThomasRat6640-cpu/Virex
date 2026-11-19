@@ -7,7 +7,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 /// Une famille d'appareil modulaire. `poles` : choix proposés, le premier par défaut. `modules` : largeur selon les pôles.
 /// `amont` : peut alimenter d'autres appareils (interrupteur différentiel, interrupteur sectionneur).

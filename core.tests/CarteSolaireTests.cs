@@ -1,6 +1,6 @@
 // Carte de l'ensoleillement : elle doit donner exactement les valeurs du calculateur photovoltaïque.
 using System.Text.Json.Nodes;
-using CalculLibre.Core;
+using Virex.Core;
 using Xunit;
 
 public class CarteSolaireTests

@@ -1,5 +1,5 @@
 // Course du soleil : valeurs connues à 45° de latitude.
-using CalculLibre.Core;
+using Virex.Core;
 using Xunit;
 
 public class SoleilTests

@@ -1,9 +1,9 @@
 // Schémas composés depuis une fiche (PidCompose) : la doctrine hydraulique doit être respectée quel que soit le montage.
 using System.Text.Json.Nodes;
-using CalculLibre.Core;
+using Virex.Core;
 using Xunit;
-using static CalculLibre.Core.PidCalc;
-using static CalculLibre.Core.PidGen;
+using static Virex.Core.PidCalc;
+using static Virex.Core.PidGen;
 
 public class ComposeTests
 {

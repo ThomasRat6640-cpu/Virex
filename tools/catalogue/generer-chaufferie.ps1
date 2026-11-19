@@ -1,7 +1,7 @@
 ﻿# Génère core/catalogue/<marque>.json. Une référence n'est écrite que si son code figure dans le document cité
 # (texte d'une fiche PDF déjà extraite dans docs/, ou page web relue ici). Les autres sont listées comme REFUSÉES.
 $racine = 'C:\Users\ethan\AppData\Local\Temp\claude\7aa437d9c0fd1780\664ed13d-e70e-4d15-8391-2940970e6fbe\scratchpad'
-$docs = "$racine\docs"; $sortie = 'C:\Users\ethan\Documents\CalculLibre\core\catalogue'
+$docs = "$racine\docs"; $sortie = 'C:\Users\ethan\Documents\Virex\core\catalogue'
 $urls = @{}; Get-Content "$docs\_sources.tsv" -Encoding UTF8 | ForEach-Object { $p = $_ -split "`t"; $urls[$p[0]] = $p[1] }
 $TH = 'https://www.thermador.fr/fr/'
 $v24 = 'Servomoteur 3 points alimenté en 24 V (2 sorties relais, par un transformateur 24 V)'

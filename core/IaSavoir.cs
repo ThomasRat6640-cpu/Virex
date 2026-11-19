@@ -1,7 +1,7 @@
 // Savoir de lecture des schémas hydrauliques, appris avec Thomas sur ses plans d'exécution (bibliothèque HYDRO,
 // doctrine hydraulique, charte NF E 04-051). Il est donné à l'IA embarquée chaque fois qu'elle regarde un plan.
 // Ce fichier grandit : une règle de lecture apprise sur un plan va ici, en une ligne, sans nom de chantier.
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 public static class SavoirHydro
 {

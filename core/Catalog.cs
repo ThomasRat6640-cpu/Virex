@@ -1,4 +1,4 @@
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 /// Tous les calculateurs, dans l'ordre de l'app, rangés par module. Uniquement le métier de l'énergie :
 /// génie climatique, renouvelables (solaire thermique et photovoltaïque), électricité, enveloppe thermique.

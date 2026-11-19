@@ -3,9 +3,9 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using static CalculLibre.Core.Checks;
+using static Virex.Core.Checks;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 /// Un type de circuit : valeurs usuelles prises quand le texte ne les donne pas.
 /// `puissance` en W, `section` mini en mm², `calibre` usuel du disjoncteur en A, `chuteMax` en %.

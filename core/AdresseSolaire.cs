@@ -6,7 +6,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 /// Adresse trouvée : libellé complet, position (degrés) et département (code INSEE, ex. "63", "2A").
 /// `departement` : code du département (France) ou choix « pays:XXX » du calculateur (pays européen) ; vide si hors du calcul.

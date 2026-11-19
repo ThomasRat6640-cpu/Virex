@@ -3,7 +3,7 @@
 // La liste se saisit à la main, ou se déduit d'un schéma P&ID. Les interfaces ne font que dessiner.
 using System.Text.Json.Nodes;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 /// Un type d'appareil que l'on sait câbler.
 /// `bornes` : sonde, contact, relais, relais2 (vanne 3 points), sec (contact sec), serie, analog, relais+analog, bus.

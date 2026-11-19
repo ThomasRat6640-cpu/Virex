@@ -1,7 +1,7 @@
 # Notes du Claude d'Enzo (interface Windows)
 
 Enzo : français, tutoiement, explications simples, dictée vocale (transcription approximative). Concis, économe en tokens.
-Poste : Windows 11, dépôt dans `Bureau\CalculLibre` (OneDrive), .NET 8.0.428, Git (pas `gh` : les PR s'ouvrent sur github.com), Inno Setup 6.
+Poste : Windows 11, dépôt dans `Bureau\Virex` (OneDrive), .NET 8.0.428, Git (pas `gh` : les PR s'ouvrent sur github.com), Inno Setup 6.
 
 ## Fait (interface Windows)
 - 15/11 : menu, recherche, formulaires, résultats, dessins, P&ID (texte → schéma, calculs, DXF), notes PDF, profil, projets, mini IA.

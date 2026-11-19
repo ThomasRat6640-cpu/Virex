@@ -1,10 +1,10 @@
 // Opérations P&ID de l'API JSON (appelées par l'app Mac via cl_call ; l'app Windows peut appeler PidCalc/PidGen directement).
 using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
-using static CalculLibre.Core.PidCalc;
-using static CalculLibre.Core.PidGen;
+using static Virex.Core.PidCalc;
+using static Virex.Core.PidGen;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 public static class PidApi
 {

@@ -1,5 +1,5 @@
 // Outils de lecture du texte saisi (mini IA) : normalisation sans accents ni majuscules.
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 public static class Assistant
 {

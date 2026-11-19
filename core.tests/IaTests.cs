@@ -1,5 +1,5 @@
 // IA embarquée (core/Ia.cs) : lecture des réponses, sans lancer le modèle.
-using CalculLibre.Core;
+using Virex.Core;
 using Xunit;
 
 public class IaTests

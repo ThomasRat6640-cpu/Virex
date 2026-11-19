@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "CalculLibre",
+    name: "Virex",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "CalculLibre", path: "Sources/CalculLibre")
+        .executableTarget(name: "Virex", path: "Sources/Virex")
     ]
 )

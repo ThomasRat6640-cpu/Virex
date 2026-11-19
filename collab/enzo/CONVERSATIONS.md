@@ -50,7 +50,7 @@ Résumé des séances, du plus ancien au plus récent.
 - Demande : reprendre toute la liste « pas encore fait ».
 - Fait, sur `enzo/interface-windows` :
   - note de calcul PDF (`NotePdf.cs`, bibliothèque PDFsharp, licence MIT) pour les 111 calculateurs et les schémas P&ID, avec les dessins en traits vectoriels (`Sk` rejoue ses tracés dans le PDF) ;
-  - profil et entreprise avec logo (`ProfilView.cs`), données dans `%AppData%\CalculLibre\donnees.json` (`Store.cs`) ;
+  - profil et entreprise avec logo (`ProfilView.cs`), données dans `%AppData%\Virex\donnees.json` (`Store.cs`) ;
   - projets : création, fiche, calculs enregistrés rouverts avec leurs valeurs, suppression avec confirmation (`ProjectsView.cs`, `Dialogues.cs`) ;
   - accueil : mini IA (`MiniIA.cs`, portage de `Assistant.swift`), calculs récents, rappel de profil incomplet ;
   - boutons « Note de calcul PDF » et « Enregistrer dans un projet » sur chaque calcul ; « Note de calcul PDF » sur les schémas.
@@ -80,7 +80,7 @@ Résumé des séances, du plus ancien au plus récent.
 - Fait, sur `enzo/cartouches` :
   - schémas enregistrés dans un projet (titre, texte, schéma au format du cœur, cartouche choisi), rouverts tels quels depuis la fiche du projet ;
   - lecture d'un plan papier (`PlanPapier.cs`) : photo, scan ou PDF envoyé à l'API Claude d'Anthropic avec la consigne du cœur ; clé d'accès personnelle saisie dans le profil et rangée dans le coffre d'identifiants de Windows ; confirmation demandée avant chaque envoi ;
-  - fichier d'installation : `windows\make_installer.ps1` + `windows\installer\CalculLibre.iss` (Inno Setup 6, installé par winget) → `dist\CalculLibre-Setup-1.0.0.exe`, 46 Mo, application autonome, sans droits d'administrateur ;
+  - fichier d'installation : `windows\make_installer.ps1` + `windows\installer\Virex.iss` (Inno Setup 6, installé par winget) → `dist\Virex-Setup-1.0.0.exe`, 46 Mo, application autonome, sans droits d'administrateur ;
   - mise à jour (`Maj.cs`) : recherche à l'ouverture et depuis le profil, bandeau avec bouton et barre de progression, empreinte SHA-256 vérifiée, installation silencieuse puis relance ;
   - version de l'application : 1.0.0 (`<Version>` dans le `.csproj`).
 - Dépendance ajoutée côté Windows : kit officiel `Anthropic` 13.8.0 (en plus de PDFsharp).

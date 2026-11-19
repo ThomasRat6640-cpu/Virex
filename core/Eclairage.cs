@@ -1,5 +1,5 @@
-// Porté depuis Sources/CalculLibre/Modules (Swift). Les calculs se corrigent ici, pas dans les interfaces.
-namespace CalculLibre.Core;
+// Porté depuis Sources/Virex/Modules (Swift). Les calculs se corrigent ici, pas dans les interfaces.
+namespace Virex.Core;
 
 public static partial class EclairageModules
 {

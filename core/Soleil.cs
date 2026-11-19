@@ -2,7 +2,7 @@
 // Formules classiques d'astronomie solaire (déclinaison de Cooper, angle horaire) et modèle de ciel clair simple
 // (rayonnement direct de Meinel, masse d'air 1 / sin h, diffus pris à 10 % du direct). C'est une illustration
 // heure par heure : le productible annuel du calculateur reste celui de PVGIS.
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 public static class Soleil
 {

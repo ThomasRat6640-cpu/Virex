@@ -1,6 +1,6 @@
 // Bibliothèque des symboles P&ID (noms, raccords, pertes par défaut, dessin vectoriel).
 // Dessin selon la charte HYDRO de Thomas (NF E 04-051) ; on modifie un symbole ici, pour les deux apps.
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 public sealed partial class SymbolKind
 {

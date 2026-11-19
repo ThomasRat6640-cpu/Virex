@@ -1,6 +1,6 @@
 // Tableau électrique tel que réalisé : appareils, amonts, vérifications, étiquettes, lecture d'une photo.
 using System.Text.Json.Nodes;
-using CalculLibre.Core;
+using Virex.Core;
 using Xunit;
 
 public class TableauTests

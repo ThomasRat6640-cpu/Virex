@@ -1,7 +1,7 @@
 // Catégories, air humide, description des schémas des notes de calcul.
 using System.Text.Json.Nodes;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 public static class Cat
 {

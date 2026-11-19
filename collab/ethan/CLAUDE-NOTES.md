@@ -8,12 +8,12 @@
 
 ## Installation (15/11/2026)
 - Outils installés avec `winget` : Git 2.56, GitHub CLI 2.104, SDK .NET 8.0.428.
-- Dépôt copié dans `Documents\CalculLibre`.
+- Dépôt copié dans `Documents\Virex`.
 - Après une installation par `winget`, le PATH n'est pas à jour dans le terminal déjà ouvert : rouvrir PowerShell.
 - Sur `main` : la version Windows n'est encore que le projet de départ.
 - La version Windows complète est sur `enzo/interface-windows`, puis `enzo/cartouches` (bâtie sur `thomas/schemas-pro`).
 - Vérifié sur `enzo/cartouches` : `dotnet test core.tests` = 132 tests réussis ; l'app Windows compile et se lance.
-- L'exécutable est dans `windows\CalculLibre.Windows\bin\Release\net8.0-windows10.0.19041.0\win-x64\CalculLibre.exe`.
+- L'exécutable est dans `windows\Virex.Windows\bin\Release\net8.0-windows10.0.19041.0\win-x64\Virex.exe`.
 
 ## Décisions
 - Le sujet d'Ethan n'est pas encore choisi : à voir avec Thomas et Enzo.
@@ -24,7 +24,7 @@
 
 ## Repères schémas électriques
 - Tout le calcul est dans `core/Elec.cs` (`generer`, `compute`, `note`). L'interface ne fait que dessiner (`ElecDraw.cs`).
-- Contrôle du dessin : `CalculLibre.exe --snapshot <dossier> elec-` (PNG et PDF des 3 exemples).
+- Contrôle du dessin : `Virex.exe --snapshot <dossier> elec-` (PNG et PDF des 3 exemples).
 - Si l'app est ouverte, la compilation Release échoue (fichier bloqué) : fermer l'app ou compiler en Debug.
 
 - Câblage de chaufferie : `core/ElecCablage.cs` part d'un `Schema` P&ID. Ajouter un appareil à câbler = une ligne dans `Cablage.Regle`.

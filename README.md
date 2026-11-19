@@ -4,7 +4,7 @@
 
 **La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet, pour garantir la confidentialité de vos clients.**
 
-*(anciennement CalculLibre ; les noms internes du code — dossiers, exécutable, bibliothèque `libCalculLibreCore` — restent inchangés.)*
+*(anciennement Virex ; les noms internes du code — dossiers, exécutable, bibliothèque `libVirexCore` — restent inchangés.)*
 
 Application macOS **gratuite** de calculs techniques du bâtiment, avec **notes de calcul PDF imprimables**.
 Équivalent libre des calculateurs en ligne payants (CVC, plomberie, électricité, structure, enveloppe).
@@ -15,11 +15,11 @@ Application macOS **gratuite** de calculs techniques du bâtiment, avec **notes 
 ./build_app.sh
 ```
 
-L'app est construite en release puis installée dans `~/Applications/CalculLibre.app`.
-Le dossier de compilation est placé hors iCloud (`~/Library/Developer/CalculLibre-build`),
+L'app est construite en release puis installée dans `~/Applications/Virex.app`.
+Le dossier de compilation est placé hors iCloud (`~/Library/Developer/Virex-build`),
 car `codesign` refuse les attributs étendus posés par iCloud Drive.
 
-Au premier lancement : **CalculLibre ▸ Réglages (⌘,)** pour saisir la raison sociale,
+Au premier lancement : **Virex ▸ Réglages (⌘,)** pour saisir la raison sociale,
 les coordonnées, le rédacteur et le logo. Ces informations forment l'en-tête de toutes les notes.
 
 ## Utiliser
@@ -31,7 +31,7 @@ les coordonnées, le rédacteur et le logo. Ces informations forment l'en-tête 
    enregistré se rouvre avec ses valeurs, et se duplique en variante par clic droit.
 
 Les données (projets et réglages) sont dans
-`~/Library/Application Support/CalculLibre/donnees.json`.
+`~/Library/Application Support/Virex/donnees.json`.
 
 ## La note de calcul
 
@@ -51,7 +51,7 @@ Pagination automatique, en-tête courant et numéro de page sur les pages suivan
 ## Architecture
 
 ```
-Sources/CalculLibre/
+Sources/Virex/
   Core/
     Model.swift      protocole Calculator, Field/Inputs (saisie), CalcResult
                      (KeyResult, Check, Step, ResultTable), formatage français
@@ -73,8 +73,8 @@ l'interface et la note PDF se construisent à partir de `fields` et de `CalcResu
 ## Contrôle intégré
 
 ```sh
-swift build && .build/debug/CalculLibre --selftest /tmp/notes    # tous les modules
-.build/debug/CalculLibre --selftest /tmp/notes elec              # un préfixe seulement
+swift build && .build/debug/Virex --selftest /tmp/notes    # tous les modules
+.build/debug/Virex --selftest /tmp/notes elec              # un préfixe seulement
 ```
 
 Calcule chaque module avec ses valeurs par défaut, affiche les résultats clés et le statut,

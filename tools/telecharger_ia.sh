@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Télécharge l'IA embarquée de CalculLibre dans le dossier ia/ (hors dépôt : trop lourd pour GitHub, 100 Mo par fichier au plus).
+# Télécharge l'IA embarquée de Virex dans le dossier ia/ (hors dépôt : trop lourd pour GitHub, 100 Mo par fichier au plus).
 # - le moteur llama.cpp (version figée), pour Mac Apple Silicon et Intel ;
 # - le modèle Qwen3.5 4B (licence Apache 2.0) et sa partie « vision », au format GGUF.
 # Chaque fichier est vérifié par son empreinte SHA-256. À lancer une seule fois : build_app.sh et make_dmg.sh copient ia/ dans l'app.

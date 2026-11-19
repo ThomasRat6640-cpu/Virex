@@ -1,17 +1,17 @@
 // Petites fonctions au comportement identique à Swift (arrondis, tableaux, chaînes),
 // pour que les calculs portés depuis l'app Mac donnent exactement les mêmes chiffres.
-global using static CalculLibre.Core.Sw;
-global using static CalculLibre.Core.Checks;
-global using static CalculLibre.Core.SwConv;
-global using static CalculLibre.Core.SwConv2;
-global using static CalculLibre.Core.SwConv3;
-global using static CalculLibre.Core.SwConv4;
-global using static CalculLibre.Core.SwMisc;
-global using static CalculLibre.Core.SwGeo;
+global using static Virex.Core.Sw;
+global using static Virex.Core.Checks;
+global using static Virex.Core.SwConv;
+global using static Virex.Core.SwConv2;
+global using static Virex.Core.SwConv3;
+global using static Virex.Core.SwConv4;
+global using static Virex.Core.SwMisc;
+global using static Virex.Core.SwGeo;
 global using UUID = System.String;
 using System.Globalization;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 public enum FloatingPointRoundingRule { toNearestOrAwayFromZero, toNearestOrEven, up, down, towardZero, awayFromZero }
 

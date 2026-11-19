@@ -1,6 +1,6 @@
-using static CalculLibre.Core.PidCalc;
-// Porté depuis Sources/CalculLibre/Modules (Swift). Les calculs se corrigent ici, pas dans les interfaces.
-namespace CalculLibre.Core;
+using static Virex.Core.PidCalc;
+// Porté depuis Sources/Virex/Modules (Swift). Les calculs se corrigent ici, pas dans les interfaces.
+namespace Virex.Core;
 
 public static partial class PidGen
 {

@@ -2,9 +2,9 @@
 // légende, nomenclature, calques de la charte HYDRO, ponts aux croisements, flèches de sens, repères sans chevauchement.
 using System.Globalization;
 using System.Text;
-using static CalculLibre.Core.PidCalc;
+using static Virex.Core.PidCalc;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 /// Modèle de cartouche créé par l'utilisateur : son titre et ses 8 cases (2 rangées de 4).
 /// Un titre vide garde le titre du cœur ; une case absente ou sans libellé garde la case du cœur.
@@ -80,7 +80,7 @@ public static class DXFExport
         [
             ("Fluide", fluide), (hydro ? "Température moyenne" : "Type", temperature),
             ("Format", fmt), ("Échelle", "Sans (schéma)"),
-            ("Date", jour), ("Dessiné avec", "CalculLibre"), ("N° de plan", "PID-01"), ("Indice / Folio", "A - 1/1"),
+            ("Date", jour), ("Dessiné avec", "Virex"), ("N° de plan", "PID-01"), ("Indice / Folio", "A - 1/1"),
         ];
         if (modele != null)
         {

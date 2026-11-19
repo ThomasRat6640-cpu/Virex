@@ -1,8 +1,8 @@
 // Câblage électrique de chaufferie : il se déduit du schéma P&ID (régulateur, sondes, circulateurs, vannes, générateur).
 using System.Text.Json.Nodes;
-using CalculLibre.Core;
+using Virex.Core;
 using Xunit;
-using static CalculLibre.Core.PidGen;
+using static Virex.Core.PidGen;
 
 public class CablageTests
 {

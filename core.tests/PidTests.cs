@@ -1,9 +1,9 @@
 // Le moteur P&ID du cœur doit produire exactement les schémas, calculs, notes et DXF de l'app Mac (pid-reference.json).
 using System.Text.Json.Nodes;
-using CalculLibre.Core;
+using Virex.Core;
 using Xunit;
-using static CalculLibre.Core.PidCalc;
-using static CalculLibre.Core.PidGen;
+using static Virex.Core.PidCalc;
+using static Virex.Core.PidGen;
 
 public class PidTests
 {

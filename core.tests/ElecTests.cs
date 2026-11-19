@@ -1,6 +1,6 @@
 // Schéma électrique unifilaire : lecture du texte, calcul des circuits, différentiels, phases et modules.
 using System.Text.Json.Nodes;
-using CalculLibre.Core;
+using Virex.Core;
 using Xunit;
 
 public class ElecTests

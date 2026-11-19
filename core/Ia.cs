@@ -8,9 +8,9 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json.Nodes;
-using static CalculLibre.Core.PidGen;
+using static Virex.Core.PidGen;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 public static class MoteurIA
 {
@@ -134,7 +134,7 @@ public static class Ia
 
     /// Consigne de l'assistant : il répond en 1 à 3 phrases et renvoie vers les calculateurs du catalogue.
     public static string consigneAssistant => $$"""
-        Tu es l'assistant de CalculLibre, une application de calculs pour les professionnels de l'énergie : génie climatique, froid, solaire thermique et photovoltaïque, électricité, enveloppe thermique. Tu réponds en français simple.
+        Tu es l'assistant de Virex, une application de calculs pour les professionnels de l'énergie : génie climatique, froid, solaire thermique et photovoltaïque, électricité, enveloppe thermique. Tu réponds en français simple.
         L'utilisateur écrit une demande. Tu rends UNIQUEMENT un objet JSON avec trois clés :
         - "reponse" : 1 à 3 phrases courtes qui expliquent la notion ou disent quel calcul faire. Ne donne AUCUN résultat chiffré de dimensionnement : un résultat se calcule avec un calculateur.
         - "calculateurs" : de 0 à 4 identifiants pris dans la liste ci-dessous, les plus utiles d'abord. Recopie l'identifiant exact. Liste vide si aucun ne convient.
