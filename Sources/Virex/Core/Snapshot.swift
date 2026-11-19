@@ -55,6 +55,14 @@ enum Snapshot {
 
         let window = CGSize(width: 1400, height: 880)
         // --elec "<tableau>" : unifilaire ; --cablage "<chaufferie>" : câblage déduit du schéma P&ID (images et notes PDF)
+        // --projet : note de projet PDF et export tableur d'un projet d'essai (deux calculs, valeurs par défaut)
+        if args.contains("--projet") {
+            var p = Project(name: "Projet d'essai"); p.site = "Site d'essai"
+            for id in ["chauf.vase-expansion", "elec.section-cable"] { if let c = Catalog.calculator(id) { p.calcs.append(SavedCalc(calculatorID: id, title: c.title, values: c.defaults)) } }
+            try? ProjetOutils.notePDF(p, company: Company(name: "Entreprise Test", trade: "CVC", author: "T. Test")).write(to: dir.appendingPathComponent("note-projet.pdf"))
+            try? ProjetOutils.tableur(p).write(to: dir.appendingPathComponent("projet.csv"))
+            print("écrit note-projet.pdf et projet.csv"); exit(0)
+        }
         // --tableau "C16,C20;40A 30mA,C10" : tableau réalisé depuis des marquages (rangées séparées par « ; »)
         if let kt = args.firstIndex(of: "--tableau"), kt + 1 < args.count {
             let rangees = args[kt + 1].split(separator: ";").map { $0.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) } }
