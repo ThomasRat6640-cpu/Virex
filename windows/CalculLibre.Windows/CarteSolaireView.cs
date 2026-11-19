@@ -39,7 +39,21 @@ sealed class CarteSolaireView : UserControl
     readonly List<Polygon> frontiere = new();
     /// Étiquettes posées sur un point de la carte, avec leur décalage en pixels d'écran (voir Appliquer).
     readonly Dictionary<FrameworkElement, (double dx, double dy)> decalages = new();
-    void Ancrer(FrameworkElement e, global::Windows.Foundation.Point pos, double dx, double dy) { Canvas.SetLeft(e, pos.X); Canvas.SetTop(e, pos.Y); decalages[e] = (dx, dy); }
+    void Ancrer(FrameworkElement e, global::Windows.Foundation.Point pos, double dx, double dy)
+    {
+        Canvas.SetLeft(e, pos.X); Canvas.SetTop(e, pos.Y); decalages[e] = (dx, dy);
+        // Transformation créée une fois : au zoom, on ne change que l'échelle (plus fluide que de tout recréer)
+        var echelle = new ScaleTransform();
+        var g = new TransformGroup();
+        g.Children.Add(new TranslateTransform { X = dx, Y = dy });
+        g.Children.Add(echelle);
+        e.RenderTransform = g;
+        echelles.Add(echelle);
+    }
+    readonly List<ScaleTransform> echelles = new();
+    readonly ScaleTransform echelleEpingle = new();
+    double zoomApplique = -1;
+    Microsoft.UI.Dispatching.DispatcherQueueTimer? minuterieZoom;
     readonly List<(FrameworkElement repere, bool toujours)> villesCarte = new();
     readonly Action<string, string>? choisirRegion;
     readonly AutoSuggestBox champAdresse = new() { PlaceholderText = "Ex. 12 rue des Lilas 63000 Clermont-Ferrand", QueryIcon = new SymbolIcon(Symbol.Find), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -201,6 +215,7 @@ sealed class CarteSolaireView : UserControl
             villesCarte.Add((repere, v.capitale || v.population >= 1_500_000 || (v.pays == "FRA" && v.population >= 150_000)));
             canvas.Children.Add(repere);
         }
+        epingle.RenderTransform = echelleEpingle;
         canvas.Children.Add(epingle);
         // Zoom de la carte : molette (autour du pointeur), boutons + / −, glisser pour se déplacer
         canvas.RenderTransform = vue;
@@ -369,27 +384,35 @@ sealed class CarteSolaireView : UserControl
     }
 
     /// Contrôle en image (--snapshot) : zoome sur un lieu (degrés).
-    internal void ZoomerSur(double lon, double lat, double niveau) => CentrerSur(Projeter(lon, lat), niveau);
+    internal void ZoomerSur(double lon, double lat, double niveau) { CentrerSur(Projeter(lon, lat), niveau); MettreAEchelle(); }
 
     void Appliquer()
     {
         // La carte couvre toujours le cadre : pas de vide sur les bords
         tx = Math.Clamp(tx, Largeur - Largeur * zoom, 0); ty = Math.Clamp(ty, Math.Min(0, VueHauteur - Hauteur * zoom), Math.Max(0, VueHauteur - Hauteur * zoom));
         vue.ScaleX = vue.ScaleY = zoom; vue.TranslateX = tx; vue.TranslateY = ty;
-        // Épingle, villes et inclinaisons gardent leur taille à l'écran ; traits des départements aussi
-        var inverse = new ScaleTransform { ScaleX = 1 / zoom, ScaleY = 1 / zoom };
-        epingle.RenderTransform = inverse;
-        // Étiquettes ancrées : décalage en pixels d'écran puis réduction autour du point de la carte (elles ne glissent plus en zoomant)
-        foreach (var (e, (dx, dy)) in decalages)
+        // Déplacement : rien d'autre à refaire. Zoom : étiquettes et traits remis à l'échelle un instant après la fin du geste
+        if (zoom == zoomApplique) return;
+        if (zoomApplique < 0 || DispatcherQueue == null) { MettreAEchelle(); return; }
+        if (minuterieZoom == null)
         {
-            var g = new TransformGroup();
-            g.Children.Add(new TranslateTransform { X = dx, Y = dy });
-            g.Children.Add(new ScaleTransform { ScaleX = 1 / zoom, ScaleY = 1 / zoom });
-            e.RenderTransform = g;
+            minuterieZoom = DispatcherQueue.CreateTimer();
+            minuterieZoom.Interval = TimeSpan.FromMilliseconds(120);
+            minuterieZoom.IsRepeating = false;
+            minuterieZoom.Tick += (_, _) => MettreAEchelle();
         }
+        minuterieZoom.Stop(); minuterieZoom.Start();
+    }
+
+    /// Épingle, étiquettes, traits et villes à la taille voulue pour le zoom actuel (opération plus lourde, faite après le geste).
+    void MettreAEchelle()
+    {
+        zoomApplique = zoom;
+        echelleEpingle.ScaleX = echelleEpingle.ScaleY = 1 / zoom;
+        foreach (var s in echelles) { s.ScaleX = s.ScaleY = 1 / zoom; }
         foreach (var p in bordsPays) p.StrokeThickness = 0.6 / zoom;
         foreach (var p in frontiere) p.StrokeThickness = 3 / zoom;
-        // Villes : taille constante à l'écran ; les moins grandes n'apparaissent qu'en zoomant
+        // Villes : les moins grandes n'apparaissent qu'en zoomant
         foreach (var (repere, toujours) in villesCarte) { repere.Visibility = toujours || zoom >= 3 ? Visibility.Visible : Visibility.Collapsed; }
         foreach (var (code, polys) in parDep)
             foreach (var p in polys) p.StrokeThickness = (code == departementChoisi ? 1.6 : 0.5) / zoom;
@@ -420,12 +443,22 @@ sealed class CarteSolaireView : UserControl
     static async Task<(Batiment? b, string erreur)> BatimentOsm(AdresseTrouvee a)
     {
         string erreur = "";
+        // 1) API d'OpenStreetMap (petit carré autour de l'adresse) : rapide et peu chargée
+        try
+        {
+            using var court = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+            var xml = await client.GetStringAsync(AdresseSolaire.urlBatimentsOsmApi(a.lon, a.lat), court.Token);
+            if (AdresseSolaire.lireBatimentOsmXml(xml, a.lon, a.lat) is { } b) return (b, "");
+        }
+        catch (Exception e) { erreur = e.Message; }
+        // 2) Serveurs Overpass (souvent saturés), chacun limité à 12 s
         foreach (var serveur in AdresseSolaire.serveursOverpass)
         {
             try
             {
                 using var corps = new FormUrlEncodedContent([new("data", AdresseSolaire.requeteBatimentsOsm(a.lon, a.lat))]);
-                using var rep = await client.PostAsync(serveur, corps);
+                using var court2 = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+                using var rep = await client.PostAsync(serveur, corps, court2.Token);
                 var texte = await rep.Content.ReadAsStringAsync();
                 if (!rep.IsSuccessStatusCode || !texte.TrimStart().StartsWith("{")) { erreur = "serveurs OpenStreetMap saturés, réessaie dans un moment"; continue; }
                 return (AdresseSolaire.lireBatimentOsm(texte, a.lon, a.lat), "");

@@ -235,6 +235,38 @@ public static class AdresseSolaire
         return l;
     }
 
+    /// Secours quand les serveurs Overpass sont saturés : l'API d'OpenStreetMap, sur un petit carré (≈ 80 m) autour de l'adresse.
+    /// Une seule demande par adresse choisie (usage léger, comme le demande OpenStreetMap).
+    public static string urlBatimentsOsmApi(double lon, double lat)
+    {
+        double dLat = 40 / 110_574.0, dLon = 40 / (111_320 * Math.Cos(lat * Math.PI / 180));
+        return string.Create(CultureInfo.InvariantCulture, $"https://api.openstreetmap.org/api/0.6/map?bbox={lon - dLon:0.######},{lat - dLat:0.######},{lon + dLon:0.######},{lat + dLat:0.######}");
+    }
+
+    /// Bâtiment depuis la réponse XML de l'API OpenStreetMap (nœuds + chemins « building ») : même choix que pour Overpass.
+    public static Batiment? lireBatimentOsmXml(string xml, double lon, double lat)
+    {
+        System.Xml.Linq.XDocument doc;
+        try { doc = System.Xml.Linq.XDocument.Parse(xml); } catch { return null; }
+        var noeuds = new Dictionary<string, (double lon, double lat)>();
+        foreach (var n in doc.Descendants("node"))
+            if (double.TryParse((string?)n.Attribute("lon"), NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
+                && double.TryParse((string?)n.Attribute("lat"), NumberStyles.Float, CultureInfo.InvariantCulture, out var y))
+                noeuds[(string)n.Attribute("id")!] = (x, y);
+        var elements = new JsonArray();
+        foreach (var w in doc.Descendants("way"))
+        {
+            var tags = w.Elements("tag").ToDictionary(t => (string)t.Attribute("k")!, t => (string)t.Attribute("v")!);
+            if (!tags.ContainsKey("building")) continue;
+            var geometrie = new JsonArray();
+            foreach (var nd in w.Elements("nd"))
+                if (noeuds.TryGetValue((string)nd.Attribute("ref")!, out var p)) geometrie.Add(new JsonObject { ["lat"] = p.lat, ["lon"] = p.lon });
+            var t = new JsonObject(); foreach (var (k, v) in tags) t[k] = v;
+            elements.Add(new JsonObject { ["type"] = "way", ["tags"] = t, ["geometry"] = geometrie });
+        }
+        return lireBatimentOsm(new JsonObject { ["elements"] = elements }.ToJsonString(), lon, lat);
+    }
+
     static double Nombre(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var x) ? x : 0;
 
     /// Aire signée d'un contour (positive dans le sens trigonométrique).

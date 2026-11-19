@@ -34,7 +34,7 @@ sealed class Installation3D : UserControl
                        bool photo = false, bool sol = false);
 
     // Photo aérienne plaquée sur le sol et les toits : carrée, centrée sur le centre du bâtiment, `photoDemi` m de chaque côté
-    const int PixelsPhoto = 1024;
+    const int PixelsPhoto = 2048;   // photo du sol en haute définition (nette en plein écran)
     BitmapImage? photoSol; string photoCle = ""; double photoDemi;
 
     /// Charge (une fois par bâtiment et par cadre) la photo aérienne centrée sur le bâtiment.

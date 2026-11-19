@@ -162,7 +162,8 @@ sealed class VueSatellite : UserControl
             Dessiner();
             return;
         }
-        var (url, source) = AdresseSolaire.photoPays(adresse.pays, lon, lat, niveaux[niveau], Pixels);
+        // Photo demandée en double définition (1280 px) pour rester nette une fois agrandie à l'écran
+        var (url, source) = AdresseSolaire.photoPays(adresse.pays, lon, lat, niveaux[niveau], 2 * Pixels);
         var bitmap = new BitmapImage();
         bitmap.ImageOpened += (_, _) => { if (n == demande) etat.Text = source + "."; };
         bitmap.ImageFailed += (_, _) => { if (n == demande) etat.Text = "Photo aérienne indisponible (pas de connexion, ou service de photos injoignable)."; };

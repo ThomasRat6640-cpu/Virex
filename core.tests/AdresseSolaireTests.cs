@@ -154,3 +154,23 @@ public class PhotosEtSuggestionsEuropeTests
         Assert.Contains("photon.komoot.io", AdresseSolaire.urlSuggestionsMonde("plaza mayor"));
     }
 }
+
+public class BatimentApiOsmTests
+{
+    [Fact]
+    public void ReponseXml()
+    {
+        // Carré de 10 m autour du point, 5 niveaux
+        double lon = -3.7074, lat = 40.4155, kx = 111_320 * Math.Cos(lat * Math.PI / 180), ky = 110_574;
+        string N(int id, double x, double y) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"<node id=\"{id}\" lat=\"{lat + y / ky:0.########}\" lon=\"{lon + x / kx:0.########}\"/>");
+        string xml = "<osm>" + N(1, -5, -5) + N(2, 5, -5) + N(3, 5, 5) + N(4, -5, 5)
+                   + "<way id=\"9\"><nd ref=\"1\"/><nd ref=\"2\"/><nd ref=\"3\"/><nd ref=\"4\"/><nd ref=\"1\"/><tag k=\"building\" v=\"apartments\"/><tag k=\"building:levels\" v=\"5\"/></way>"
+                   + "<way id=\"10\"><nd ref=\"1\"/><nd ref=\"2\"/><tag k=\"highway\" v=\"footway\"/></way></osm>";
+        var b = AdresseSolaire.lireBatimentOsmXml(xml, lon, lat)!;
+        Assert.True(b.dedans);
+        Assert.Equal(100, b.surface, 0);
+        Assert.Equal(15, b.hauteur);
+        Assert.Null(AdresseSolaire.lireBatimentOsmXml("<osm/>", lon, lat));
+        Assert.Contains("api.openstreetmap.org/api/0.6/map?bbox=", AdresseSolaire.urlBatimentsOsmApi(lon, lat));
+    }
+}
