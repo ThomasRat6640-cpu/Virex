@@ -106,3 +106,7 @@
 - Pro'Réno a déplacé ses PDF vers `media.proreno.fr`. Belimo et TLV refusent curl (403).
 - Essai sans IA : `Virex --snapshot <dossier> --fiche '<json>'` ; les 22 fiches d'audit sont dans `collab/thomas/audit-hydro/fiches/`.
 - Divergences et décisions de Thomas : à noter ici au fur et à mesure (aucune tranchée pour l'instant).
+- Décision de Thomas (19/11/2026) : règle de sécurité validée telle que proposée dans AUDIT-HYDRO.md.
+  1. Générateur → soupape : aucun organe (bloquant). 2. Générateur → vase : seulement une vanne condamnée (cadenassée ou sans poignée)
+  avec robinet de vidange, toute autre vanne bloquante. 3. Vannes d'isolement du générateur après le piquage de la soupape.
+  Sources : R16 p. 15, R14 p. 13, R1 p. 61. Encore ouverte : cascade, un vase par générateur ou soupape seule suffit ?

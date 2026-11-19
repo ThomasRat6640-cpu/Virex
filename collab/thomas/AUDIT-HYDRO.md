@@ -211,7 +211,7 @@ Exemple de première règle, tirée de ta doctrine :
 
 Un test vérifiera que chaque règle a une source ou « doctrine Thomas », et que son test existe.
 
-## La règle de sécurité à valider avec toi
+## La règle de sécurité (validée par Thomas le 19/11/2026)
 
 « Vanne collée à chaque équipement » ne doit pas couper un générateur de sa sécurité. Ce que disent les sources :
 - **Soupape** : aucune vanne entre l'appareil et sa soupape ; soupape piquée tout près, sur le départ (R16 p. 15). Même règle en solaire : aucune vanne sur le tuyau qui relie la soupape au circuit (R14 p. 13).
