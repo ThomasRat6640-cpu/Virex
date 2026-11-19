@@ -28,10 +28,14 @@ struct CalculatorView: View {
         let result = calculator.compute(inp)
         HStack(spacing: 0) {
             ScrollView {
-                InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
-                    .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 20)
+                VStack(alignment: .leading, spacing: 14) {
+                    // Photovoltaïque : la carte de l'ensoleillement choisit le département ou le pays (travail d'Ethan)
+                    if calculator.id == "ecl.photovoltaique" { CarteSolaireView(values: $values).padding(.leading, 20).padding(.trailing, 14).padding(.top, 20) }
+                    InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
+                        .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 20)
+                }
             }
-            .frame(width: 430)
+            .frame(width: calculator.id == "ecl.photovoltaique" ? 520 : 430)
             ScrollView {
                 ResultColumn(calculator: calculator, result: result)
                     .padding(.leading, 10).padding(.trailing, 24).padding(.vertical, 20)

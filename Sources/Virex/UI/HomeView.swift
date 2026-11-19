@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import AppKit
 
 struct CategoryCard: View {
@@ -133,6 +134,7 @@ struct ProjectView: View {
     var openCalc: (String) -> Void
     var openSaved: (SavedCalc) -> Void
     @State private var editing = false
+    @State private var comparaison: (SavedCalc, SavedCalc)?
 
     var body: some View {
         ScrollView {
@@ -144,6 +146,10 @@ struct ProjectView: View {
                         Text(project.name).font(.system(size: 28, weight: .bold, design: .rounded))
                     }
                     Spacer()
+                    if !project.calcs.isEmpty {
+                        Button { enregistrer(ProjetOutils.notePDF(project, company: store.header), "Note de projet - \(project.name).pdf", .pdf) } label: { Label("Note de projet PDF…", systemImage: "doc.richtext") }
+                        Button { enregistrer(ProjetOutils.tableur(project), "\(project.name).csv", .commaSeparatedText) } label: { Label("Exporter pour tableur…", systemImage: "tablecells") }
+                    }
                     Button { editing = true } label: { Label("Modifier", systemImage: "pencil") }
                 }
                 clientCard
@@ -171,6 +177,10 @@ struct ProjectView: View {
                                                    symbol: calc?.category.symbol ?? "function", categoryID: calc?.category.id ?? "", action: .open(c.calculatorID)), active: false) { openSaved(c) }
                                 .contextMenu {
                                     Button("Dupliquer (variante)") { var d = c; d.id = UUID(); d.title += " (variante)"; d.date = Date(); store.save(calc: d, in: project.id) }
+                                    let autres = project.calcs.filter { $0.calculatorID == c.calculatorID && $0.id != c.id }
+                                    if !autres.isEmpty {
+                                        Menu("Comparer avec") { ForEach(autres) { o in Button(o.title) { comparaison = (c, o) } } }
+                                    }
                                     Button("Supprimer", role: .destructive) {
                                         if let i = store.projects.firstIndex(where: { $0.id == project.id }) { store.projects[i].calcs.removeAll { $0.id == c.id } }
                                     }
@@ -186,6 +196,15 @@ struct ProjectView: View {
         .background(Theme.page)
         .navigationTitle(project.name)
         .sheet(isPresented: $editing) { EditProjectSheet(projectID: project.id) }
+        .sheet(isPresented: Binding(get: { comparaison != nil }, set: { if !$0 { comparaison = nil } })) {
+            if let (a, b) = comparaison { ComparaisonSheet(a: a, b: b) }
+        }
+    }
+
+    private func enregistrer(_ data: Data, _ nom: String, _ type: UTType) {
+        let p = NSSavePanel()
+        p.allowedContentTypes = [type]; p.nameFieldStringValue = nom.replacingOccurrences(of: "/", with: "-")
+        if p.runModal() == .OK, let u = p.url { try? data.write(to: u) }
     }
 
     private var clientCard: some View {

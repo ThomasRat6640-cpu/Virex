@@ -42,6 +42,7 @@ enum SidebarItem: Hashable {
     case profile
     case schemas
     case schema(UUID)
+    case electriques
 }
 
 struct CalcRoute: Hashable {
@@ -111,6 +112,7 @@ struct RootView: View {
                 Label("Favoris", systemImage: "star").badge(store.favorites.count).tag(SidebarItem.favorites)
             }
             Label("Schémas P&ID", systemImage: "point.3.connected.trianglepath.dotted").badge(store.schemas.count).tag(SidebarItem.schemas)
+            Label("Schémas électriques", systemImage: "bolt.horizontal.circle").tag(SidebarItem.electriques)
             Section(isExpanded: $projectsOpen) {
                 if store.projects.isEmpty {
                     Text("Aucun projet").font(.callout).foregroundStyle(.tertiary)
@@ -181,6 +183,8 @@ struct RootView: View {
             SchemasHome { sidebar = .schema($0) }
         case .schema(let id):
             SchemaEditorView(schemaID: id).id(id)
+        case .electriques:
+            ElecHome()
         case .profile:
             ScrollView { ProfileForm(onboarding: false).frame(maxWidth: 680).padding(30).frame(maxWidth: .infinity) }
                 .background(Theme.page).navigationTitle("Mon profil")

@@ -36,9 +36,28 @@
   <ItemGroup>
     <ProjectReference Include="..\..\core\Virex.Core.csproj" />
   </ItemGroup>
-  <!-- IA embarquée (core/Ia.cs) : le dossier ia\ du dépôt (rempli par tools\telecharger_ia.ps1) est copié à côté de Virex.exe.
-       Sans ce dossier, l'app se construit quand même, sans son IA. Seuls le modèle, la vision et le moteur Windows sont copiés. -->
-  <ItemGroup Condition="Exists('..\..\ia\modele.gguf')">
-    <None Include="..\..\ia\modele.gguf;..\..\ia\vision.gguf;..\..\ia\moteur-win-x64\**" Link="ia\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
+  <!-- IA embarquée (core/Ia.cs), en un coup : à la première compilation, le dossier ia\ du dépôt est rempli tout seul
+       (tools\telecharger_ia.ps1 : moteur llama.cpp Windows + modèle Qwen3.5 4B, 3,4 Go, empreintes vérifiées), puis copié à côté
+       de Virex.exe, à chaque compilation et à chaque publication (installateur). Pas de téléchargement sur la vérification GitHub
+       (CI=true) ni avec -p:VirexSansIA=true : l'app se construit alors sans son IA. -->
+  <PropertyGroup>
+    <DossierIA>$(MSBuildThisFileDirectory)..\..\ia\</DossierIA>
+  </PropertyGroup>
+  <Target Name="TelechargerIA" BeforeTargets="Build"
+          Condition="'$(OS)' == 'Windows_NT' And '$(CI)' != 'true' And '$(VirexSansIA)' != 'true' And !Exists('$(DossierIA)modele.gguf')">
+    <Message Importance="high" Text="Virex : téléchargement de l'IA embarquée (3,4 Go, une seule fois)…" />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\..\tools\telecharger_ia.ps1&quot;" />
+  </Target>
+  <Target Name="FichiersIA">
+    <ItemGroup>
+      <FichierIA Include="$(DossierIA)modele.gguf;$(DossierIA)vision.gguf" Condition="Exists('$(DossierIA)modele.gguf')" Dest="ia\%(Filename)%(Extension)" />
+      <FichierIA Include="$(DossierIA)moteur-win-x64\**\*" Condition="Exists('$(DossierIA)modele.gguf')" Dest="ia\moteur-win-x64\%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+  </Target>
+  <Target Name="CopierIA" AfterTargets="Build" DependsOnTargets="FichiersIA" Condition="'$(VirexSansIA)' != 'true'">
+    <Copy SourceFiles="@(FichierIA)" DestinationFiles="@(FichierIA->'$(OutDir)%(Dest)')" SkipUnchangedFiles="true" Condition="'%(FichierIA.Filename)' != ''" />
+  </Target>
+  <Target Name="PublierIA" AfterTargets="Publish" DependsOnTargets="FichiersIA" Condition="'$(VirexSansIA)' != 'true'">
+    <Copy SourceFiles="@(FichierIA)" DestinationFiles="@(FichierIA->'$(PublishDir)%(Dest)')" SkipUnchangedFiles="true" Condition="'%(FichierIA.Filename)' != ''" />
+  </Target>
 </Project>
