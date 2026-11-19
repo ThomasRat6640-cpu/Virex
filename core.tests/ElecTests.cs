@@ -136,3 +136,26 @@ public class ElecTests
         Assert.NotEmpty(Elec.references);
     }
 }
+
+public class TableauApiTests
+{
+    static System.Text.Json.Nodes.JsonObject Appel(string json) => (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(Virex.Core.Api.call(json))!;
+
+    [Xunit.Fact]
+    public void AjouterPuisCalculerUnTableau()
+    {
+        var t = Appel("""{"op":"tableau.ajouter","tableau":{"name":"Essai"},"famille":"interDiff"}""");
+        t = Appel($$"""{"op":"tableau.ajouter","tableau":{{t.ToJsonString()}},"famille":"disjoncteur"}""");
+        var r = Appel($$"""{"op":"tableau.compute","tableau":{{t.ToJsonString()}}}""");
+        Xunit.Assert.Equal(2, ((System.Text.Json.Nodes.JsonArray)r["tableau"]!["appareils"]!).Count);
+        Xunit.Assert.NotEmpty((System.Text.Json.Nodes.JsonArray)r["colonnes"]!);
+        Xunit.Assert.NotEmpty((System.Text.Json.Nodes.JsonArray)r["etiquettes"]!);
+    }
+
+    [Xunit.Fact]
+    public void LireDesMarquages()
+    {
+        var r = Appel("""{"op":"tableau.marquages","rangees":[["40A 30mA Type A"],["C16","C20"]]}""");
+        Xunit.Assert.True(((System.Text.Json.Nodes.JsonArray)r["tableau"]!["appareils"]!).Count >= 2);
+    }
+}

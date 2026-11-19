@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 
 struct ElecHome: View {
     @EnvironmentObject var store: Store
-    enum Onglet: String, CaseIterable { case unifilaire = "Unifilaire de tableau", cablage = "Câblage de chaufferie" }
+    enum Onglet: String, CaseIterable { case unifilaire = "Unifilaire de tableau", cablage = "Câblage de chaufferie", reel = "Tableau réalisé" }
     @State private var onglet: Onglet = .unifilaire
     // Unifilaire
     @State private var texte = ""
@@ -17,6 +17,10 @@ struct ElecHome: View {
     @State private var schemaChoisi: UUID?
     @State private var cablage: CablageR?
     @State private var note: ElecNote?
+    // Tableau réalisé
+    @State private var reel = TableauReelR().calcule()
+    @State private var lecturePhoto = false
+    @State private var messagePhoto: String?
 
     private let exemplesTableau = [
         "Tableau mono 9 kVA, chaudière gaz, 2 circulateurs, VMC, 8 prises, éclairage",
@@ -41,10 +45,11 @@ struct ElecHome: View {
                     }
                 }
                 Picker("", selection: $onglet) { ForEach(Onglet.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-                    .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 520)
+                    .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 680)
                 switch onglet {
                 case .unifilaire: unifilaire
                 case .cablage: chaufferie
+                case .reel: tableauReel
                 }
                 if let n = note {
                     Divider()
@@ -62,7 +67,7 @@ struct ElecHome: View {
         }
         .background(Theme.page)
         .navigationTitle("Schémas électriques")
-        .onChange(of: onglet) { note = onglet == .unifilaire ? tableau?.note : cablage?.note }
+        .onChange(of: onglet) { note = onglet == .unifilaire ? tableau?.note : (onglet == .cablage ? cablage?.note : reel.note) }
     }
 
     // MARK: Unifilaire
@@ -132,6 +137,89 @@ struct ElecHome: View {
     private func cabler(_ s: Schema) {
         let c = CablageR.depuis(s)
         cablage = c; note = c.note
+    }
+
+    // MARK: Tableau réalisé
+
+    private var tableauReel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("La liste des appareils réellement posés, rangée par rangée. Le schéma unifilaire et les étiquettes de repères en sont tirés. Une photo du tableau peut pré-remplir la liste : relis toujours chaque ligne.")
+                .font(.callout).foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                TextField("Nom du tableau", text: $reel.nom).textFieldStyle(.roundedBorder).frame(maxWidth: 280)
+                Toggle("Triphasé", isOn: $reel.tri)
+                Stepper("\(reel.modulesParRangee) modules par rangée", value: $reel.modulesParRangee, in: 8...24)
+            }
+            HStack(spacing: 10) {
+                Menu {
+                    ForEach(Array(Set(TableauJSON.familles.map(\.groupe))).sorted(), id: \.self) { g in
+                        Section(g) { ForEach(TableauJSON.familles.filter { $0.groupe == g }) { f in Button(f.nom) { reel = reel.ajout(f.id); note = reel.note } } }
+                    }
+                } label: { Label("Ajouter un appareil", systemImage: "plus") }.fixedSize()
+                Button { lirePhoto() } label: { Label("Lire une photo du tableau…", systemImage: "camera.viewfinder") }.disabled(lecturePhoto)
+                if lecturePhoto { ProgressView().controlSize(.small) }
+                Spacer()
+                Button { exporterEtiquettes() } label: { Label("Étiquettes à l'échelle 1 (PDF)…", systemImage: "tag") }.disabled(reel.etiquettes.isEmpty)
+            }
+            if let m = messagePhoto { Label(m, systemImage: "info.circle").font(.callout).foregroundStyle(.secondary) }
+            ForEach(reel.nonCompris, id: \.self) { Label("Non compris sur la photo : " + $0, systemImage: "questionmark.circle").font(.callout).foregroundStyle(.secondary) }
+            ForEach($reel.appareils) { $a in ligneAppareil($a) }
+            if !reel.appareils.isEmpty {
+                Text(reel.resume).font(.callout).foregroundStyle(.secondary)
+                ForEach(reel.alertes, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Theme.warn) }
+                dessin(reel.unifilaire)
+                dessin(reel.apercuEtiquettes)
+            }
+        }
+        .onChange(of: reel.appareils) { recalculer() }
+        .onChange(of: reel.tri) { recalculer() }
+        .onChange(of: reel.modulesParRangee) { recalculer() }
+    }
+
+    private func recalculer() { let r = reel.calcule(); if r.appareils == reel.appareils { reel.colonnes = r.colonnes; reel.etiquettes = r.etiquettes; reel.alertes = r.alertes; reel.resume = r.resume; reel.note = r.note; note = r.note } }
+
+    private func ligneAppareil(_ a: Binding<TableauAppareilR>) -> some View {
+        let f = TableauJSON.famille(a.wrappedValue.famille)
+        let amonts = reel.appareils.filter { TableauJSON.famille($0.famille)?.amont == true && $0.repere != a.wrappedValue.repere }.map(\.repere)
+        return HStack(spacing: 8) {
+            Stepper("R\(a.wrappedValue.rangee)", value: a.rangee, in: 1...12).fixedSize()
+            TextField("Repère", text: a.repere).textFieldStyle(.roundedBorder).frame(width: 60)
+            Text(f?.nom ?? a.wrappedValue.famille).font(.callout).frame(width: 150, alignment: .leading).lineLimit(1)
+            TextField("Circuit (ex. prises cuisine)", text: a.circuit).textFieldStyle(.roundedBorder)
+            if let f, !f.poles.isEmpty {
+                Picker("", selection: a.poles) { ForEach(f.poles, id: \.self) { Text($0).tag($0) } }.labelsHidden().frame(width: 80)
+            }
+            if f?.calibre == true { NumberField(value: a.calibre, unit: "A", tint: Theme.brand).frame(width: 80) }
+            if f?.courbe == true { TextField("Courbe", text: a.courbe).textFieldStyle(.roundedBorder).frame(width: 50) }
+            if f?.differentiel == true {
+                NumberField(value: a.sensibilite, unit: "mA", tint: Theme.brand).frame(width: 84)
+                TextField("Type", text: a.typeDiff).textFieldStyle(.roundedBorder).frame(width: 50)
+            }
+            Picker("", selection: a.amont) {
+                Text("Arrivée").tag("")
+                ForEach(amonts, id: \.self) { Text("sous " + $0).tag($0) }
+            }.labelsHidden().frame(width: 100)
+            Button(role: .destructive) { reel.appareils.removeAll { $0.id == a.wrappedValue.id } } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
+        }
+    }
+
+    private func lirePhoto() {
+        let p = NSOpenPanel()
+        p.allowedContentTypes = [.image, .pdf]; p.message = "Choisissez la photo du tableau électrique"
+        guard p.runModal() == .OK, let url = p.url else { return }
+        lecturePhoto = true; messagePhoto = nil
+        Task {
+            do { let (t, m) = try await TableauReelR.depuisPhoto(url); reel = t; messagePhoto = m; note = t.note }
+            catch { messagePhoto = error.localizedDescription }
+            lecturePhoto = false
+        }
+    }
+
+    private func exporterEtiquettes() {
+        let p = NSSavePanel()
+        p.allowedContentTypes = [.pdf]; p.nameFieldStringValue = "Étiquettes - \(reel.nom.replacingOccurrences(of: "/", with: "-")).pdf"
+        guard p.runModal() == .OK, let u = p.url else { return }
+        reel.etiquettesPDF(u)
     }
 
     // MARK: Éléments communs

@@ -33,9 +33,64 @@ public static class ElecApi
         };
         // { "op": "elec.cablageCatalogue" } → types d'appareils câblables et références génériques du catalogue chaufferie
         Api.Extensions["elec.cablageCatalogue"] = _ => Cablage.catalogueJson();
+        // Tableau tel que réalisé (TableauRealise.cs) : familles d'appareils, ajout, calcul (départs, note, étiquettes), lecture d'une photo
+        Api.Extensions["tableau.familles"] = _ => new JsonArray(Tableau.familles.Select(f => (JsonNode)new JsonObject
+            { ["id"] = f.id, ["nom"] = f.nom, ["prefixe"] = f.prefixe, ["groupe"] = f.groupe, ["poles"] = strs(f.poles), ["calibre"] = f.calibre, ["courbe"] = f.courbe,
+              ["differentiel"] = f.differentiel, ["amont"] = f.amont }).ToArray());
+        Api.Extensions["tableau.ajouter"] = q =>
+        {
+            var t = Tableau.fromJson(q["tableau"] as JsonObject ?? new JsonObject());
+            Tableau.ajouter(t, q["famille"]?.GetValue<string>() ?? "disjoncteur");
+            return Tableau.toJson(t);
+        };
+        Api.Extensions["tableau.compute"] = q => tableauCalcule(Tableau.fromJson(q["tableau"] as JsonObject ?? new JsonObject()));
+        // { "rangees": [["C16","C20"],["40A 30mA"]] } : textes lus sur la photo, rangée par rangée (reconnaissance de texte de l'appareil)
+        Api.Extensions["tableau.marquages"] = q =>
+        {
+            var rangees = (q["rangees"] as JsonArray ?? []).Select(r => (r as JsonArray ?? []).Select(x => x?.GetValue<string>() ?? "").ToList()).ToList();
+            var (t, reste) = Tableau.depuisMarquages(rangees, q["nom"]?.GetValue<string>() ?? "Tableau relevé sur photo");
+            var o = tableauCalcule(t); o["nonCompris"] = strs(reste); return o;
+        };
+        // { "image": base64, "dossier": ... } : photo lue par l'IA embarquée
+        Api.Extensions["tableau.lirePhoto"] = q =>
+        {
+            try
+            {
+                var img = Convert.FromBase64String(q["image"]?.GetValue<string>() ?? "");
+                var rep = MoteurIA.demander(Tableau.consigneLecture, "Voici la photo du tableau. Relève les appareils.", [img], json: true, jetons: 2500, propose: q["dossier"]?.GetValue<string>());
+                var (t, verifier) = Tableau.depuisLecture(rep);
+                var o = tableauCalcule(t); o["nonCompris"] = strs(verifier); return o;
+            }
+            catch (MoteurIA.Erreur e) { return new JsonObject { ["erreur"] = e.Message }; }
+        };
         // { "op": "elec.types" } → types de circuits proposés dans la liste
         Api.Extensions["elec.types"] = _ => new JsonArray(Elec.types.Select(t => (JsonNode)new JsonObject
             { ["id"] = t.id, ["label"] = t.label, ["puissance"] = t.puissance, ["section"] = t.section, ["calibre"] = t.calibre, ["typeA"] = t.typeA }).ToArray());
+    }
+
+    /// Tableau calculé : le tableau, ses départs rangés pour le dessin (têtes et aval), la note et les étiquettes.
+    static JsonObject tableauCalcule(TableauReel t)
+    {
+        var r = Tableau.compute(t);
+        JsonObject dep(TableauDepart d) => new()
+        {
+            ["repere"] = d.appareil.repere, ["circuit"] = d.appareil.circuit, ["famille"] = d.famille.id, ["nomFamille"] = d.famille.nom, ["prefixe"] = d.famille.prefixe,
+            ["differentiel"] = d.famille.differentiel, ["caracteristiques"] = Tableau.caracteristiques(d.appareil), ["section"] = d.appareil.section,
+        };
+        var colonnes = new JsonArray();
+        foreach (var d in r.departs)
+        {
+            if (d.famille.amont) colonnes.Add(new JsonObject { ["tete"] = dep(d), ["aval"] = new JsonArray(r.groupes.First(g => g.tete == d).aval.Select(a => (JsonNode)dep(a)).ToArray()) });
+            else if (d.amont == null) colonnes.Add(new JsonObject { ["aval"] = new JsonArray(dep(d)) });
+        }
+        return new JsonObject
+        {
+            ["tableau"] = Tableau.toJson(t), ["colonnes"] = colonnes, ["alertes"] = strs(r.alertes), ["modules"] = r.modules, ["rangees"] = r.rangees, ["modulesLibres"] = r.modulesLibres,
+            ["note"] = Api.result(Tableau.note(t)),
+            ["summary"] = Tableau.summary, ["references"] = strs(Tableau.references), ["limits"] = strs(Tableau.limits),
+            ["etiquettes"] = new JsonArray(Tableau.etiquettes(t).Select(e => (JsonNode)new JsonObject
+                { ["rangee"] = e.rangee, ["debut"] = e.debut, ["largeur"] = e.largeur, ["repere"] = e.repere, ["texte"] = e.texte, ["caracteristiques"] = e.caracteristiques }).ToArray()),
+        };
     }
 
     static JsonArray strs(IEnumerable<string> v) => new(v.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray());
