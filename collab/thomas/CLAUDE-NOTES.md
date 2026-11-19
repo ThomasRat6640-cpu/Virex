@@ -77,6 +77,19 @@
 - Référence : les entrées retirées sont enlevées de `reference.json` ligne par ligne (même mise en forme), aucun résultat changé.
 - PR 4 et 10 fusionnées dans `main` le 19/11.
 
+## Réunification Virex (19/11/2026, branche thomas/virex)
+- Branches réunies dans une seule : enzo/exports (interface Windows complète, cartouches, saisie rapide, exports), ethan/carte-solaire,
+  ethan/tableau-realise (électricité, catalogues), ethan/installation, enzo/ci-mac, thomas/release-coeur, et la branche Virex (logo, slogan).
+  Conflits réglés en gardant les deux côtés ; piège : une fusion automatique a laissé une signature en double dans Snapshot.cs (Windows).
+- Nom Virex partout (dossiers, espaces de noms, libVirexCore.dylib, Virex.app = fr.virex.app, Virex.exe). Slogan exact de Thomas :
+  « La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet ».
+- IA : plus aucun service en ligne ni Ollama, ni sur Mac ni sur Windows ; Windows passe par core/Ia.cs (PlanPapier.cs réécrit).
+  core/IaSavoir.cs = savoir de lecture HYDRO (tiré de ~/Documents/Hydraulique 2D/.claude/rules). Pompes doubles dans la fiche (« ×2 »).
+- Lecture d'un plan par le petit modèle : le nombre de générateurs et de départs est bon sur le plan d'eau glacée de référence, mais il
+  invente encore des puissances et lit mal certains textes. Les plans de chauffage dessinés par l'app restent difficiles. Relire toujours.
+- Un Mac ne compile pas l'app Windows (XamlCompiler.exe) : lancer la vérification GitHub à la main sur une branche
+  (`gh workflow run CI --ref <branche>`), elle ne part seule que sur une PR ou sur main.
+
 ## À faire / idées
 - Plan papier : `Sources/Virex/Core/PlanPapier.swift` (appel HTTP à l'API Messages, modèle `claude-opus-5-5`, clé dans le trousseau, jamais dans le dépôt). L'IA ne dessine pas : elle rend un texte pour le générateur. Prochaine étape possible : qu'elle rende aussi la topologie (qui est relié à quoi).
 - Pompe de la boucle solaire non calculée.

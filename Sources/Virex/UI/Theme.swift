@@ -38,7 +38,7 @@ enum Theme {
         return nil
         #endif
     }()
-    static let slogan = "La première IA de dimensionnement énergétique et fluidique 100 % hors ligne"
+    static let slogan = "La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet"
 
     static let brand = dynamic(light: NSColor(calibratedRed: 0.290, green: 0.220, blue: 0.169, alpha: 1),
                                dark: NSColor(calibratedRed: 0.788, green: 0.635, blue: 0.478, alpha: 1))

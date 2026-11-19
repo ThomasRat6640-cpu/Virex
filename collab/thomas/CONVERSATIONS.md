@@ -126,3 +126,13 @@ Résumé des séances, du plus ancien au plus récent.
 - Demande de Thomas : renommer l'app en **Virex** (slogan : « la première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet »), nouveau logo, charte de couleurs tirée du logo, renommer le dépôt.
 - Fait : logo redessiné en vectoriel (`Resources/logo/virex-logo.svg`, icône `virex-icon.svg`, PNG 1024), `Resources/AppIcon.icns` et `windows/Virex.Windows/Virex.ico` régénérés. Charte brun #4A382B / crème #F5EFE6 / cuivre #B07A4A dans `Theme.swift` (fonds, accent global) et `App.xaml`. Nom affiché « Virex » : fenêtre, pied de page, note PDF, Info.plist, fenêtre Windows. Noms internes (dossiers, exécutable, dylib, bundle id, dossier de données, trousseau) gardés pour ne rien casser.
 - Non fait : renommage du dépôt GitHub (pas d'accès réglages depuis la session cloud, à faire par Thomas). Non vérifié : build Swift et Windows (pas de Mac ni Windows dans la session).
+
+## 19/11/2026 — Réunification sous le nom Virex (branche thomas/virex)
+- Demandes : mettre l'app à jour pour les trois (logo, nom Virex, slogan) ; la lecture de plans doit être faite par l'IA de l'app, avec le
+  savoir HYDRO ; tout réunifier (Mac, Windows ; pas d'Android, rien n'est sur GitHub) ; un CLAUDE.md pour qu'Enzo et Ethan se mettent à
+  jour ; renommer le dépôt et faire le ménage ; plus aucun « ancien nom » dans le code.
+- Fait : 7 branches réunies, IA de lecture sans internet sur les deux apps avec le savoir HYDRO, nom Virex partout, logo et slogan sur les
+  accueils, CLAUDE.md réécrit (section de mise à jour pour Enzo et Ethan), README réécrit.
+- Vérifié : 147 tests du cœur, selftest Mac 62/0, app Windows compilée par GitHub, lecture du plan d'eau glacée de référence (2 groupes, 7 départs).
+- Non vérifié : app Windows lancée (pas de Windows ici) ; boutons IA cliqués dans les apps ouvertes.
+
