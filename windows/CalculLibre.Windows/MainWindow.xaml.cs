@@ -160,6 +160,10 @@ public sealed partial class MainWindow : Window
     }
     internal void MontrerProjets(Project? ouvert = null, string? creer = null) => AfficherPage(() => MontrerProjets(ouvert), () => Afficher(new ProjectsView(this, ouvert, creer), projets));
     internal void MontrerProfil() => AfficherPage(MontrerProfil, () => Afficher(new ProfilView(this), profil));
+    /// Page des schémas électriques : unifilaire d'un tableau, ou câblage d'une chaufferie.
+    internal void MontrerSchemasElectriques(string? description = null, bool cablage = false, bool tableau = false)
+        => AfficherPage(() => MontrerSchemasElectriques(description, cablage, tableau),
+                        () => Afficher(tableau ? new TableauReelView(this) : cablage ? new CablageView(this, description) : new ElecView(this, description), electriques));
 
     void AfficherPage(Action refaire, Action afficher) { rafraichir = refaire; afficher(); }
 
