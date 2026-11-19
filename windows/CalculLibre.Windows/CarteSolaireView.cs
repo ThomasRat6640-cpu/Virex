@@ -228,7 +228,7 @@ sealed class CarteSolaireView : UserControl
             ZoomerAutour(p.Position, p.Properties.MouseWheelDelta > 0 ? 1.4 : 1 / 1.4);
             e.Handled = true;
         };
-        cadre.PointerPressed += (_, e) => { var p = e.GetCurrentPoint(cadre).Position; appui = true; glisse = false; xDepart = p.X; yDepart = p.Y; txDepart = tx; tyDepart = ty; };
+        cadre.PointerPressed += (_, e) => { FigerAnimation(); var p = e.GetCurrentPoint(cadre).Position; appui = true; glisse = false; xDepart = p.X; yDepart = p.Y; txDepart = tx; tyDepart = ty; };
         cadre.PointerMoved += (_, e) =>
         {
             if (!appui || zoom <= 1) return;
@@ -372,7 +372,7 @@ sealed class CarteSolaireView : UserControl
         tx = p.X - (p.X - tx) * nouveau / zoom;
         ty = p.Y - (p.Y - ty) * nouveau / zoom;
         zoom = nouveau;
-        Appliquer();
+        Appliquer(anime: true);
     }
 
     /// Met le point (coordonnées de la carte entière) au centre du cadre, à ce zoom.
@@ -386,18 +386,52 @@ sealed class CarteSolaireView : UserControl
     /// Contrôle en image (--snapshot) : zoome sur un lieu (degrés).
     internal void ZoomerSur(double lon, double lat, double niveau) { CentrerSur(Projeter(lon, lat), niveau); MettreAEchelle(); }
 
-    void Appliquer()
+    // Zoom animé : la transformation de la carte glisse vers sa nouvelle valeur (animation gérée par le moteur d'affichage),
+    // la carte étant affichée comme une image le temps du geste (beaucoup plus rapide que de redessiner toutes les frontières)
+    Microsoft.UI.Xaml.Media.Animation.Storyboard? animation;
+
+    void Animer()
+    {
+        canvas.CacheMode ??= new BitmapCache();
+        FigerAnimation();
+        var sb = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+        foreach (var (prop, valeur) in new[] { ("ScaleX", zoom), ("ScaleY", zoom), ("TranslateX", tx), ("TranslateY", ty) })
+        {
+            var a = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimation
+            {
+                To = valeur, Duration = new Duration(TimeSpan.FromMilliseconds(180)),
+                EasingFunction = new Microsoft.UI.Xaml.Media.Animation.CubicEase { EasingMode = Microsoft.UI.Xaml.Media.Animation.EasingMode.EaseOut },
+            };
+            Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(a, vue);
+            Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(a, prop);
+            sb.Children.Add(a);
+        }
+        sb.Completed += (_, _) => { if (animation == sb) FigerAnimation(); };
+        animation = sb;
+        sb.Begin();
+    }
+
+    /// Arrête l'animation en cours et fixe la carte sur les valeurs visées (avant un glisser, ou en fin d'animation).
+    void FigerAnimation()
+    {
+        if (animation == null) return;
+        var sb = animation; animation = null;
+        sb.Stop();
+        vue.ScaleX = vue.ScaleY = zoom; vue.TranslateX = tx; vue.TranslateY = ty;
+    }
+
+    void Appliquer(bool anime = false)
     {
         // La carte couvre toujours le cadre : pas de vide sur les bords
         tx = Math.Clamp(tx, Largeur - Largeur * zoom, 0); ty = Math.Clamp(ty, Math.Min(0, VueHauteur - Hauteur * zoom), Math.Max(0, VueHauteur - Hauteur * zoom));
-        vue.ScaleX = vue.ScaleY = zoom; vue.TranslateX = tx; vue.TranslateY = ty;
+        if (anime) Animer(); else { FigerAnimation(); vue.ScaleX = vue.ScaleY = zoom; vue.TranslateX = tx; vue.TranslateY = ty; }
         // Déplacement : rien d'autre à refaire. Zoom : étiquettes et traits remis à l'échelle un instant après la fin du geste
         if (zoom == zoomApplique) return;
         if (zoomApplique < 0 || DispatcherQueue == null) { MettreAEchelle(); return; }
         if (minuterieZoom == null)
         {
             minuterieZoom = DispatcherQueue.CreateTimer();
-            minuterieZoom.Interval = TimeSpan.FromMilliseconds(120);
+            minuterieZoom.Interval = TimeSpan.FromMilliseconds(220);
             minuterieZoom.IsRepeating = false;
             minuterieZoom.Tick += (_, _) => MettreAEchelle();
         }
@@ -408,6 +442,7 @@ sealed class CarteSolaireView : UserControl
     void MettreAEchelle()
     {
         zoomApplique = zoom;
+        canvas.CacheMode = null;   // fin du geste : la carte est redessinée nette (vectorielle)
         echelleEpingle.ScaleX = echelleEpingle.ScaleY = 1 / zoom;
         foreach (var s in echelles) { s.ScaleX = s.ScaleY = 1 / zoom; }
         foreach (var p in bordsPays) p.StrokeThickness = 0.6 / zoom;
