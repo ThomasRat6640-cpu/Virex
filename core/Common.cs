@@ -15,21 +15,13 @@ public static class Cat
     public static readonly Category plomberie = new("plomberie", "Plomberie & Sanitaire", "drop", "Plomberie");
     // Électricité
     public static readonly Category electricite = new("electricite", "Électricité", "bolt", "Électricité & Énergie");
-    public static readonly Category eclairage = new("eclairage", "Éclairage & Solaire", "lightbulb", "Électricité & Énergie");
-    // Structure
-    public static readonly Category beton = new("beton", "Béton armé", "square.stack.3d.up", "Structure");
-    public static readonly Category acierBois = new("acierbois", "Acier & Bois", "ruler", "Structure");
-    public static readonly Category mecanique = new("mecanique", "Mécanique", "gearshape.2", "Structure");
-    public static readonly Category escaliers = new("escaliers", "Escaliers & PMR", "stairs", "Structure");
+    public static readonly Category eclairage = new("eclairage", "Solaire photovoltaïque", "sun.max.fill", "Électricité & Énergie");
     // Enveloppe
-    public static readonly Category isolation = new("isolation", "Isolation & Thermique", "thermometer.medium", "Enveloppe & Second œuvre");
-    public static readonly Category acoustique = new("acoustique", "Acoustique", "speaker.wave.2", "Enveloppe & Second œuvre");
-    public static readonly Category renovation = new("renovation", "Rénovation & Quantités", "paintbrush", "Enveloppe & Second œuvre");
+    public static readonly Category isolation = new("isolation", "Isolation & Thermique", "thermometer.medium", "Enveloppe thermique");
     // Utilitaires
     public static readonly Category donnees = new("donnees", "Données & Conversions", "tablecells", "Données & Utilitaires");
 
-    public static readonly List<Category> all = [chauffage, solaire, ventilation, froid, gaz, plomberie, electricite, eclairage,
-                                                 beton, acierBois, mecanique, escaliers, isolation, acoustique, renovation, donnees];
+    public static readonly List<Category> all = [chauffage, solaire, ventilation, froid, gaz, plomberie, electricite, eclairage, isolation, donnees];
 }
 
 // MARK: - Diagramme de l'air humide

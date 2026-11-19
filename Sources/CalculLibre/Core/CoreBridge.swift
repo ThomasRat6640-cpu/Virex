@@ -35,11 +35,18 @@ enum CoreBridge {
     static func call(_ request: [String: Any]) -> [String: Any]? { callAny(request) as? [String: Any] }
 
     /// Requête JSON → réponse JSON quelconque (objet, tableau, texte).
-    static func callAny(_ request: [String: Any]) -> Any? {
+    static func callAny(_ request: [String: Any]) -> Any? { appel(request, verrou: true) }
+
+    /// Même chose sans attendre les autres appels : pour l'IA, dont une réponse peut prendre une minute
+    /// (sinon tous les calculateurs resteraient bloqués pendant ce temps). Le cœur protège lui-même le moteur de l'IA.
+    static func callSansVerrou(_ request: [String: Any]) -> Any? { appel(request, verrou: false) }
+
+    private static func appel(_ request: [String: Any], verrou: Bool) -> Any? {
         guard let (callFn, freeFn) = fns,
               let data = try? JSONSerialization.data(withJSONObject: request),
               let s = String(data: data, encoding: .utf8) else { return nil }
-        lock.lock(); defer { lock.unlock() }
+        if verrou { lock.lock() }
+        defer { if verrou { lock.unlock() } }
         guard let out = s.withCString({ callFn($0) }) else { return nil }
         defer { freeFn(out) }
         let txt = String(cString: out)

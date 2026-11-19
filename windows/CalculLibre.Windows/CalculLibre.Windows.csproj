@@ -26,4 +26,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\core\CalculLibre.Core.csproj" />
   </ItemGroup>
+  <!-- IA embarquée (core/Ia.cs) : le dossier ia\ du dépôt (rempli par tools\telecharger_ia.ps1) est copié à côté de CalculLibre.exe.
+       Sans ce dossier, l'app se construit quand même, sans son IA. Seuls le modèle, la vision et le moteur Windows sont copiés. -->
+  <ItemGroup Condition="Exists('..\..\ia\modele.gguf')">
+    <None Include="..\..\ia\modele.gguf;..\..\ia\vision.gguf;..\..\ia\moteur-win-x64\**" Link="ia\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

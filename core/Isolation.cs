@@ -4,7 +4,7 @@ namespace CalculLibre.Core;
 public static partial class IsolationModules
 {
     public sealed class Ligne { public string label; public double L, psi; public double H => L * psi; public Ligne(string label, double L, double psi) { this.label = label; this.L = L; this.psi = psi; } }
-    public static List<Calculator> all => [new IsoParoiRU(), new IsoPlaco(), new IsoGlaser(), new IsoPontsThermiques()];
+    public static List<Calculator> all => [new IsoParoiRU(), new IsoGlaser(), new IsoPontsThermiques()];
     public sealed class IsoMat {
         public string id;
         public string label;
@@ -125,60 +125,6 @@ public static partial class IsolationModules
             r.steps = [new Step(label: "Résistance d'une couche homogène (ISO 6946 § 6.7.1)", formula: "Rj = ej / λj", substituted: couches.map(a0 => $"{(Fmt.n(a0.e, 4))}/{(Fmt.n(a0.lambda, 3))}").joined(" ; "), result: couches.map(a0 => Fmt.n(a0.R, 3)).joined(" ; ") + " m²·K/W"), new Step(label: $"Résistances superficielles (tableau 7, {(rs.label)})", formula: "Rsi ; Rse", substituted: "", result: $"Rsi = {(Fmt.n(rs.rsi, 2))} ; Rse = {(Fmt.n(rs.rse, 2))} m²·K/W"), new Step(label: "Résistance totale", formula: "RT = Rsi + Σ Rj + Rse", substituted: $"RT = {(Fmt.n(rs.rsi, 2))} + {(Fmt.n(Rc, 3))} + {(Fmt.n(rs.rse, 2))}", result: $"RT = {(Fmt.n(Rt, 3))} m²·K/W"), new Step(label: "Coefficient de transmission surfacique", formula: "U = 1 / RT", substituted: $"U = 1 / {(Fmt.n(Rt, 3))}", result: $"U = {(Fmt.n(U, 3))} W/(m²·K)"), ];
             r.figures = [Fig.wallProfile(title: "Coupe de la paroi (profil indicatif pour 20 °C dedans, 0 °C dehors)", layers: couches.map(a0 => new Fig.Layer(name: a0.nom, e: a0.e, r: a0.R)), rsi: rs.rsi, rse: rs.rse, ti: 20, te: 0)];
             r.notes = ["Seuils RT existant : murs 2,9 ; toiture-terrasse 3,3 ; rampants 4,4 ; combles perdus 4,8 ; planchers bas 2,7 m²·K/W (arrêté du 22 mars 2017).", "Seuils des aides (R de l'isolant) : murs 3,7 ; rampants 6 ; combles perdus 7 ; planchers bas 3 ; toiture-terrasse 4,5 m²·K/W.", "En construction neuve, la RE2020 n'impose pas de R par paroi : l'exigence porte sur le Bbio et le ratio de ponts thermiques ; U ≈ 0,20 à 0,25 W/(m²·K) pour un mur est un ordre de grandeur courant."];
-            return r;
-        }
-    }
-    public sealed class IsoPlaco : Calculator {
-        public override string id => "iso.placo";
-        public override string title => "Cloison et doublage en plaques de plâtre : quantités";
-        public override Category category => Cat.isolation;
-        public override string summary => "Nombre de plaques, rails, montants, vis, bandes et enduit pour une cloison ou un doublage sur ossature métallique.";
-        public override List<string> references => ["NF DTU 25.41 (ouvrages en plaques de plâtre) : entraxe des montants 0,60 m ou 0,40 m, vissage tous les 0,30 m au plus en paroi verticale", "NF EN 520 (plaques de plâtre), NF EN 14195 (profilés métalliques)", "Documentations Placo / Knauf (consommations de bandes et d'enduit)"];
-        public override List<string> limits => ["Hauteur limitée à la hauteur maximale de l'ossature choisie (voir tableaux de hauteurs limites des avis techniques)", "Ouvertures déduites en surface ; renforts d'huisserie comptés à 2 montants par ouverture", "Consommations de bandes et d'enduit : ratios moyens de fabricants (+10 % de pertes)"];
-        public override List<Field> fields => [Field.choice("type", "Ouvrage", [new Choice("cloison", "Cloison (2 parements)"), new Choice("doublage", "Doublage sur ossature (1 parement)")], "cloison", group: "Ouvrage"), Field.number("longueur", "Longueur", unit: "m", 5, min: 0.1, step: 0.1, group: "Ouvrage"), Field.number("hauteur", "Hauteur", unit: "m", 2.5, min: 0.5, step: 0.05, group: "Ouvrage"), Field.number("nbOuv", "Nombre d'ouvertures (portes)", unit: "", 1, min: 0, step: 1, group: "Ouvrage"), Field.number("surfOuv", "Surface totale des ouvertures", unit: "m²", 1.6, min: 0, step: 0.1, group: "Ouvrage"), Field.choice("plis", "Plaques par parement", [new Choice("1", "1 plaque (BA13)"), new Choice("2", "2 plaques (2 × BA13)")], "1", group: "Ossature et plaques"), Field.choice("entraxe", "Entraxe des montants", [new Choice("0.6", "0,60 m"), new Choice("0.4", "0,40 m")], "0.6", group: "Ossature et plaques"), Field.choice("hp", "Hauteur des plaques (largeur 1,20 m)", [new Choice("2.5", "2,50 m"), new Choice("2.6", "2,60 m"), new Choice("2.7", "2,70 m"), new Choice("2.8", "2,80 m"), new Choice("3", "3,00 m")], "2.5", group: "Ossature et plaques"), Field.number("lRail", "Longueur des rails", unit: "m", 3, min: 1, step: 0.5, group: "Ossature et plaques"), ];
-        public override CalcResult compute(Inputs i) {
-            var L = i.num("longueur");
-            var H = i.num("hauteur");
-            var faces = i.str("type") == "doublage" ? 1.0 : 2.0;
-            var plis = i.str("plis") == "2" ? 2.0 : 1.0;
-            var e = i.str("entraxe") == "0.4" ? 0.4 : 0.6;
-            var hp = Double(i.str("hp")) ?? 2.5;
-            var nOuv = max(0, i.num("nbOuv").rounded());
-            var Sov = max(0, i.num("surfOuv"));
-            var lRail = i.num("lRail");
-            if (!((L > 0) && (H > 0) && (lRail > 0) && (hp > 0))) {
-                return CalcResult.failure("Longueur, hauteur et longueurs de profilés doivent être positives.");
-            }
-            var Sface = L * H - Sov;
-            if (!(Sface > 0)) {
-                return CalcResult.failure("La surface des ouvertures dépasse la surface de l'ouvrage.");
-            }
-            var nCol = ceil(L / 1.2 - 1e-9);
-            var nRang = ceil(H / hp - 1e-9);
-            var deduc = floor(Sov / (1.2 * hp));
-            var plaquesPli = max(1, nCol * nRang - deduc);
-            var nPlaques = plaquesPli * faces * plis;
-            var nRails = ceil(2 * L / lRail - 1e-9);
-            var nMontants = ceil(L / e - 1e-9) + 1 + 2 * nOuv;
-            var fixRails = ceil(2 * L / 0.6 - 1e-9) + 2;
-            var montantsParPlaque = 1.2 / e + 1;
-            var visExt = montantsParPlaque * (hp / 0.30 + 1) / (1.2 * hp);
-            var visInt = montantsParPlaque * (hp / 0.60 + 1) / (1.2 * hp);
-            var nVis = ceil((visExt + (plis == 2 ? visInt : 0)) * Sface * faces * 1.10);
-            var jointsFace = (nCol - 1) * H + (nRang - 1) * L;
-            var bande = jointsFace * faces * 1.10;
-            var enduit = (0.35 * Sface * faces + (plis == 2 ? 0.15 * Sface * faces : 0)) * 1.10;
-            var isolantM2 = L * H - Sov;
-            var r = new CalcResult();
-            r.keyResults = [new KeyResult(label: $"Plaques 1,20 × {(Fmt.n(hp, 2))} m", value: Fmt.n(nPlaques, 0), unit: "u", highlight: true), new KeyResult(label: "Montants (renforts inclus)", value: Fmt.n(nMontants, 0), unit: "u"), new KeyResult(label: $"Rails de {(Fmt.n(lRail, 2))} m", value: Fmt.n(nRails, 0), unit: "u"), new KeyResult(label: "Vis TTPC", value: Fmt.n(nVis, 0), unit: "u"), new KeyResult(label: "Bande à joint", value: Fmt.n(ceil(bande), 0), unit: "m"), new KeyResult(label: "Enduit à joint", value: Fmt.n(enduit, 1), unit: "kg"), new KeyResult(label: "Fixations de rails (chevilles)", value: Fmt.n(fixRails, 0), unit: "u"), new KeyResult(label: "Isolant (si cavité garnie)", value: Fmt.n(isolantM2, 1), unit: "m²"), ];
-            if (H > hp) {
-                r.checks.append(new Check(label: "Hauteur supérieure à la plaque : joints horizontaux à décaler et à traiter", computed: Fmt.u(H, "m"), limit: "≤ " + Fmt.u(hp, "m"), status: Status.warning));
-            }
-            if (faces == 2 && e == 0.6) {
-                r.checks.append(checkLE("Hauteur de l'ouvrage (cloison 72/48 ou 98/48, entraxe 0,60)", H, plis == 2 ? 3.15 : 2.60, unit: "m", decimals: 2));
-            }
-            r.steps = [new Step(label: "Calepinage d'un pli", formula: "n = ⌈L / 1,20⌉ × ⌈H / hp⌉ − ⌊S ouv / (1,20 × hp)⌋", substituted: $"n = {(Fmt.n(nCol, 0))} × {(Fmt.n(nRang, 0))} − {(Fmt.n(deduc, 0))}", result: $"{(Fmt.n(plaquesPli, 0))} plaques par pli"), new Step(label: "Total des plaques", formula: "N = n × parements × plis", substituted: $"N = {(Fmt.n(plaquesPli, 0))} × {(Fmt.n(faces, 0))} × {(Fmt.n(plis, 0))}", result: $"N = {(Fmt.n(nPlaques, 0))}"), new Step(label: "Montants", formula: "Nm = ⌈L / e⌉ + 1 + 2 × n ouv", substituted: $"Nm = ⌈{(Fmt.n(L))} / {(Fmt.n(e, 2))}⌉ + 1 + 2 × {(Fmt.n(nOuv, 0))}", result: $"Nm = {(Fmt.n(nMontants, 0))}"), new Step(label: "Rails (haut et bas)", formula: "Nr = ⌈2 L / l rail⌉", substituted: $"Nr = ⌈2 × {(Fmt.n(L))} / {(Fmt.n(lRail))}⌉", result: $"Nr = {(Fmt.n(nRails, 0))}"), new Step(label: "Vis (pas 0,30 m pli de parement, 0,60 m pli intérieur, +10 %)", formula: "Nv = (1,2/e + 1)(hp/0,30 + 1)/(1,2 hp) × S × parements × 1,10", substituted: $"{(Fmt.n(visExt, 1))} vis/m²{(plis == 2 ? $" + {(Fmt.n(visInt, 1))} vis/m²" : "")} × {(Fmt.n(Sface, 2))} m² × {(Fmt.n(faces, 0))} × 1,10", result: $"Nv = {(Fmt.n(nVis, 0))}"), new Step(label: "Bande et enduit (+10 %)", formula: "bande = [(nc − 1) H + (nr − 1) L] × parements ; enduit = 0,35 kg/m² par parement (+0,15 kg/m² pli intérieur)", substituted: $"bande = [{(Fmt.n(nCol - 1, 0))} × {(Fmt.n(H))} + {(Fmt.n(nRang - 1, 0))} × {(Fmt.n(L))}] × {(Fmt.n(faces, 0))} × 1,10", result: $"{(Fmt.n(bande, 1))} m ; {(Fmt.n(enduit, 1))} kg"), ];
-            r.notes = ["Joints du pli intérieur (2 plis) remplis d'enduit sans bande, décalés par rapport à ceux du parement.", "Bande : rouleaux usuels de 23, 75 ou 150 m ; enduit en seaux de 20 à 25 kg.", "Vérifier la hauteur limite selon le type de montant (M48, M70, M90), l'entraxe et le nombre de plaques dans l'avis technique du système."];
             return r;
         }
     }

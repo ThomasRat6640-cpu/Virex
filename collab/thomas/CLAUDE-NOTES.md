@@ -69,6 +69,14 @@
 - Pas encore dessiné : pompes doubles, boucles de récupération et de chaud à côté du froid, bouclage ECS.
 - Aucun nom de client dans le code, les tests ou les exemples : noms génériques seulement.
 
+## IA dans le cœur commun et app recentrée sur l'énergie (19/11/2026, branche thomas/ia-coeur-energie)
+- Thomas : l'IA n'était visible que sur Mac ; il la veut dans toutes les apps. Fait : `core/Ia.cs` (moteur llama.cpp lancé par le cœur, consignes, lecture des réponses, composition). Le Mac (`MoteurIA.swift`) ne fait plus qu'appeler les opérations `ia.*`. Windows : `tools/telecharger_ia.ps1` + copie de `ia\` par le csproj + mode d'emploi dans `windows/README.md` (boutons à faire par Enzo).
+- `CoreBridge.callSansVerrou` : les appels IA ne prennent pas le verrou du pont, sinon les calculateurs restent bloqués pendant une réponse.
+- Pas d'app Android dans le dépôt. L'IA du cœur est en C# : une future app .NET Android pourrait l'appeler, mais llama.cpp ne publie pas de serveur Android tout prêt.
+- Périmètre énergie : 49 calculateurs retirés (béton, acier et bois sauf l'ombrière PV, mécanique, escaliers, acoustique, rénovation, éclairage intérieur, mât d'éclairage, évacuations, pluvial, adoucisseur, surpresseur, relevage, cloisons placo, coût de construction). Reste 62. L'ombrière PV passe dans « Solaire photovoltaïque » (ancien « Éclairage & Solaire »).
+- Référence : les entrées retirées sont enlevées de `reference.json` ligne par ligne (même mise en forme), aucun résultat changé.
+- PR 4 et 10 fusionnées dans `main` le 19/11.
+
 ## À faire / idées
 - Plan papier : `Sources/CalculLibre/Core/PlanPapier.swift` (appel HTTP à l'API Messages, modèle `claude-opus-5-5`, clé dans le trousseau, jamais dans le dépôt). L'IA ne dessine pas : elle rend un texte pour le générateur. Prochaine étape possible : qu'elle rende aussi la topologie (qui est relié à quoi).
 - Pompe de la boucle solaire non calculée.
