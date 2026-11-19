@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere granules","kW":25}],"decouplage":"ballon tampon","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":8}],"ecs":{"ballon_L":300,"solaire_m2":6}}

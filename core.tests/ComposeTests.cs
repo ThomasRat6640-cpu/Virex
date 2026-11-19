@@ -71,7 +71,8 @@ public class ComposeTests
     public void OrganesEnPlusSurLeBonDepart()
     {
         var (s, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz","kW":30}],"decouplage":"bouteille","circuits":[{"emetteur":"radiateur","nombre":3},{"emetteur":"CTA","kW":20,"organes_en_plus":["filtre","compteur energie"]}]}""");
-        Assert.Single(s.items, i => i.kind == SymbolKind.filtre);
+        // Deux filtres : celui demandé sur le départ CTA, et celui de l'ensemble du disconnecteur (remplissage)
+        Assert.Equal(2, s.items.Count(i => i.kind == SymbolKind.filtre));
         Assert.Single(s.items, i => i.kind == SymbolKind.compteurCalo);
     }
 
@@ -91,5 +92,88 @@ public class ComposeTests
         // Les groupes chargent TOUS les ballons : leur débit total dépasse celui des départs (primaire > secondaires)
         var sec = SchemaCalc.compute(froid).pompes.Where(p => !p.pompe.label.StartsWith("P gf")).Sum(p => p.debit);
         Assert.True(pg.Sum(p => p.debit) > sec, "débit primaire inférieur aux secondaires");
+    }
+}
+
+/// Fiches de l'audit (collab/thomas/AUDIT-HYDRO.md) et règles de la fiche : « non dit », « aucun », générateurs, fluide.
+public class FichesAuditTests
+{
+    public static IEnumerable<object[]> Noms => Outils.FichesAudit.Select(n => new object[] { n });
+
+    /// Chaque fiche de l'audit donne un schéma sans bloquant, sain (voir BriquesTests.Saine).
+    [Theory]
+    [MemberData(nameof(Noms))]
+    public void FicheDeLAuditSansBloquant(string nom)
+    {
+        var (s, c) = Outils.Composer(Outils.Audit(nom));
+        // Pompes en série refusées au découplage : le calcul des chemins ne sait pas les traiter (il le dit), le dessin reste vérifié
+        BriquesTests.Saine(s, calcul: !Outils.A(s, "DECOUPLAGE-POMPES-SERIE"));
+        Assert.NotEmpty(c.lignes);
+        // Seul avertissement admis : des pompes en série quand l'utilisateur a refusé le découplage
+        Assert.All(Outils.V(s).Where(x => x.Gravite == Virex.Core.Hydro.Gravite.Avertissement), x => Assert.Equal("DECOUPLAGE-POMPES-SERIE", x.Regle));
+    }
+}
+
+public partial class ComposeTestsHydro
+{
+    [Fact]
+    public void ChaqueGenerateurEstDessine()
+    {
+        // PAC + chaudière : les deux symboles (avant, la chaudière devenait une 2e PAC)
+        var s = Outils.S("""{"generateurs":[{"type":"pompe a chaleur","kW":16},{"type":"chaudiere gaz","kW":24}],"circuits":[{"emetteur":"radiateur","nombre":5}]}""");
+        Assert.Single(s.items, i => i.kind == SymbolKind.pac);
+        Assert.Single(s.items, i => i.kind == SymbolKind.chaudiere);
+        // Bûches : chaudière bois, pas « granulés »
+        Assert.Contains(Outils.S(Outils.Buches).items, i => i.kind == SymbolKind.chaudiereBois && i.label.Contains("bûches"));
+        // Groupe froid + chaudière : les deux productions, les batteries chaudes côté chaud
+        var m = Outils.S("""{"generateurs":[{"type":"groupe froid","kW":120},{"type":"chaudiere gaz","kW":100}],"circuits":[{"emetteur":"batterie froide","nombre":2},{"emetteur":"batterie chaude","nombre":2}]}""");
+        Assert.Single(m.items, i => i.kind == SymbolKind.groupeFroid);
+        Assert.Single(m.items, i => i.kind == SymbolKind.chaudiere);
+        Assert.Equal(2, m.items.Count(i => i.kind == SymbolKind.batterieChaude));
+        Assert.Equal(2, m.items.Count(i => i.kind == SymbolKind.batterieFroide));
+        // Vapeur : chaudière vapeur, jamais une chaudière à eau chaude
+        var v = Outils.S(Outils.FicheVapeur);
+        Assert.Contains(v.items, i => i.kind == SymbolKind.chaudiereVapeur);
+        Assert.DoesNotContain(v.items, i => i.kind == SymbolKind.chaudiere);
+        // Chauffe-eau solaire seul : aucune chaudière inventée
+        Assert.DoesNotContain(Outils.S("""{"ecs":{"ballon_L":300,"solaire_m2":5}}""").items, i => i.kind == SymbolKind.chaudiere);
+        // Plus de 4 générateurs : 4 dessinés, et c'est dit
+        var (c5, comp) = Outils.Composer("""{"generateurs":[{"type":"chaudiere gaz"},{"type":"chaudiere gaz"},{"type":"chaudiere gaz"},{"type":"chaudiere gaz"},{"type":"chaudiere gaz"}],"circuits":[{"emetteur":"radiateur","nombre":4}]}""");
+        Assert.Equal(4, c5.items.Count(i => i.kind == SymbolKind.chaudiere));
+        Assert.Contains(comp.questions, q => q.Contains("4 sont dessinés"));
+    }
+
+    [Fact]
+    public void NonDitEtAucun()
+    {
+        // « non dit » : la doctrine choisit (bouteille) et le dit ; « aucun » : respecté
+        var (s1, c1) = Outils.Composer("""{"generateurs":[{"type":"chaudiere gaz","kW":30}],"circuits":[{"emetteur":"radiateur","nombre":3},{"emetteur":"radiateur","nombre":3}]}""");
+        Assert.Contains(s1.items, i => i.kind == SymbolKind.bouteilleMelange);
+        Assert.Contains(c1.hypotheses, h => h.Contains("non dit"));
+        var (s2, c2) = Outils.Composer("""{"generateurs":[{"type":"chaudiere gaz","kW":30}],"decouplage":"aucun","circuits":[{"emetteur":"radiateur","nombre":3},{"emetteur":"radiateur","nombre":3}]}""");
+        Assert.DoesNotContain(s2.items, i => i.kind == SymbolKind.bouteilleMelange);
+        Assert.Contains(c2.hypotheses, h => h.Contains("aucun, comme demandé"));
+        // Lecture tolérante : « non dit », « Non dit », chaîne vide ou champ absent = non dit
+        foreach (var d in new[] { "\"non dit\"", "\"Non dit\"", "\"\"" })
+            Assert.Equal(Virex.Core.Hydro.Decouplage.nonDit, PidCompose.lire((JsonObject)JsonNode.Parse($$"""{"decouplage":{{d}}}""")!).decouplage);
+    }
+
+    [Fact]
+    public void PacDirect()
+    {
+        var s = Outils.S(Outils.PacDirect);
+        Assert.DoesNotContain(s.items, i => i.kind == SymbolKind.ballonTampon);
+        Assert.Contains(s.items, i => i.kind == SymbolKind.soupapeDiff);   // débit minimal de la PAC quand les robinets ferment
+        BriquesTests.Saine(s);
+    }
+
+    [Fact]
+    public void FluideNonDit()
+    {
+        var (s, c) = Outils.Composer(Outils.Froid);
+        Assert.Equal("eau", s.fluide);
+        Assert.Contains(c.questions, q => q.Contains("Antigel non dit"));
+        var (g, _) = Outils.Composer(Outils.Froid.Replace("\"circuits\"", "\"fluide\":\"eau glycolee 30\",\"circuits\""));
+        Assert.Equal("mpg30", g.fluide);
     }
 }

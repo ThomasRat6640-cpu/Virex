@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere vapeur","kW":500}],"circuits":[{"nom":"Échangeur vapeur/eau process","emetteur":"echangeur","nombre":1,"kW":300}],"remarques":["retour des condensats par bâche"]}
