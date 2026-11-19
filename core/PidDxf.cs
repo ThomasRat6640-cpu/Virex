@@ -2,9 +2,25 @@
 // légende, nomenclature, calques de la charte HYDRO, ponts aux croisements, flèches de sens, repères sans chevauchement.
 using System.Globalization;
 using System.Text;
-using static CalculLibre.Core.PidCalc;
+using static Virex.Core.PidCalc;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
+
+/// Modèle de cartouche créé par l'utilisateur : son titre et ses 8 cases (2 rangées de 4).
+/// Un titre vide garde le titre du cœur ; une case absente ou sans libellé garde la case du cœur.
+/// Dans une valeur, ces mots entre accolades sont remplacés par les données du schéma :
+/// {fluide}, {temperature} (ou le type en froid), {format}, {date}, {objet}.
+public sealed class CartoucheModele
+{
+    public string titre = "";
+    public List<(string titre, string valeur)> cases = [];
+    /// Faux : plan sans cartouche (le cadre, la légende et la nomenclature restent).
+    public bool visible = true;
+    /// Faux : la mention « à valider par un professionnel » n'est pas écrite sur le plan.
+    public bool mention = true;
+    public CartoucheModele() { }
+    public CartoucheModele(string titre, List<(string titre, string valeur)> cases) { this.titre = titre; this.cases = cases; }
+}
 
 public static class DXFExport
 {
@@ -45,7 +61,8 @@ public static class DXFExport
     static string dateDe(Schema s) => new DateTime(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(s.created).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
     /// Contenu du cartouche, le même pour le plan DXF et pour les interfaces : titre, objet (1 ou 2 lignes), 8 cases (2 rangées de 4).
-    public static (string titre, List<string> objet, List<(string titre, string valeur)> cases) cartouche(Schema s, string? date = null, string? format = null)
+    /// `modele` : cartouche personnalisé (nul = cartouche standard, inchangé).
+    public static (string titre, List<string> objet, List<(string titre, string valeur)> cases) cartouche(Schema s, string? date = null, string? format = null, CartoucheModele? modele = null)
     {
         bool hydro = s.kind == SchemaKind.hydraulique;
         string fluide = (hydro ? Fluides.hydrauliques : Fluides.frigorigenes).Where(f => f.id == s.fluide).Select(f => f.nom).FirstOrDefault() ?? s.fluide;
@@ -56,15 +73,31 @@ public static class DXFExport
             var l2 = nom[cut..].Trim(); if (l2.Length > 58) l2 = l2[..57] + "…";
             objet = [nom[..cut], l2];
         }
-        return (hydro ? "SCHÉMA DE PRINCIPE HYDRAULIQUE" : "SCHÉMA DE PRINCIPE FRIGORIFIQUE", objet,
+        string titre = hydro ? "SCHÉMA DE PRINCIPE HYDRAULIQUE" : "SCHÉMA DE PRINCIPE FRIGORIFIQUE";
+        string temperature = hydro ? $"{Fmt.n(s.temperature, 0)} °C" : "Détente directe";
+        string fmt = format ?? "Note de calcul", jour = date ?? dateDe(s);
+        List<(string titre, string valeur)> cases =
         [
-            ("Fluide", fluide), (hydro ? "Température moyenne" : "Type", hydro ? $"{Fmt.n(s.temperature, 0)} °C" : "Détente directe"),
-            ("Format", format ?? "Note de calcul"), ("Échelle", "Sans (schéma)"),
-            ("Date", date ?? dateDe(s)), ("Dessiné avec", "CalculLibre"), ("N° de plan", "PID-01"), ("Indice / Folio", "A - 1/1"),
-        ]);
+            ("Fluide", fluide), (hydro ? "Température moyenne" : "Type", temperature),
+            ("Format", fmt), ("Échelle", "Sans (schéma)"),
+            ("Date", jour), ("Dessiné avec", "Virex"), ("N° de plan", "PID-01"), ("Indice / Folio", "A - 1/1"),
+        ];
+        if (modele != null)
+        {
+            if (modele.titre.Trim().Length > 0) titre = modele.titre.Trim();
+            for (int k = 0; k < cases.Count && k < modele.cases.Count; k++)
+            {
+                var c = modele.cases[k];
+                if (c.titre.Trim().Length == 0) continue;
+                string v = c.valeur.Replace("{fluide}", fluide).Replace("{temperature}", temperature).Replace("{format}", fmt)
+                                   .Replace("{date}", jour).Replace("{objet}", nom);
+                cases[k] = (c.titre.Trim(), v.Trim());
+            }
+        }
+        return (titre, objet, cases);
     }
 
-    public static string data(Schema s, string? date = null)
+    public static string data(Schema s, string? date = null, CartoucheModele? modele = null)
     {
         var inv = CultureInfo.InvariantCulture;
         string F(double v) => v.ToString("F3", inv);
@@ -270,14 +303,17 @@ public static class DXFExport
         Rect(marge, marge, W - 2 * marge, H - 2 * marge, LC);
         double yb = marge, yt = marge + bande, xc0 = W - marge - largCartouche;
         L(new(marge, yt), new(W - marge, yt), LC);
-        L(new(xc0, yb), new(xc0, yt), LC);
+        bool avecCartouche = modele?.visible != false;
+        if (avecCartouche) L(new(xc0, yb), new(xc0, yt), LC);
         void Case(double x, double y, double w, double h, string titre, string valeur, double hv = 2.4)
         {
             Rect(x, y, w, h, LC);
             Text(titre, new(x + 1.2, y + h - 2.4), 1.3, LC);
             Text(valeur, new(x + 1.2, y + 1.6), hv, LC);
         }
-        var ct = cartouche(s, date, fmt);
+        var ct = cartouche(s, date, fmt, modele);
+        if (avecCartouche)
+        {
         Rect(xc0, yt - 12, largCartouche, 12, LC);
         Text(ct.titre, new(xc0 + largCartouche / 2, yt - 8), 3.5, LC, 1);
         Rect(xc0, yt - 26, largCartouche, 14, LC);
@@ -287,6 +323,7 @@ public static class DXFExport
         double cw = largCartouche / 4;
         for (int i = 0; i < ct.cases.Count; i++)
             Case(xc0 + (i % 4) * cw, yb + (i < 4 ? 9 : 0), cw, 9, ct.cases[i].titre, ct.cases[i].valeur, ct.cases[i].valeur.Length > 22 ? 1.6 : 2.2);
+        }
 
         // Légende : couleurs des fluides présents, puis conventions de dessin
         const string LL = "0-LEGENDE";
@@ -315,7 +352,7 @@ public static class DXFExport
         L(new(xv, yv + 0.7), new(xv + 5.1, yv + 0.7), LL); Arc(new(xv + 6, yv + 0.7), 0.9, 0, 180, LL); L(new(xv + 6.9, yv + 0.7), new(xv + 12, yv + 0.7), LL);
         L(new(xv + 6, yv - 1), new(xv + 6, yv + 2.8), LL);
         Text("Croisement sans raccordement", new(xv + 14, yv), 1.7, LL); yv -= 4;
-        Text("Schéma de principe : à valider par un professionnel avant exécution.", new(xl, yb + 1.6), 1.4, LL);
+        if (modele?.mention != false) Text("Schéma de principe : à valider par un professionnel avant exécution.", new(xl, yb + 1.6), 1.4, LL);
 
         // Nomenclature : quantités par type d'organe, si la feuille est assez large
         const string LN = "0-NOMENCLATURE";

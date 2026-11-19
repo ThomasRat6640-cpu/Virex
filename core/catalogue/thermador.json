@@ -1,0 +1,248 @@
+{
+    "marque":  "Thermador",
+    "references":  [
+                       {
+                           "id":  "th.SME130",
+                           "type":  "vanne3V",
+                           "reference":  "SME130",
+                           "designation":  "Servomoteur 230 V, 3 points",
+                           "source":  "https://www.thermador.fr/fr/sme130-servomoteur-electrique-230-v.html"
+                       },
+                       {
+                           "id":  "th.MVDB2303P",
+                           "type":  "vanne3V",
+                           "reference":  "MVDB2303P",
+                           "designation":  "Moteur 230 V, 3 points, pour vanne de régulation",
+                           "source":  "https://www.thermador.fr/fr/moteur-230-v-a-3-points-pour-vanne-de-regulation.html"
+                       },
+                       {
+                           "id":  "th.MVDB230RAZ",
+                           "type":  "vanne3V",
+                           "reference":  "MVDB230RAZ",
+                           "designation":  "Moteur 230 V avec retour à zéro, pour vanne de régulation",
+                           "cable":  "3G1,5 mm²",
+                           "bornes":  "relais",
+                           "fonction":  "Moteur 230 V tout ou rien avec retour à zéro (1 sortie relais)",
+                           "source":  "https://www.thermador.fr/fr/moteur-230-v-avec-retour-a-zero-pour-vanne-de-regulation.html"
+                       },
+                       {
+                           "id":  "th.SM24S",
+                           "type":  "vanne3V",
+                           "reference":  "SM24S",
+                           "designation":  "Servomoteur 24 V, 3 points",
+                           "cable":  "3 × 0,75 mm²",
+                           "bornes":  "relais2tbt",
+                           "fonction":  "Servomoteur 3 points alimenté en 24 V (2 sorties relais, par un transformateur 24 V)",
+                           "source":  "https://www.thermador.fr/fr/servomoteur-24v-pour-vanne-motorisee-3-points.html"
+                       },
+                       {
+                           "id":  "th.SM24010S",
+                           "type":  "vanne3V",
+                           "reference":  "SM24010S",
+                           "designation":  "Servomoteur 24 V, 5 Nm, 0-10 V",
+                           "cable":  "3 × 0,75 mm²",
+                           "bornes":  "analog",
+                           "fonction":  "Position de la vanne par signal 0-10 V (sortie analogique), moteur alimenté en 24 V",
+                           "source":  "https://www.thermador.fr/fr/servomoteur-24v-5nm-ouverture-90degres-en-120-s-pour-vanne-melangeuse.html"
+                       },
+                       {
+                           "id":  "th.MVDB24PROP",
+                           "type":  "vanne3V",
+                           "reference":  "MVDB24PROP",
+                           "designation":  "Moteur 24 V proportionnel 0-10 V",
+                           "cable":  "3 × 0,75 mm²",
+                           "bornes":  "analog",
+                           "fonction":  "Position de la vanne par signal 0-10 V (sortie analogique), moteur alimenté en 24 V",
+                           "source":  "https://www.thermador.fr/fr/moteur-24-v-proportionnel-0-10v.html"
+                       },
+                       {
+                           "id":  "th.EVA34013026A",
+                           "type":  "pompe",
+                           "reference":  "EVA34013026A",
+                           "designation":  "EVOSTA 3 40/130, 1\"",
+                           "source":  "https://www.thermador.fr/fr/evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"
+                       },
+                       {
+                           "id":  "th.EVA340180A",
+                           "type":  "pompe",
+                           "reference":  "EVA340180A",
+                           "designation":  "EVOSTA 3 40/180, 1\"1/2",
+                           "source":  "https://www.thermador.fr/fr/evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"
+                       },
+                       {
+                           "id":  "th.EVA36013026A",
+                           "type":  "pompe",
+                           "reference":  "EVA36013026A",
+                           "designation":  "EVOSTA 3 60/130, 1\"",
+                           "source":  "https://www.thermador.fr/fr/evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"
+                       },
+                       {
+                           "id":  "th.EVA360130A",
+                           "type":  "pompe",
+                           "reference":  "EVA360130A",
+                           "designation":  "EVOSTA 3 60/130, 1\"1/2",
+                           "source":  "https://www.thermador.fr/fr/evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"
+                       },
+                       {
+                           "id":  "th.EVA360180A",
+                           "type":  "pompe",
+                           "reference":  "EVA360180A",
+                           "designation":  "EVOSTA 3 60/180, 1\"1/2",
+                           "source":  "https://www.thermador.fr/fr/evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"
+                       },
+                       {
+                           "id":  "th.EVA360180XA",
+                           "type":  "pompe",
+                           "reference":  "EVA360180XA",
+                           "designation":  "EVOSTA 3 60/180X, 2\"",
+                           "source":  "https://www.thermador.fr/fr/evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"
+                       },
+                       {
+                           "id":  "th.EVA38013026A",
+                           "type":  "pompe",
+                           "reference":  "EVA38013026A",
+                           "designation":  "EVOSTA 3 80/130, 1\"",
+                           "source":  "https://www.thermador.fr/fr/evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"
+                       },
+                       {
+                           "id":  "th.EVA380130A",
+                           "type":  "pompe",
+                           "reference":  "EVA380130A",
+                           "designation":  "EVOSTA 3 80/130, 1\"1/2",
+                           "source":  "https://www.thermador.fr/fr/evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"
+                       },
+                       {
+                           "id":  "th.EVA380180A",
+                           "type":  "pompe",
+                           "reference":  "EVA380180A",
+                           "designation":  "EVOSTA 3 80/180, 1\"1/2",
+                           "source":  "https://www.thermador.fr/fr/evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"
+                       },
+                       {
+                           "id":  "th.EVA380180XA",
+                           "type":  "pompe",
+                           "reference":  "EVA380180XA",
+                           "designation":  "EVOSTA 3 80/180X, 2\"",
+                           "source":  "https://www.thermador.fr/fr/evosta-3-circulateurs-electroniques-a-raccords-union-domestique.html"
+                       },
+                       {
+                           "id":  "th.AARM",
+                           "type":  "aquastat",
+                           "reference":  "AARM",
+                           "designation":  "Aquastat d'applique à réarmement manuel",
+                           "source":  "https://www.thermador.fr/fr/aquastat-d-applique-a-ressort-avec-rearmement-manuel-aquanorm.html"
+                       },
+                       {
+                           "id":  "th.AAR",
+                           "type":  "aquastat",
+                           "reference":  "AAR",
+                           "designation":  "Aquastat de contrôle, réglage externe",
+                           "source":  "https://www.thermador.fr/fr/aquastat-de-controle-avec-reglage-externe.html"
+                       },
+                       {
+                           "id":  "th.AARC",
+                           "type":  "aquastat",
+                           "reference":  "AARC",
+                           "designation":  "Aquastat de contrôle, réglage sous le capot",
+                           "source":  "https://www.thermador.fr/fr/aquastat-de-controle-avec-reglage-sous-le-capot.html"
+                       },
+                       {
+                           "id":  "th.TH542286",
+                           "type":  "aquastat",
+                           "reference":  "TH542286",
+                           "designation":  "Aquastat de sécurité",
+                           "source":  "https://www.thermador.fr/fr/aquastat-de-securite.html"
+                       },
+                       {
+                           "id":  "th.TH540359",
+                           "type":  "aquastat",
+                           "reference":  "TH540359",
+                           "designation":  "Aquastat avec butée de réglage de 0 à 90 °C",
+                           "source":  "https://www.thermador.fr/fr/aquastat-avec-butee-de-reglage-de-0-a-90degresc.html"
+                       },
+                       {
+                           "id":  "th.FLUS",
+                           "type":  "flowSwitch",
+                           "reference":  "FLUS",
+                           "designation":  "Flussostat chauffage et eau chaude sanitaire",
+                           "source":  "https://www.thermador.fr/fr/flussostat-pour-chauffage-et-eau-chaude-sanitaire.html"
+                       },
+                       {
+                           "id":  "th.FLUSD",
+                           "type":  "flowSwitch",
+                           "reference":  "FLUSD",
+                           "designation":  "Flussostat chauffage seul",
+                           "source":  "https://www.thermador.fr/fr/flussostat-modele-chauffage-seul.html"
+                       },
+                       {
+                           "id":  "th.TA2",
+                           "type":  "thermostat",
+                           "reference":  "TA2",
+                           "designation":  "Thermostat simple mécanique",
+                           "source":  "https://www.thermador.fr/fr/thermostat-simple-mecanique.html"
+                       },
+                       {
+                           "id":  "th.TA2EH",
+                           "type":  "thermostat",
+                           "reference":  "TA2EH",
+                           "designation":  "Thermostat simple mécanique été-hiver",
+                           "source":  "https://www.thermador.fr/fr/thermostat-simple-mecanique-ete-hiver.html"
+                       },
+                       {
+                           "id":  "th.TAE2",
+                           "type":  "thermostat",
+                           "reference":  "TAE2",
+                           "designation":  "Thermostat étanche à sonde extérieure",
+                           "source":  "https://www.thermador.fr/fr/thermostat-etanche-a-sonde-exterieure.html"
+                       },
+                       {
+                           "id":  "th.TAC32",
+                           "type":  "thermostat",
+                           "reference":  "TAC32",
+                           "designation":  "Thermostat étanche à sonde déportée 6 × 119 mm",
+                           "source":  "https://www.thermador.fr/fr/thermostat-etanche-a-sonde-deportee-6x119-mm.html"
+                       },
+                       {
+                           "id":  "th.TAC33",
+                           "type":  "thermostat",
+                           "reference":  "TAC33",
+                           "designation":  "Thermostat étanche à sonde déportée 6 × 140 mm",
+                           "source":  "https://www.thermador.fr/fr/thermostat-etanche-a-sonde-deportee-6x140-mm.html"
+                       },
+                       {
+                           "id":  "th.ZSEA30",
+                           "type":  "sondeExt",
+                           "reference":  "ZSEA30",
+                           "designation":  "Sonde extérieure pour AUTOMIX 30",
+                           "source":  "https://www.thermador.fr/fr/sonde-exterieure-t2-pour-automix-30.html"
+                       },
+                       {
+                           "id":  "th.ZSDA30",
+                           "type":  "sonde",
+                           "reference":  "ZSDA30",
+                           "designation":  "Sonde de départ pour AUTOMIX 30",
+                           "source":  "https://www.thermador.fr/fr/sonde-de-depart-t1-pour-automix-30.html"
+                       },
+                       {
+                           "id":  "th.ZSRA130",
+                           "type":  "sonde",
+                           "reference":  "ZSRA130",
+                           "designation":  "Sonde de départ pour régulation RA130",
+                           "source":  "https://www.thermador.fr/fr/sonde-de-depart-pour-regulation-ra130.html"
+                       },
+                       {
+                           "id":  "th.ZSARA40",
+                           "type":  "sondeAmb",
+                           "reference":  "ZSARA40",
+                           "designation":  "Sonde d'ambiance, premier circuit",
+                           "source":  "https://www.thermador.fr/fr/sonde-d-ambiance-pour-premier-circuit.html"
+                       },
+                       {
+                           "id":  "th.ZSA2RA40",
+                           "type":  "sondeAmb",
+                           "reference":  "ZSA2RA40",
+                           "designation":  "Sonde d'ambiance, deuxième circuit",
+                           "source":  "https://www.thermador.fr/fr/sonde-d-ambiance-pour-deuxieme-circuit.html"
+                       }
+                   ]
+}

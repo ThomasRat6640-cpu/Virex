@@ -1,0 +1,82 @@
+{
+    "marque":  "Wilo",
+    "references":  [
+                       {
+                           "id":  "wi.YonosPICO151-4",
+                           "type":  "pompe",
+                           "reference":  "Yonos PICO 15/1-4",
+                           "designation":  "Circulateur à haut rendement Yonos PICO 15/1-4",
+                           "source":  "https://www.anjou-connectique.com/media/wysiwyg/PDF/guide-interchangabilite-pompe-chauffage-wilo.pdf"
+                       },
+                       {
+                           "id":  "wi.YonosPICO151-6",
+                           "type":  "pompe",
+                           "reference":  "Yonos PICO 15/1-6",
+                           "designation":  "Circulateur à haut rendement Yonos PICO 15/1-6",
+                           "source":  "https://www.anjou-connectique.com/media/wysiwyg/PDF/guide-interchangabilite-pompe-chauffage-wilo.pdf"
+                       },
+                       {
+                           "id":  "wi.YonosPICO251-4",
+                           "type":  "pompe",
+                           "reference":  "Yonos PICO 25/1-4",
+                           "designation":  "Circulateur à haut rendement Yonos PICO 25/1-4",
+                           "source":  "https://www.anjou-connectique.com/media/wysiwyg/PDF/guide-interchangabilite-pompe-chauffage-wilo.pdf"
+                       },
+                       {
+                           "id":  "wi.YonosPICO251-6",
+                           "type":  "pompe",
+                           "reference":  "Yonos PICO 25/1-6",
+                           "designation":  "Circulateur à haut rendement Yonos PICO 25/1-6",
+                           "source":  "https://www.anjou-connectique.com/media/wysiwyg/PDF/guide-interchangabilite-pompe-chauffage-wilo.pdf"
+                       },
+                       {
+                           "id":  "wi.YonosPICO301-4",
+                           "type":  "pompe",
+                           "reference":  "Yonos PICO 30/1-4",
+                           "designation":  "Circulateur à haut rendement Yonos PICO 30/1-4",
+                           "source":  "https://www.anjou-connectique.com/media/wysiwyg/PDF/guide-interchangabilite-pompe-chauffage-wilo.pdf"
+                       },
+                       {
+                           "id":  "wi.YonosPICO301-6",
+                           "type":  "pompe",
+                           "reference":  "Yonos PICO 30/1-6",
+                           "designation":  "Circulateur à haut rendement Yonos PICO 30/1-6",
+                           "source":  "https://www.anjou-connectique.com/media/wysiwyg/PDF/guide-interchangabilite-pompe-chauffage-wilo.pdf"
+                       },
+                       {
+                           "id":  "wi.StratosPICO251-4",
+                           "type":  "pompe",
+                           "reference":  "Stratos PICO 25/1-4",
+                           "designation":  "Circulateur à haut rendement Stratos PICO 25/1-4",
+                           "source":  "https://www.anjou-connectique.com/media/wysiwyg/PDF/guide-interchangabilite-pompe-chauffage-wilo.pdf"
+                       },
+                       {
+                           "id":  "wi.StratosPICO251-6",
+                           "type":  "pompe",
+                           "reference":  "Stratos PICO 25/1-6",
+                           "designation":  "Circulateur à haut rendement Stratos PICO 25/1-6",
+                           "source":  "https://www.anjou-connectique.com/media/wysiwyg/PDF/guide-interchangabilite-pompe-chauffage-wilo.pdf"
+                       },
+                       {
+                           "id":  "wi.StratosPICO301-4",
+                           "type":  "pompe",
+                           "reference":  "Stratos PICO 30/1-4",
+                           "designation":  "Circulateur à haut rendement Stratos PICO 30/1-4",
+                           "source":  "https://www.anjou-connectique.com/media/wysiwyg/PDF/guide-interchangabilite-pompe-chauffage-wilo.pdf"
+                       },
+                       {
+                           "id":  "wi.StratosPICO301-6",
+                           "type":  "pompe",
+                           "reference":  "Stratos PICO 30/1-6",
+                           "designation":  "Circulateur à haut rendement Stratos PICO 30/1-6",
+                           "source":  "https://www.anjou-connectique.com/media/wysiwyg/PDF/guide-interchangabilite-pompe-chauffage-wilo.pdf"
+                       },
+                       {
+                           "id":  "wi.4178162",
+                           "type":  "pompe",
+                           "reference":  "4178162",
+                           "designation":  "Poly Yonos PICO 25/1-6",
+                           "source":  "https://www.mybleurouge.fr/catalogue/fiches_techniques_ensemble/DS006870_1.pdf"
+                       }
+                   ]
+}

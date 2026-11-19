@@ -1,0 +1,334 @@
+// Projets (affaires) : liste, fiche d'un projet et calculs enregistrés.
+using Virex.Core;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Virex.Windows;
+
+sealed class ProjectsView : UserControl
+{
+    readonly MainWindow fenetre;
+    readonly StackPanel page = new() { Spacing = 10, Padding = new Thickness(32, 28, 32, 32), MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
+
+    /// `ouvert` : projet à montrer directement ; `creer` : ouvre tout de suite la création (genre conseillé).
+    public ProjectsView(MainWindow fenetre, Project? ouvert = null, string? creer = null)
+    {
+        this.fenetre = fenetre;
+        Content = new ScrollViewer { Content = page };
+        if (ouvert != null) Fiche(ouvert); else Liste();
+        if (creer != null) Loaded += async (_, _) => await Nouveau(creer);
+    }
+
+    async Task Nouveau(string genre)
+    {
+        var p = await Dialogues.Projet(XamlRoot, null, genre);
+        if (p != null) Fiche(p);
+    }
+
+    void Liste()
+    {
+        page.Children.Clear();
+        page.Children.Add(Ui.Text("Projets", 28, bold: true));
+        page.Children.Add(Ui.Text("Un projet regroupe les calculs d'une affaire : client, site, responsable. Un calcul enregistré se rouvre avec ses valeurs.", 14, color: Ui.Secondaire));
+        var nouveau = new Button { Content = "Nouveau projet", Style = (Style)Application.Current.Resources["AccentButtonStyle"], Margin = new Thickness(0, 6, 0, 8) };
+        nouveau.Click += async (_, _) => await Nouveau("");
+        page.Children.Add(nouveau);
+
+        if (Store.D.Projects.Count == 0)
+        {
+            page.Children.Add(Ui.Card(Ui.Text("Aucun projet pour l'instant. Crée-en un, ou enregistre un calcul depuis sa page avec « Enregistrer dans un projet ».", 14, color: Ui.Secondaire)));
+            return;
+        }
+        foreach (var p in Store.D.Projects.OrderByDescending(x => x.Created))
+        {
+            var texte = new StackPanel { Spacing = 3 };
+            var t1 = Ui.Text($"{p.KindEmoji}  {p.Name}", 15, bold: true);
+            string detail = string.Join("  ·  ", new[] { p.KindLabel, p.ClientLine, p.Calcs.Count == 1 ? "1 calcul" : $"{p.Calcs.Count} calculs", p.Schemas.Count == 1 ? "1 schéma" : $"{p.Schemas.Count} schémas" }.Where(s => s.Length > 0));
+            var t2 = Ui.Text(detail, 13, color: Ui.Secondaire);
+            t1.IsTextSelectionEnabled = t2.IsTextSelectionEnabled = false;
+            texte.Children.Add(t1); texte.Children.Add(t2);
+            var b = new Button { Content = texte, Padding = new Thickness(16, 12, 16, 12), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
+            b.Click += (_, _) => Fiche(p);
+            page.Children.Add(b);
+        }
+    }
+
+    void Fiche(Project p)
+    {
+        page.Children.Clear();
+        var retour = new HyperlinkButton { Content = "← Tous les projets", Padding = new Thickness(0) };
+        retour.Click += (_, _) => Liste();
+        page.Children.Add(retour);
+        page.Children.Add(Ui.Text($"{p.KindEmoji}  {p.Name}", 28, bold: true));
+
+        var infos = new StackPanel { Spacing = 3 };
+        void Info(string nom, string valeur) { if (valeur.Length > 0) infos.Children.Add(Ui.Text($"{nom} : {valeur}", 13)); }
+        Info("Type", p.KindLabel);
+        Info("Client", p.ClientLine);
+        Info("Téléphone", p.ContactPhone);
+        Info("E-mail", p.ContactEmail);
+        Info("Site", p.Site);
+        Info("Créé le", p.Created.ToString("dd/MM/yyyy"));
+        page.Children.Add(Ui.Card(infos));
+
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var modifier = new Button { Content = "Modifier le projet" };
+        modifier.Click += async (_, _) => { if (await Dialogues.Projet(XamlRoot, p) != null) Fiche(p); };
+        var supprimer = new Button { Content = "Supprimer le projet" };
+        supprimer.Click += async (_, _) =>
+        {
+            string msg = p.Calcs.Count + p.Schemas.Count > 0 ? $"Le projet « {p.Name} », ses {p.Calcs.Count} calcul(s) et ses {p.Schemas.Count} schéma(s) enregistrés seront supprimés. Cette action est définitive."
+                                           : $"Le projet « {p.Name} » sera supprimé. Cette action est définitive.";
+            if (!await Dialogues.Confirmer(XamlRoot, "Supprimer le projet ?", msg, "Supprimer")) return;
+            Store.D.Projects.RemoveAll(x => x.Id == p.Id);
+            Store.Save();
+            Liste();
+        };
+        // Copie complète du projet, avec ses calculs et ses schémas (nouvelle affaire semblable)
+        var copier = new Button { Content = "Dupliquer le projet" };
+        copier.Click += (_, _) =>
+        {
+            var copie = Store.Copie(p);
+            copie.Id = Guid.NewGuid().ToString(); copie.Name += " (copie)"; copie.Created = DateTime.Now;
+            foreach (var x in copie.Calcs) x.Id = Guid.NewGuid().ToString();
+            foreach (var x in copie.Schemas) x.Id = Guid.NewGuid().ToString();
+            Store.D.Projects.Add(copie);
+            Store.Save();
+            Fiche(copie);
+        };
+        // Un seul PDF pour tout le projet : page de garde, sommaire, puis chaque calcul et chaque schéma
+        var messages = new StackPanel { Spacing = 6 };
+        var noteProjet = new Button { Content = "Note de projet PDF", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        noteProjet.Click += async (_, _) => await NoteProjet(p, messages);
+        actions.Children.Add(noteProjet);
+        var excel = new Button { Content = "Export Excel" };
+        excel.Click += async (_, _) =>
+        {
+            var chemin = await Fichiers.Enregistrer(fenetre, p.Name + " - calculs", "Classeur Excel", ".xlsx");
+            if (chemin == null) return;
+            messages.Children.Clear();
+            try { ExcelProjet(p).Enregistrer(chemin); messages.Children.Add(Ui.Info(true, "Classeur Excel enregistré", chemin, chemin)); }
+            catch (Exception e) { messages.Children.Add(Ui.Info(false, "Export impossible", e.Message)); }
+        };
+        actions.Children.Add(excel);
+        actions.Children.Add(modifier); actions.Children.Add(copier); actions.Children.Add(supprimer);
+        page.Children.Add(actions);
+        page.Children.Add(messages);
+
+        // Schémas P&ID enregistrés
+        var titreSchemas = Ui.Text("Schémas enregistrés", 18, bold: true);
+        titreSchemas.Margin = new Thickness(0, 14, 0, 0);
+        page.Children.Add(titreSchemas);
+        if (p.Schemas.Count == 0)
+            page.Children.Add(Ui.Card(Ui.Text("Aucun schéma dans ce projet. Dessine un schéma dans « Schémas P&ID », puis clique sur « Enregistrer dans un projet ».", 14, color: Ui.Secondaire)));
+        foreach (var sc in p.Schemas.OrderByDescending(x => x.Date))
+        {
+            var ligne = new Grid { ColumnSpacing = 8 };
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var texte = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            texte.Children.Add(Ui.Text("🧩  " + sc.Titre, 14, bold: true));
+            texte.Children.Add(Ui.Text(string.Join("  ·  ", new[] { sc.Texte.Length > 90 ? sc.Texte[..90] + "…" : sc.Texte, sc.Date.ToString("dd/MM/yyyy") }.Where(x => x.Length > 0)), 12, color: Ui.Secondaire));
+            ligne.Children.Add(texte);
+            var ouvrir = new Button { Content = "Ouvrir" };
+            ouvrir.Click += (_, _) => fenetre.MontrerSchemas(projet: p, enregistre: sc);
+            var dupliquer = new Button { Content = "Dupliquer" };
+            dupliquer.Click += (_, _) =>
+            {
+                var copie = Store.Copie(sc);
+                copie.Id = Guid.NewGuid().ToString(); copie.Titre += " (copie)"; copie.Date = DateTime.Now;
+                Store.SaveSchema(copie, p.Id);
+                Fiche(p);
+            };
+            var gauche = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            gauche.Children.Add(ouvrir); gauche.Children.Add(dupliquer);
+            Grid.SetColumn(gauche, 1);
+            ligne.Children.Add(gauche);
+            var retirer = new Button { Content = "Supprimer" };
+            retirer.Click += async (_, _) =>
+            {
+                if (!await Dialogues.Confirmer(XamlRoot, "Supprimer ce schéma ?", $"« {sc.Titre} » sera retiré du projet. Cette action est définitive.", "Supprimer")) return;
+                p.Schemas.RemoveAll(x => x.Id == sc.Id);
+                Store.Save();
+                Fiche(p);
+            };
+            Grid.SetColumn(retirer, 2);
+            ligne.Children.Add(retirer);
+            page.Children.Add(Ui.Card(ligne, 12));
+        }
+
+        var titre = Ui.Text("Calculs enregistrés", 18, bold: true);
+        titre.Margin = new Thickness(0, 14, 0, 0);
+        page.Children.Add(titre);
+        if (p.Calcs.Count == 0)
+        {
+            page.Children.Add(Ui.Card(Ui.Text("Aucun calcul dans ce projet. Ouvre un calcul, puis clique sur « Enregistrer dans un projet ».", 14, color: Ui.Secondaire)));
+            return;
+        }
+        foreach (var c in p.Calcs.OrderByDescending(x => x.Date))
+        {
+            var calc = Catalog.calculator(c.CalculatorId);
+            var ligne = new Grid { ColumnSpacing = 8 };
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var texte = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            texte.Children.Add(Ui.Text(c.Title, 14, bold: true));
+            texte.Children.Add(Ui.Text(string.Join("  ·  ", new[] { calc?.title ?? "calcul inconnu", "indice " + c.Indice, c.Date.ToString("dd/MM/yyyy") }), 12, color: Ui.Secondaire));
+            ligne.Children.Add(texte);
+            var ouvrir = new Button { Content = "Ouvrir", IsEnabled = calc != null };
+            ouvrir.Click += (_, _) => { if (calc != null) fenetre.MontrerCalculateur(calc, p, c); };
+            // Variante : même calcul, mêmes valeurs, à modifier sans toucher à l'original
+            var dupliquer = new Button { Content = "Dupliquer (variante)" };
+            dupliquer.Click += (_, _) =>
+            {
+                var copie = Store.Copie(c);
+                copie.Id = Guid.NewGuid().ToString(); copie.Title += " (variante)"; copie.Date = DateTime.Now;
+                Store.SaveCalc(copie, p.Id);
+                Fiche(p);
+            };
+            // Comparaison avec un autre calcul du même type dans ce projet (variantes)
+            var autres = p.Calcs.Where(x => x.Id != c.Id && x.CalculatorId == c.CalculatorId).OrderBy(x => x.Date).ToList();
+            var comparer = new Button { Content = "Comparer…", IsEnabled = calc != null && autres.Count > 0 };
+            ToolTipService.SetToolTip(comparer, autres.Count > 0 ? "Comparer avec une autre variante de ce calcul" : "Aucune autre variante de ce calcul dans le projet");
+            comparer.Click += async (_, _) =>
+            {
+                if (calc == null) return;
+                int? k = autres.Count == 1 ? 0 : await Dialogues.Choisir(XamlRoot, "Comparer avec…", "Autre variante de ce calcul",
+                                                                          autres.Select(x => $"{x.Title} (indice {x.Indice}, {x.Date:dd/MM/yyyy})").ToList(), "Comparer");
+                if (k is int i) fenetre.MontrerComparaison(calc, p, c, autres[i]);
+            };
+            var gauche = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            gauche.Children.Add(ouvrir); gauche.Children.Add(dupliquer); gauche.Children.Add(comparer);
+            Grid.SetColumn(gauche, 1);
+            ligne.Children.Add(gauche);
+            var retirer = new Button { Content = "Supprimer" };
+            retirer.Click += async (_, _) =>
+            {
+                if (!await Dialogues.Confirmer(XamlRoot, "Supprimer ce calcul ?", $"« {c.Title} » sera retiré du projet. Cette action est définitive.", "Supprimer")) return;
+                p.Calcs.RemoveAll(x => x.Id == c.Id);
+                Store.Save();
+                Fiche(p);
+            };
+            Grid.SetColumn(retirer, 2);
+            ligne.Children.Add(retirer);
+            page.Children.Add(Ui.Card(ligne, 12));
+        }
+    }
+
+    /// Note de projet : schémas puis calculs, du plus ancien au plus récent. Chaque calcul garde son indice et ses observations.
+    async Task NoteProjet(Project p, StackPanel messages)
+    {
+        var ctx = await Dialogues.Note(XamlRoot, p.Name, "A", p.ClientLine, "");
+        if (ctx == null) return;
+        var chemin = await Fichiers.Enregistrer(fenetre, p.Name + " - note de projet", "Document PDF", ".pdf");
+        if (chemin == null) return;
+        messages.Children.Clear();
+        try
+        {
+            var (entrees, erreurs) = Entrees(p, ctx);
+            foreach (var (titre, msg) in erreurs) messages.Children.Add(Ui.Info(false, titre, msg));
+            string detail = string.Join("  ·  ", new[] { p.KindLabel, p.ClientLine, p.Site }.Where(s => s.Length > 0));
+            NotePdf.WriteProjet(chemin, p.Name, detail, ctx, Store.Header, entrees);
+            messages.Children.Insert(0, Ui.Info(true, "Note de projet enregistrée", chemin, chemin));
+        }
+        catch (Exception e) { messages.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }
+    }
+
+    /// Pages de la note de projet, prêtes à imprimer (aussi utilisé par --snapshot). `erreurs` : éléments ignorés.
+    public static (List<NotePdf.Entree> entrees, List<(string titre, string msg)> erreurs) Entrees(Project p, NoteContext ctx)
+    {
+        var entrees = new List<NotePdf.Entree>();
+        var erreurs = new List<(string, string)>();
+        {
+            foreach (var sc in p.Schemas.OrderBy(x => x.Date))
+            {
+                try
+                {
+                    var s = Pid.fromJson((System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(sc.Json)!);
+                    var perso = Store.D.Cartouches.FirstOrDefault(x => x.Id == sc.Cartouche);
+                    var modele = perso != null ? perso.VersCoeur() : (sc.Cartouche == "aucun" ? Cartouche.Aucun : Cartouche.Standard);
+                    var note = new PidCalc.SchemaNote(s);
+                    entrees.Add(new(sc.Titre.Length > 0 ? sc.Titre : s.name, "Schémas P&ID", note.summary, [], note.compute(new Inputs([], [])),
+                                    note.references, note.limits, ctx with { Comment = "" },
+                                    PidDraw.Plan(s, PidCalc.SchemaCalc.compute(s), modele, logo: Store.Header.Logo)));
+                }
+                catch (Exception e) { erreurs.Add(($"Schéma « {sc.Titre} » ignoré", e.Message)); }
+            }
+            foreach (var c in p.Calcs.OrderBy(x => x.Date))
+            {
+                var calc = Catalog.calculator(c.CalculatorId);
+                if (calc == null) { erreurs.Add(($"Calcul « {c.Title} » ignoré", "Calcul inconnu de cette version.")); continue; }
+                var values = calc.fields.ToDictionary(f => f.id, f => c.Values.TryGetValue(f.id, out var v) ? v.ToValue() : f.defaultValue);
+                CalcResult r;
+                try { r = calc.compute(new Inputs(values, calc.fields)); }
+                catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
+                entrees.Add(new(c.Title.Length > 0 ? c.Title : calc.title, calc.category.name, calc.summary, NotePdf.Hypotheses(calc, values), r,
+                                calc.references, calc.limits, ctx with { Indice = c.Indice, Comment = c.Comment }));
+            }
+        }
+        return (entrees, erreurs);
+    }
+
+    /// Classeur Excel du projet : une feuille de synthèse, puis une feuille par calcul (saisies, résultats, vérifications, tableaux).
+    public static Classeur ExcelProjet(Project p)
+    {
+        var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+        var x = new Classeur();
+        var synthese = x.Ajouter("Projet");
+        synthese.Ligne(true, "Projet", p.Name);
+        foreach (var (nom, val) in new[] { ("Type", p.KindLabel), ("Client", p.ClientLine), ("Site", p.Site), ("Créé le", p.Created.ToString("dd/MM/yyyy")) })
+            if (val.Length > 0) synthese.Ligne(false, nom, val);
+        synthese.Vide();
+        synthese.Ligne(true, "N°", "Titre", "Calcul", "Catégorie", "Indice", "Date", "Résultat principal", "Valeur", "Unité", "Statut");
+        int n = 0;
+        foreach (var c in p.Calcs.OrderBy(c => c.Date))
+        {
+            var calc = Catalog.calculator(c.CalculatorId);
+            if (calc == null) continue;
+            n++;
+            var values = calc.fields.ToDictionary(f => f.id, f => c.Values.TryGetValue(f.id, out var v) ? v.ToValue() : f.defaultValue);
+            CalcResult r;
+            try { r = calc.compute(new Inputs(values, calc.fields)); }
+            catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
+            var principal = r.keyResults.FirstOrDefault(k => k.highlight) ?? r.keyResults.FirstOrDefault();
+            string statut = r.error != null ? "calcul impossible" : r.globalStatus switch { Status.ok => "conforme", Status.warning => "à vérifier", Status.fail => "non conforme", _ => "indicatif" };
+            synthese.Ligne(false, $"{n}", c.Title, calc.title, calc.category.name, c.Indice, c.Date.ToString("dd/MM/yyyy"), principal?.label ?? "", principal?.value ?? "", principal?.unit ?? "", statut);
+
+            var f = x.Ajouter($"{n} {c.Title}");
+            f.Ligne(true, c.Title);
+            f.Ligne(false, calc.title + " — " + calc.category.name);
+            f.Ligne(false, "Indice " + c.Indice + " · " + c.Date.ToString("dd/MM/yyyy"));
+            if (c.Comment.Trim().Length > 0) f.Ligne(false, "Observations : " + c.Comment.Trim());
+            f.Vide();
+            f.Ligne(true, "Saisies");
+            f.Ligne(true, "Groupe", "Donnée", "Valeur", "Unité");
+            var saisie = new Inputs(values, calc.fields);
+            foreach (var champ in calc.fields.Where(champ => calc.isVisible(champ, saisie)))
+            {
+                if (champ.kind == FieldKind.number) f.Ligne(false, champ.group, champ.label, saisie.num(champ.id).ToString("0.######", fr), champ.unit);
+                else f.Ligne(false, champ.group, champ.label, NotePdf.Hypotheses(calc, values).FirstOrDefault(h => h.Libelle == champ.label)?.Valeur ?? "", "");
+            }
+            f.Vide();
+            f.Ligne(true, "Résultats");
+            if (r.error != null) f.Ligne(false, r.error);
+            foreach (var k in r.keyResults) f.Ligne(k.highlight, k.label, k.value, k.unit);
+            if (r.checks.Count > 0)
+            {
+                f.Vide();
+                f.Ligne(true, "Vérification", "Calculé", "Limite", "Statut");
+                foreach (var ch in r.checks) f.Ligne(false, ch.label, ch.computed, ch.limit, ch.status.label());
+            }
+            foreach (var t in r.tables)
+            {
+                f.Vide();
+                f.Ligne(true, t.title);
+                f.Ligne(true, t.headers.ToArray());
+                foreach (var ligne in t.rows) f.Ligne(false, ligne.ToArray());
+            }
+        }
+        if (n == 0) synthese.Ligne(false, "Aucun calcul dans ce projet.");
+        return x;
+    }
+}

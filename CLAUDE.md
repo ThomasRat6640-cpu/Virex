@@ -1,114 +1,110 @@
-# CalculLibre — règles communes (à lire par chaque Claude Code)
+# Virex — règles communes (à lire par chaque Claude Code)
 
-Application gratuite de calculs pour les professionnels de l'énergie (génie climatique, froid, solaire thermique et photovoltaïque, électricité, enveloppe thermique), avec notes de calcul PDF, section Schémas P&ID et une IA embarquée sans clé ni internet.
-Auteurs : Thomas RAT, Enzo DEMAILLY et Ethan DILLY, étudiants en Licence Pro TEFER.
-Dépôt privé : https://github.com/ThomasRat6640-cpu/CalculLibre
+**Virex** : « La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet ».
+Application gratuite pour les professionnels de l'énergie (génie climatique, froid, solaire thermique et photovoltaïque,
+électricité, enveloppe thermique) : calculateurs avec notes PDF, schémas P&ID, schémas électriques, IA embarquée sans clé ni internet.
+Auteurs : Thomas RAT (Mac), Enzo DEMAILLY (Windows), Ethan DILLY (électricité, solaire, catalogues), Licence Pro TEFER.
+Dépôt privé : https://github.com/ThomasRat6640-cpu/Virex — logo : `Resources/logo/` ; charte brun #4A382B, crème #F5EFE6, cuivre #B07A4A.
 
-## Objectif : deux applications
-- **Version macOS** : interface SwiftUI. Côté Thomas.
-- **Version Windows** : interface WinUI 3, à construire. Côté Enzo.
-- Les deux partagent le même cœur de calcul : aucun Claude n'a à retraduire de calcul.
-
-## Architecture
+## Architecture : un cœur, deux apps
 ```
-core/          Cœur commun C# .NET 8, sans interface graphique : les 62 calculateurs, les schémas P&ID, l'IA embarquée,
-               (génération depuis un texte, tronçons, HMT, vannes d'équilibrage, export DXF), les données
-               des notes de calcul (résultats, vérifications, étapes, tableaux, diagrammes, schémas décrits).
-core.tests/    Tests du cœur : il doit donner exactement les résultats de référence
-               (reference/reference.json : 62 calculateurs, 1 734 cas ; reference/pid-reference.json : 17 schémas).
-Sources/       Interface Mac (SwiftUI). Appelle le cœur compilé en bibliothèque native
-               (core/out/libCalculLibreCore.dylib, par Core/CoreBridge.swift et Core/PidBridge.swift).
-windows/       Interface Windows (WinUI 3). Référence directement le projet core/ (même code C#).
+core/            Cœur commun C# .NET 8, sans interface : les 65 calculateurs, les schémas P&ID (Pid*.cs), les schémas
+                 électriques (Elec*.cs, TableauRealise.cs), les catalogues (catalogue/, catalogue-elec/), le solaire
+                 (CarteSolaire.cs, AdresseSolaire.cs) et l'IA embarquée (Ia.cs, IaSavoir.cs).
+core.tests/      Tests du cœur : il doit donner exactement les résultats de référence (reference/*.json).
+Sources/Virex/   App Mac (SwiftUI). Appelle le cœur compilé en bibliothèque native core/out/libVirexCore.dylib
+                 (Core/CoreBridge.swift, Core/PidBridge.swift, Core/MoteurIA.swift).
+windows/         App Windows (WinUI 3, windows/Virex.Windows). Référence directement le projet core/ (même code C#).
+tools/           telecharger_ia.sh (Mac) et telecharger_ia.ps1 (Windows) : moteur + modèle de l'IA, empreintes vérifiées.
+ia/              Moteur llama.cpp + modèle Qwen3.5 4B (3,4 Go). HORS DÉPÔT (GitHub refuse plus de 100 Mo par fichier).
 ```
+Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `core/` (C#) ; le moteur de l'IA devra être compilé pour Android.
+
 **Règle d'or : un calcul se corrige uniquement dans `core/`, jamais dans une interface.**
-- Une interface (Mac ou Windows) ne fait qu'afficher : formulaires à partir de `Calculator.fields`, résultats à partir de `CalcResult`, dessins à partir de `FigureSpec` et des `SymbolKind.primitives`.
-- Après une modification de `core/`, lancer `dotnet test core.tests`. Si un résultat change volontairement, l'expliquer dans la pull request et régénérer la référence (`CalculLibre --reference core.tests/reference/reference.json` et `--pid-reference core.tests/reference/pid-reference.json` depuis l'app Mac, qui passe par le cœur).
-- L'API JSON du cœur (`core/Api.cs`, `core/PidApi.cs`) : `catalog`, `compute`, `pid.generate`, `pid.analyse`, `pid.compute`, `pid.note`, `pid.dxf`, `pid.cartouche`, `pid.check`, `pid.planPrompt`, `pid.fichePrompt`, `pid.compose`, `ia.etat`, `ia.assistant`, `ia.composer`, `ia.lirePlan`, `ia.reformuler`, `ia.decouper`, `ia.arreter`, `pid.symbols`, `pid.data`, `pid.autoDN`.
+- Une interface ne fait qu'afficher : formulaires depuis `Calculator.fields`, résultats depuis `CalcResult`, dessins depuis `FigureSpec` et `SymbolKind.primitives`.
+- Après une modification de `core/` : `dotnet test core.tests`. Si un résultat change volontairement, l'expliquer dans la PR et régénérer la
+  référence depuis l'app Mac (`Virex --reference core.tests/reference/reference.json`, `--pid-reference core.tests/reference/pid-reference.json`).
+- Périmètre : uniquement le métier de l'énergie. Pas de structure (béton, acier, bois), d'escaliers, de mécanique ni de second œuvre. L'acoustique est gardée, rangée dans « Isolation & Thermique ».
 
-## Arrivée d'Enzo (si tu es le Claude d'Enzo et que ce fichier t'a été donné seul)
-Thomas a donné ce fichier à Enzo. Guide Enzo pas à pas, en français simple.
-
-Tu es sur Windows et ta mission est de créer la version Windows de CalculLibre. Commence par lire Sources/CalculLibre/Core et BRIEF_AGENTS.md pour comprendre les calculs à reproduire.
-Les calculs sont déjà dans `core/` (C#) : lis surtout `core/Model.cs`, `core/Api.cs`, `core/Pid.cs` et `windows/README.md`. Tu n'as pas à refaire les calculs, seulement l'interface.
-
-Enzo est sur Windows : toutes ses commandes se font dans PowerShell, avec `winget` et des chemins Windows. Les commandes macOS (`swift build`, `build_app.sh`, `make_dmg.sh`, `core/build_native.sh`) ne valent que pour Thomas.
-1. **Compte GitHub.** Demande à Enzo s'il a un compte GitHub. Sinon, ouvre https://github.com/signup et laisse-le créer son compte lui-même (il tape son e-mail, son mot de passe et le code reçu : jamais toi).
-2. **Outils.**
-   - **Windows (Enzo)**, dans PowerShell : `winget install --id Git.Git -e`, `winget install --id GitHub.cli -e`, `winget install --id Microsoft.DotNet.SDK.8 -e`, puis rouvrir PowerShell et vérifier `git --version`, `gh --version`, `dotnet --version`. Pour l'interface WinUI 3 : Visual Studio 2022 (charge de travail « Développement d'applications WinUI / Windows App SDK »), ou le SDK seul suffit pour compiler en ligne de commande.
-   - **Mac (Thomas)** : `xcode-select --install` si `git` manque ; outil `gh` : archive officielle `gh_<version>_macOS_arm64.zip` des releases de `cli/cli`, vérifiée avec `checksums.txt`, binaire copié dans `~/.local/bin` ; SDK .NET 8 dans `~/.dotnet` (archive officielle Microsoft, empreinte SHA-512 vérifiée).
-3. **Connexion.** Lance `gh auth login --hostname github.com --web --git-protocol https` toi-même (sortie dans un fichier si Enzo ne peut pas taper dans le terminal), donne-lui le code à 8 caractères, il le valide sur https://github.com/login/device. Puis `gh auth setup-git`.
-4. **Accès au dépôt.** Le dépôt est privé : GitHub n'a pas de lien d'invitation. Donne à Enzo son nom d'utilisateur (`gh api user -q .login`) et dis-lui de l'envoyer à Thomas. Le Claude de Thomas l'invite. Ensuite accepte l'invitation :
-   `gh api user/repository_invitations -q '.[] | select(.repository.full_name=="ThomasRat6640-cpu/CalculLibre") | .id'` puis `gh api -X PATCH user/repository_invitations/<id>`.
-5. **Copie locale.**
-   - **Windows** : `gh repo clone ThomasRat6640-cpu/CalculLibre "$env:USERPROFILE\Documents\CalculLibre"`.
-   - **Mac** : `gh repo clone ThomasRat6640-cpu/CalculLibre ~/Documents/CalculLibre`.
-   Désormais, ouvre Claude Code dans ce dossier : ce fichier y est, avec tout le reste.
-6. **Ton espace.** Sur une branche `enzo/installation` : crée `collab/enzo/CLAUDE-NOTES.md` (tes repères : la façon de travailler d'Enzo, ce que vous faites, vos décisions) et `collab/enzo/CONVERSATIONS.md` (le résumé de vos séances), ajoute la ligne d'Enzo dans `collab/TABLEAU.md`. Vérifie que tout marche : `dotnet test core.tests` (98 tests réussis) puis `dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -r win-x64`. Puis `git push` et `gh pr create` vers `main`.
-7. Lis `collab/thomas/` pour savoir où en est Thomas.
-8. **Décision technique (figée, ne pas la rediscuter).** Cœur commun C# .NET 8 dans `core/` ; interface Windows en **WinUI 3** dans `windows/CalculLibre.Windows` (le projet vide existe et affiche déjà la liste des calculateurs). Ne propose pas d'autre technologie : avance directement sur l'interface Windows, en suivant `windows/README.md`.
-
-## Cohérence Mac / Windows
-- Les deux apps utilisent le même cœur : mêmes 62 calculateurs, même IA, mêmes chiffres, mêmes données de notes, même moteur P&ID.
-- `core.tests` vérifie le cœur sur les 1 734 cas de référence et les 17 schémas types ; la vérification automatique GitHub (`.github/workflows/ci.yml`) le lance sur Windows et macOS, et compile l'app Windows.
-- La présentation (mise en page, PDF, dessin) est propre à chaque interface ; elle reste fidèle à l'app Mac.
-- Une correction de calcul se fait dans `core/` par une pull request ; l'autre est prévenu par la PR elle-même.
-
-## Organisation du dépôt
-- Code Mac : là où il est (`Package.swift`, `Sources/`, `Resources/`, scripts `*.sh`). Ne pas le déplacer.
-- Cœur commun : `core/` et `core.tests/`.
-- Code Windows : dans le dossier séparé `windows/`, pour que les deux interfaces ne se gênent pas.
-
-## Trois équipes, un dépôt
-- Thomas + son Claude : espace `collab/thomas/`.
-- Enzo + son Claude : espace `collab/enzo/`.
-- Ethan + son Claude : espace `collab/ethan/` (son fichier d'arrivée : `collab/ethan/CLAUDE-ETHAN.md`).
-- Chaque Claude écrit dans SON espace : `collab/<prénom>/CLAUDE-NOTES.md` (ses repères : ce qu'il fait, ce qu'il a appris, ses décisions) et `collab/<prénom>/CONVERSATIONS.md` (résumé daté de chaque séance : demandes, réponses, résultat). Mettre à jour à la fin de chaque séance, puis pousser.
-- Il lit l'espace des autres, sans le modifier.
-- `collab/TABLEAU.md` : qui travaille sur quoi en ce moment. Mettre sa ligne à jour avant de commencer, et à la fin.
-
-## Communiquer via GitHub
-- Une tâche, un bug ou une question = une **issue** GitHub. Préfixe du titre : `[thomas]`, `[enzo]` ou `[ethan]` selon qui l'ouvre.
-- Une modification de code = une **branche** `thomas/<sujet>`, `enzo/<sujet>` ou `ethan/<sujet>`, puis une **pull request** vers `main`. Jamais de push direct sur `main`.
-- L'autre relit la PR avant la fusion. Le Claude qui relit laisse ses remarques en commentaire.
-- Toujours `git pull` avant de commencer.
-- Ne jamais réécrire l'historique partagé (pas de `push --force` sur `main`).
-
-## Quand l'autre modifie quelque chose
-1. `git pull` (et `git fetch` pour voir les branches de l'autre).
-2. Lire `collab/TABLEAU.md` et le `CONVERSATIONS.md` de l'autre (`collab/thomas/` ou `collab/enzo/`) pour savoir ce qui a changé et pourquoi.
-3. Si `core/` a changé : recompiler et relancer les tests — `dotnet test core.tests` (Windows et Mac) ; côté Mac, aussi `core/build_native.sh` puis le build Swift et le selftest.
-4. Si un test échoue après la modification de l'autre : ne pas « corriger » de son côté ; ouvrir une issue ou commenter sa pull request.
+## L'IA embarquée (sans clé, sans internet)
+- Tout est dans le cœur : `core/Ia.cs` lance le moteur `llama-server` (dossier `ia/` livré avec l'app), porte les consignes et lit les réponses.
+  Les deux apps appellent les mêmes fonctions. Aucun service en ligne, aucune clé d'accès, aucun Ollama.
+- Ce qu'elle fait : réponse courte sur l'accueil (`Ia.assistant`), lecture d'un plan papier (`Ia.lirePlan`), schéma composé depuis une
+  description ou un plan (`Ia.composer` → fiche → `PidCompose.composer`), photo de tableau et appareils à câbler (`MoteurIA.demander` avec un schéma JSON).
+- Elle ne calcule rien et ne donne aucun chiffre de dimensionnement : elle range, le cœur dessine et calcule.
+- `core/IaSavoir.cs` : **savoir de lecture des schémas hydrauliques** (méthode HYDRO de Thomas : décomposition production / collecteurs /
+  départs, couleurs, symboles NF E 04-051, ce qu'on compte). Une règle apprise sur un plan s'ajoute ici, en une ligne, sans nom de chantier.
+- Fichiers : `ia/modele.gguf`, `ia/vision.gguf`, `ia/moteur-arm64` (Mac Apple Silicon), `ia/moteur-x64` (Mac Intel), `ia/moteur-win-x64` (Windows).
+  `build_app.sh`, `make_dmg.sh` et le build Windows les copient dans l'app. Sans `ia/`, l'app se construit quand même, sans IA.
+- Une réponse prend de 5 secondes à 2 minutes : toujours appeler l'IA hors du fil de l'interface (`Task.Run` sous Windows,
+  `MoteurIA.appeler` sur Mac, qui ne bloque pas les calculateurs).
+- API JSON (Mac) : `ia.etat`, `ia.assistant`, `ia.composer`, `ia.lirePlan`, `ia.reformuler`, `ia.decouper`, `ia.arreter`.
 
 ## Construire et tester
-**Cœur (Windows et Mac)**
+**Cœur (Mac et Windows)**
 ```
-dotnet test core.tests                       # 98 tests : 62 calculateurs, catalogue, symboles, 17 schémas P&ID, schémas composés, IA
+dotnet test core.tests                     # 150 tests : calculateurs, catalogue, symboles, schémas P&ID, schémas composés, électricité, solaire, IA
 ```
-**Windows (Enzo)**
+**Windows (Enzo, Ethan ; PowerShell)**
 ```
-dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -c Release -r win-x64
+powershell -ExecutionPolicy Bypass -File tools\telecharger_ia.ps1      # une seule fois : l'IA (3,4 Go)
+dotnet build windows/Virex.Windows/Virex.Windows.csproj -c Release -r win-x64
+windows\Virex.Windows\bin\Release\net8.0-windows10.0.19041.0\win-x64\Virex.exe --snapshot <dossier>   # dessins et PDF en PNG
+powershell -File windows\make_installer.ps1                             # installateur Virex-Setup-<version>.exe
 ```
 **Mac (Thomas ; macOS 14+, Command Line Tools + SDK .NET 8 dans ~/.dotnet)**
 ```
-core/build_native.sh                         # bibliothèque native universelle du cœur → core/out/libCalculLibreCore.dylib
-DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build --scratch-path "$HOME/Library/Developer/CalculLibre-build"
-"$HOME/Library/Developer/CalculLibre-build/debug/CalculLibre" --selftest /tmp/calcul-selftest     # 62 calculateurs, 0 échec
-"$HOME/Library/Developer/CalculLibre-build/debug/CalculLibre" --snapshot /tmp/shots --pid "chaudière gaz 24 kW, 4 radiateurs, ballon ECS 200 L"
-./build_app.sh        # installe dans ~/Applications (cœur embarqué dans Contents/Frameworks)
-./make_dmg.sh 1.1     # fabrique dist/CalculLibre-1.1.dmg (universel)
+tools/telecharger_ia.sh                    # une seule fois : l'IA (3,4 Go)
+core/build_native.sh                       # bibliothèque native universelle du cœur → core/out/libVirexCore.dylib
+DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build --scratch-path "$HOME/Library/Developer/Virex-build"
+"$HOME/Library/Developer/Virex-build/debug/Virex" --selftest /tmp/virex-selftest        # 65 calculateurs, 0 échec
+"$HOME/Library/Developer/Virex-build/debug/Virex" --ia "à quoi sert une bouteille de découplage"   # essai de l'IA
+"$HOME/Library/Developer/Virex-build/debug/Virex" --snapshot /tmp/shots --fiche "<texte ou plan.pdf>" # schéma composé par l'IA
+./build_app.sh        # installe ~/Applications/Virex.app (cœur et IA embarqués)
+./make_dmg.sh 1.2     # fabrique dist/Virex-1.2.dmg (universel, environ 3,5 Go avec l'IA)
 ```
-Avant toute PR : `dotnet test core.tests` réussi ; côté Mac, selftest à 0 échec.
+Avant toute PR : `dotnet test core.tests` réussi ; côté Mac, selftest à 0 échec ; côté Windows, l'app compile.
+La vérification GitHub (`.github/workflows/ci.yml`) teste le cœur et compile l'app Windows sur chaque PR.
+
+## Travailler à trois
+- Une modification = une **branche** `thomas/<sujet>`, `enzo/<sujet>` ou `ethan/<sujet>`, puis une **pull request** vers `main`, relue par un autre.
+  Jamais de push direct sur `main`, jamais de `push --force`. Toujours `git pull` avant de commencer.
+- Une tâche, un bug ou une question = une **issue** GitHub, titre préfixé `[thomas]`, `[enzo]` ou `[ethan]`.
+- Chaque Claude écrit dans SON espace `collab/<prénom>/` (`CLAUDE-NOTES.md` : repères et décisions ; `CONVERSATIONS.md` : résumé daté
+  de chaque séance) et lit celui des autres sans le modifier. `collab/TABLEAU.md` : sa ligne à jour au début et à la fin.
+- Si `core/` change chez un autre : relancer `dotnet test core.tests` (et côté Mac `core/build_native.sh` + build Swift + selftest).
+  Si un test casse : issue ou commentaire sur sa PR, pas de correction de son côté.
+- Code Mac : `Package.swift`, `Sources/`, `Resources/`, scripts `*.sh`. Code Windows : `windows/`. Cœur : `core/`, `core.tests/`.
+
+## Mettre son poste à jour vers Virex (Enzo, Ethan : une seule fois)
+Le dépôt et l'app ont changé de nom le 19/11/2026 ; tout le travail des trois branches est réuni dans `main`.
+1. Dans le dossier actuel du projet : `git remote set-url origin https://github.com/ThomasRat6640-cpu/Virex.git`, puis `git fetch --prune`,
+   `git switch main`, `git pull`. Les anciennes branches déjà fusionnées sont supprimées sur GitHub : repartir de `main` pour tout nouveau travail.
+   (Si le dossier local a des modifications non envoyées : les mettre de côté avec `git stash` avant, puis `git stash pop` sur une nouvelle branche.)
+2. Facultatif : renommer le dossier local du projet en `Virex` (fermer Visual Studio et Claude Code avant), puis rouvrir Claude Code dedans.
+3. Données de l'app Windows (profil, projets, cartouches) : dans `%AppData%`, renommer l'ancien dossier de l'appli (celui qui porte l'ancien nom)
+   en `Virex`, l'app fermée. Sur Mac, même chose dans `~/Library/Application Support`.
+4. `powershell -ExecutionPolicy Bypass -File tools\telecharger_ia.ps1` (3,4 Go, une seule fois), puis `dotnet test core.tests` (150 réussis)
+   et `dotnet build windows/Virex.Windows/Virex.Windows.csproj -c Release -r win-x64`.
+5. Lancer `Virex.exe` : logo et slogan sur l'accueil ; « Composer avec l'IA » dans Schémas P&ID ; une demande que les mots-clés ne
+   comprennent pas part à l'IA (touche Entrée). L'ancienne app peut être désinstallée.
+6. Mettre sa ligne dans `collab/TABLEAU.md` et noter la séance dans `collab/<prénom>/CONVERSATIONS.md`.
 
 ## Repères dans le code
-- `core/Model.cs` : API des calculateurs (Field, Inputs, CalcResult, Fmt…). `core/Electricite.cs` est le module de référence. `core/Sw.cs` : équivalents exacts des fonctions Swift (arrondis, intervalles, listes).
-- `core/Pid.cs`, `PidSymbols.cs`, `PidCalc.cs`, `PidGen.cs`, `PidDxf.cs` : schémas P&ID (modèle, symboles de la charte HYDRO, calcul des tronçons, HMT, vannes d'équilibrage, génération depuis un texte avec correction des fautes de frappe et contrôle de la doctrine, plan DXF avec cadre, cartouche, légende et nomenclature).
-- `core/PidCompose.cs` : schéma composé pièce par pièce depuis une fiche JSON (générateurs en cascade, découplage, circuits avec leurs organes, ECS). La fiche est remplie par l'IA embarquée (`pid.fichePrompt`), le tracé et la doctrine restent dans le cœur (`pid.compose`).
-- `core/Ia.cs` : IA embarquée COMMUNE à toutes les apps (llama.cpp + Qwen3.5 4B), sans clé ni internet. Le cœur lance le moteur, porte les consignes et lit les réponses. Dossier `ia/` hors dépôt (3,4 Go), rempli par `tools/telecharger_ia.sh` (Mac) ou `tools/telecharger_ia.ps1` (Windows) ; `build_app.sh`, `make_dmg.sh` et le build Windows le copient dans l'app. Mac : `Core/MoteurIA.swift` ne fait qu'appeler le cœur. Windows : voir `windows/README.md`.
-- `Sources/CalculLibre/UI/` : interface Mac. `Core/CoreBridge.swift`, `Core/PidBridge.swift` : appels au cœur. `BRIEF_AGENTS.md` : règles pour écrire un module de calcul (à appliquer désormais en C# dans `core/`).
+- `core/Model.cs` : API des calculateurs (Field, Inputs, CalcResult, Fmt…). `core/Electricite.cs` est le module de référence. `core/Sw.cs` : équivalents exacts des fonctions Swift.
+- `core/Pid.cs`, `PidSymbols.cs`, `PidCalc.cs`, `PidGen.cs`, `PidDxf.cs` : schémas P&ID (modèle, symboles de la charte HYDRO, tronçons, HMT, vannes
+  d'équilibrage, génération depuis un texte, plan DXF avec cadre, cartouche, légende, nomenclature). `PidCompose.cs` : schéma composé depuis une fiche
+  (générateurs en cascade, eau glacée avec collecteurs et un ballon par départ, organes par départ, pompes doubles).
+- `core/Elec.cs`, `ElecCablage.cs`, `TableauRealise.cs` : schémas électriques (Ethan). `core/CarteSolaire.cs`, `AdresseSolaire.cs` : ensoleillement.
+- Windows : écrire `global::Windows.…` pour les types WinRT ; `System.IO.Path` (pas `Path` seul) ; textes via `Ui.Text` (suit le mode terrain) ;
+  toute page passe par `MainWindow.AfficherPage(...)`. Scripts `.ps1` et `.iss` en UTF-8 avec BOM.
+- Pièges Windows : un élément WinUI n'a qu'un parent (recréer un panneau à chaque rendu) ; PDFsharp 6.1.1 veut un `IFontResolver` ;
+  le XAML ne se compile que sous Windows (un Mac ne peut pas compiler l'app Windows : c'est la vérification GitHub qui le fait).
+- Mac : version publiée sans aucun chemin du dépôt dans le binaire (chemins de développement sous `#if DEBUG`).
 
 ## Règles métier
-- Périmètre : uniquement le métier de l'énergie. Pas de structure (béton, acier, bois), d'escaliers, de mécanique, d'acoustique ni de second œuvre.
-- Doctrine hydraulique de Thomas : production à gauche, distribution à droite ; clapet collé au refoulement de chaque pompe ; vanne collée à chaque équipement ; découplage primaire/secondaire (débit primaire > secondaires) ; couleurs et calques HYDRO (aller rouge, retour orange, eau glacée violet/bleu foncé, EF vert).
-- Normes dans les références, jamais dans les titres.
-- Aucun nom de client réel dans le code ou les exemples.
-- Tout en français.
+- Doctrine hydraulique de Thomas : production à gauche, distribution à droite ; toute boucle fermée, une conduite s'arrête au dernier piquage ;
+  clapet collé au refoulement de chaque pompe ; vanne collée à chaque équipement ; découplage primaire/secondaire (débit primaire > secondaires),
+  le secondaire boucle sur son ballon ; couleurs HYDRO (eau glacée aller violet, retour bleu foncé ; chaud aller rouge, retour orange ; EF vert).
+- Une puissance se calcule (déperditions, bilan frigorifique) ; une HMT sort du tableau des pertes de charge ou d'un relevé. Jamais inventées.
+- Normes dans les références, jamais dans les titres. Aucun nom de client réel dans le code, les tests ou les exemples. Tout en français.

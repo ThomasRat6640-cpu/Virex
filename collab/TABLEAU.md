@@ -1,10 +1,11 @@
 # Qui fait quoi
 
+État au 19/11/2026 : tout le travail des trois branches est réuni dans `main`, sous le nom **Virex**.
+
 | Qui | Sujet | Branche / issue | État |
 |---|---|---|---|
-| Thomas | Cœur commun C# (calculs + P&ID) et app Mac branchée dessus | thomas/coeur-commun | fusionné |
-| Thomas | Schémas P&ID : plan avec cartouche, symboles HYDRO, générateur plus malin (touche `core/`) | thomas/schemas-pro | fusionné |
-| Thomas | IA dans le cœur commun pour toutes les apps ; app recentrée sur l'énergie (62 calculateurs) | thomas/ia-coeur-energie | PR à relire |
-| Thomas | Édition simple des schémas P&ID (côté Mac) | à créer | prévu |
-| Enzo | Interface Windows WinUI 3 (`windows/`) | enzo/… | à démarrer |
-| Ethan | Arrivée dans le projet, sujet à définir avec Thomas (fichier d'arrivée : `collab/ethan/CLAUDE-ETHAN.md`) | ethan/installation | invitation GitHub à envoyer |
+| Thomas | Réunification, nom Virex, IA dans le cœur (lecture de plans, schémas composés, savoir HYDRO), app Mac | thomas/virex | PR à fusionner |
+| Enzo | Mettre son poste à jour vers Virex (section « Mettre son poste à jour » de CLAUDE.md) | — | à faire |
+| Enzo | App Windows : éditeur de schéma P&ID (déplacer, ajouter, supprimer un organe) | à créer | prévu |
+| Ethan | Mettre son poste à jour vers Virex (section « Mettre son poste à jour » de CLAUDE.md) | — | à faire |
+| Ethan | Schémas électriques sur l'app Mac (aujourd'hui seulement sous Windows) | à créer | à discuter |

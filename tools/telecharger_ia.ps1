@@ -1,8 +1,8 @@
-# Télécharge l'IA embarquée de CalculLibre dans le dossier ia\ (hors dépôt : trop lourd pour GitHub, 100 Mo par fichier au plus).
+# Télécharge l'IA embarquée de Virex dans le dossier ia\ (hors dépôt : trop lourd pour GitHub, 100 Mo par fichier au plus).
 # Version Windows de tools/telecharger_ia.sh : mêmes fichiers du modèle, moteur llama.cpp pour Windows (même version figée).
 # Chaque fichier est vérifié par son empreinte SHA-256. À lancer une seule fois, dans PowerShell, depuis le dossier du dépôt :
 #   powershell -ExecutionPolicy Bypass -File tools\telecharger_ia.ps1
-# Ensuite, dotnet build de l'app Windows copie ia\ à côté de CalculLibre.exe ; le cœur (core/Ia.cs) le trouve tout seul.
+# Ensuite, dotnet build de l'app Windows copie ia\ à côté de Virex.exe ; le cœur (core/Ia.cs) le trouve tout seul.
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 New-Item -ItemType Directory -Force ia | Out-Null

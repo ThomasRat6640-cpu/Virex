@@ -1,11 +1,11 @@
-# Brief commun — modules CalculLibre
+# Brief commun — modules Virex
 
-App macOS SwiftUI gratuite (Swift Package, `~/Documents/Projets perso/CalculLibre`) qui refait les calculateurs du bâtiment de calculpro.fr et imprime des notes de calcul PDF. Le socle est fait : NE MODIFIE QUE TON/TES fichier(s) `Sources/CalculLibre/Modules/<X>.swift`.
+App macOS SwiftUI gratuite (Swift Package, `~/Documents/Projets perso/Virex`) qui refait les calculateurs du bâtiment de calculpro.fr et imprime des notes de calcul PDF. Le socle est fait : NE MODIFIE QUE TON/TES fichier(s) `Sources/Virex/Modules/<X>.swift`.
 
 ## À lire d'abord
-- `Sources/CalculLibre/Core/Model.swift` : API (Field, Inputs, CalcResult, KeyResult, Check, Step, ResultTable, checkLE/checkGE, Fmt).
-- `Sources/CalculLibre/Core/Categories.swift` : catégories `Cat.xxx`.
-- `Sources/CalculLibre/Modules/Electricite.swift` : MODULE DE RÉFÉRENCE, copie son style exactement.
+- `Sources/Virex/Core/Model.swift` : API (Field, Inputs, CalcResult, KeyResult, Check, Step, ResultTable, checkLE/checkGE, Fmt).
+- `Sources/Virex/Core/Categories.swift` : catégories `Cat.xxx`.
+- `Sources/Virex/Modules/Electricite.swift` : MODULE DE RÉFÉRENCE, copie son style exactement.
 
 ## Règles
 - Chaque fichier expose `enum <X>Modules { static let all: [any Calculator] = [...] }` (déjà créé vide, garde le nom).
@@ -19,8 +19,8 @@ App macOS SwiftUI gratuite (Swift Package, `~/Documents/Projets perso/CalculLibr
 
 ## Vérifier (obligatoire avant de rendre)
 ```
-cd ~/Documents/Projets\ perso/CalculLibre
-DEVELOPER_DIR=/Library/Developer/CommandLineTools swiftc -typecheck Sources/CalculLibre/Core/Model.swift Sources/CalculLibre/Core/Categories.swift Sources/CalculLibre/Modules/<TonFichier>.swift
+cd ~/Documents/Projets\ perso/Virex
+DEVELOPER_DIR=/Library/Developer/CommandLineTools swiftc -typecheck Sources/Virex/Core/Model.swift Sources/Virex/Core/Categories.swift Sources/Virex/Modules/<TonFichier>.swift
 ```
 (N'utilise PAS `swift build` : d'autres agents écrivent en parallèle.) Pour exécuter tes calculs avec les valeurs par défaut, écris un petit `main.swift` temporaire dans `/tmp/<toi>/` qui boucle sur `<X>Modules.all`, appelle `compute(Inputs(values: c.defaults, fields: c.fields))` et imprime keyResults/checks/error ; compile-le avec `swiftc Model.swift Categories.swift <TonFichier>.swift /tmp/<toi>/main.swift -o /tmp/<toi>/t` et lance-le. Corrige jusqu'à 0 erreur et des résultats plausibles.
 

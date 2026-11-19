@@ -1,6 +1,6 @@
-using static CalculLibre.Core.PidCalc;
-// Porté depuis Sources/CalculLibre/Modules (Swift). Les calculs se corrigent ici, pas dans les interfaces.
-namespace CalculLibre.Core;
+using static Virex.Core.PidCalc;
+// Porté depuis Sources/Virex/Modules (Swift). Les calculs se corrigent ici, pas dans les interfaces.
+namespace Virex.Core;
 
 public static partial class PidGen
 {
@@ -58,7 +58,7 @@ public static partial class PidGen
             Règles : n'écris une puissance, un volume ou un régime que s'il est lisible sur le plan. N'invente aucune valeur : une puissance se calcule, elle ne se devine pas. Compte les émetteurs réellement dessinés.
             Après cette ligne, ajoute au plus 6 lignes qui commencent par « À vérifier : » pour ce que tu vois sur le plan et que la liste ne permet pas de dire (plusieurs chaudières, vanne particulière, échangeur, pompe double, texte illisible…).
             N'écris rien d'autre : pas d'introduction, pas de titre, pas de mise en forme.
-            """;
+            """ + "\n\n" + SavoirHydro.lecture;
         /// Mots du métier reconnus : une faute de frappe proche est ramenée au bon mot (« radiatuer », « balon », « chiler »).
         public static readonly List<string> vocabulaire = ["chaudiere", "chaudieres", "radiateur", "radiateurs", "plancher", "planchers", "chauffant", "ballon", "ballons", "tampon", "bouteille", "decouplage", "echangeur", "solaire", "capteur", "capteurs", "circuit", "circuits", "batterie", "batteries", "groupe", "froid", "froide", "glacee", "chambre", "compresseur", "pompe", "chaleur", "sanitaire", "bouclage", "vanne", "voies", "etage", "etages", "niveau", "niveaux", "condensation", "granule", "granules", "fioul", "chiller", "refroidisseur", "ventilo", "aerotherme", "frigorifique", "melange", "reseau", "boucle"];
         /// Mots courants corrects, à ne jamais « corriger ».

@@ -1,7 +1,7 @@
 // Modèle des calculateurs : champs, valeurs, résultats. Commun aux apps Mac et Windows.
 using System.Globalization;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 public enum FieldKind { number, choice, toggle, text }
 

@@ -8,9 +8,9 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json.Nodes;
-using static CalculLibre.Core.PidGen;
+using static Virex.Core.PidGen;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 public static class MoteurIA
 {
@@ -99,8 +99,8 @@ public static class MoteurIA
         }
     }
 
-    /// Pose une question au modèle. `images` : JPEG ou PNG. `json` : la réponse est un objet JSON.
-    public static string demander(string consigne, string texte, IEnumerable<byte[]>? images = null, bool json = false, int jetons = 500, string? propose = null)
+    /// Pose une question au modèle. `images` : JPEG ou PNG. `json` : la réponse est un objet JSON ; `schema` : sa forme exacte (schéma JSON).
+    public static string demander(string consigne, string texte, IEnumerable<byte[]>? images = null, bool json = false, int jetons = 500, string? propose = null, JsonObject? schema = null)
     {
         if (!disponible(propose)) throw new Erreur("L'IA n'est pas livrée avec cette version de l'app (dossier ia absent).");
         if (!demarrer(propose)) throw new Erreur("Le moteur de l'IA n'a pas pu démarrer sur cet ordinateur.");
@@ -113,7 +113,8 @@ public static class MoteurIA
             ["chat_template_kwargs"] = new JsonObject { ["enable_thinking"] = false },
             ["messages"] = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = consigne }, new JsonObject { ["role"] = "user", ["content"] = contenu }),
         };
-        if (json) corps["response_format"] = new JsonObject { ["type"] = "json_object" };
+        if (schema != null) corps["response_format"] = new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "reponse", ["schema"] = schema.DeepClone() } };
+        else if (json) corps["response_format"] = new JsonObject { ["type"] = "json_object" };
         HttpResponseMessage rep;
         try { rep = http.PostAsync(adresse + "/v1/chat/completions", new StringContent(corps.ToJsonString(), Encoding.UTF8, "application/json")).GetAwaiter().GetResult(); }
         catch (Exception e) { throw new Erreur("L'IA n'a pas répondu. " + e.Message); }
@@ -133,7 +134,7 @@ public static class Ia
 
     /// Consigne de l'assistant : il répond en 1 à 3 phrases et renvoie vers les calculateurs du catalogue.
     public static string consigneAssistant => $$"""
-        Tu es l'assistant de CalculLibre, une application de calculs pour les professionnels de l'énergie : génie climatique, froid, solaire thermique et photovoltaïque, électricité, enveloppe thermique. Tu réponds en français simple.
+        Tu es l'assistant de Virex, une application de calculs pour les professionnels de l'énergie : génie climatique, froid, solaire thermique et photovoltaïque, électricité, enveloppe thermique. Tu réponds en français simple.
         L'utilisateur écrit une demande. Tu rends UNIQUEMENT un objet JSON avec trois clés :
         - "reponse" : 1 à 3 phrases courtes qui expliquent la notion ou disent quel calcul faire. Ne donne AUCUN résultat chiffré de dimensionnement : un résultat se calcule avec un calculateur.
         - "calculateurs" : de 0 à 4 identifiants pris dans la liste ci-dessous, les plus utiles d'abord. Recopie l'identifiant exact. Liste vide si aucun ne convient.
@@ -190,9 +191,18 @@ public static class Ia
     /// L'IA range la description (ou le plan) dans une fiche ; le cœur compose et trace le schéma.
     public static (Schema, SchemaGenerator.Comprehension) composer(string? description, byte[]? image = null, string? nom = null, string? dossier = null)
     {
-        var brut = MoteurIA.demander(PidCompose.consigneFiche, image != null ? demandePlan : description ?? "", image != null ? [image] : null, json: true, jetons: 1500, propose: dossier);
+        var consigne = image != null ? PidCompose.consigneFiche + "\n\n" + SavoirHydro.lecture : PidCompose.consigneFiche;
+        var question = image != null ? demandePlan : description ?? "";
         var aide = image != null ? "Essayez avec une photo plus nette, ou décrivez l'installation par écrit." : "Reformulez la description.";
-        if (JsonNode.Parse(brut) is not JsonObject fiche) throw new MoteurIA.Erreur("L'IA n'a pas rendu une fiche lisible. " + aide);
+        // Un petit modèle s'égare parfois dans une longue analyse : une deuxième demande, plus courte, le ramène à la fiche.
+        JsonObject? fiche = null;
+        foreach (var (q, jetons) in new[] { (question, 1500), (question + "\nRéponds UNIQUEMENT par la fiche JSON, sans analyse ; remarques : 3 au plus.", 2500) })
+        {
+            try { fiche = JsonNode.Parse(MoteurIA.demander(consigne, q, image != null ? [image] : null, json: true, jetons: jetons, propose: dossier)) as JsonObject; }
+            catch (System.Text.Json.JsonException) { fiche = null; }
+            if (fiche != null) break;
+        }
+        if (fiche == null) throw new MoteurIA.Erreur("L'IA n'a pas rendu une fiche lisible. " + aide);
         var (s, c) = PidCompose.composer(PidCompose.lire(fiche), nom ?? (description is { } t ? t[..Math.Min(60, t.Length)] : "Schéma composé"));
         if (s.items.Count == 0) throw new MoteurIA.Erreur("L'IA n'a rien reconnu à dessiner. " + aide);
         return (s, c);

@@ -1,0 +1,162 @@
+{
+    "marque":  "Legrand",
+    "references":  [
+                       {
+                           "id":  "le.406774",
+                           "famille":  "disjoncteur",
+                           "reference":  "406774",
+                           "designation":  "DNX³ disjoncteur 1P+N 16 A courbe C, bornes à vis",
+                           "poles":  "1P+N",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://www.123elec.com/legrand-disjoncteur-electrique-dnx3-uni-neutre-16a.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/l/e/leg406774-legrand-dnx3-disjoncteur-16a-ph-n-courbe-c-4-5ka-230v-.jpg"
+                       },
+                       {
+                           "id":  "le.406783",
+                           "famille":  "disjoncteur",
+                           "reference":  "406783",
+                           "designation":  "DNX³ disjoncteur 1P+N 16 A courbe C, bornes automatiques",
+                           "poles":  "1P+N",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://www.123elec.com/legrand-disjoncteur-electrique-dnx3-bornes-auto-16a.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/l/e/leg406783-legrand-dnx3-disjoncteur-16a-auto-ph-n-courbe-c-4-5ka-230v-.jpg"
+                       },
+                       {
+                           "id":  "le.411591",
+                           "famille":  "interDiff",
+                           "reference":  "411591",
+                           "designation":  "DX³ interrupteur différentiel 2P 40 A 30 mA type F",
+                           "poles":  "2P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "F",
+                           "source":  "https://www.123elec.com/legrand-dx3-interrupteur-differentiel-40a-30ma-type-f-230v-411591.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/l/e/leg411591-legrand-dx3-interrupteur-differentiel-40a-30ma-type-f-230v-.jpg"
+                       },
+                       {
+                           "id":  "le.411658",
+                           "famille":  "interDiff",
+                           "reference":  "411658",
+                           "designation":  "DX³ interrupteur différentiel 4P 40 A 30 mA type F",
+                           "poles":  "4P",
+                           "calibre":  40,
+                           "sensibilite":  30,
+                           "type":  "F",
+                           "modules":  5,
+                           "source":  "https://www.123elec.com/legrand-dx3-interrupteur-differentiel-tetrapolaire-40a-30ma-type-f-5-modules-400v-411658.html",
+                           "image":  "https://www.123elec.com/media/catalog/product/cache/1a42e135c09770e3045ce1513b93c3ea/l/e/leg411658-legrand-dx3-interrupteur-differentiel-tetrapolaire-40a-30ma-type-f-5-modules-400v-.jpg"
+                       },
+                       {
+                           "id":  "le.406776",
+                           "famille":  "disjoncteur",
+                           "reference":  "406776",
+                           "designation":  "DNX³4500 disjoncteur 1P+N 25 A courbe C, bornes à vis",
+                           "poles":  "1P+N",
+                           "calibre":  25,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://www.legrand.fr/pro/catalogue/31309-uni-neutre-230-v-courbe-c/disjoncteur-dnx3-4500-visvis-un-230v-25a-45ka-courbe-c-1-mod",
+                           "image":  "https://www.legrand.fr/sites/default/files/ecat/th_406776-LEGRAND-1000.jpg.webp"
+                       },
+                       {
+                           "id":  "le.406775",
+                           "famille":  "disjoncteur",
+                           "reference":  "406775",
+                           "designation":  "DNX³4500 disjoncteur 1P+N 20 A courbe C, bornes à vis",
+                           "poles":  "1P+N",
+                           "calibre":  20,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://www.legrand.fr/pro/catalogue/31309-uni-neutre-230-v-courbe-c/disjoncteur-dnx3-4500-visvis-un-230v-20a-45ka-courbe-c-1-mod",
+                           "image":  "https://www.legrand.fr/sites/default/files/ecat/th_406775-LEGRAND-1000.jpg.webp"
+                       },
+                       {
+                           "id":  "le.406772",
+                           "famille":  "disjoncteur",
+                           "reference":  "406772",
+                           "designation":  "DNX³4500 disjoncteur 1P+N 6 A courbe C, bornes à vis",
+                           "poles":  "1P+N",
+                           "calibre":  6,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://www.legrand.fr/pro/catalogue/31309-uni-neutre-230-v-courbe-c/disjoncteur-phaseneutre-dnx34500-6ka-arrivee-et-sortie-borne-a-vis-1pn-230v-6a-courbe-c-1-module",
+                           "image":  "https://www.legrand.fr/sites/default/files/ecat/th_406772-LEGRAND-1000.jpg.webp"
+                       },
+                       {
+                           "id":  "le.406773",
+                           "famille":  "disjoncteur",
+                           "reference":  "406773",
+                           "designation":  "DNX³4500 disjoncteur 1P+N 10 A courbe C, bornes à vis",
+                           "poles":  "1P+N",
+                           "calibre":  10,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://www.legrand.fr/pro/catalogue/31309-uni-neutre-230-v-courbe-c/disjoncteur-dnx3-4500-visvis-un-230v-10a-45ka-courbe-c-1-mod",
+                           "image":  "https://www.legrand.fr/sites/default/files/ecat/th_406773-LEGRAND-1000.jpg.webp"
+                       },
+                       {
+                           "id":  "le.406771",
+                           "famille":  "disjoncteur",
+                           "reference":  "406771",
+                           "designation":  "DNX³4500 disjoncteur 1P+N 2 A courbe C, bornes à vis",
+                           "poles":  "1P+N",
+                           "calibre":  2,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://www.legrand.fr/pro/catalogue/31309-uni-neutre-230-v-courbe-c/disjoncteur-phaseneutre-dnx34500-6ka-arrivee-et-sortie-borne-a-vis-1pn-230v-2a-courbe-c-1-module",
+                           "image":  "https://www.legrand.fr/sites/default/files/ecat/th_406771-LEGRAND-1000.jpg.webp"
+                       },
+                       {
+                           "id":  "le.406777",
+                           "famille":  "disjoncteur",
+                           "reference":  "406777",
+                           "designation":  "DNX³4500 disjoncteur 1P+N 32 A courbe C, bornes à vis",
+                           "poles":  "1P+N",
+                           "calibre":  32,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://www.legrand.fr/pro/catalogue/31309-uni-neutre-230-v-courbe-c/disjoncteur-dnx3-4500-visvis-un-230v-32a-45ka-courbe-c-1-mod",
+                           "image":  "https://www.legrand.fr/sites/default/files/ecat/th_406777-LEGRAND-1000.jpg.webp"
+                       },
+                       {
+                           "id":  "le.406805",
+                           "famille":  "disjoncteur",
+                           "reference":  "406805",
+                           "designation":  "DNX³4500 disjoncteur 1P+N 32 A courbe D, bornes à vis",
+                           "poles":  "1P+N",
+                           "calibre":  32,
+                           "courbe":  "D",
+                           "modules":  1,
+                           "source":  "https://www.legrand.fr/pro/catalogue/31310-uni-neutre-230-v-courbe-d/disjoncteur-dnx3-4500-visvis-un-230v-32-a-45-ka-courbe-d-1-mod",
+                           "image":  "https://www.legrand.fr/sites/default/files/ecat/th_406805-LEGRAND-1000.jpg.webp"
+                       },
+                       {
+                           "id":  "le.406782",
+                           "famille":  "disjoncteur",
+                           "reference":  "406782",
+                           "designation":  "DNX³4500 disjoncteur 1P+N 10 A courbe C, bornes automatiques",
+                           "poles":  "1P+N",
+                           "calibre":  10,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://www.legrand.fr/pro/catalogue/31309-uni-neutre-230-v-courbe-c/disjoncteur-dnx3-4500-autoauto-un-230v-10a-45ka-courbe-c-1-mod",
+                           "image":  "https://www.legrand.fr/sites/default/files/ecat/th_LG-406782-WEB-R.jpg.webp"
+                       },
+                       {
+                           "id":  "le.407700",
+                           "famille":  "disjoncteur",
+                           "reference":  "407700",
+                           "designation":  "DX³6000 disjoncteur 1P+N 16 A courbe C, 10 kA",
+                           "poles":  "1P+N",
+                           "calibre":  16,
+                           "courbe":  "C",
+                           "modules":  1,
+                           "source":  "https://www.legrand.fr/pro/catalogue/31336-uni-neutre-230-v/disjoncteur-dx36000-10ka-arrivee-haute-et-depart-bas-a-vis-un-230v-16a-courbe-c-1-module",
+                           "image":  "https://www.legrand.fr/sites/default/files/ecat/th_407700-LEGRAND-1000.jpg.webp"
+                       }
+                   ]
+}

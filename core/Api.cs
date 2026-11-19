@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 public static class Api
 {

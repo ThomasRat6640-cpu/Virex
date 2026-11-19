@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 
-namespace CalculLibre.Core;
+namespace Virex.Core;
 
 // MARK: - Géométrie de base (mêmes noms que CoreGraphics)
 

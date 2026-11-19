@@ -12,7 +12,7 @@
 - DMG universel v1.0 publié dans les releases GitHub.
 
 ## Cœur commun (14/11/2026, branche thomas/coeur-commun)
-- Tous les calculs sont dans `core/` (C# .NET 8) : 111 calculateurs + moteur P&ID. L'app Mac les appelle par `libCalculLibreCore.dylib` (NativeAOT, universel arm64 + x86_64).
+- Tous les calculs sont dans `core/` (C# .NET 8) : 111 calculateurs + moteur P&ID. L'app Mac les appelle par `libVirexCore.dylib` (NativeAOT, universel arm64 + x86_64).
 - Référence figée : `core.tests/reference/*.json`, générée par l'ancien Swift ; `dotnet test core.tests` = 131 tests (17 schémas P&ID).
 - Pièges Swift → C# déjà réglés dans `core/Sw.cs` : stride sans accumulation, « -0 » de NumberFormatter, arrondi au pair, Optional, intervalles, copies de structures (utiliser `.copy()`).
 - SDK .NET dans `~/.dotnet` (pas dans le PATH par défaut) ; outil gh dans `~/.local/bin`.
@@ -22,7 +22,7 @@
 - Changer un symbole ou le générateur change la référence : la régénérer avec `--pid-reference` ET `--reference` (les calculateurs solaires embarquent un schéma).
 - Cartouche : contenu dans `DXFExport.cartouche` (API `pid.cartouche`), dessiné par `SchemaRenderer.drawCartouche` côté Mac ; aperçu de la figure imprimée : `--snapshot <dossier> --pid "<texte>"` écrit `pid-note.png`.
 - Contrôler un DXF sans AutoCAD : `ezdxf` (Python) le lit et le dessine avec matplotlib ; il affiche les accents `\U+00E9` tels quels, AutoCAD les décode.
-- Nouveau symbole : l'ajouter dans `core/PidSymbols.cs` (et `allCases`), dans l'énumération `SymbolKind` de `Sources/CalculLibre/Core/Schema.swift`, et dans `groupes()` de `PidCalc.cs` s'il n'est pas traversant.
+- Nouveau symbole : l'ajouter dans `core/PidSymbols.cs` (et `allCases`), dans l'énumération `SymbolKind` de `Sources/Virex/Core/Schema.swift`, et dans `groupes()` de `PidCalc.cs` s'il n'est pas traversant.
 
 ## Pertes de charge (15/11/2026)
 - Règles de Thomas : la puissance se calcule (déperditions, besoins), la HMT sort du tableau des pertes de charge ou d'un relevé de pressions ; ne jamais les annoncer sans base. Radiateur = té de réglage à la sortie, jamais de vanne d'équilibrage.
@@ -40,7 +40,7 @@
 - Moteur : llama.cpp, programme `llama-server` (version figée b12359). Modèle : Qwen3.5 4B en GGUF Q4_K_M (2,7 Go) + `vision.gguf` (0,7 Go), licence Apache 2.0, dépôt Hugging Face `unsloth/Qwen3.5-4B-GGUF`.
 - Ces fichiers sont dans `ia/` (ignoré par git : GitHub refuse plus de 100 Mo par fichier). `tools/telecharger_ia.sh` les télécharge une fois et vérifie les empreintes SHA-256.
 - `build_app.sh` et `make_dmg.sh` copient `ia/` dans `Contents/Resources/ia` (clone APFS `cp -c`, pas de place perdue). Le DMG pèse donc environ 3,5 Go.
-- `Sources/CalculLibre/Core/MoteurIA.swift` : lance `llama-server` à la première demande sur 127.0.0.1:47811, l'arrête quand l'app quitte. Appel `POST /v1/chat/completions`.
+- `Sources/Virex/Core/MoteurIA.swift` : lance `llama-server` à la première demande sur 127.0.0.1:47811, l'arrête quand l'app quitte. Appel `POST /v1/chat/completions`.
 - Sert à 3 endroits : lecture d'un plan papier (`PlanPapier.lire`, API en ligne en secours seulement si l'IA n'est pas livrée), « Reformuler avec l'IA » (`PlanPapier.reformuler`), « Demander à l'IA » de l'accueil (`Assistant.demanderIA`, réponse JSON : reponse, calculateurs, schema).
 - Essais sans ouvrir l'app, depuis le dossier du projet : `--ia "<demande>"`, `--plan <fichier>` ou `--plan "<texte à reformuler>"`.
 - L'IA ne calcule rien et ne donne aucun chiffre : elle renvoie vers un calculateur ou rend un texte pour le générateur du cœur.
@@ -77,8 +77,21 @@
 - Référence : les entrées retirées sont enlevées de `reference.json` ligne par ligne (même mise en forme), aucun résultat changé.
 - PR 4 et 10 fusionnées dans `main` le 19/11.
 
+## Réunification Virex (19/11/2026, branche thomas/virex)
+- Branches réunies dans une seule : enzo/exports (interface Windows complète, cartouches, saisie rapide, exports), ethan/carte-solaire,
+  ethan/tableau-realise (électricité, catalogues), ethan/installation, enzo/ci-mac, thomas/release-coeur, et la branche Virex (logo, slogan).
+  Conflits réglés en gardant les deux côtés ; piège : une fusion automatique a laissé une signature en double dans Snapshot.cs (Windows).
+- Nom Virex partout (dossiers, espaces de noms, libVirexCore.dylib, Virex.app = fr.virex.app, Virex.exe). Slogan exact de Thomas :
+  « La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet ».
+- IA : plus aucun service en ligne ni Ollama, ni sur Mac ni sur Windows ; Windows passe par core/Ia.cs (PlanPapier.cs réécrit).
+  core/IaSavoir.cs = savoir de lecture HYDRO (tiré de ~/Documents/Hydraulique 2D/.claude/rules). Pompes doubles dans la fiche (« ×2 »).
+- Lecture d'un plan par le petit modèle : le nombre de générateurs et de départs est bon sur le plan d'eau glacée de référence, mais il
+  invente encore des puissances et lit mal certains textes. Les plans de chauffage dessinés par l'app restent difficiles. Relire toujours.
+- Un Mac ne compile pas l'app Windows (XamlCompiler.exe) : lancer la vérification GitHub à la main sur une branche
+  (`gh workflow run CI --ref <branche>`), elle ne part seule que sur une PR ou sur main.
+
 ## À faire / idées
-- Plan papier : `Sources/CalculLibre/Core/PlanPapier.swift` (appel HTTP à l'API Messages, modèle `claude-opus-5-5`, clé dans le trousseau, jamais dans le dépôt). L'IA ne dessine pas : elle rend un texte pour le générateur. Prochaine étape possible : qu'elle rende aussi la topologie (qui est relié à quoi).
+- Plan papier : `Sources/Virex/Core/PlanPapier.swift` (appel HTTP à l'API Messages, modèle `claude-opus-5-5`, clé dans le trousseau, jamais dans le dépôt). L'IA ne dessine pas : elle rend un texte pour le générateur. Prochaine étape possible : qu'elle rende aussi la topologie (qui est relié à quoi).
 - Pompe de la boucle solaire non calculée.
 - Schémas : plusieurs ballons tampons, plusieurs générateurs en parallèle, champs du cartouche modifiables.
 - Édition plus simple : poser un symbole sur un tuyau en cliquant, supprimer un organe et recoller, ⌘Z, ⌘D.

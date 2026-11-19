@@ -1,15 +1,19 @@
 name: CI
-# Vérifie que le cœur commun donne les mêmes résultats sur Windows et macOS, et que l'app Windows compile.
+# Vérifie que le cœur commun donne les mêmes résultats et que l'app Windows compile.
+# Sur une PR : Windows seulement (Thomas teste le Mac en local). Sur main : Windows et macOS.
+# « push » est limité à main pour ne pas lancer deux fois les tests d'une branche qui a une PR.
 on:
   push:
-    branches: [main, 'thomas/**', 'enzo/**']
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   coeur:
     strategy:
+      fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["windows-latest"]') || fromJSON('["windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -25,4 +29,4 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - run: dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -c Release -r win-x64
+      - run: dotnet build windows/Virex.Windows/Virex.Windows.csproj -c Release -r win-x64
