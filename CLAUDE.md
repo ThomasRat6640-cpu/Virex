@@ -63,6 +63,8 @@ DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build --scratch-path "$H
 ./build_app.sh        # installe ~/Applications/Virex.app (cœur et IA embarqués)
 ./make_dmg.sh 1.2     # fabrique dist/Virex-1.2.dmg (universel, environ 3,5 Go avec l'IA)
 ```
+Publier une version : GitHub refuse un fichier de plus de 2 Go dans une release, or l'app avec l'IA pèse environ 3,5 Go. Partager le DMG
+ou l'installateur autrement (clé USB, lien de partage), ou publier l'app sans `ia/` avec le mode d'emploi de `tools/telecharger_ia.*`.
 Avant toute PR : `dotnet test core.tests` réussi ; côté Mac, selftest à 0 échec ; côté Windows, l'app compile.
 La vérification GitHub (`.github/workflows/ci.yml`) teste le cœur et compile l'app Windows sur chaque PR.
 
@@ -79,7 +81,7 @@ La vérification GitHub (`.github/workflows/ci.yml`) teste le cœur et compile l
 ## Mettre son poste à jour vers Virex (Enzo, Ethan : une seule fois)
 Le dépôt et l'app ont changé de nom le 19/11/2026 ; tout le travail des trois branches est réuni dans `main`.
 1. Dans le dossier actuel du projet : `git remote set-url origin https://github.com/ThomasRat6640-cpu/Virex.git`, puis `git fetch --prune`,
-   `git switch main`, `git pull`. Les anciennes branches déjà fusionnées sont supprimées sur GitHub : repartir de `main` pour tout nouveau travail.
+   `git switch main`, `git pull`. Toutes les anciennes branches sont fusionnées dans `main` : ne plus travailler dessus, repartir de `main` pour tout nouveau travail.
    (Si le dossier local a des modifications non envoyées : les mettre de côté avec `git stash` avant, puis `git stash pop` sur une nouvelle branche.)
 2. Facultatif : renommer le dossier local du projet en `Virex` (fermer Visual Studio et Claude Code avant), puis rouvrir Claude Code dedans.
 3. Données de l'app Windows (profil, projets, cartouches) : dans `%AppData%`, renommer l'ancien dossier de l'appli (celui qui porte l'ancien nom)
