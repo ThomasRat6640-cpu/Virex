@@ -1,0 +1,13 @@
+! Antigel non dit : le circuit est dessiné en eau ; à préciser s'il peut geler (eau glycolée).
+· Production : 2 groupes froids en parallèle, 600 kW, eau glacée 7/12 °C, une pompe avec filtre et clapet par groupe
+· Collecteurs aller et retour verticaux, un départ par ligne
+· Départ « CTA 1 » : ballon froid, pompe à vitesse variable, vase et soupape, 1 batterie froide avec vanne d'équilibrage et vanne 2 voies
+· Départ « Tunnel » : ballon froid, pompe à vitesse variable, vase et soupape, 3 batteries froides avec vanne d'équilibrage et vanne 2 voies
+· Départ « Ventilos bureaux » : ballon froid, pompe à vitesse variable, vase et soupape, 4 batteries froides avec vanne d'équilibrage et vanne 2 voies
+? Chaque départ a son ballon froid : découplage entre les pompes des groupes et la pompe du départ.
+POMPE P gf1 : 44,52 m³/h, HMT 5,96 mCE, indice Ballon Tunnel
+POMPE P gf2 : 44,52 m³/h, HMT 5,96 mCE, indice Ballon Tunnel
+POMPE P1 : 25,81 m³/h, HMT 5,17 mCE, indice CTA 1
+POMPE P2 : 41,29 m³/h, HMT 4,65 mCE, indice Tunnel 3
+POMPE P3 : 10,32 m³/h, HMT 5,48 mCE, indice Ventilos bureaux 4
+HMT 5,96 mCE, débit pompe 44 521 L/h, 202 symboles, 221 liaisons

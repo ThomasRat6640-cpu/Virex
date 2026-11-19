@@ -1,0 +1,17 @@
+· Production : 3 générateurs en cascade (chaudière gaz), une pompe de charge, un clapet et une vanne d'équilibrage par générateur, 450 kW, régime 70/55 °C
+· Vase commun relié à chaque générateur par une conduite d'expansion qu'aucune vanne ne coupe
+· Découplage : bouteille de découplage
+· Départ « Radiateurs nord » : 8 radiateurs, pompe à vitesse variable et clapet, vanne 3 voies
+· Départ « Radiateurs sud » : 8 radiateurs, pompe à vitesse variable et clapet, vanne 3 voies
+· Départ « Plancher hall » : plancher chauffant, pompe et clapet, vanne 3 voies, thermostat de sécurité qui coupe la pompe
+· Départ « Aérothermes atelier » : 3 batteries (aerotherme), pompe à vitesse variable et clapet
+? Régime non dit : 70/55 °C (défaut, à vérifier).
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+POMPE P ch1 : 1,48 m³/h, HMT 2,64 mCE, indice Bouteille
+POMPE P ch2 : 1,48 m³/h, HMT 2,73 mCE, indice Bouteille
+POMPE P ch3 : 1,48 m³/h, HMT 2,77 mCE, indice Bouteille
+POMPE P 1 : 0,7 m³/h, HMT 3,1 mCE, indice R1.8
+POMPE P 2 : 0,7 m³/h, HMT 3,35 mCE, indice R2.8
+POMPE P 3 : 0,7 m³/h, HMT 5,85 mCE, indice Plancher hall
+POMPE P 4 : 1,75 m³/h, HMT 4,79 mCE, indice Aérothermes atelier 2
+HMT 5,85 mCE, débit pompe 700 L/h, 226 symboles, 264 liaisons

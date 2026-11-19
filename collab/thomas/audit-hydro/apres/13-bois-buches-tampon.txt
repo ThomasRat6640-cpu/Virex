@@ -1,0 +1,9 @@
+· Production : chaudière bûches, 30 kW, régime 70/55 °C
+· Protection retour : vanne 3 voies anti-retour froid sur le retour chaudière, décharge thermique raccordée
+· Découplage : ballon tampon 4 piquages
+· Départ « Radiateurs » : 8 radiateurs, pompe à vitesse variable et clapet
+? Régime non dit : 70/55 °C (défaut, à vérifier).
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+POMPE P prim : 0,81 m³/h, HMT 3,05 mCE, indice Tampon
+POMPE P 1 : 0,7 m³/h, HMT 1,12 mCE, indice R1.8
+HMT 3,05 mCE, débit pompe 805 L/h, 96 symboles, 105 liaisons

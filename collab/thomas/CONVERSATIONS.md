@@ -147,3 +147,15 @@ Résumé des séances, du plus ancien au plus récent.
 - Fait : 22 fiches de montages courants (`collab/thomas/audit-hydro/fiches/`), schémas générés sans IA, images relues, `collab/thomas/AUDIT-HYDRO.md` (verdict par fiche, 17 défauts, proposition `core/Hydro/` et format des règles, règle de sécurité soupape/vase à valider). Sources dans `~/Virex-sources/` (hors dépôt).
 - Vérifié : `dotnet test core.tests` 152/152 au départ (rien changé depuis). Bilan : 3 bons, 6 à revoir, 13 faux ; le contrôle actuel ne signale rien.
 - Reste : avis de Thomas sur l'audit, l'emplacement, le format des règles et la règle soupape/vase ; R4, R8, R22 (Belimo), R19, R20 (TLV), R24 (Grundfos) à enregistrer depuis un navigateur.
+
+## 19/11/2026 — Refonte hydraulique (branche thomas/hydro-refonte)
+- Demande : la grosse mise à jour hydraulique en une fois (socle core/Hydro, défauts D1 à D17, domaines, IA, Mac, issue Enzo, PR, fusion, puis CLAUDE.md).
+- Fait : `core/Hydro/` (Regles.cs : 71 règles dont 29 contrôles, 14 points « À trancher » ; Topologie.cs ; Verificateur.cs ; Fiche.cs avec « non dit » ;
+  Briques : chauffage, sécurité, ECS, eau glacée, vapeur, assemblage). 10 symboles (vapeur, bois, pompe double…), 3 rôles (récupération, vapeur,
+  condensats). Générateur par mots mis aux mêmes règles. IA : savoir par domaine tiré des règles, consigne avec un exemple du domaine.
+  Mac : contrôle hydraulique sous le schéma ; note PDF : tableau du contrôle et mention « schéma de principe proposé ».
+- Vérifié : 267 tests du cœur ; selftest Mac 65/0 ; 22 fiches sans bloquant ; 27 schémas piégés tous détectés ; 5 descriptions lues par l'IA (10 à 23 s).
+- Références régénérées depuis l'app Mac : pid-reference (symboles, schémas du générateur, note) ; reference.json seulement sol.cesi et sol.simulation (légende « rose »).
+- Pas fait : un commit et un selftest par domaine (les domaines ont été écrits ensemble ; commits rangés par domaine, seul l'état final est testé) ;
+  bipasse, free-cooling, solaire autovidangeable, ECS instantanée, banc de lecture Éduscol ; app Windows (issue pour Enzo).
+- Reste : relecture des images par Thomas, décisions « À trancher », CLAUDE.md (branche thomas/claude-md).

@@ -1,11 +1,14 @@
 # Audit hydraulique de Virex — phase 0
 
+> **Mise à jour du 19/11/2026 (refonte, branche `thomas/hydro-refonte`)** : les défauts D1 à D17 sont corrigés ou rangés dans « À trancher ».
+> Les 22 fiches donnent un schéma sans bloquant : voir `audit-hydro/AVANT-APRES.md`. Règles et vérificateur : `core/Hydro/`.
+
 Date : 19/11/2026. Branche : `thomas/hydro-audit`. Aucun code modifié.
 
 ## Comment l'audit a été fait
 - 22 fiches écrites à la main, une par montage courant : `collab/thomas/audit-hydro/fiches/`.
 - Chaque fiche passe directement par le cœur, sans l'IA : `Virex --snapshot <dossier> --fiche '<json>'`.
-- Images et sorties texte : `collab/thomas/audit-hydro/images/` (une image et un `.txt` par fiche).
+- Images et sorties texte : `collab/thomas/audit-hydro/avant/` (une image et un `.txt` par fiche).
 - Point de départ : `dotnet test core.tests` = **152 réussis, 0 échec**.
 - Les règles citées avec une page ont été relues dans la source. Les autres portent « source à chercher » : elles seront vérifiées dans la phase du domaine.
 

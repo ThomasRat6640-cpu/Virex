@@ -1,0 +1,17 @@
+! Logique ECS dessinée selon la pratique courante : à valider avant chantier.
+· Production : sous-station (échangeur), vanne 2 voies de régulation au primaire, 150 kW, régime 80/60 °C
+· Découplage : bouteille de découplage
+· Départ « Bâtiment A » : 10 radiateurs, pompe à vitesse variable et clapet
+· Départ « Bâtiment B » : 10 radiateurs, pompe à vitesse variable et clapet
+· Départ « CTA » : 1 batterie (cta), pompe à vitesse variable et clapet
+· Ballon ECS de 1000 L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique, charge par pompe
+? Découplage non dit, circuits à températures ou à pompes différentes : bouteille de découplage, une pompe par circuit.
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+? Régime primaire non dit : débit primaire établi avec l'écart du secondaire (20 K), à reprendre avec le régime du réseau.
+? Puissance d'échange du ballon non donnée : 16 kW provisoires pour le débit de charge, à reprendre avec le calcul des besoins d'ECS.
+POMPE P prim : 4,11 m³/h, HMT 3 mCE, indice Bouteille
+POMPE P 1 : 0,66 m³/h, HMT 1,1 mCE, indice R1.8
+POMPE P 2 : 0,66 m³/h, HMT 1,4 mCE, indice R2.8
+POMPE P 3 : 1,32 m³/h, HMT 4,3 mCE, indice CTA
+POMPE P ECS : 0,94 m³/h, HMT 1,97 mCE, indice ECS 1000 L
+HMT 4,3 mCE, débit pompe 1318 L/h, 205 symboles, 231 liaisons
