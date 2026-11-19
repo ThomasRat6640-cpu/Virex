@@ -46,3 +46,21 @@ public class IaTests
         Assert.Equal(65, Catalog.all.Count);
     }
 }
+
+public class SavoirTests
+{
+    /// Le savoir donné à l'IA reste court et suit le domaine de la demande.
+    [Fact]
+    public void SavoirParDomaine()
+    {
+        Assert.Contains(Virex.Core.Hydro.Domaine.EauGlacee, SavoirHydro.domaines("2 GF de 400 kW et un tunnel"));
+        Assert.Contains(Virex.Core.Hydro.Domaine.Vapeur, SavoirHydro.domaines("chaudière vapeur et retour des condensats"));
+        var froid = PidCompose.consignePour("2 groupes froids, 3 CTA");
+        Assert.Contains("GF", froid);
+        Assert.DoesNotContain("Bûches, plaquettes", froid);
+        var bois = PidCompose.consignePour("chaudière à bûches 30 kW");
+        Assert.Contains("Bûches, plaquettes", bois);
+        Assert.True(froid.Length < 9000, $"consigne trop longue : {froid.Length} caractères");
+        Assert.Contains("non dit", PidCompose.consigneFiche);
+    }
+}

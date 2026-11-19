@@ -226,7 +226,7 @@ public static class Ia
     /// L'IA range la description (ou le plan) dans une fiche ; le cœur compose et trace le schéma.
     public static (Schema, SchemaGenerator.Comprehension) composer(string? description, byte[]? image = null, string? nom = null, string? dossier = null)
     {
-        var consigne = image != null ? PidCompose.consigneFiche + "\n\n" + SavoirHydro.lecture : PidCompose.consigneFiche;
+        var consigne = PidCompose.consignePour(description, plan: image != null);
         var question = image != null ? demandePlan : description ?? "";
         var aide = image != null ? "Essayez avec une photo plus nette, ou décrivez l'installation par écrit." : "Reformulez la description.";
         // Un petit modèle s'égare parfois dans une longue analyse : une deuxième demande, plus courte, le ramène à la fiche.
