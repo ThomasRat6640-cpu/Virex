@@ -37,6 +37,9 @@ sealed class CarteSolaireView : UserControl
     readonly Dictionary<string, List<Polygon>> parPays = new();
     readonly Dictionary<string, List<Polygon>> parRegion = new();
     readonly List<Polygon> frontiere = new();
+    /// Étiquettes posées sur un point de la carte, avec leur décalage en pixels d'écran (voir Appliquer).
+    readonly Dictionary<FrameworkElement, (double dx, double dy)> decalages = new();
+    void Ancrer(FrameworkElement e, global::Windows.Foundation.Point pos, double dx, double dy) { Canvas.SetLeft(e, pos.X); Canvas.SetTop(e, pos.Y); decalages[e] = (dx, dy); }
     readonly List<(FrameworkElement repere, bool toujours)> villesCarte = new();
     readonly Action<string, string>? choisirRegion;
     readonly AutoSuggestBox champAdresse = new() { PlaceholderText = "Ex. 12 rue des Lilas 63000 Clermont-Ferrand", QueryIcon = new SymbolIcon(Symbol.Find), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -91,7 +94,7 @@ sealed class CarteSolaireView : UserControl
             if (p.lon < LonMin || p.lon > LonMax || p.lat < LatMin || p.lat > LatMax) continue;
             var t = new TextBlock { Text = p.nom, FontSize = 9, FontStyle = global::Windows.UI.Text.FontStyle.Italic, Foreground = new SolidColorBrush(Color.FromArgb(255, 130, 136, 142)), IsHitTestVisible = false };
             var pos = Projeter(p.lon, p.lat);
-            Canvas.SetLeft(t, pos.X - 4 * p.nom.Length * 0.5); Canvas.SetTop(t, pos.Y - 6);
+            Ancrer(t, pos, -4 * p.nom.Length * 0.5, -6);
             nomsPays.Add(t);
             canvas.Children.Add(t);
         }
@@ -147,7 +150,7 @@ sealed class CarteSolaireView : UserControl
         {
             var t = new TextBlock { Text = $"{Fmt.n(d.penteOptimale, 0)}°", FontSize = 7.5, Foreground = new SolidColorBrush(Color.FromArgb(255, 60, 40, 20)), IsHitTestVisible = false };
             var pos = Projeter(d.lon, d.lat);
-            Canvas.SetLeft(t, pos.X - 7); Canvas.SetTop(t, pos.Y - 5);
+            Ancrer(t, pos, -7, -5);
             pentes[d.code] = t;
             canvas.Children.Add(t);
         }
@@ -160,7 +163,11 @@ sealed class CarteSolaireView : UserControl
             AutomationProperties.SetName(b, "Département de " + v.ville);
             b.Click += (_, _) => choisir(dep.code);
             var pos = Projeter(v.lon, v.lat);
-            Canvas.SetLeft(b, pos.X + 6); Canvas.SetTop(b, pos.Y - 18);
+            Ancrer(b, pos, 6, -11);
+            // Point noir sur la position exacte de la ville (le bouton est écrit juste à côté)
+            var point = new Ellipse { Width = 6, Height = 6, Fill = new SolidColorBrush(Color.FromArgb(255, 30, 30, 30)), Stroke = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255)), StrokeThickness = 1, IsHitTestVisible = false };
+            Ancrer(point, pos, -3, -3);
+            canvas.Children.Add(point);
             boutons[dep.code] = b;
             canvas.Children.Add(b);
         }
@@ -179,7 +186,8 @@ sealed class CarteSolaireView : UserControl
             ToolTipService.SetToolTip(repere, $"{v.nom} ({v.population:N0} habitants)".Replace(',', ' '));
             AutomationProperties.SetName(repere, "Ville : " + v.nom);
             var pos = Projeter(v.lon, v.lat);
-            Canvas.SetLeft(repere, pos.X - (v.capitale ? 3.5 : 2.5)); Canvas.SetTop(repere, pos.Y - 7);
+            // Le centre du point est exactement sur la ville (le nom est écrit à droite)
+            Ancrer(repere, pos, -(v.capitale ? 3.5 : 2.5), -7);
             var ville = v;
             repere.Tapped += (_, e) =>
             {
@@ -371,13 +379,18 @@ sealed class CarteSolaireView : UserControl
         // Épingle, villes et inclinaisons gardent leur taille à l'écran ; traits des départements aussi
         var inverse = new ScaleTransform { ScaleX = 1 / zoom, ScaleY = 1 / zoom };
         epingle.RenderTransform = inverse;
-        foreach (var b in boutons.Values) b.RenderTransform = inverse;
-        foreach (var t in pentes.Values) t.RenderTransform = inverse;
-        foreach (var t in nomsPays) t.RenderTransform = inverse;
+        // Étiquettes ancrées : décalage en pixels d'écran puis réduction autour du point de la carte (elles ne glissent plus en zoomant)
+        foreach (var (e, (dx, dy)) in decalages)
+        {
+            var g = new TransformGroup();
+            g.Children.Add(new TranslateTransform { X = dx, Y = dy });
+            g.Children.Add(new ScaleTransform { ScaleX = 1 / zoom, ScaleY = 1 / zoom });
+            e.RenderTransform = g;
+        }
         foreach (var p in bordsPays) p.StrokeThickness = 0.6 / zoom;
         foreach (var p in frontiere) p.StrokeThickness = 3 / zoom;
         // Villes : taille constante à l'écran ; les moins grandes n'apparaissent qu'en zoomant
-        foreach (var (repere, toujours) in villesCarte) { repere.RenderTransform = inverse; repere.Visibility = toujours || zoom >= 3 ? Visibility.Visible : Visibility.Collapsed; }
+        foreach (var (repere, toujours) in villesCarte) { repere.Visibility = toujours || zoom >= 3 ? Visibility.Visible : Visibility.Collapsed; }
         foreach (var (code, polys) in parDep)
             foreach (var p in polys) p.StrokeThickness = (code == departementChoisi ? 1.6 : 0.5) / zoom;
     }
