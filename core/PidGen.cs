@@ -46,7 +46,7 @@ public static partial class PidGen
         public static readonly List<string> pieces = ["sejour", "salon", "salle a manger", "cuisine", "chambre", "ch", "sdb", "salle de bain", "salle d eau", "wc", "bureau", "entree", "couloir", "palier", "dressing", "buanderie", "cellier", "garage", "veranda", "mezzanine", "atelier"];
         /// Consigne donnée à l'IA en ligne qui lit un plan papier (photo, scan, PDF) : elle rend une description
         /// dans les mots que le générateur comprend. La même consigne sert au Mac et à Windows.
-        public const string consigneLecturePlan = """
+        public static readonly string consigneLecturePlan = """
             Tu es hydraulicien en génie climatique. On te montre un schéma hydraulique ou frigorifique : croquis à la main, photo de plan ou schéma de fabricant.
             Lis-le et décris l'installation en français, sur UNE seule ligne, avec uniquement les mots de cette liste, séparés par des virgules :
             - production : « chaudière gaz », « chaudière fioul », « chaudière granulés », « pompe à chaleur », « sous-station réseau de chaleur », « groupe froid eau glacée » ;
@@ -373,10 +373,13 @@ public static partial class PidGen
             public sealed record o(SymbolKind k, string? lab = null, double? kv = null) : Org;
             public sealed record pique(SymbolKind k, string info = "") : Org;
             public sealed record espace(double e) : Org;
+            /// Té nommé posé sur la chaîne (point de départ d'une dérivation dessinée ensuite).
+            public sealed record te(string nom) : Org;
         }
         public sealed class B {
             public Schema s;
             public UUID? piquageVase;
+            public Dictionary<string, UUID> tes = new();
             public B(Schema s) {
                 this.s = s;
             }
@@ -424,28 +427,40 @@ public static partial class PidGen
                         link(prev, new Ref(id: id, port: 0), role);
                         prev = new Ref(id: id, port: 1);
                         break; }
+                      case Org.te(var nom): {
+                        var n = noeud(x, y);
+                        link(prev, new Ref(id: n, port: 0), role);
+                        prev = new Ref(id: n, port: 0);
+                        tes[nom] = n;
+                        break; }
                       case Org.pique(var k, var info): {
                         var n = noeud(x, y);
                         link(prev, new Ref(id: n, port: 0), role);
                         prev = new Ref(id: n, port: 0);
                         var horiz = d == Dir.droite || d == Dir.gauche;
-                        var depart = new Ref(id: n, port: 0);
-                        var dec = 0.0;
-                        if (k == SymbolKind.vase) {
-                            piquageVase = n;
-                            var v = put(SymbolKind.vanne, horiz ? x : x + 30, horiz ? y + 30 : y, rot: horiz ? 90 : 0);
-                            link(depart, new Ref(id: v, port: 0), role);
-                            depart = new Ref(id: v, port: 1);
-                            dec = 50;
-                        }
-                        var h = Double(k == SymbolKind.soupape ? 20 : k.half.height) + dec;
+                        if (k == SymbolKind.vase) { piquageVase = n; vase(n, x, y, horiz, info, role); break; }
+                        var h = Double(k == SymbolKind.soupape ? 20 : k.half.height);
                         var (ix, iy, r) = horiz ? (x, y + h, 0) : (x + h, y, 270);
-                        var id = put(k, ix, iy, rot: r, info: k == SymbolKind.vase ? info + ", vanne cadenassée" : info);
-                        link(depart, new Ref(id: id, port: 0), role);
+                        var id = put(k, ix, iy, rot: r, info: info);
+                        link(new Ref(id: n, port: 0), new Ref(id: id, port: 0), role);
                         break; }
                     }
                 }
                 return (prev, x, y);
+            }
+            /// Vase d'expansion piqué sur un té : vanne condamnée (cadenas), puis le vase et son robinet de purge pour contrôler le gonflage
+            /// sans dépose (R1 p. 61). Le volume vient du calculateur, sinon « à calculer ».
+            public UUID vase(UUID n, double x, double y, bool horiz, string info, PipeRole role) {
+                var v = put(SymbolKind.vanne, horiz ? x : x + 30, horiz ? y + 30 : y, rot: horiz ? 90 : 0, info: "condamnée (cadenas)");
+                link(new Ref(id: n, port: 0), new Ref(id: v, port: 0), role);
+                var m = noeud(horiz ? x : x + 54, horiz ? y + 54 : y);
+                link(new Ref(id: v, port: 1), new Ref(id: m, port: 0), role);
+                var pg = put(SymbolKind.vanneNF, horiz ? x + 30 : x + 54, horiz ? y + 54 : y - 30, rot: horiz ? 0 : 270, label: "Purge VE", info: "contrôle du gonflage");
+                link(new Ref(id: m, port: 0), new Ref(id: pg, port: 0), role);
+                var (ix, iy, r) = horiz ? (x, y + 88, 0) : (x + 88, y, 270);
+                var id = put(SymbolKind.vase, ix, iy, rot: r, info: info);
+                link(new Ref(id: m, port: 0), new Ref(id: id, port: 0), role);
+                return id;
             }
             public CGPoint port(Ref r) {
                 return SchemaGeo.port(s.item(r.id)!, r.port);
@@ -467,6 +482,7 @@ public static partial class PidGen
                 b.s.temperature = (c.regimeDepart + c.regimeRetour) / 2;
                 chauffage(b, c);
             }
+            elaguer(b.s);
             autoTes(b.s);
             autoDN(b.s);
             autoKvs(b.s);
@@ -474,34 +490,16 @@ public static partial class PidGen
             return (b.s, c);
         }
         /// Contrôle d'un schéma selon la doctrine hydraulique : renvoie les points à corriger (liste vide = rien à signaler).
-        public static List<string> controler(Schema s) {
-            List<string> @out = [];
-            if (s.kind != SchemaKind.hydraulique) {
-                return @out;
+        /// Retire les tés restés en bout de conduite (aucun départ n'y est piqué) : une conduite s'arrête au dernier piquage.
+        static void elaguer(Schema s) {
+            while (s.items.FirstOrDefault(i => i.kind == SymbolKind.noeud && s.pipes.Count(p => p.role != PipeRole.signal && (p.from == i.id || p.to == i.id)) <= 1) is {} n) {
+                s.pipes.RemoveAll(p => p.from == n.id || p.to == n.id);
+                s.items.Remove(n);
             }
-            var tuyaux = s.pipes.filter(a0 => a0.role != PipeRole.signal);
-            foreach (var p in s.items.filter(a0 => a0.kind == SymbolKind.pompe)) {
-                var suite = tuyaux.filter(a0 => (a0.from == p.id && a0.fromPort == 1) || (a0.to == p.id && a0.toPort == 1)).map(a0 => s.item(a0.from == p.id ? a0.to : a0.from));
-                if (!suite.contains(a0 => a0?.kind == SymbolKind.clapet)) {
-                    @out.append($"Pompe {p.label} : pas de clapet anti-retour collé à son refoulement.");
-                }
-            }
-            // Les vannes en bout de réseau (arrivée d'un réseau de chaleur, vidange) ont un côté libre : c'est normal.
-            foreach (var it in s.items.filter(a0 => a0.kind != SymbolKind.noeud && a0.kind != SymbolKind.regulateur && a0.kind != SymbolKind.vanne && a0.kind != SymbolKind.vanneNF && a0.kind != SymbolKind.ballon)) {
-                var libres = toList(range(0, min(2, it.kind.ports.count()))).filter(k => PidCalc.groupes(it.kind).contains(g => g.contains(k)) && !tuyaux.contains(a0 => (a0.from == it.id && a0.fromPort == k) || (a0.to == it.id && a0.toPort == k)));
-                if (!libres.isEmpty()) {
-                    @out.append($"{it.kind.nom} {it.label} : un raccord n'est relié à rien (une boucle doit être fermée).");
-                }
-            }
-            var generateur = s.items.contains(a0 => a0.kind == SymbolKind.chaudiere || a0.kind == SymbolKind.pac || a0.kind == SymbolKind.groupeFroid || a0.kind == SymbolKind.capteurSolaire);
-            if (generateur && !s.items.contains(a0 => a0.kind == SymbolKind.vase)) {
-                @out.append("Circuit fermé sans vase d'expansion.");
-            }
-            if (generateur && !s.items.contains(a0 => a0.kind == SymbolKind.soupape)) {
-                @out.append("Générateur sans soupape de sécurité.");
-            }
-            return @out;
         }
+        /// Contrôle d'un schéma : textes des bloquants et des avertissements du vérificateur hydraulique (core/Hydro/Verificateur.cs).
+        /// Liste vide = rien à signaler. La liste structurée (règle, gravité, organe, source) : Hydro.Verificateur.verifier.
+        public static List<string> controler(Schema s) => Hydro.Verificateur.textes(s);
         public static void chauffage(B b, Comprehension c) {
             var yA = 300.0;
             var yR = 160.0;
@@ -533,7 +531,7 @@ public static partial class PidGen
                 retourProd = new Ref(id: g, port: 0);
             }
             var p0 = b.port(departProd);
-            List<Org> orgsDep = [new Org.pique(SymbolKind.soupape, "3 bar"), new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.pique(SymbolKind.purgeur)];
+            List<Org> orgsDep = [Hydro.Briques.soupape("3 bar"), new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.pique(SymbolKind.purgeur)];
             if (c.decouplage != null) {
                 orgsDep.AddRange([new Org.o(SymbolKind.pompe, "P prim"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)]);
             } else {
@@ -558,6 +556,11 @@ public static partial class PidGen
                     b.link(new Ref(id: pv_, port: 1), new Ref(id: pu, port: 0), PipeRole.aller);
                     var vd = b.put(SymbolKind.vanneNF, bx, (yA + yR) / 2 - 82, rot: 270, label: "Vidange");
                     b.link(new Ref(id: dec, port: 5), new Ref(id: vd, port: 0), PipeRole.retour);
+                    // Vannes sur les piquages secondaires du tampon (vanne collée à chaque équipement)
+                    var (a1, _, _) = b.chaine(collA, bx + 24, (yA + yR) / 2 + 34, Dir.droite, [new Org.o(SymbolKind.vanne)], PipeRole.aller, pas: 36);
+                    var vr = b.put(SymbolKind.vanne, bx + 60, (yA + yR) / 2 - 34, rot: 180);
+                    b.link(new Ref(id: vr, port: 1), collR, PipeRole.retour);
+                    collA = a1; collR = new Ref(id: vr, port: 0);
                 }
                 xCollecteur = bx + 90;
             } else {
@@ -572,7 +575,7 @@ public static partial class PidGen
             var nR0 = b.noeud(x, yR);
             aNoeuds.append(nA0);
             rNoeuds.append(nR0);
-            if (c.decouplage == null && !c.radiateurs.isEmpty()) {
+            if (c.decouplage == null && (!c.radiateurs.isEmpty() || !c.batteries.isEmpty())) {
                 var sd = b.put(SymbolKind.soupapeDiff, x, (yA + yR) / 2 + 20, rot: 270, label: "SD", info: "réglée au ΔP nominal");
                 b.link(new Ref(id: nA0, port: 0), new Ref(id: sd, port: 0), PipeRole.aller);
                 b.link(new Ref(id: sd, port: 1), new Ref(id: nR0, port: 0), PipeRole.retour);
@@ -590,7 +593,7 @@ public static partial class PidGen
                 List<Org> orgs = [new Org.o(SymbolKind.vanne)];
                 if (pompeParCircuit) {
                     // Derrière un découplage, chaque colonne est un circuit avec sa pompe et son clapet
-                    orgs = [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, colonnes.count() > 1 ? $"P rad {(k + 1)}" : "P rad"), new Org.o(SymbolKind.clapet)];
+                    orgs = [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, colonnes.count() > 1 ? $"P rad {(k + 1)}" : "P rad"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)];
                 }
                 var (bas, _, yb) = b.chaine(new Ref(id: nA, port: 0), cx, yA, Dir.haut, orgs, PipeRole.aller, pas: 40);
                 var prevA = bas;
@@ -626,12 +629,14 @@ public static partial class PidGen
                 aNoeuds.append(nA);
                 var (v3Out, _, yv) = b.chaine(new Ref(id: nA, port: 0), cx, yA, Dir.haut, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanne3V, $"V3V {(k + 1)}")], PipeRole.aller, pas: 42);
                 var v3 = v3Out.id;
-                var (sortie, _, ys) = b.chaine(v3Out, cx, yv, Dir.haut, [new Org.o(SymbolKind.pompe, $"P PC{(k + 1)}"), new Org.o(SymbolKind.clapet), new Org.pique(SymbolKind.sonde), new Org.pique(SymbolKind.aquastat, "55 °C"), new Org.o(SymbolKind.vanne)], PipeRole.aller, pas: 40);
+                var (sortie, _, ys) = b.chaine(v3Out, cx, yv, Dir.haut, [new Org.o(SymbolKind.pompe, $"P PC{(k + 1)}"), new Org.o(SymbolKind.clapet), new Org.pique(SymbolKind.sonde), new Org.pique(SymbolKind.aquastat, $"55 °C · {Hydro.Briques.defaut}"), new Org.o(SymbolKind.vanne)], PipeRole.aller, pas: 40);
                 var pl = b.put(SymbolKind.plancher, cx + 24, ys + 40 + 18, label: pc.nom, kW: pc.kW, dT: 5, info: $"{(Fmt.n(pc.kW, 1))} kW");
                 b.link(sortie, new Ref(id: pl, port: 0), PipeRole.aller);
                 var xr = cx + 48;
-                var ta = b.put(SymbolKind.vanneTA, xr, ys, rot: 270);
-                b.link(new Ref(id: pl, port: 1), new Ref(id: ta, port: 0), PipeRole.retour);
+                var vpl = b.put(SymbolKind.vanne, xr, ys, rot: 270);
+                b.link(new Ref(id: pl, port: 1), new Ref(id: vpl, port: 0), PipeRole.retour);
+                var ta = b.put(SymbolKind.vanneTA, xr, ys - 40, rot: 270);
+                b.link(new Ref(id: vpl, port: 1), new Ref(id: ta, port: 0), PipeRole.retour);
                 var nb = b.noeud(xr, yv);
                 b.link(new Ref(id: ta, port: 1), new Ref(id: nb, port: 0), PipeRole.retour);
                 b.link(new Ref(id: nb, port: 0), new Ref(id: v3, port: 2), PipeRole.retour);
@@ -648,7 +653,7 @@ public static partial class PidGen
                 var nA = b.noeud(cx, yA);
                 b.link(new Ref(id: aNoeuds.last()!, port: 0), new Ref(id: nA, port: 0), PipeRole.aller);
                 aNoeuds.append(nA);
-                List<Org> orgsBat = pompeParCircuit ? [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P bat"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanneTA)] : [new Org.espace(40), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanneTA)];
+                List<Org> orgsBat = pompeParCircuit ? [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P bat"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanneTA)] : [new Org.espace(40), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanneTA)];
                 var (h, _, yh) = b.chaine(new Ref(id: nA, port: 0), cx, yA, Dir.haut, orgsBat, PipeRole.aller, pas: 40);
                 var bt = b.put(SymbolKind.batterieChaude, cx + 40, yh + 70, label: bat.nom, kW: bat.kW, dT: dT, info: $"{(Fmt.n(bat.kW, 1))} kW");
                 b.link(h, new Ref(id: bt, port: 0), PipeRole.aller);
@@ -664,7 +669,7 @@ public static partial class PidGen
                 var nA = b.noeud(cx, yA);
                 b.link(new Ref(id: aNoeuds.last()!, port: 0), new Ref(id: nA, port: 0), PipeRole.aller);
                 aNoeuds.append(nA);
-                List<Org> orgsECS = c.decouplage != null ? [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P ECS"), new Org.o(SymbolKind.clapet)] : [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanne2VMot, "Priorité ECS"), new Org.o(SymbolKind.clapet)];
+                List<Org> orgsECS = c.decouplage != null ? [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P ECS"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)] : [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanne2VMot, "Priorité ECS"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)];
                 var (fin, xf, _) = b.chaine(new Ref(id: nA, port: 0), cx, yA, Dir.droite, orgsECS, PipeRole.aller, pas: 40);
                 var bx = xf + 70;
                 var bal_ = b.put(SymbolKind.ballon, bx, yA - 32, label: $"ECS {(Fmt.n(c.ballonL, 0))} L", kW: min(c.puissance ?? 20, 20) * 0.8, dT: 15, info: $"{(Fmt.n(c.ballonL, 0))} L");
@@ -692,7 +697,7 @@ public static partial class PidGen
                     b.link(new Ref(id: rNoeuds [i], port: 0), new Ref(id: rNoeuds [i - 1], port: 0), PipeRole.retour);
                 }
             }
-            List<Org> retourOrgs = [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.desembouer), new Org.pique(SymbolKind.vase, $"{(Fmt.n(max(8, (c.puissance ?? 20) * 0.6).rounded(), 0))} L"), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.vanne)];
+            List<Org> retourOrgs = [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.desembouer), new Org.te("vidange"), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.vase, Hydro.Briques.volumeVase(0, c.regimeDepart))];
             if (c.decouplage != null) {
                 b.link(new Ref(id: nR0, port: 0), collR, PipeRole.retour);
                 var (finR, _, _) = b.chaine(retourDebut.Item1, retourDebut.Item2 + 40, yR, Dir.gauche, retourOrgs, PipeRole.retour, pas: 38);
@@ -701,12 +706,14 @@ public static partial class PidGen
                 var (finR, _, _) = b.chaine(new Ref(id: nR0, port: 0), xCollecteur, yR, Dir.gauche, retourOrgs, PipeRole.retour, pas: 38);
                 b.link(finR, retourProd, PipeRole.retour);
             }
-            if (((b.piquageVase) is {} pv) && ((b.s.item(pv)) is {} nv)) {
-                var ef = b.put(SymbolKind.eauFroide, nv.x - 150, yR - 70, label: "EF");
-                var (fr, _, _) = b.chaine(new Ref(id: ef, port: 0), nv.x - 130, yR - 70, Dir.droite, [new Org.o(SymbolKind.disconnecteur), new Org.o(SymbolKind.vanneNF, "Remplissage")], PipeRole.ef, pas: 42);
-                b.link(fr, new Ref(id: nv.id, port: 0), PipeRole.ef);
+            if (b.tes.TryGetValue("vidange", out var tv) && b.s.item(tv) is {} nvd) {
+                var vdg = b.put(SymbolKind.vanneNF, nvd.x, nvd.y - 32, rot: 270, label: "Vidange");
+                b.link(new Ref(id: tv, port: 0), new Ref(id: vdg, port: 0), PipeRole.retour);
             }
+            if ((b.piquageVase) is {} pv) Hydro.Briques.remplissage(b, pv, yR - 70);
+            Hydro.Briques.cablerAquastats(b);
             cablerRegulation(b, x: xCollecteur + 60, y: yR - 120);
+            Hydro.Briques.finirPompes(b);
         }
         public static void cablerRegulation(B b, double x, double y) {
             var dejaCables = new HashSet<string>(b.s.pipes.filter(a0 => a0.role == PipeRole.signal).flatMap(a0 => new[] { a0.from, a0.to }.ToList()));
@@ -737,24 +744,7 @@ public static partial class PidGen
                 b.link(new Ref(id: rg, port: aGauche ? 1 : 2), c, PipeRole.signal, bend: bend);
             }
         }
-        public static void sanitaire(B b, UUID bal, double bx, Comprehension c) {
-            var pEF = b.port(new Ref(id: bal, port: 3));
-            var pECS = b.port(new Ref(id: bal, port: 2));
-            var ef = b.put(SymbolKind.eauFroide, bx + 290, pEF.y, rot: 180, label: "EF réseau");
-            var (fin, _, _) = b.chaine(new Ref(id: ef, port: 0), bx + 270, pEF.y, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.detendeurPression, "RP 3 bar"), new Org.pique(SymbolKind.manometre), new Org.espace(4)], PipeRole.ef, pas: 38);
-            var nMit = b.noeud(bx + 140, pEF.y);
-            b.link(fin, new Ref(id: nMit, port: 0), PipeRole.ef);
-            var gs = b.put(SymbolKind.groupeSecu, bx + 84, pEF.y, rot: 180, label: "GS 7 bar");
-            b.link(new Ref(id: nMit, port: 0), new Ref(id: gs, port: 0), PipeRole.ef);
-            b.link(new Ref(id: gs, port: 1), new Ref(id: bal, port: 3), PipeRole.ef);
-            var mt = b.put(SymbolKind.mitigeur, bx + 140, pECS.y + 50, label: "Mitigeur", info: "50 °C");
-            b.link(new Ref(id: bal, port: 2), new Ref(id: mt, port: 0), PipeRole.ecs);
-            b.link(new Ref(id: nMit, port: 0), new Ref(id: mt, port: 2), PipeRole.ef);
-            var pu = b.put(SymbolKind.puisage, bx + 230, pECS.y + 50, label: "Vers les points de puisage");
-            b.link(new Ref(id: mt, port: 1), new Ref(id: pu, port: 0), PipeRole.ecs);
-            var sb = b.put(SymbolKind.sonde, bx + 24 + 16, b.port(new Ref(id: bal, port: 6)).y, rot: 270, label: "S ballon");
-            b.link(new Ref(id: bal, port: 6), new Ref(id: sb, port: 0), PipeRole.ecs);
-        }
+        public static void sanitaire(B b, UUID bal, double bx, Comprehension c) => Hydro.Briques.sanitaire(b, bal, bx, c, c.bouclageECS);
         public static void solaire(B b, UUID bal, Comprehension c) {
             var pIn = b.port(new Ref(id: bal, port: 4));
             var pOut = b.port(new Ref(id: bal, port: 5));
@@ -766,7 +756,11 @@ public static partial class PidGen
             b.link(new Ref(id: bal, port: 5), new Ref(id: n0, port: 0), PipeRole.retour);
             var n1 = b.noeud(xa, yS);
             b.link(new Ref(id: n0, port: 0), new Ref(id: n1, port: 0), PipeRole.retour);
-            var (fin, xf, _) = b.chaine(new Ref(id: n1, port: 0), xa, yS, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P sol"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.debitmetre), new Org.pique(SymbolKind.vase, "18 L"), new Org.pique(SymbolKind.soupape, "6 bar"), new Org.pique(SymbolKind.manometre)], PipeRole.retour, pas: 36);
+            var (fin, xf, _) = b.chaine(new Ref(id: n1, port: 0), xa, yS, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P sol"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.debitmetre), new Org.te("vidsol"), new Org.pique(SymbolKind.vase, Hydro.Briques.volumeVase(0, 0)), Hydro.Briques.soupape("6 bar"), new Org.pique(SymbolKind.manometre)], PipeRole.retour, pas: 36);
+            if (b.tes.TryGetValue("vidsol", out var tvs) && b.s.item(tvs) is { } nvs) {
+                var vds = b.put(SymbolKind.vanneNF, nvs.x, nvs.y - 32, rot: 270, label: "Vidange solaire");
+                b.link(new Ref(id: tvs, port: 0), new Ref(id: vds, port: 0), PipeRole.retour);
+            }
             var cs = b.put(SymbolKind.capteurSolaire, xf - 80, yS + 170, label: $"Capteurs {(Fmt.n(c.surfaceSolaire, 1))} m²", kW: ps, dT: 10);
             b.link(fin, new Ref(id: cs, port: 0), PipeRole.retour);
             var top = b.port(new Ref(id: cs, port: 1));
@@ -774,7 +768,10 @@ public static partial class PidGen
             b.link(new Ref(id: cs, port: 1), new Ref(id: np, port: 0), PipeRole.aller);
             var pu = b.put(SymbolKind.purgeur, top.x + 40, top.y + 22);
             b.link(new Ref(id: np, port: 0), new Ref(id: pu, port: 0), PipeRole.aller);
-            b.link(new Ref(id: np, port: 0), new Ref(id: bal, port: 4), PipeRole.aller, bend: Double(pIn.x - 10));
+            // Vanne au raccord du ballon (R14 p. 13), sur une descente qui ne croise pas le retour du serpentin
+            var vb = b.put(SymbolKind.vanne, pIn.x - 36, pIn.y - 32, rot: 90);
+            b.link(new Ref(id: np, port: 0), new Ref(id: vb, port: 0), PipeRole.aller, bend: Double(pIn.x - 36));
+            b.link(new Ref(id: vb, port: 1), new Ref(id: bal, port: 4), PipeRole.aller, bend: Double(pIn.x - 12));
             var s1 = b.put(SymbolKind.sonde, top.x + 10, top.y + 30, label: "S1 capteur");
             var rs = b.put(SymbolKind.regulateur, xf - 200, yS + 60, label: "Régul. solaire");
             b.link(new Ref(id: rs, port: 2), new Ref(id: s1, port: 1), PipeRole.signal, bend: Double(b.port(new Ref(id: s1, port: 1)).x) + 16);
@@ -795,9 +792,9 @@ public static partial class PidGen
             b.s.items.last()!.mirror = true;
             var tp = b.put(SymbolKind.ballonTampon, tx, ty, label: "Tampon EG");
             var pg = b.port(new Ref(id: gf, port: 1));
-            var (d1, _, _) = b.chaine(new Ref(id: gf, port: 1), pg.x + 10, ty - 34, Dir.droite, [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.thermometre), new Org.pique(SymbolKind.soupape, "3 bar")], PipeRole.egAller, pas: 46);
+            var (d1, _, _) = b.chaine(new Ref(id: gf, port: 1), pg.x + 10, ty - 34, Dir.droite, [Hydro.Briques.soupape("3 bar"), new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.thermometre)], PipeRole.egAller, pas: 46);
             b.link(d1, new Ref(id: tp, port: 1), PipeRole.egAller);
-            var (r1, _, _) = b.chaine(new Ref(id: tp, port: 0), tx - 24, ty + 34, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.pompe, "P prim"), new Org.o(SymbolKind.clapet), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.vanne)], PipeRole.egRetour, pas: 36);
+            var (r1, _, _) = b.chaine(new Ref(id: tp, port: 0), tx - 24, ty + 34, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.pompe, "P prim"), new Org.o(SymbolKind.clapet), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.vanne), new Org.te("exp")], PipeRole.egRetour, pas: 36);
             b.link(r1, new Ref(id: gf, port: 0), PipeRole.egRetour);
             var (s1, xs, _) = b.chaine(new Ref(id: tp, port: 3), tx + 24, ty - 34, Dir.droite, [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.pompe, "P sec"), new Org.o(SymbolKind.clapet), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.vanne)], PipeRole.egAller, pas: 36);
             var prevA = s1;
@@ -820,18 +817,22 @@ public static partial class PidGen
                 b.link(new Ref(id: rNodes [i], port: 0), new Ref(id: rNodes [i - 1], port: 0), PipeRole.egRetour);
             }
             if ((rNodes.first()) is {} f) {
-                b.link(new Ref(id: f, port: 0), new Ref(id: tp, port: 2), PipeRole.egRetour);
+                var vr = b.put(SymbolKind.vanne, tx + 50, ty + 34, rot: 180);
+                b.link(new Ref(id: f, port: 0), new Ref(id: vr, port: 0), PipeRole.egRetour);
+                b.link(new Ref(id: vr, port: 1), new Ref(id: tp, port: 2), PipeRole.egRetour);
             }
-            var pv = b.put(SymbolKind.vanne, tx, ty + 84, rot: 90);
-            b.link(new Ref(id: tp, port: 4), new Ref(id: pv, port: 0), PipeRole.egRetour);
-            var nE = b.noeud(tx, ty + 120);
-            b.link(new Ref(id: pv, port: 1), new Ref(id: nE, port: 0), PipeRole.egRetour);
+            // Ballon : purgeur derrière sa vanne, vidange ; le groupe reste relié au vase par une conduite d'expansion (décision Thomas)
+            var nT = b.noeud(tx, ty + 76);
+            b.link(new Ref(id: tp, port: 4), new Ref(id: nT, port: 0), PipeRole.egRetour);
+            var pv = b.put(SymbolKind.vanne, tx, ty + 106, rot: 90);
+            b.link(new Ref(id: nT, port: 0), new Ref(id: pv, port: 0), PipeRole.egRetour);
             var pu = b.put(SymbolKind.purgeur, tx, ty + 142);
-            b.link(new Ref(id: nE, port: 0), new Ref(id: pu, port: 0), PipeRole.egRetour);
-            var ve = b.put(SymbolKind.vase, tx + 50, ty + 142, info: "50 L");
-            b.link(new Ref(id: nE, port: 0), new Ref(id: ve, port: 0), PipeRole.egRetour);
+            b.link(new Ref(id: pv, port: 1), new Ref(id: pu, port: 0), PipeRole.egRetour);
             var vd = b.put(SymbolKind.vanneNF, tx, ty - 84, rot: 270, label: "Vidange");
             b.link(new Ref(id: tp, port: 5), new Ref(id: vd, port: 0), PipeRole.egAller);
+            Hydro.Briques.vaseCommun(b, [b.tes["exp"]], Hydro.Briques.volumeVase(0, 0), PipeRole.egRetour);
+            Hydro.Briques.remplissage(b, b.piquageVase!, b.s.item(b.piquageVase!)!.y - 70);
+            Hydro.Briques.finirPompes(b);
         }
         public static void frigo(B b, Comprehension c) {
             var P = c.puissance ?? 5;
