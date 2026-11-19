@@ -159,3 +159,11 @@ Résumé des séances, du plus ancien au plus récent.
 - Pas fait : un commit et un selftest par domaine (les domaines ont été écrits ensemble ; commits rangés par domaine, seul l'état final est testé) ;
   bipasse, free-cooling, solaire autovidangeable, ECS instantanée, banc de lecture Éduscol ; app Windows (issue pour Enzo).
 - Reste : relecture des images par Thomas, décisions « À trancher », CLAUDE.md (branche thomas/claude-md).
+
+## 19/11/2026 — CLAUDE.md à jour après la refonte (branche thomas/claude-md)
+- Demande : CLAUDE.md juste et complet pour Enzo et Ethan (chiffres, core/Hydro, règles et vérificateur, sécurité, sources, chiffres par défaut,
+  mise à jour Windows de la semaine, annonces), TABLEAU à jour, chaque commande Mac vérifiée.
+- Fait : CLAUDE.md, `collab/annonces/README.md`, TABLEAU. PR 29 (refonte) fusionnée avant ; la vérification GitHub n'a pas tourné (facturation du compte).
+- Vérifié : dotnet test 267/0, build_native, swift build, selftest 65/0, --ia, --snapshot --fiche (texte et json), --pid, --reference et
+  --pid-reference (vers un dossier de travail), telecharger_ia.sh, build_app.sh (app installée), make_dmg.sh 1.2 (dist/Virex-1.2.dmg, 3,3 Go).
+- À noter : `--ia` sur la bouteille de découplage répond faux (« chocs thermiques et vibrations ») : l'assistant de l'accueil est à revoir.
