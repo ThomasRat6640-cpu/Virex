@@ -17,6 +17,14 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Framewor
 cp core/out/libCalculLibreCore.dylib "$APP/Contents/Frameworks/"
 lipo -create "$ARM/release/CalculLibre" "$X86/x86_64-apple-macosx/release/CalculLibre" -output "$APP/Contents/MacOS/CalculLibre"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+# IA embarquée : moteurs llama.cpp (Apple Silicon et Intel) + modèle. Sans elle, le DMG n'a pas d'IA.
+if [ -f ia/modele.gguf ]; then
+  mkdir -p "$APP/Contents/Resources/ia"
+  cp -c ia/modele.gguf ia/vision.gguf "$APP/Contents/Resources/ia/"
+  cp -cR ia/moteur-arm64 ia/moteur-x64 "$APP/Contents/Resources/ia/"
+else
+  echo "Dossier ia/ absent : lancer tools/telecharger_ia.sh avant de fabriquer le DMG." >&2; exit 1
+fi
 cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -33,7 +41,7 @@ cat > "$APP/Contents/Info.plist" <<PL
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSHumanReadableCopyright</key><string>Thomas RAT et Enzo DEMAILLY, Licence Pro TEFER</string>
+<key>NSHumanReadableCopyright</key><string>Thomas RAT, Enzo DEMAILLY et Ethan DILLY, Licence Pro TEFER</string>
 </dict></plist>
 PL
 xattr -cr "$APP"
@@ -41,7 +49,7 @@ codesign --force --deep -s - "$APP"
 ln -s /Applications "$STAGE/Applications"
 cat > "$STAGE/LISEZ-MOI.txt" <<TXT
 CalculLibre $VERSION
-Par Thomas RAT et Enzo DEMAILLY, Licence Pro TEFER.
+Par Thomas RAT, Enzo DEMAILLY et Ethan DILLY, Licence Pro TEFER.
 
 Installation
 1. Glisser CalculLibre dans le dossier Applications.

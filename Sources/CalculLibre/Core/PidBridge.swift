@@ -180,6 +180,13 @@ enum SchemaGenerator {
         let r = PidJSON.call("pid.generate", nil, extra) as? [String: Any]
         return (PidJSON.decode(r?["schema"]) ?? Schema(name: nom ?? "Schéma"), comp(r?["comprehension"]))
     }
+    /// Schéma composé pièce par pièce depuis une fiche (générateurs, découplage, circuits, ECS) : tracé fait par le cœur.
+    static func composer(_ fiche: [String: Any], nom: String? = nil) -> (Schema, Comprehension) {
+        var extra: [String: Any] = ["fiche": fiche]
+        if let nom { extra["nom"] = nom }
+        let r = PidJSON.call("pid.compose", nil, extra) as? [String: Any]
+        return (PidJSON.decode(r?["schema"]) ?? Schema(name: nom ?? "Schéma"), comp(r?["comprehension"]))
+    }
     static func autoDN(_ s: inout Schema) {
         if let n = PidJSON.decode(PidJSON.call("pid.autoDN", s)) { s.pipes = n.pipes }
     }

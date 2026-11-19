@@ -478,6 +478,9 @@ public static partial class PidCalc
                 foreach (var t in terminaux) {
                     affecter(t, q: debitTerminal(t, fl));
                 }
+                // Pompes des circuits secondaires : elles ne peuvent pas être aussi une pompe primaire.
+                // (Une même pompe primaire peut charger plusieurs ballons : un ballon par départ sur des collecteurs.)
+                var pompesSecondaires = new HashSet<string>(cycles.map(a0 => a0.p.id));
                 foreach (var d in s.items) {
                     if (!(new[] { SymbolKind.bouteilleMelange, SymbolKind.ballonTampon }.ToList().contains(d.kind))) continue;
                     var qSec = cycles.filter(a0 => a0.items.contains(d.id)).reduce(0.0, (a0, a1) => a0 + a1.q);
@@ -487,15 +490,27 @@ public static partial class PidCalc
                     var dd = d.copy();
                     dd.puissance = 1;
                     var grp = groupes(d.kind) [0];
-                    (SchemaItem, (List<(UUID, bool)> pipes, List<UUID> items, double L))? best = default;
+                    // Générateurs en cascade : chaque pompe de charge qui boucle sur le découplage porte sa part du débit primaire.
+                    List<(SchemaItem, (List<(UUID, bool)> pipes, List<UUID> items, double L))> primaires = [];
                     foreach (var p_ in pompes) {
-                        if (!(!cycles.contains(a0 => a0.p.id == p_.id))) continue;
-                        if (((cycle(p_, dd, tGroupe: [grp [0], grp [1]])) is {} c_) && (best == null || c_.L < best.Value.Item2.L)) {
-                            best = (p_, c_);
+                        if (pompesSecondaires.Contains(p_.id)) continue;
+                        if ((cycle(p_, dd, tGroupe: [grp [0], grp [1]])) is {} c_) {
+                            primaires.Add((p_, c_));
                         }
                     }
-                    if (best is var (p, c) && p != null) {
-                        cycles.append((d, p, qSec * 1.15, c.pipes, c.items));
+                    if (primaires.Count > 0) {
+                        // Le chemin le plus court d'abord (c'est lui qui était seul retenu avant la cascade)
+                        primaires = primaires.OrderBy(a0 => a0.Item2.L).ToList();
+                        // Part de chaque pompe de charge : au prorata de la puissance de son générateur quand toutes sont connues,
+                        // à parts égales sinon (générateurs supposés identiques).
+                        double puiss((List<(UUID, bool)> pipes, List<UUID> items, double L) c) => c.items.Select(id => itemsById.get(id)).Where(it => it != null && (it.kind == SymbolKind.chaudiere || it.kind == SymbolKind.pac || it.kind == SymbolKind.groupeFroid)).Sum(it => it!.puissance);
+                        var parts = primaires.Select(a0 => puiss(a0.Item2)).ToList();
+                        var total = parts.Sum();
+                        var prorata = parts.All(x => x > 0);
+                        for (int k = 0; k < primaires.Count; k++) {
+                            var (p, c) = primaires [k];
+                            cycles.append((d, p, qSec * 1.15 * (prorata ? parts [k] / total : 1.0 / primaires.Count), c.pipes, c.items));
+                        }
                         terminaux.append(d);
                     }
                 }

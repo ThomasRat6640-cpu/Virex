@@ -1,0 +1,95 @@
+// Schémas composés depuis une fiche (PidCompose) : la doctrine hydraulique doit être respectée quel que soit le montage.
+using System.Text.Json.Nodes;
+using CalculLibre.Core;
+using Xunit;
+using static CalculLibre.Core.PidCalc;
+using static CalculLibre.Core.PidGen;
+
+public class ComposeTests
+{
+    static (Schema, SchemaGenerator.Comprehension) Composer(string json) => PidCompose.composer(PidCompose.lire((JsonObject)JsonNode.Parse(json)!), "Essai");
+
+    public static IEnumerable<object[]> Fiches => new[]
+    {
+        """{"generateurs":[{"type":"chaudiere gaz","kW":24}],"decouplage":"aucun","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":4,"pompe":false}],"ecs":{"ballon_L":200}}""",
+        """{"generateurs":[{"type":"chaudiere gaz","kW":60},{"type":"chaudiere gaz","kW":60}],"decouplage":"bouteille","circuits":[{"nom":"Radiateurs RDC","emetteur":"radiateur","nombre":12},{"nom":"Plancher étage","emetteur":"plancher chauffant"},{"nom":"CTA","emetteur":"CTA","kW":30,"organes_en_plus":["filtre","compteur energie"]}],"ecs":{"ballon_L":500,"bouclage":true}}""",
+        """{"generateurs":[{"type":"pompe a chaleur","kW":12}],"decouplage":"ballon tampon","regime":"45/40","circuits":[{"nom":"Plancher bas","emetteur":"plancher chauffant","vanne3V":true},{"nom":"Radiateurs haut","emetteur":"radiateur","nombre":5,"organes_en_plus":["désemboueur","vanne equilibrage","thermometre"]}]}""",
+        """{"generateurs":[{"type":"chaudiere fioul"},{"type":"chaudiere fioul"},{"type":"chaudiere fioul"}],"circuits":[{"nom":"Mélangé","emetteur":"radiateur","nombre":"9","vanne3V":"oui","organes_en_plus":["filtre","manometre","compteur energie","desemboueur","vanne equilibrage"]},{"emetteur":"aerotherme","nombre":2,"kW":40}],"ecs":{"ballon_L":300,"solaire_m2":6}}""",
+        """{"generateurs":[{"type":"sous-station","kW":80}],"circuits":[{"emetteur":"radiateur","nombre":1,"kW":2}]}""",
+        // Eau glacée : 2 groupes froids, collecteurs, 3 départs avec ballon froid
+        """{"generateurs":[{"type":"groupe froid","kW":300},{"type":"groupe froid","kW":300}],"circuits":[{"nom":"Tunnel 1","emetteur":"batterie froide","nombre":4},{"nom":"CTA atelier","emetteur":"CTA","nombre":2,"kW":80},{"nom":"Tunnel 2","emetteur":"batterie froide","nombre":2,"organes_en_plus":["compteur energie"]}]}""",
+        // Écarts de forme d'une IA : une chaîne à la place d'une liste, un seul circuit sans crochets
+        """{"generateurs":{"type":"chaudiere fioul","kW":40},"decouplage":"aucun","regime":"","circuits":{"nom":"RDC","emetteur":"radiateur","nombre":6,"organes_en_plus":"filtre"},"ecs":{"ballon_L":300},"remarques":""}""",
+    }.Select(f => new object[] { f });
+
+    [Theory]
+    [MemberData(nameof(Fiches))]
+    public void LaDoctrineEstRespectee(string fiche)
+    {
+        var (s, c) = Composer(fiche);
+        Assert.NotEmpty(s.items);
+        // Aucune remarque du contrôle : clapet au refoulement de chaque pompe, boucles fermées, vase et soupape
+        Assert.Empty(SchemaGenerator.controler(s));
+        // Chaque tuyau relie deux organes qui existent
+        Assert.All(s.pipes, p => { Assert.NotNull(s.item(p.from)); Assert.NotNull(s.item(p.to)); });
+        // Aucun organe posé sur un autre
+        var poses = s.items.Where(i => i.kind != SymbolKind.noeud).ToList();
+        for (int a = 0; a < poses.Count; a++)
+            for (int b = a + 1; b < poses.Count; b++)
+                Assert.False(Math.Abs(poses[a].x - poses[b].x) < 12 && Math.Abs(poses[a].y - poses[b].y) < 12, $"{poses[a].label} et {poses[b].label} sont superposés");
+        // Le calcul hydraulique aboutit : chaque émetteur a un chemin jusqu'à une pompe
+        var r = SchemaCalc.compute(s);
+        Assert.NotEmpty(r.pompes);
+        Assert.NotEmpty(c.lignes);
+    }
+
+    [Fact]
+    public void CascadeUnePompeEtUnClapetParGenerateur()
+    {
+        var (s, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz","kW":60},{"type":"chaudiere gaz","kW":60}],"circuits":[{"emetteur":"radiateur","nombre":6}]}""");
+        Assert.Equal(2, s.items.Count(i => i.kind == SymbolKind.chaudiere));
+        Assert.Equal(2, s.items.Count(i => i.label.StartsWith("P ch")));
+        Assert.Contains(s.items, i => i.kind == SymbolKind.bouteilleMelange);
+        Assert.Equal(6, s.items.Count(i => i.kind == SymbolKind.radiateur));
+    }
+
+    [Fact]
+    public void CascadeDebitAuProrataDesPuissances()
+    {
+        // 80 kW + 40 kW : la pompe de la grosse chaudière porte deux fois plus de débit
+        var (s, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz","kW":80},{"type":"chaudiere gaz","kW":40}],"circuits":[{"emetteur":"radiateur","nombre":6}]}""");
+        var p = SchemaCalc.compute(s).pompes.Where(x => x.pompe.label.StartsWith("P ch")).OrderBy(x => x.pompe.label).ToList();
+        Assert.Equal(2, p.Count);
+        Assert.Equal(2.0, p[0].debit / p[1].debit, 2);
+        // Puissances inconnues : parts égales
+        var (s2, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz"},{"type":"chaudiere gaz"}],"circuits":[{"emetteur":"radiateur","nombre":6}]}""");
+        var p2 = SchemaCalc.compute(s2).pompes.Where(x => x.pompe.label.StartsWith("P ch")).ToList();
+        Assert.Equal(p2[0].debit, p2[1].debit, 3);
+    }
+
+    [Fact]
+    public void OrganesEnPlusSurLeBonDepart()
+    {
+        var (s, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz","kW":30}],"decouplage":"bouteille","circuits":[{"emetteur":"radiateur","nombre":3},{"emetteur":"CTA","kW":20,"organes_en_plus":["filtre","compteur energie"]}]}""");
+        Assert.Single(s.items, i => i.kind == SymbolKind.filtre);
+        Assert.Single(s.items, i => i.kind == SymbolKind.compteurCalo);
+    }
+
+    [Fact]
+    public void FicheVideOuFroid()
+    {
+        var (vide, c) = Composer("{}");
+        Assert.Empty(vide.items); Assert.NotEmpty(c.lignes);
+        var (froid, _) = Composer("""{"generateurs":[{"type":"groupe froid","kW":50},{"type":"groupe froid","kW":50}],"circuits":[{"emetteur":"batterie froide","nombre":3},{"emetteur":"CTA","nombre":2}]}""");
+        Assert.Equal(2, froid.items.Count(i => i.kind == SymbolKind.groupeFroid));
+        Assert.Equal(2, froid.items.Count(i => i.kind == SymbolKind.ballonTampon));
+        Assert.Equal(5, froid.items.Count(i => i.kind == SymbolKind.batterieFroide));
+        // Chaque groupe porte la moitié du débit primaire
+        var pg = SchemaCalc.compute(froid).pompes.Where(p => p.pompe.label.StartsWith("P gf")).ToList();
+        Assert.Equal(2, pg.Count);
+        Assert.Equal(pg[0].debit, pg[1].debit, 3);
+        // Les groupes chargent TOUS les ballons : leur débit total dépasse celui des départs (primaire > secondaires)
+        var sec = SchemaCalc.compute(froid).pompes.Where(p => !p.pompe.label.StartsWith("P gf")).Sum(p => p.debit);
+        Assert.True(pg.Sum(p => p.debit) > sec, "débit primaire inférieur aux secondaires");
+    }
+}

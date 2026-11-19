@@ -98,3 +98,16 @@ Résumé des séances, du plus ancien au plus récent.
   - app installée dans `~/Applications` par `./build_app.sh`.
 - Vérifié : 131 tests, selftest 111/0, note PDF relue page par page, planche des symboles.
 - Non vérifié : les nouveaux écrans dans l'app ouverte (Thomas doit la quitter et la relancer).
+
+## 16/11/2026 — IA locale sans clé (branche thomas/ia-locale)
+- Demande : intégrer le modèle qwen3.5:4b installé sur le Mac (Ollama) dans l'app : schémas, barre d'accueil. But : une IA interne, sans clé d'accès, sans internet.
+- Fait : `Core/MoteurIA.swift` (appel du moteur local sur 127.0.0.1). Plan papier lu par l'IA locale (l'API en ligne ne sert plus qu'en secours). Bouton « Reformuler avec l'IA » dans les schémas. Bouton « Demander à l'IA » dans la barre d'accueil (courte réponse + calculateurs à ouvrir).
+- Testé en ligne de commande (`--ia`, `--plan`) : ça marche, réponse en 5 à 30 s. Le petit modèle se trompe parfois sur un plan (radiateurs lus comme planchers, bouclage inventé) : Thomas relit toujours avant de dessiner.
+- Suite, même jour — Thomas : « l'IA doit être dans l'app, pas ailleurs ». Fait : moteur llama.cpp (`llama-server`) + modèle Qwen3.5 4B en GGUF copiés dans le .app (`Contents/Resources/ia`). `tools/telecharger_ia.sh` remplit `ia/` (hors dépôt, 3,4 Go). L'app lance le moteur à la première demande et l'arrête en quittant. Ollama n'est plus utilisé.
+- Vérifié : app installée (3,2 Go) lancée depuis un autre dossier, Ollama arrêté : `--ia` et `--plan` répondent (18 à 26 s la première fois), signature valide, selftest 111/0, aucun moteur ne reste allumé.
+- Non vérifié : les boutons dans l'app ouverte ; le DMG (`make_dmg.sh` non relancé, environ 3,5 Go) ; le moteur Intel ; un Mac autre que celui de Thomas.
+- Reste : Windows (même moteur en `.exe`, appel à écrire en C#).
+- Suite, même jour — Thomas : « je veux que l'IA dessine directement, pas une phrase pour un schéma tout fait ». Essai graphe (organes + liaisons) : raté avec ce petit modèle. Retenu : l'IA remplit une fiche, le cœur compose pièce par pièce (`core/PidCompose.cs`, bouton « Composer avec l'IA »). Cascade de générateurs, organes par départ, débit primaire partagé entre pompes de charge.
+- Vérifié : 140 tests du cœur (8 nouveaux, références inchangées), selftest 111/0, 2 descriptions libres passées par l'IA puis tracées (13 à 25 s), planches relues à l'œil par Claude. Non vérifié : jugement de Thomas sur les planches, bouton dans l'app ouverte, version Windows.
+- Suite, même jour — Thomas compare son plan d'eau glacée et celui rendu par l'app : pas bon. Il veut aussi que « Redessiner le schéma » passe par l'IA, et que l'IA soit mieux instruite. Fait : eau glacée composée dans le cœur (groupes en parallèle, collecteurs verticaux, un ballon froid par départ), consigne de l'IA réécrite avec le vocabulaire du métier et 2 exemples, plan papier lu directement en fiche, bouton « Redessiner avec l'IA » dans l'éditeur.
+- Vérifié : 141 tests du cœur, références inchangées ; 8 descriptions libres bien rangées par l'IA ; le plan réel relu (2 groupes, 7 départs) et retracé. Non vérifié : boutons cliqués dans l'app ouverte ; avis de Thomas sur la nouvelle planche.

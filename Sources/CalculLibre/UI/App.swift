@@ -10,6 +10,7 @@ struct CalculLibreApp: App {
         Reference.runIfRequested()
         PidReference.runIfRequested()
         PlanPapier.runIfRequested()
+        Assistant.runIfRequested()
         SelfTest.runIfRequested()
         Snapshot.runIfRequested()
         NSApplication.shared.setActivationPolicy(.regular)

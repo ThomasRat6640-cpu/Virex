@@ -12,6 +12,15 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Framewor
 cp core/out/libCalculLibreCore.dylib "$APP/Contents/Frameworks/"
 cp "$BUILD/release/CalculLibre" "$APP/Contents/MacOS/"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+# IA embarquée : moteur llama.cpp de ce Mac + modèle (dossier ia/, rempli par tools/telecharger_ia.sh)
+if [ -f ia/modele.gguf ]; then
+  A=$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)
+  mkdir -p "$APP/Contents/Resources/ia"
+  cp -c ia/modele.gguf ia/vision.gguf "$APP/Contents/Resources/ia/"
+  cp -cR ia/moteur-$A "$APP/Contents/Resources/ia/"
+else
+  echo "Attention : dossier ia/ absent, l'app est construite SANS son IA. Lancer tools/telecharger_ia.sh."
+fi
 cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -34,5 +43,5 @@ xattr -cr "$APP"
 codesign --force --deep -s - "$APP"
 mkdir -p "$HOME/Applications"
 rm -rf "$HOME/Applications/CalculLibre.app"
-ditto "$APP" "$HOME/Applications/CalculLibre.app"
+cp -cR "$APP" "$HOME/Applications/CalculLibre.app"   # clone : le modèle de 3 Go n'est pas recopié
 echo "Installé : $HOME/Applications/CalculLibre.app"
