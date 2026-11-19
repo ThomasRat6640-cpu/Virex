@@ -11,11 +11,11 @@ Dépôt privé : https://github.com/ThomasRat6640-cpu/CalculLibre
 
 ## Architecture
 ```
-core/          Cœur commun C# .NET 8, sans interface graphique : les 62 calculateurs, les schémas P&ID, l'IA embarquée,
+core/          Cœur commun C# .NET 8, sans interface graphique : les 65 calculateurs, les schémas P&ID, l'IA embarquée,
                (génération depuis un texte, tronçons, HMT, vannes d'équilibrage, export DXF), les données
                des notes de calcul (résultats, vérifications, étapes, tableaux, diagrammes, schémas décrits).
 core.tests/    Tests du cœur : il doit donner exactement les résultats de référence
-               (reference/reference.json : 62 calculateurs, 1 734 cas ; reference/pid-reference.json : 17 schémas).
+               (reference/reference.json : 65 calculateurs, 1817 cas ; reference/pid-reference.json : 17 schémas).
 Sources/       Interface Mac (SwiftUI). Appelle le cœur compilé en bibliothèque native
                (core/out/libCalculLibreCore.dylib, par Core/CoreBridge.swift et Core/PidBridge.swift).
 windows/       Interface Windows (WinUI 3). Référence directement le projet core/ (même code C#).
@@ -48,7 +48,7 @@ Enzo est sur Windows : toutes ses commandes se font dans PowerShell, avec `winge
 8. **Décision technique (figée, ne pas la rediscuter).** Cœur commun C# .NET 8 dans `core/` ; interface Windows en **WinUI 3** dans `windows/CalculLibre.Windows` (le projet vide existe et affiche déjà la liste des calculateurs). Ne propose pas d'autre technologie : avance directement sur l'interface Windows, en suivant `windows/README.md`.
 
 ## Cohérence Mac / Windows
-- Les deux apps utilisent le même cœur : mêmes 62 calculateurs, même IA, mêmes chiffres, mêmes données de notes, même moteur P&ID.
+- Les deux apps utilisent le même cœur : mêmes 65 calculateurs, même IA, mêmes chiffres, mêmes données de notes, même moteur P&ID.
 - `core.tests` vérifie le cœur sur les 1 734 cas de référence et les 17 schémas types ; la vérification automatique GitHub (`.github/workflows/ci.yml`) le lance sur Windows et macOS, et compile l'app Windows.
 - La présentation (mise en page, PDF, dessin) est propre à chaque interface ; elle reste fidèle à l'app Mac.
 - Une correction de calcul se fait dans `core/` par une pull request ; l'autre est prévenu par la PR elle-même.
@@ -82,7 +82,7 @@ Enzo est sur Windows : toutes ses commandes se font dans PowerShell, avec `winge
 ## Construire et tester
 **Cœur (Windows et Mac)**
 ```
-dotnet test core.tests                       # 98 tests : 62 calculateurs, catalogue, symboles, 17 schémas P&ID, schémas composés, IA
+dotnet test core.tests                       # 101 tests : 65 calculateurs, catalogue, symboles, 17 schémas P&ID, schémas composés, IA
 ```
 **Windows (Enzo)**
 ```
@@ -92,7 +92,7 @@ dotnet build windows/CalculLibre.Windows/CalculLibre.Windows.csproj -c Release -
 ```
 core/build_native.sh                         # bibliothèque native universelle du cœur → core/out/libCalculLibreCore.dylib
 DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build --scratch-path "$HOME/Library/Developer/CalculLibre-build"
-"$HOME/Library/Developer/CalculLibre-build/debug/CalculLibre" --selftest /tmp/calcul-selftest     # 62 calculateurs, 0 échec
+"$HOME/Library/Developer/CalculLibre-build/debug/CalculLibre" --selftest /tmp/calcul-selftest     # 65 calculateurs, 0 échec
 "$HOME/Library/Developer/CalculLibre-build/debug/CalculLibre" --snapshot /tmp/shots --pid "chaudière gaz 24 kW, 4 radiateurs, ballon ECS 200 L"
 ./build_app.sh        # installe dans ~/Applications (cœur embarqué dans Contents/Frameworks)
 ./make_dmg.sh 1.1     # fabrique dist/CalculLibre-1.1.dmg (universel)
@@ -107,7 +107,7 @@ Avant toute PR : `dotnet test core.tests` réussi ; côté Mac, selftest à 0 é
 - `Sources/CalculLibre/UI/` : interface Mac. `Core/CoreBridge.swift`, `Core/PidBridge.swift` : appels au cœur. `BRIEF_AGENTS.md` : règles pour écrire un module de calcul (à appliquer désormais en C# dans `core/`).
 
 ## Règles métier
-- Périmètre : uniquement le métier de l'énergie. Pas de structure (béton, acier, bois), d'escaliers, de mécanique, d'acoustique ni de second œuvre.
+- Périmètre : uniquement le métier de l'énergie. Pas de structure (béton, acier, bois), d'escaliers, de mécanique ni de second œuvre. L'acoustique est gardée, rangée dans « Isolation ».
 - Doctrine hydraulique de Thomas : production à gauche, distribution à droite ; clapet collé au refoulement de chaque pompe ; vanne collée à chaque équipement ; découplage primaire/secondaire (débit primaire > secondaires) ; couleurs et calques HYDRO (aller rouge, retour orange, eau glacée violet/bleu foncé, EF vert).
 - Normes dans les références, jamais dans les titres.
 - Aucun nom de client réel dans le code ou les exemples.

@@ -38,9 +38,11 @@ public class IaTests
     [Fact]
     public void CatalogueDeLEnergie()
     {
-        // L'app ne garde que le métier de l'énergie : plus de structure, d'acoustique ni de second œuvre
-        Assert.DoesNotContain(Catalog.all, c => c.id.StartsWith("beton.") || c.id.StartsWith("esc.") || c.id.StartsWith("acou.") || c.id.StartsWith("reno.") || c.id.StartsWith("meca."));
+        // L'app ne garde que le métier de l'énergie : plus de structure ni de second œuvre.
+        // L'acoustique reste, rangée dans « Isolation » (bruit des installations, parois).
+        Assert.DoesNotContain(Catalog.all, c => c.id.StartsWith("beton.") || c.id.StartsWith("esc.") || c.id.StartsWith("reno.") || c.id.StartsWith("meca."));
+        Assert.All(Catalog.all.Where(c => c.id.StartsWith("acou.")), c => Assert.Equal("isolation", c.category.id));
         Assert.Contains(Catalog.all, c => c.id == "ab.ombriere-pv" && c.category.id == "eclairage");
-        Assert.Equal(62, Catalog.all.Count);
+        Assert.Equal(65, Catalog.all.Count);
     }
 }

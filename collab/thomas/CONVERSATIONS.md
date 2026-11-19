@@ -118,3 +118,8 @@ Résumé des séances, du plus ancien au plus récent.
 - Vérifié : 98 tests du cœur, selftest Mac 62/0, `--ia`, `--plan`, `--fiche` passent par le cœur et répondent (10 à 30 s), aucun moteur ne reste allumé.
 - Non vérifié : build Windows avec le dossier `ia\` (pas de Windows ici, la vérification GitHub compile sans lui) ; boutons IA côté Windows (à faire par Enzo) ; pas d'app Android.
 
+
+## 2026-11-19 — Acoustique remise, dans « Isolation »
+- Demande de Thomas : garder l'acoustique, rangée dans la section Isolation (le reste hors énergie était déjà retiré par la PR #21).
+- Fait : `core/Acoustique.cs` restauré (3 calculateurs : loi de masse, double paroi, salle), catégorie `isolation`, ajouté au module isolation. Entrées de référence restaurées à l'identique (seule la catégorie change). Mots-clés de l'assistant ajoutés. 65 calculateurs.
+- Vérifié : `dotnet test core.tests` 101/101. Non vérifié : build Swift et selftest (pas de Mac dans la session).
