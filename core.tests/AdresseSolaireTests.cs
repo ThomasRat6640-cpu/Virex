@@ -140,7 +140,7 @@ public class PhotosEtSuggestionsEuropeTests
         Assert.Contains("data.geopf.fr", AdresseSolaire.photoPays("FR", 3.08, 45.77, 60).url);
         Assert.Contains("ign.es", AdresseSolaire.photoPays("es", -3.7, 40.4, 60).url);
         Assert.Contains("swissimage", AdresseSolaire.photoPays("CH", 6.14, 46.2, 60).url);
-        var (url, source) = AdresseSolaire.photoPays("IT", 12.49, 41.9, 60);
+        var (url, source) = AdresseSolaire.photoPays("SE", 18.07, 59.33, 60);   // Suède : pas de source nationale libre, mosaïque européenne
         Assert.Contains("VHR_2018", url); Assert.Contains("Copernicus", source);
     }
 
@@ -172,5 +172,19 @@ public class BatimentApiOsmTests
         Assert.Equal(15, b.hauteur);
         Assert.Null(AdresseSolaire.lireBatimentOsmXml("<osm/>", lon, lat));
         Assert.Contains("api.openstreetmap.org/api/0.6/map?bbox=", AdresseSolaire.urlBatimentsOsmApi(lon, lat));
+    }
+}
+
+public class PhotosNationalesTests
+{
+    [Fact]
+    public void SourcesParPays()
+    {
+        Assert.Contains("minambiente", AdresseSolaire.photoPays("IT", 12.49, 41.9, 60).url);
+        Assert.Contains("vlaanderen", AdresseSolaire.photoPays("BE", 4.40, 51.22, 60).url);   // Anvers
+        Assert.Contains("wallonie", AdresseSolaire.photoPays("BE", 4.87, 50.47, 60).url);     // Namur
+        Assert.Contains("nrw", AdresseSolaire.photoPays("DE", 6.96, 50.94, 60).url);          // Cologne
+        Assert.Contains("bayern", AdresseSolaire.photoPays("DE", 11.58, 48.14, 60).url);      // Munich
+        Assert.Contains("VHR_2018", AdresseSolaire.photoPays("DE", 13.40, 52.52, 60).url);    // Berlin : mosaïque européenne
     }
 }

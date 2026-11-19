@@ -204,6 +204,15 @@ public static class AdresseSolaire
             "ES" => (Wms("https://www.ign.es/wms-inspire/pnoa-ma?", "OI.OrthoimageCoverage"), "Photographies aériennes : PNOA, © Instituto Geográfico Nacional d'Espagne (CC BY 4.0)"),
             "CH" => (Wms("https://wms.geo.admin.ch/?", "ch.swisstopo.swissimage"), "Photographies aériennes : SWISSIMAGE, © swisstopo (données ouvertes)"),
             "NL" => (Wms("https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?", "Actueel_orthoHR"), "Photographies aériennes : Beeldmateriaal Nederland, PDOK (CC BY 4.0)"),
+            "IT" => (Wms("http://wms.pcn.minambiente.it/ogc?map=/ms_ogc/WMS_v1.3/raster/ortofoto_colore_12.map&", "OI.ORTOIMMAGINI.2012"), "Photographies aériennes : Geoportale Nazionale, ministère italien de l'Environnement (orthophotos 2012)"),
+            "PL" => (Wms("https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution?", "Raster"), "Photographies aériennes : Geoportal.gov.pl, GUGiK (Pologne)"),
+            "CZ" => (Wms("https://ags.cuzk.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer?", "0"), "Photographies aériennes : ČÚZK (Tchéquie)"),
+            "HR" => (Wms("https://geoportal.dgu.hr/services/inspire/orthophoto_2021_2022/wms?", "OI.OrthoimageCoverage"), "Photographies aériennes : DGU, Administration géodésique de Croatie"),
+            "BE" when lat > 50.77 => (Wms("https://geo.api.vlaanderen.be/OMWRGBMRVL/wms?", "Ortho"), "Photographies aériennes : Digitaal Vlaanderen (licence ouverte)"),
+            "BE" => (Wms("https://geoservices.wallonie.be/arcgis/services/IMAGERIE/ORTHO_LAST/MapServer/WMSServer?", "0"), "Photographies aériennes : Service public de Wallonie (Géoportail de la Wallonie)"),
+            // Allemagne : orthophotos ouvertes des Länder de Rhénanie-du-Nord-Westphalie et de Bavière ; ailleurs, la mosaïque européenne
+            "DE" when lon is > 5.86 and < 9.46 && lat is > 50.32 and < 52.53 => (Wms("https://www.wms.nrw.de/geobasis/wms_nw_dop?", "nw_dop_rgb"), "Photographies aériennes : Geobasis NRW (dl-de/zero-2-0)"),
+            "DE" when lon is > 8.97 and < 13.84 && lat is > 47.27 and < 50.56 => (Wms("https://geoservices.bayern.de/od/wms/dop/v1/dop40?", "by_dop40c"), "Photographies aériennes : Bayerische Vermessungsverwaltung (CC BY 4.0)"),
             _ => ($"https://image.discomap.eea.europa.eu/arcgis/rest/services/GioLand/VHR_2018_LAEA/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size={pixels},{pixels}&format=jpg&f=image",
                   "Images : mosaïque européenne VHR 2018 (2 m), © Union européenne, Copernicus Land Monitoring Service, Agence européenne pour l'environnement"),
         };
