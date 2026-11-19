@@ -184,7 +184,7 @@ struct SchemasHome: View {
     private var feuilleCle: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Clé d'accès IA").font(.title3.bold())
-            Text("Pour lire un plan papier, CalculLibre utilise le service en ligne Claude (Anthropic). Il est payant à l'usage : quelques centimes par plan. Créez une clé sur platform.claude.com, puis collez-la ici. Elle reste dans le trousseau de ce Mac.")
+            Text("Pour lire un plan papier, Virex utilise le service en ligne Claude (Anthropic). Il est payant à l'usage : quelques centimes par plan. Créez une clé sur platform.claude.com, puis collez-la ici. Elle reste dans le trousseau de ce Mac.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             SecureField(CleIA.valeur == nil ? "Collez la clé ici" : "Une clé est déjà enregistrée. Collez-en une autre pour la remplacer.", text: $cle).textFieldStyle(.roundedBorder)
             HStack {

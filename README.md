@@ -1,4 +1,10 @@
-# CalculLibre
+<p align="center"><img src="Resources/logo/virex-icon-1024.png" width="160" alt="Logo Virex"></p>
+
+# Virex
+
+**La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet, pour garantir la confidentialité de vos clients.**
+
+*(anciennement CalculLibre ; les noms internes du code — dossiers, exécutable, bibliothèque `libCalculLibreCore` — restent inchangés.)*
 
 Application macOS **gratuite** de calculs techniques du bâtiment, avec **notes de calcul PDF imprimables**.
 Équivalent libre des calculateurs en ligne payants (CVC, plomberie, électricité, structure, enveloppe).

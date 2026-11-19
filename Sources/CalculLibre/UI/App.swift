@@ -19,9 +19,10 @@ struct CalculLibreApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("CalculLibre") {
+        WindowGroup("Virex") {
             RootView()
                 .environmentObject(store)
+                .tint(Theme.brand)
                 .frame(minWidth: 1100, minHeight: 680)
         }
         .defaultSize(width: 1380, height: 860)

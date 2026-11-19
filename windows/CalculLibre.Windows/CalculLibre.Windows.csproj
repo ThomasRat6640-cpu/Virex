@@ -18,8 +18,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- Icône du .exe (bureau, barre des tâches) : reprise de Resources/AppIcon.icns de l'app Mac. -->
-    <ApplicationIcon>Assets\CalculLibre.ico</ApplicationIcon>
+    <!-- Icône du .exe (bureau, barre des tâches) : logo Virex. -->
+    <ApplicationIcon>Assets\Virex.ico</ApplicationIcon>
+    <AssemblyTitle>Virex</AssemblyTitle>
+    <Product>Virex</Product>
   </PropertyGroup>
   <ItemGroup>
     <Content Include="Assets\CalculLibre.ico" CopyToOutputDirectory="PreserveNewest" />
