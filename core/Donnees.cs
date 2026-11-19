@@ -3,7 +3,7 @@ namespace CalculLibre.Core;
 
 public static partial class DonneesModules
 {
-    public static List<Calculator> all => [new DonEau(), new DonAirHumide(), new DonGlycol(), new DonRosee(), new DonConvPression(), new DonConvUnites(), new DonCoutConstruction()];
+    public static List<Calculator> all => [new DonEau(), new DonAirHumide(), new DonGlycol(), new DonRosee(), new DonConvPression(), new DonConvUnites()];
     public static double? donInterp(List<double> xs, List<double> ys, double x) {
         if (!((xs.count() == ys.count()) && ((xs.firstV()) is {} first) && ((xs.lastV()) is {} last) && (x >= first - 1e-9) && (x <= last + 1e-9))) {
             return null;
@@ -221,44 +221,6 @@ public static partial class DonneesModules
             r.steps = [new Step(label: $"Passage par l'unité SI ({(uniteSI)})", formula: $"x ({(uniteSI)}) = v × facteur", substituted: $"x = {(Fmt.n(v))} × {(Fmt.n(u.si, 6))}", result: $"x = {(Fmt.n(si, 4))} {(uniteSI)}")];
             r.tables = [new ResultTable(title: $"Facteurs vers l'unité SI ({(uniteSI)})", headers: ["Unité", $"Valeur en {(uniteSI)}"], rows: liste.map(a0 => new[] { a0.label, Fmt.n(a0.si, 6) }.ToList()))];
             r.notes = ["Exemple : 10 kW = 8 598 kcal/h = 34 121 BTU/h = 2,84 TR."];
-            return r;
-        }
-    }
-    public sealed class DonCoutConstruction : Calculator {
-        public override string id => "don.cout-construction";
-        public override string title => "Estimation du coût de construction au m²";
-        public override Category category => Cat.donnees;
-        public override string summary => "Ordre de grandeur du coût de construction d'un bâtiment : surface × prix de base selon le type et la gamme × coefficient régional.";
-        public override List<string> references => ["Ratios indicatifs de coût de construction en France métropolitaine (base 2024–2025, travaux HT hors terrain, VRD et honoraires), d'après les observatoires de prix publiés (FFB, indices BT01, retours de maîtrise d'œuvre)", "Indice BT01 (INSEE) pour l'actualisation des prix du bâtiment"];
-        public override List<string> limits => ["Estimation de faisabilité uniquement (précision ± 25 %) : ne remplace ni un chiffrage d'économiste ni des devis", "Hors terrain, viabilisation, VRD, fondations spéciales, honoraires, taxes (TA, RAP) et assurance dommages-ouvrage", "Coefficients régionaux moyens ; les écarts locaux peuvent être plus importants"];
-        public static readonly Dictionary<string, (string label, double eco, double std, double haut)> prix = new() { ["maison"] = ("Maison individuelle", 1500, 1900, 2700), ["collectif"] = ("Logement collectif", 1700, 2100, 2800), ["extension"] = ("Extension / surélévation", 1800, 2300, 3200), ["bureaux"] = ("Bureaux", 1600, 2000, 2700), ["commerce"] = ("Commerce", 1200, 1600, 2200), ["entrepot"] = ("Bâtiment industriel / entrepôt", 600, 850, 1200), ["renovation"] = ("Rénovation lourde", 900, 1300, 2000) };
-        public static readonly List<(string id, string label, double k)> regions = [("idf", "Île-de-France", 1.20), ("paca", "Provence-Alpes-Côte d'Azur", 1.10), ("aura", "Auvergne-Rhône-Alpes", 1.05), ("occ", "Occitanie", 1.00), ("naq", "Nouvelle-Aquitaine", 0.98), ("bre", "Bretagne / Pays de la Loire", 0.97), ("ge", "Grand Est / Hauts-de-France", 0.95), ("centre", "Centre-Val de Loire / Bourgogne-Franche-Comté / Normandie", 0.93), ("corse", "Corse", 1.15), ("dom", "Outre-mer", 1.30), ("moy", "Moyenne nationale", 1.00), ];
-        public override List<Field> fields => [Field.choice("type", "Type d'ouvrage", new[] { "maison", "collectif", "extension", "bureaux", "commerce", "entrepot", "renovation" }.ToList().compactMap(k => prix.getV(k).map(a0 => new Choice(k, a0.label))), "maison", group: "Projet"), Field.choice("gamme", "Gamme", [new Choice("eco", "Économique"), new Choice("std", "Standard"), new Choice("haut", "Haut de gamme")], "std", group: "Projet"), Field.number("s", "Surface de plancher", unit: "m²", 120, min: 1, step: 1, group: "Projet"), Field.choice("region", "Région", regions.map(a0 => new Choice(a0.id, a0.label)), "moy", group: "Localisation"), Field.number("tva", "TVA", unit: "%", 20, min: 0, max: 25, step: 0.5, group: "Localisation"), Field.number("aleas", "Provision pour aléas", unit: "%", 5, min: 0, max: 30, step: 1, group: "Localisation"), ];
-        public override CalcResult compute(Inputs i) {
-            if (!(((prix.getV(i.str("type"))) is {} p) && ((regions.firstV(a0 => a0.id == i.str("region"))) is {} reg))) {
-                return CalcResult.failure("Type ou région inconnus.");
-            }
-            var S = i.num("s");
-            if (!(S > 0)) {
-                return CalcResult.failure("La surface doit être positive.");
-            }
-            double @base = default;
-            switch (i.str("gamme")) {
-              case "eco":
-                @base = p.eco; break;
-              case "haut" : @base = p.haut; break;
-                default : @base = p.std;
-                break;
-            }
-            var aleas = max(0, i.num("aleas")) / 100;
-            var tva = max(0, i.num("tva")) / 100;
-            var ht = S * @base * reg.k * (1 + aleas);
-            var ttc = ht * (1 + tva);
-            var r = new CalcResult();
-            r.keyResults = [new KeyResult(label: "Coût estimé TTC", value: Fmt.n((ttc / 1000).rounded(), 0), unit: "k€", highlight: true), new KeyResult(label: "Coût estimé HT", value: Fmt.n((ht / 1000).rounded(), 0), unit: "k€"), new KeyResult(label: "Prix au m² HT (région, aléas inclus)", value: Fmt.n(@base * reg.k * (1 + aleas), 0), unit: "€/m²"), new KeyResult(label: "Fourchette HT (± 25 %)", value: $"{(Fmt.n((ht * 0.75 / 1000).rounded(), 0))} – {(Fmt.n((ht * 1.25 / 1000).rounded(), 0))}", unit: "k€"), ];
-            r.steps = [new Step(label: "Estimation", formula: "C HT = S × prix de base × k région × (1 + aléas)", substituted: $"C = {(Fmt.n(S, 0))} × {(Fmt.n(@base, 0))} × {(Fmt.n(reg.k, 2))} × {(Fmt.n(1 + aleas, 2))}", result: $"C HT = {(Fmt.n(ht, 0))} € ; TTC = {(Fmt.n(ttc, 0))} €")];
-            r.tables = [new ResultTable(title: "Prix de base HT (€/m², moyenne nationale)", headers: ["Type", "Économique", "Standard", "Haut de gamme"], rows: new[] { "maison", "collectif", "extension", "bureaux", "commerce", "entrepot", "renovation" }.ToList().compactMap(k => prix.getV(k).map(a0 => new[] { a0.label, Fmt.n(a0.eco, 0), Fmt.n(a0.std, 0), Fmt.n(a0.haut, 0) }.ToList())), highlightRow: new[] { "maison", "collectif", "extension", "bureaux", "commerce", "entrepot", "renovation" }.ToList().firstIndex(i.str("type")))];
-            r.notes = ["Valeurs indicatives : à actualiser avec l'indice BT01 et à confronter aux prix locaux.", "TVA à 20 % en construction neuve ; 10 % ou 5,5 % possibles en rénovation de logements de plus de 2 ans."];
             return r;
         }
     }

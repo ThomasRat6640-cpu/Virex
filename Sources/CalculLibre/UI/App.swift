@@ -14,6 +14,8 @@ struct CalculLibreApp: App {
         SelfTest.runIfRequested()
         Snapshot.runIfRequested()
         NSApplication.shared.setActivationPolicy(.regular)
+        // Le moteur de l'IA (lancé par le cœur) s'arrête avec l'app.
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in MoteurIA.arreter() }
     }
 
     var body: some Scene {

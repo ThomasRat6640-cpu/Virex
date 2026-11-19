@@ -42,9 +42,27 @@ public static class PidApi
             return new JsonObject { ["titre"] = c.titre, ["objet"] = strs(c.objet),
                 ["cases"] = new JsonArray(c.cases.Select(x => (JsonNode)new JsonObject { ["titre"] = x.titre, ["valeur"] = x.valeur }).ToArray()) };
         };
+        // IA embarquée (core/Ia.cs) : « dossier » = dossier ia livré avec l'app ; erreur rendue dans « erreur ».
+        Api.Extensions["ia.etat"] = q => new JsonObject { ["disponible"] = MoteurIA.disponible(txt(q, "dossier")) };
+        Api.Extensions["ia.arreter"] = _ => { MoteurIA.arreter(); return new JsonObject(); };
+        Api.Extensions["ia.assistant"] = q => ia(() => { var r = Ia.assistant(txt(q, "question") ?? "", txt(q, "dossier"));
+            return new JsonObject { ["reponse"] = r.texte, ["calculateurs"] = strs(r.calculateurs), ["schema"] = r.schema }; });
+        Api.Extensions["ia.lirePlan"] = q => ia(() => lecture(Ia.lirePlan(Convert.FromBase64String(txt(q, "image") ?? ""), txt(q, "dossier"))));
+        Api.Extensions["ia.decouper"] = q => ia(() => lecture(Ia.decouper(txt(q, "texte") ?? "")));
+        Api.Extensions["ia.reformuler"] = q => ia(() => lecture(Ia.reformuler(txt(q, "texte") ?? "", txt(q, "dossier"))));
+        Api.Extensions["ia.composer"] = q => ia(() =>
+        {
+            var img = txt(q, "image") is { Length: > 0 } b ? Convert.FromBase64String(b) : null;
+            var (s, c) = Ia.composer(txt(q, "texte"), img, txt(q, "nom"), txt(q, "dossier"));
+            return new JsonObject { ["schema"] = Pid.toJson(s), ["comprehension"] = comprehension(c) };
+        });
         Api.Extensions["pid.dxf"] = q => JsonValue.Create(DXFExport.data(schema(q)))!;
     }
 
+    static string? txt(JsonObject q, string k) => q[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+    static JsonObject lecture(Ia.Lecture l) => new() { ["description"] = l.description, ["aVerifier"] = strs(l.aVerifier) };
+    /// Appel de l'IA : une erreur prévue (IA absente, réponse illisible) revient en clair dans « erreur ».
+    static JsonObject ia(Func<JsonObject> f) { try { return f(); } catch (MoteurIA.Erreur e) { return new JsonObject { ["erreur"] = e.Message }; } catch (System.Text.Json.JsonException) { return new JsonObject { ["erreur"] = "L'IA n'a pas rendu une réponse lisible. Reformulez la demande." }; } }
     static Schema schema(JsonObject q) => Pid.fromJson(q["schema"] as JsonObject ?? new JsonObject());
     static JsonArray strs(IEnumerable<string> v) => new(v.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray());
     static JsonNode? N(double? d) => d is double v ? JsonValue.Create(v) : null;

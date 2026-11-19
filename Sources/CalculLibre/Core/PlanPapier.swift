@@ -65,63 +65,40 @@ enum PlanPapier {
         return jpeg
     }
 
-    /// Sépare la réponse de l'IA : la ligne de description, puis les lignes « À vérifier ».
+    /// Sépare une réponse en mots (description + « À vérifier ») : fait par le cœur (core/Ia.cs), pour le secours en ligne aussi.
     static func decouper(_ texte: String) throws -> Lecture {
-        // Un petit modèle met parfois « À vérifier » sur la même ligne : on coupe sur ces mots, où qu'ils soient.
-        let morceaux = texte.replacingOccurrences(of: "à vérifier", with: "À vérifier", options: .caseInsensitive).components(separatedBy: "À vérifier")
-        let rognure = CharacterSet(charactersIn: " :;,.-–\n\t")
-        var premiere = (morceaux.first ?? "").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.first(where: { !$0.isEmpty }) ?? ""
-        // Il recopie aussi les titres de la consigne (« production : ») et les guillemets : on les retire.
-        for titre in ["production", "découplage", "émetteurs", "eau chaude", "régime de température", "froid à détente directe"] {
-            premiere = premiere.replacingOccurrences(of: titre + " :", with: "", options: .caseInsensitive)
-        }
-        premiere = premiere.replacingOccurrences(of: "«", with: "").replacingOccurrences(of: "»", with: "").replacingOccurrences(of: ";", with: ",")
-        premiere = premiere.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: ", ").trimmingCharacters(in: rognure)
-        guard !premiere.isEmpty else { throw Erreur(errorDescription: "L'IA n'a rien reconnu sur ce plan.") }
-        let verifs = morceaux.dropFirst().map { $0.trimmingCharacters(in: rognure) }.filter { !$0.isEmpty }
-        return Lecture(description: premiere, aVerifier: verifs)
+        let r = CoreBridge.call(["op": "ia.decouper", "texte": texte]) ?? [:]
+        if let e = r["erreur"] as? String { throw Erreur(errorDescription: e) }
+        return lecture(r)
+    }
+
+    private static func lecture(_ r: [String: Any]) -> Lecture { Lecture(description: r["description"] as? String ?? "", aVerifier: r["aVerifier"] as? [String] ?? []) }
+    private static func schema(_ r: [String: Any]) -> (Schema, SchemaGenerator.Comprehension) {
+        let c = r["comprehension"] as? [String: Any] ?? [:]
+        return (PidJSON.decode(r["schema"]) ?? Schema(name: "Schéma"),
+                SchemaGenerator.Comprehension(lignes: c["lignes"] as? [String] ?? [], hypotheses: c["hypotheses"] as? [String] ?? [], questions: c["questions"] as? [String] ?? []))
     }
 
     /// L'IA range la description dans une fiche (générateurs, découplage, circuits, eau chaude) ; le cœur compose et trace le schéma.
     static func composer(_ description: String) async throws -> (Schema, SchemaGenerator.Comprehension) {
-        try await composer(texte: description, images: [], nom: String(description.prefix(60)), aide: "Reformulez la description.")
+        schema(try await MoteurIA.appeler("ia.composer", ["texte": description, "nom": String(description.prefix(60))]))
     }
 
     /// Même chose depuis un plan (photo, scan, PDF) : l'IA regarde le plan, compte les générateurs et les départs, et remplit la fiche.
     static func composerPlan(_ fichier: URL) async throws -> (Schema, SchemaGenerator.Comprehension) {
-        try await composer(texte: "Voici le plan. Remplis la fiche d'après ce que tu vois : compte d'abord les générateurs (zone production), puis chaque départ avec son nom et son nombre d'émetteurs.",
-                           images: [try jpeg(fichier)], nom: fichier.deletingPathExtension().lastPathComponent, aide: "Essayez avec une photo plus nette, ou décrivez l'installation par écrit.")
+        schema(try await MoteurIA.appeler("ia.composer", ["image": try jpeg(fichier).base64EncodedString(), "nom": fichier.deletingPathExtension().lastPathComponent]))
     }
 
-    private static func composer(texte: String, images: [Data], nom: String, aide: String) async throws -> (Schema, SchemaGenerator.Comprehension) {
-        let consigne = PidJSON.call("pid.fichePrompt") as? String ?? ""
-        let brut = try await MoteurIA.demander(consigne: consigne, texte: texte, images: images, json: true, jetons: 1500)
-        guard let fiche = (try? JSONSerialization.jsonObject(with: Data(brut.utf8))) as? [String: Any] else {
-            throw Erreur(errorDescription: "L'IA n'a pas rendu une fiche lisible. " + aide)
-        }
-        let (s, c) = SchemaGenerator.composer(fiche, nom: nom)
-        guard !s.items.isEmpty else { throw Erreur(errorDescription: "L'IA n'a rien reconnu à dessiner. " + aide) }
-        return (s, c)
-    }
-
-    /// Rappel de forme pour le petit modèle local, ajouté à la demande.
-    private static let forme = " Forme attendue, à titre d'exemple seulement : « pompe à chaleur 12 kW, 6 radiateurs, ballon ECS 300 L ». Écris le nombre en chiffre (« 6 radiateurs »), jamais la lettre N. Pas de titre devant les mots, pas de guillemets. Chaque « À vérifier : » sur sa propre ligne."
-
-    /// Lit le plan : IA embarquée d'abord, service en ligne en secours si une clé est enregistrée.
+    /// Lit le plan en mots : IA embarquée d'abord, service en ligne en secours si une clé est enregistrée.
     static func lire(_ fichier: URL) async throws -> Lecture {
-        let consigne = PidJSON.call("pid.planPrompt") as? String ?? ""
-        if MoteurIA.disponible {
-            return try decouper(try await MoteurIA.demander(consigne: consigne, texte: "Voici le plan. Décris l'installation comme demandé." + forme, images: [try jpeg(fichier)], jetons: 700))
-        }
+        if MoteurIA.disponible { return lecture(try await MoteurIA.appeler("ia.lirePlan", ["image": try jpeg(fichier).base64EncodedString()])) }
         guard CleIA.valeur != nil else { throw Erreur(errorDescription: "L'IA n'est pas livrée avec cette version de l'app.") }
         return try await lireEnLigne(fichier)
     }
 
     /// Réécrit une description libre dans les mots du générateur, avec l'IA embarquée.
     static func reformuler(_ description: String) async throws -> Lecture {
-        let consigne = PidJSON.call("pid.planPrompt") as? String ?? ""
-        let texte = "Il n'y a pas de plan. Voici la description écrite par l'utilisateur :\n« \(description) »\nRéécris-la comme demandé. Garde toutes les valeurs écrites, n'en ajoute aucune." + forme
-        return try decouper(try await MoteurIA.demander(consigne: consigne, texte: texte, jetons: 500))
+        lecture(try await MoteurIA.appeler("ia.reformuler", ["texte": description]))
     }
 
     /// Secours en ligne : envoie le plan à l'API Claude et rend la description à donner au générateur.
