@@ -46,7 +46,7 @@ static class MiniIA
         (["vmc", "ventilation"], ["vent.vmc-logement", "vent.conduit", "vent.debit-air"]),
         (["gaine", "conduit"], ["vent.conduit"]),
         (["piscine"], ["vent.piscine"]),
-        (["solaire", "photovolt", "panneau"], ["ecl.photovoltaique", "elec.batterie-solaire"]),
+        (["solaire thermique", "cesi", "capteur solaire", "chauffe eau solaire"], ["sol.cesi", "sol.simulation", "sol.circuit-primaire"]),
         (["eau chaude", "ecs", "ballon"], ["plomb.production-ecs", "plomb.bouclage-ecs"]),
         (["gaz"], ["gaz.tuyauterie", "gaz.conversion-gpl"]),
     ];
