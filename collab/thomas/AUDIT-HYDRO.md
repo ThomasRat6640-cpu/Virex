@@ -161,14 +161,10 @@ Note : les PDF de Pro'Réno ont changé d'adresse (`media.proreno.fr` au lieu de
 
 **Pages web gardées en HTML** : R6, R10, R18, R30, R28 (page seule).
 
-**Pas pu télécharger** :
-- R4 Belimo production de chaleur : refus 403.
-- R8 Belimo groupes froids et tours : refus 403.
-- R22 Belimo vannes 2 et 3 voies : refus 403.
-- R19 et R20 TLV vapeur : refus 403.
-- R24 Grundfos pompe double : pas de réponse (délai dépassé).
-- R28 et R29 : les plans sont dans des archives `.zip`, non téléchargées (pas utiles avant la phase finale).
-Les sites Belimo et TLV refusent les programmes. Ouverts dans un navigateur normal, ils marchent sans doute : il suffit d'enregistrer le PDF dans `~/Virex-sources/R4/` (etc.).
+**Enregistrés à la main par Thomas depuis Safari (19/11)** : R4, R8, R22 (PDF Belimo), R19, R20 (pages TLV en PDF), R24 (page produit + notice TP/TPD en français ; 9 autres notices Grundfos rangées dans `R24/autres/`).
+La notice TP/TPD ne dit pas en texte que le clapet est intégré à la pompe double : à vérifier sur ses figures en phase 3.
+
+**Pas téléchargé** : les archives `.zip` de R28 et R29 (plans d'examen), utiles seulement pour la phase finale.
 
 ## Proposition : emplacement des fichiers
 
