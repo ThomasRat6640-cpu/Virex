@@ -15,6 +15,8 @@ cp "$BUILD/release/Virex" "$APP/Contents/MacOS/"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cp Resources/logo/virex-icon-1024.png "$APP/Contents/Resources/virex-logo.png"   # logo de l'accueil
 # IA embarquée : moteur llama.cpp de ce Mac + modèle (dossier ia/, rempli par tools/telecharger_ia.sh)
+# IA en un coup : à la première construction, le dossier ia/ est rempli tout seul (3,4 Go, empreintes vérifiées).
+[ -f ia/modele.gguf ] || [ -n "$VIREX_SANS_IA" ] || tools/telecharger_ia.sh
 if [ -f ia/modele.gguf ]; then
   A=$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)
   mkdir -p "$APP/Contents/Resources/ia"

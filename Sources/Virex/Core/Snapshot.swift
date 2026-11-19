@@ -54,6 +54,18 @@ enum Snapshot {
         }
 
         let window = CGSize(width: 1400, height: 880)
+        // --elec "<tableau>" : unifilaire ; --cablage "<chaufferie>" : câblage déduit du schéma P&ID (images et notes PDF)
+        if let ke = args.firstIndex(where: { $0 == "--elec" || $0 == "--cablage" }), ke + 1 < args.count {
+            let (fig, n): (Figure, ElecNote)
+            if args[ke] == "--elec" { let t = ElecTableauR.generer(args[ke + 1]); fig = t.figure; n = t.note; t.alertes.forEach { print("! " + $0) } }
+            else { let c = CablageR.depuis(SchemaGenerator.generer(args[ke + 1]).0); fig = c.figure; n = c.note; print("régulateurs : \(c.regulateurs.count), liaisons : \(c.regulateurs.map(\.liaisons.count).reduce(0, +)), tableau : \(c.texteTableau)") }
+            let img = NSImage(size: CGSize(width: 1600, height: 1600 / fig.aspect), flipped: false) { r in NSColor.white.setFill(); r.fill(); fig.draw(r); return true }
+            if let t = img.tiffRepresentation, let rep = NSBitmapImageRep(data: t), let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: dir.appendingPathComponent("elec.png")) }
+            let vide = Inputs(values: [:], fields: [])
+            try? NotePDF.data(calculator: n, inputs: vide, result: n.compute(vide), ctx: .init(company: Company(name: "Entreprise Test", trade: "CVC", author: "T. Test"), affaire: "", indice: "A", objet: n.title, comment: ""))
+                .write(to: dir.appendingPathComponent("elec-note.pdf"))
+            print("écrit elec.png et elec-note.pdf"); exit(0)
+        }
         if let kp = args.firstIndex(where: { $0 == "--pid" || $0 == "--fiche" }), kp + 1 < args.count {
             // --pid "<texte>" : générateur par mots. --fiche '<json>' : schéma composé depuis une fiche. --fiche "<texte>" : l'IA remplit la fiche.
             var sch = Schema(name: ""); var comp = SchemaGenerator.Comprehension()

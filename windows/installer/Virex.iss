@@ -27,6 +27,9 @@ OutputDir=..\..\dist
 OutputBaseFilename=Virex-Setup-{#Version}
 Compression=lzma2
 SolidCompression=yes
+; Avec l'IA (3,4 Go), le fichier dépasse la limite d'un seul .exe : il est coupé en morceaux (Virex-Setup-<version>.exe + .bin), à garder ensemble.
+DiskSpanning=yes
+DiskSliceSize=max
 WizardStyle=modern
 UninstallDisplayName=Virex
 UninstallDisplayIcon={app}\Virex.exe

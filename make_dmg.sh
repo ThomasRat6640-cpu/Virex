@@ -19,6 +19,8 @@ lipo -create "$ARM/release/Virex" "$X86/x86_64-apple-macosx/release/Virex" -outp
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cp Resources/logo/virex-icon-1024.png "$APP/Contents/Resources/virex-logo.png"   # logo de l'accueil
 # IA embarquée : moteurs llama.cpp (Apple Silicon et Intel) + modèle. Sans elle, le DMG n'a pas d'IA.
+# IA en un coup : à la première construction, le dossier ia/ est rempli tout seul (3,4 Go, empreintes vérifiées).
+[ -f ia/modele.gguf ] || [ -n "$VIREX_SANS_IA" ] || tools/telecharger_ia.sh
 if [ -f ia/modele.gguf ]; then
   mkdir -p "$APP/Contents/Resources/ia"
   cp -c ia/modele.gguf ia/vision.gguf "$APP/Contents/Resources/ia/"
