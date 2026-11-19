@@ -281,7 +281,7 @@ enum NotePDF {
         func drawFooter() {
             let yy = margin - 14
             line(from: CGPoint(x: margin, y: yy + 12), to: CGPoint(x: pageW - margin, y: yy + 12))
-            draw("CalculLibre — logiciel gratuit créé par Thomas RAT, Enzo DEMAILLY et Ethan DILLY", at: CGPoint(x: margin, y: yy), font: f(7.5), color: inkSoft)
+            draw("Virex — logiciel gratuit créé par Thomas RAT, Enzo DEMAILLY et Ethan DILLY", at: CGPoint(x: margin, y: yy), font: f(7.5), color: inkSoft)
             let p = "Page \(page)"
             let w = (p as NSString).size(withAttributes: [.font: f(7.5)]).width
             draw(p, at: CGPoint(x: pageW - margin - w, y: yy), font: f(7.5), color: inkSoft)
@@ -571,7 +571,7 @@ enum NotePDF {
         mutating func drawDisclaimerAndSignature() {
             ensure(96)
             y -= 6
-            let txt = "Cette note de calcul est établie sous la responsabilité de son rédacteur, à partir des hypothèses déclarées ci-dessus. Les résultats ne valent que pour ces hypothèses et ne dispensent pas, lorsque la réglementation l'exige, de la validation par un bureau d'études ou un ingénieur habilité. CalculLibre est un logiciel gratuit fourni sans garantie."
+            let txt = "Cette note de calcul est établie sous la responsabilité de son rédacteur, à partir des hypothèses déclarées ci-dessus. Les résultats ne valent que pour ces hypothèses et ne dispensent pas, lorsque la réglementation l'exige, de la validation par un bureau d'études ou un ingénieur habilité. Virex est un logiciel gratuit fourni sans garantie."
             let h = height(txt, width: contentW, font: f(7.6))
             drawWrapped(txt, x: margin, y: y, width: contentW, font: f(7.6), color: inkSoft)
             y -= h + 20

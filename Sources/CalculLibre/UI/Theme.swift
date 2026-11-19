@@ -11,22 +11,29 @@ enum Theme {
     }
 
     /// Fond des pages.
-    static let page = dynamic(light: NSColor(calibratedRed: 0.952, green: 0.957, blue: 0.968, alpha: 1),
-                              dark: NSColor(calibratedWhite: 0.105, alpha: 1))
+    // Charte Virex : brun du logo (#4A382B), crème (#F5EFE6), accent cuivre (#B07A4A).
+    static let page = dynamic(light: NSColor(calibratedRed: 0.965, green: 0.945, blue: 0.918, alpha: 1),
+                              dark: NSColor(calibratedRed: 0.105, green: 0.090, blue: 0.078, alpha: 1))
     /// Fond des cartes.
-    static let card = dynamic(light: .white, dark: NSColor(calibratedWhite: 0.165, alpha: 1))
+    static let card = dynamic(light: .white, dark: NSColor(calibratedRed: 0.165, green: 0.145, blue: 0.128, alpha: 1))
     /// Fond des champs de saisie.
-    static let field = dynamic(light: NSColor(calibratedRed: 0.957, green: 0.961, blue: 0.970, alpha: 1),
-                               dark: NSColor(calibratedWhite: 0.225, alpha: 1))
+    static let field = dynamic(light: NSColor(calibratedRed: 0.950, green: 0.928, blue: 0.898, alpha: 1),
+                               dark: NSColor(calibratedRed: 0.225, green: 0.200, blue: 0.178, alpha: 1))
     /// Filets et contours.
-    static let stroke = dynamic(light: NSColor(calibratedWhite: 0, alpha: 0.09), dark: NSColor(calibratedWhite: 1, alpha: 0.11))
+    static let stroke = dynamic(light: NSColor(calibratedRed: 0.29, green: 0.22, blue: 0.17, alpha: 0.12), dark: NSColor(calibratedWhite: 1, alpha: 0.11))
     /// Bandes alternées des tableaux.
     static let zebra = dynamic(light: NSColor(calibratedWhite: 0, alpha: 0.028), dark: NSColor(calibratedWhite: 1, alpha: 0.04))
 
     static let ok = Color(red: 0.13, green: 0.62, blue: 0.36)
     static let warn = Color(red: 0.90, green: 0.55, blue: 0.05)
     static let fail = Color(red: 0.84, green: 0.22, blue: 0.20)
-    static let brand = Color(red: 0.12, green: 0.42, blue: 0.86)
+    /// Couleur principale : brun du logo, éclairci en mode sombre pour rester lisible.
+    static let brand = dynamic(light: NSColor(calibratedRed: 0.290, green: 0.220, blue: 0.169, alpha: 1),
+                               dark: NSColor(calibratedRed: 0.788, green: 0.635, blue: 0.478, alpha: 1))
+    /// Accent cuivre, tiré du logo.
+    static let accent = Color(red: 0.690, green: 0.478, blue: 0.290)
+    /// Crème du logo (texte sur fond brun).
+    static let cream = Color(red: 0.961, green: 0.937, blue: 0.902)
 
     static func status(_ s: Status) -> Color {
         switch s { case .ok: return ok; case .warning: return warn; case .fail: return fail; case .info: return .secondary }

@@ -25,8 +25,8 @@ cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>CalculLibre</string>
-<key>CFBundleDisplayName</key><string>CalculLibre</string>
+<key>CFBundleName</key><string>Virex</string>
+<key>CFBundleDisplayName</key><string>Virex</string>
 <key>CFBundleIdentifier</key><string>fr.calcullibre.app</string>
 <key>CFBundleExecutable</key><string>CalculLibre</string>
 <key>CFBundlePackageType</key><string>APPL</string>

@@ -343,7 +343,7 @@ struct AssistantPreview: View {
 struct CreditsFooter: View {
     var body: some View {
         VStack(spacing: 3) {
-            Text("CalculLibre — gratuit, sans compte, calculs faits sur ce Mac").font(.caption.weight(.semibold))
+            Text("Virex — la première IA de dimensionnement énergétique et fluidique 100 % hors ligne").font(.caption.weight(.semibold))
             Text("Créé par \(Credits.authors) · \(Credits.school)").font(.caption)
         }
         .foregroundStyle(.secondary)
