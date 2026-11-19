@@ -131,14 +131,6 @@ sealed class CablageView : UserControl
         page.Children.Add(catalogue);
         page.Children.Add(Replie("Mes références : ajouter mon propre matériel au catalogue", mesReferences));
 
-        var ia = new StackPanel { Spacing = 8 };
-        ia.Children.Add(Ui.Text("Un plan PDF est lu sans IA : l'application relève les repères écrits dessus (P1, V3V 1, S ext…). L'IA ne sert que pour une photo, un scan, ou un PDF sans texte. Elle se trompe souvent : relis toujours le tableau.", 13, color: Ui.Secondaire));
-        var lecteur = new ComboBox { Header = "IA utilisée pour les photos et les scans", ItemsSource = new[] { "IA locale (Ollama), sur ce PC", "Claude en ligne (clé d'accès, payant)" },
-                                     SelectedIndex = Store.D.LecturePlans == "ollama" ? 0 : 1, MinWidth = 320 };
-        lecteur.SelectionChanged += (_, _) => { Store.D.LecturePlans = lecteur.SelectedIndex == 0 ? "ollama" : "claude"; Store.Save(); };
-        ia.Children.Add(lecteur);
-        page.Children.Add(Replie("Lecture des plans : réglage de l'IA", ia));
-
         Content = new ScrollViewer { Content = page };
         ConstruireMesReferences();
         ConstruireListe();
@@ -514,64 +506,25 @@ sealed class CablageView : UserControl
             }
         }
 
-        if (Store.D.LecturePlans == "ollama")
-        {
-            var modeles = await PlanLocal.Modeles();
-            if (modeles == null || modeles.Count == 0)
-            {
-                MontrerFichier(fichier, "Relancer la lecture", avecIA: true);
-                Bilan(modeles == null ? "Ollama ne répond pas sur ce PC" : "Ollama n'a encore aucun modèle",
-                      "Ce plan n'a pas de repères lisibles sans IA. Lance Ollama et télécharge un modèle qui lit les images (dans PowerShell : ollama pull gemma3:4b), "
-                      + "ou choisis « Claude en ligne » dans « Lecture des plans » en bas de page. Tu peux aussi ajouter les appareils à la main : c'est le plus sûr.");
-                return;
-            }
-            string modele = modeles.Contains(Store.D.ModeleOllama) ? Store.D.ModeleOllama : modeles[0];
-            Store.D.ModeleOllama = modele;
-            Store.Save();
-            MontrerFichier(fichier);
-            Attente($"Lecture par l'IA locale « {modele} »… Cela peut prendre plusieurs minutes sur ce PC. Pour un PDF, seule la première page est lue.");
-            importer.IsEnabled = false;
-            try
-            {
-                var (lu, verifier) = await PlanLocal.LireAppareils(fichier, modele);
-                lu.name = nomPlan;
-                etat.Children.Clear();
-                MontrerFichier(fichier, "Relancer la lecture", avecIA: true);
-                if (lu.appareils.Count == 0) { Bilan("L'IA n'a reconnu aucun appareil", "Ajoute les appareils à la main avec la case de recherche ou les boutons.", verifier); return; }
-                Bilan($"{lu.appareils.Count} appareils proposés par l'IA locale", "Une petite IA locale se trompe souvent sur un plan : compare le tableau avec ton plan, appareil par appareil.", verifier);
-                Remplir(lu);
-            }
-            catch (Exception e) { etat.Children.Clear(); MontrerFichier(fichier, "Relancer la lecture", avecIA: true); etat.Children.Add(Ui.Info(false, "Lecture impossible", e.Message)); }
-            finally { importer.IsEnabled = true; }
-            return;
-        }
-
-        if (!CleIA.Presente)
+        if (!PlanPapier.Disponible)
         {
             MontrerFichier(fichier, "Relancer la lecture", avecIA: true);
-            var info = new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Informational, Title = "Clé d'accès IA nécessaire",
-                                     Message = "Ce plan n'a pas de repères lisibles sans IA. La lecture en ligne est payante à l'usage : ajoute ta clé d'accès dans ton profil, ou choisis l'IA locale en bas de page. Ton fichier est gardé." };
-            var aller = new Button { Content = "Ouvrir mon profil" };
-            aller.Click += (_, _) => fenetre.MontrerProfil();
-            info.ActionButton = aller;
-            etat.Children.Add(info);
+            Bilan("L'IA de Virex n'est pas installée sur ce PC",
+                  "Ce plan n'a pas de repères lisibles sans IA. " + PlanPapier.Absente + " Tu peux aussi ajouter les appareils à la main : c'est le plus sûr.");
             return;
         }
-        MontrerFichier(fichier, "Relancer la lecture", avecIA: true);
-        if (!await Dialogues.Confirmer(XamlRoot, "Envoyer ce plan à l'IA ?",
-                $"« {Path.GetFileName(fichier)} » sera envoyé au service Claude d'Anthropic pour être lu. Ce service est payant à l'usage, facturé sur ta clé d'accès. Rien d'autre n'est envoyé.", "Envoyer"))
-            return;
-        etat.Children.Clear();
         MontrerFichier(fichier);
-        Attente("Lecture du plan en cours… Cela peut prendre une minute.");
+        Attente("Lecture par l'IA de Virex… Cela prend une à deux minutes. Pour un PDF, seule la première page est lue.");
         importer.IsEnabled = false;
         try
         {
-            var lue = await PlanPapier.Lire(fichier);
+            var (lu, verifier) = await PlanPapier.LireAppareils(fichier);
+            lu.name = nomPlan;
             etat.Children.Clear();
             MontrerFichier(fichier, "Relancer la lecture", avecIA: true);
-            Bilan("Installation lue par Claude", lue.Description, lue.AVerifier);
-            RemplirDepuisDescription(lue.Description);
+            if (lu.appareils.Count == 0) { Bilan("L'IA n'a reconnu aucun appareil", "Ajoute les appareils à la main avec la case de recherche ou les boutons.", verifier); return; }
+            Bilan($"{lu.appareils.Count} appareils proposés par l'IA", "L'IA peut se tromper sur un plan : compare le tableau avec ton plan, appareil par appareil.", verifier);
+            Remplir(lu);
         }
         catch (Exception e) { etat.Children.Clear(); MontrerFichier(fichier, "Relancer la lecture", avecIA: true); etat.Children.Add(Ui.Info(false, "Lecture impossible", e.Message)); }
         finally { importer.IsEnabled = true; }

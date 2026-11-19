@@ -384,20 +384,8 @@ sealed class TableauReelView : UserControl
             }
             string reponse;
             etat.Children.Add(new ProgressRing { IsActive = true, Width = 20, Height = 20, HorizontalAlignment = HorizontalAlignment.Left });
-            if (Store.D.LecturePlans == "ollama")
-            {
-                var modeles = await PlanLocal.Modeles();
-                if (modeles == null || modeles.Count == 0) { etat.Children.Clear(); Rappel(false); Bilan("Lecture impossible", "La photo n'a pas de marquages lisibles sans IA, et Ollama ne répond pas ou n'a pas de modèle. Ajoute les appareils à la main : c'est le plus sûr."); return; }
-                string modele = modeles.Contains(Store.D.ModeleOllama) ? Store.D.ModeleOllama : modeles[0];
-                reponse = await PlanLocal.Demander(photo, modele, Tableau.consigneLecture, "Voici la photo du tableau. Relève les appareils.", null, cote: 3000);
-            }
-            else
-            {
-                if (!CleIA.Presente) { etat.Children.Clear(); Rappel(false); Bilan("Clé d'accès IA nécessaire", "La photo n'a pas de marquages lisibles sans IA. Ajoute ta clé dans « Mon profil », ou choisis l'IA locale dans l'onglet Câblage de chaufferie (« Lecture des plans »)."); return; }
-                if (!await Dialogues.Confirmer(XamlRoot, "Envoyer cette photo à l'IA ?", $"« {Path.GetFileName(photo)} » sera envoyée au service Claude d'Anthropic. Ce service est payant à l'usage. Évite une photo où l'on voit un nom ou une adresse.", "Envoyer"))
-                { etat.Children.Clear(); Rappel(false); return; }
-                reponse = await PlanPapier.Demander(photo, Tableau.consigneLecture, "Voici la photo du tableau. Relève les appareils.");
-            }
+            if (!PlanPapier.Disponible) { etat.Children.Clear(); Rappel(false); Bilan("Lecture impossible", "La photo n'a pas de marquages lisibles sans IA. " + PlanPapier.Absente + " Tu peux ajouter les appareils à la main : c'est le plus sûr."); return; }
+            reponse = await PlanPapier.Demander(photo, Tableau.consigneLecture, "Voici la photo du tableau. Relève les appareils.", null, cote: 3000);
             var (luIA, verifier) = Tableau.depuisLecture(reponse, nom);
             etat.Children.Clear();
             Rappel(relireIA: true);

@@ -1,45 +1,12 @@
 import AppKit
 import PDFKit
-import Security
 
-// Lecture d'un plan papier (photo, scan, PDF) par une IA.
-// D'abord l'IA embarquée dans l'app (MoteurIA) : sans clé, sans internet, le plan ne sort pas du Mac.
-// En secours seulement, si l'IA n'est pas livrée avec l'app et qu'une clé est enregistrée : l'API Claude d'Anthropic, en ligne.
-// L'IA rend une description dans les mots du générateur ; le dessin reste fait par le cœur.
-
-/// Clé d'accès à l'API, gardée dans le trousseau (jamais dans un fichier du projet).
-enum CleIA {
-    private static let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "CalculLibre", kSecAttrAccount as String: "cle-api-anthropic"]
-    static var valeur: String? {
-        var q = base; q[kSecReturnData as String] = true; q[kSecMatchLimit as String] = kSecMatchLimitOne
-        var out: AnyObject?
-        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
-        return String(data: d, encoding: .utf8)
-    }
-    static func enregistrer(_ cle: String) {
-        SecItemDelete(base as CFDictionary)
-        let c = cle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !c.isEmpty else { return }
-        var q = base; q[kSecValueData as String] = Data(c.utf8)
-        SecItemAdd(q as CFDictionary, nil)
-    }
-}
+// Lecture d'un plan papier (photo, scan, PDF) par l'IA embarquée de l'app : sans clé, sans internet, le plan ne sort pas du Mac.
+// Tout le travail est fait par le cœur commun (core/Ia.cs) ; ici on prépare seulement l'image.
 
 enum PlanPapier {
     struct Lecture { var description: String; var aVerifier: [String] }
     struct Erreur: LocalizedError { var errorDescription: String? }
-
-    static let modele = "claude-opus-5-5"
-
-    /// Bloc de contenu pour l'API : image réduite en JPEG, ou PDF tel quel.
-    private static func bloc(_ fichier: URL) throws -> [String: Any] {
-        if fichier.pathExtension.lowercased() == "pdf" {
-            let d = try Data(contentsOf: fichier)
-            guard d.count < 30_000_000 else { throw Erreur(errorDescription: "Ce PDF est trop lourd (30 Mo au plus). Envoyez seulement la page du schéma.") }
-            return ["type": "document", "source": ["type": "base64", "media_type": "application/pdf", "data": d.base64EncodedString()]]
-        }
-        return ["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": try jpeg(fichier).base64EncodedString()]]
-    }
 
     /// Image JPEG du plan, réduite. Pour un PDF : sa première page.
     static func jpeg(_ fichier: URL) throws -> Data {
@@ -65,7 +32,7 @@ enum PlanPapier {
         return jpeg
     }
 
-    /// Sépare une réponse en mots (description + « À vérifier ») : fait par le cœur (core/Ia.cs), pour le secours en ligne aussi.
+    /// Sépare une réponse en mots (description + « À vérifier ») : fait par le cœur (core/Ia.cs).
     static func decouper(_ texte: String) throws -> Lecture {
         let r = CoreBridge.call(["op": "ia.decouper", "texte": texte]) ?? [:]
         if let e = r["erreur"] as? String { throw Erreur(errorDescription: e) }
@@ -89,54 +56,14 @@ enum PlanPapier {
         schema(try await MoteurIA.appeler("ia.composer", ["image": try jpeg(fichier).base64EncodedString(), "nom": fichier.deletingPathExtension().lastPathComponent]))
     }
 
-    /// Lit le plan en mots : IA embarquée d'abord, service en ligne en secours si une clé est enregistrée.
+    /// Lit le plan en mots, avec l'IA embarquée.
     static func lire(_ fichier: URL) async throws -> Lecture {
-        if MoteurIA.disponible { return lecture(try await MoteurIA.appeler("ia.lirePlan", ["image": try jpeg(fichier).base64EncodedString()])) }
-        guard CleIA.valeur != nil else { throw Erreur(errorDescription: "L'IA n'est pas livrée avec cette version de l'app.") }
-        return try await lireEnLigne(fichier)
+        lecture(try await MoteurIA.appeler("ia.lirePlan", ["image": try jpeg(fichier).base64EncodedString()]))
     }
 
     /// Réécrit une description libre dans les mots du générateur, avec l'IA embarquée.
     static func reformuler(_ description: String) async throws -> Lecture {
         lecture(try await MoteurIA.appeler("ia.reformuler", ["texte": description]))
-    }
-
-    /// Secours en ligne : envoie le plan à l'API Claude et rend la description à donner au générateur.
-    private static func lireEnLigne(_ fichier: URL) async throws -> Lecture {
-        guard let cle = CleIA.valeur else { throw Erreur(errorDescription: "Aucune clé d'accès enregistrée.") }
-        let consigne = PidJSON.call("pid.planPrompt") as? String ?? ""
-        let corps: [String: Any] = [
-            "model": modele, "max_tokens": 16000,
-            "output_config": ["effort": "medium"],
-            "fallbacks": "default",                       // si le modèle décline la demande, l'API la rejoue sur un modèle de secours
-            "system": consigne,
-            "messages": [["role": "user", "content": [try bloc(fichier), ["type": "text", "text": "Voici le plan. Décris l'installation comme demandé."]]]],
-        ]
-        var req = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
-        req.httpMethod = "POST"; req.timeoutInterval = 300
-        req.setValue("application/json", forHTTPHeaderField: "content-type")
-        req.setValue(cle, forHTTPHeaderField: "x-api-key")
-        req.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
-        req.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
-        req.httpBody = try JSONSerialization.data(withJSONObject: corps)
-        let (data, rep): (Data, URLResponse)
-        do { (data, rep) = try await URLSession.shared.data(for: req) }
-        catch { throw Erreur(errorDescription: "Pas de réponse du service (connexion internet ?). \(error.localizedDescription)") }
-        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-        let code = (rep as? HTTPURLResponse)?.statusCode ?? 0
-        guard code == 200 else {
-            let detail = (json["error"] as? [String: Any])?["message"] as? String ?? ""
-            switch code {
-            case 401, 403: throw Erreur(errorDescription: "Clé d'accès refusée. Vérifiez-la dans « Clé d'accès IA ».")
-            case 413: throw Erreur(errorDescription: "Fichier trop lourd pour le service.")
-            case 429: throw Erreur(errorDescription: "Trop de demandes ou crédit épuisé. Réessayez dans un moment.")
-            case 500...: throw Erreur(errorDescription: "Le service est indisponible pour l'instant (erreur \(code)). Réessayez.")
-            default: throw Erreur(errorDescription: "Demande refusée par le service (erreur \(code)). \(detail)")
-            }
-        }
-        if json["stop_reason"] as? String == "refusal" { throw Erreur(errorDescription: "L'IA n'a pas voulu lire ce document.") }
-        let texte = ((json["content"] as? [[String: Any]]) ?? []).filter { $0["type"] as? String == "text" }.compactMap { $0["text"] as? String }.joined(separator: "\n")
-        return try decouper(texte)
     }
 
     /// Essai en ligne de commande : `CalculLibre --plan <fichier>` affiche ce que l'IA a lu.

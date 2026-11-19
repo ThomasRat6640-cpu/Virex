@@ -99,8 +99,8 @@ public static class MoteurIA
         }
     }
 
-    /// Pose une question au modèle. `images` : JPEG ou PNG. `json` : la réponse est un objet JSON.
-    public static string demander(string consigne, string texte, IEnumerable<byte[]>? images = null, bool json = false, int jetons = 500, string? propose = null)
+    /// Pose une question au modèle. `images` : JPEG ou PNG. `json` : la réponse est un objet JSON ; `schema` : sa forme exacte (schéma JSON).
+    public static string demander(string consigne, string texte, IEnumerable<byte[]>? images = null, bool json = false, int jetons = 500, string? propose = null, JsonObject? schema = null)
     {
         if (!disponible(propose)) throw new Erreur("L'IA n'est pas livrée avec cette version de l'app (dossier ia absent).");
         if (!demarrer(propose)) throw new Erreur("Le moteur de l'IA n'a pas pu démarrer sur cet ordinateur.");
@@ -113,7 +113,8 @@ public static class MoteurIA
             ["chat_template_kwargs"] = new JsonObject { ["enable_thinking"] = false },
             ["messages"] = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = consigne }, new JsonObject { ["role"] = "user", ["content"] = contenu }),
         };
-        if (json) corps["response_format"] = new JsonObject { ["type"] = "json_object" };
+        if (schema != null) corps["response_format"] = new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "reponse", ["schema"] = schema.DeepClone() } };
+        else if (json) corps["response_format"] = new JsonObject { ["type"] = "json_object" };
         HttpResponseMessage rep;
         try { rep = http.PostAsync(adresse + "/v1/chat/completions", new StringContent(corps.ToJsonString(), Encoding.UTF8, "application/json")).GetAwaiter().GetResult(); }
         catch (Exception e) { throw new Erreur("L'IA n'a pas répondu. " + e.Message); }
@@ -190,7 +191,8 @@ public static class Ia
     /// L'IA range la description (ou le plan) dans une fiche ; le cœur compose et trace le schéma.
     public static (Schema, SchemaGenerator.Comprehension) composer(string? description, byte[]? image = null, string? nom = null, string? dossier = null)
     {
-        var brut = MoteurIA.demander(PidCompose.consigneFiche, image != null ? demandePlan : description ?? "", image != null ? [image] : null, json: true, jetons: 1500, propose: dossier);
+        var consigne = image != null ? PidCompose.consigneFiche + "\n\n" + SavoirHydro.lecture : PidCompose.consigneFiche;
+        var brut = MoteurIA.demander(consigne, image != null ? demandePlan : description ?? "", image != null ? [image] : null, json: true, jetons: 1500, propose: dossier);
         var aide = image != null ? "Essayez avec une photo plus nette, ou décrivez l'installation par écrit." : "Reformulez la description.";
         if (JsonNode.Parse(brut) is not JsonObject fiche) throw new MoteurIA.Erreur("L'IA n'a pas rendu une fiche lisible. " + aide);
         var (s, c) = PidCompose.composer(PidCompose.lire(fiche), nom ?? (description is { } t ? t[..Math.Min(60, t.Length)] : "Schéma composé"));

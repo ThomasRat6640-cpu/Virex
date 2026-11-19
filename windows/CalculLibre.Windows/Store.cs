@@ -172,10 +172,6 @@ sealed class Donnees
     public Profile Profile { get; set; } = new();
     public List<Project> Projects { get; set; } = [];
     public List<string> Recents { get; set; } = [];
-    /// Lecture des plans et schémas : "claude" (service en ligne) ou "ollama" (IA locale, sur le PC).
-    public string LecturePlans { get; set; } = "claude";
-    /// Modèle d'IA locale choisi la dernière fois dans Ollama.
-    public string ModeleOllama { get; set; } = "";
     /// Catalogue chaufferie : les références de matériel ajoutées par l'utilisateur (câblage de chaufferie).
     public List<RefChaufferie> CatalogueChaufferie { get; set; } = [];
     /// Largeur d'un module de tableau électrique pour les étiquettes, en mm (17,5 ou 18).

@@ -16,8 +16,6 @@ struct SchemasHome: View {
     @State private var iaLocale = false
     @State private var aVerifier: [String] = []
     @State private var erreurPlan: String?
-    @State private var saisieCle = false
-    @State private var cle = ""
 
     private let exemples = [
         "Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS",
@@ -65,8 +63,6 @@ struct SchemasHome: View {
                                 .help("L'IA range votre description en générateurs, découplage, circuits et organes ; l'app compose le schéma pièce par pièce.")
                             Button { reformuler() } label: { Label("Reformuler", systemImage: "text.badge.checkmark") }
                                 .disabled(lecture || reformulation || composition || texte.trimmingCharacters(in: .whitespaces).count < 4)
-                        } else {
-                            Button { cle = ""; saisieCle = true } label: { Label("Clé d'accès IA", systemImage: "key") }.buttonStyle(.borderless)
                         }
                         if lecture { ProgressView().controlSize(.small); Text("L'IA lit le plan et compose le schéma… (1 à 2 minutes)").font(.callout).foregroundStyle(.secondary) }
                         if reformulation { ProgressView().controlSize(.small); Text("L'IA reformule…").font(.callout).foregroundStyle(.secondary) }
@@ -74,7 +70,7 @@ struct SchemasHome: View {
                     }
                     Text(iaLocale
                          ? "Photo, scan ou PDF d'un croquis. L'IA de l'app lit le plan, compte les générateurs et les départs, puis compose le schéma : sans clé, sans internet, le plan ne sort pas de ce Mac. Vérifiez toujours le résultat."
-                         : "Photo, scan ou PDF d'un croquis. L'IA n'est pas livrée avec cette version : le fichier est envoyé au service en ligne Claude (Anthropic), payant à l'usage avec votre clé.")
+                         : "L'IA n'est pas installée sur cet ordinateur : décrivez l'installation par écrit. (Développement : lancer tools/telecharger_ia.sh.)")
                         .font(.caption).foregroundStyle(.secondary)
                     if let e = erreurPlan { Label(e, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.red) }
                     if !aVerifier.isEmpty {
@@ -124,13 +120,12 @@ struct SchemasHome: View {
         }
         .background(Theme.page)
         .navigationTitle("Schémas P&ID")
-        .sheet(isPresented: $saisieCle) { feuilleCle }
         .onAppear { iaLocale = MoteurIA.disponible }
     }
 
     /// Choix du fichier, puis lecture par l'IA : la description arrive dans le champ, à relire avant « Dessiner ».
     private func choisirPlan() {
-        guard iaLocale || CleIA.valeur != nil else { cle = ""; saisieCle = true; return }
+        guard iaLocale else { erreurPlan = "L'IA n'est pas installée sur cet ordinateur."; return }
         let p = NSOpenPanel()
         p.allowedContentTypes = [.image, .pdf]; p.allowsMultipleSelection = false
         p.message = "Choisissez la photo, le scan ou le PDF du plan"
@@ -179,21 +174,6 @@ struct SchemasHome: View {
             } catch { erreurPlan = error.localizedDescription }
             reformulation = false
         }
-    }
-
-    private var feuilleCle: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Clé d'accès IA").font(.title3.bold())
-            Text("Pour lire un plan papier, Virex utilise le service en ligne Claude (Anthropic). Il est payant à l'usage : quelques centimes par plan. Créez une clé sur platform.claude.com, puis collez-la ici. Elle reste dans le trousseau de ce Mac.")
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            SecureField(CleIA.valeur == nil ? "Collez la clé ici" : "Une clé est déjà enregistrée. Collez-en une autre pour la remplacer.", text: $cle).textFieldStyle(.roundedBorder)
-            HStack {
-                if CleIA.valeur != nil { Button("Supprimer la clé", role: .destructive) { CleIA.enregistrer(""); saisieCle = false } }
-                Spacer()
-                Button("Annuler") { saisieCle = false }.keyboardShortcut(.cancelAction)
-                Button("Enregistrer") { CleIA.enregistrer(cle); cle = ""; saisieCle = false }.buttonStyle(.borderedProminent).disabled(cle.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-        }.padding(20).frame(width: 520)
     }
 
     private func creer() {

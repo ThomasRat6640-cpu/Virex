@@ -251,10 +251,9 @@ static class Snapshot
             if (prefixe == "elec-ia" || prefixe == "elec-reperes")
             {
                 bool sansIA = prefixe == "elec-reperes";   // « elec-reperes » : seulement la lecture du texte du PDF, immédiate
-                var modeles = sansIA ? null : await PlanLocal.Modeles();
-                string modele = modeles?.FirstOrDefault(m => m == Store.D.ModeleOllama) ?? modeles?.FirstOrDefault() ?? "";
-                journal.Add(modele.Length == 0 ? "IA locale : Ollama absent ou sans modèle" : $"IA locale : modèle {modele}");
-                for (int k = 0; k < CablageView.exemples.Length && (modele.Length > 0 || sansIA); k++)
+                bool ia = !sansIA && PlanPapier.Disponible;
+                journal.Add(sansIA ? "lecture sans IA" : ia ? "IA de Virex : installée" : "IA de Virex : absente (" + PlanPapier.Absente + ")");
+                for (int k = 0; k < CablageView.exemples.Length && (ia || sansIA); k++)
                 {
                     try
                     {
@@ -275,7 +274,7 @@ static class Snapshot
                         chrono.Restart();
                         try
                         {
-                            var ancienne = await PlanLocal.Lire(pdf, modele);
+                            var ancienne = await PlanPapier.Lire(pdf);
                             var lu = Cablage.depuisSchema(PidGen.SchemaGenerator.generer(ancienne.Description).Item1);
                             var c = Cablage.comparer(attendu, lu);
                             journal.Add($"  ancienne lecture (description) {chrono.Elapsed.TotalSeconds:0} s : trouvés {c.trouves}, manqués {c.manques}, en trop {c.enTrop} — {Detail(lu)} — « {ancienne.Description} »");
@@ -284,7 +283,7 @@ static class Snapshot
                         chrono.Restart();
                         try
                         {
-                            var (lu, verif) = await PlanLocal.LireAppareils(pdf, modele);
+                            var (lu, verif) = await PlanPapier.LireAppareils(pdf);
                             var c = Cablage.comparer(attendu, lu);
                             journal.Add($"  nouvelle lecture (liste d'appareils) {chrono.Elapsed.TotalSeconds:0} s : trouvés {c.trouves}, manqués {c.manques}, en trop {c.enTrop} — {Detail(lu)} — à vérifier : {string.Join(" ; ", verif)}");
                         }

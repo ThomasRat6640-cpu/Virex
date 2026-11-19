@@ -14,21 +14,21 @@ public static class PidCompose
     public const string consigneFiche = """
         Tu es hydraulicien en génie climatique (chauffage, eau glacée). On te décrit une installation, ou on te montre son plan. Tu la ranges dans une fiche pour qu'un logiciel la dessine. Tu ne dessines pas, tu ne calcules pas : tu comptes et tu ranges.
         Rends UNIQUEMENT un objet JSON de cette forme :
-        {"generateurs":[{"type":"chaudiere gaz","kW":0}],
+        {"generateurs":[{"type":"chaudiere gaz","kW":0,"pompe_double":false}],
          "decouplage":"aucun",
          "regime":"",
-         "circuits":[{"nom":"Départ 1","emetteur":"radiateur","nombre":1,"kW":0,"vanne3V":false,"pompe":true,"organes_en_plus":[]}],
+         "circuits":[{"nom":"Départ 1","emetteur":"radiateur","nombre":1,"kW":0,"vanne3V":false,"pompe":true,"pompe_double":false,"organes_en_plus":[]}],
          "ecs":{"ballon_L":0,"bouclage":false,"solaire_m2":0},
          "remarques":[]}
 
         Comment remplir :
-        - "generateurs" : UN objet PAR machine. « 2 chaudières » donne 2 objets. "type" : chaudiere gaz, chaudiere fioul, chaudiere granules, pompe a chaleur, sous-station, groupe froid. "kW" : puissance d'UNE machine.
+        - "generateurs" : UN objet PAR machine. « 2 chaudières » donne 2 objets. "type" : chaudiere gaz, chaudiere fioul, chaudiere granules, pompe a chaleur, sous-station, groupe froid. "kW" : puissance d'UNE machine. "pompe_double" : true si sa pompe est double (deux cercles côte à côte, ou « pompe double » écrit).
         - "decouplage" : aucun, bouteille, ballon tampon. Seulement si c'est écrit ou dessiné.
         - "regime" : températures départ/retour écrites, comme "70/50" ou "7/12". Chaîne vide si ce n'est pas écrit.
         - "circuits" : UN objet PAR départ (un départ = un groupe d'émetteurs alimenté ensemble). « 3 départs de 5 radiateurs » donne 3 objets avec "nombre":5.
           "nom" : le nom du départ avec les mots de la description (lieu, usage). "emetteur" : radiateur, plancher chauffant, CTA, aerotherme, ventilo-convecteur, batterie froide.
           "nombre" : nombre d'émetteurs de CE départ. "kW" : puissance totale de CE départ.
-          "pompe" : true si ce départ a sa pompe. "vanne3V" : true si une vanne 3 voies ou une vanne de mélange est demandée sur ce départ.
+          "pompe" : true si ce départ a sa pompe ; "pompe_double" : true si elle est double. "vanne3V" : true si une vanne 3 voies ou une vanne de mélange est demandée sur ce départ.
         - "organes_en_plus" : organes demandés en plus sur ce départ, parmi : filtre, compteur energie, desemboueur, vanne equilibrage, thermometre, manometre.
         - "ecs" : eau chaude sanitaire. "ballon_L" volume en litres (0 s'il n'y en a pas), "solaire_m2" surface de capteurs solaires.
 
@@ -50,15 +50,15 @@ public static class PidCompose
         Description : « chaufferie avec 2 chaudières gaz de 80 kW et une bouteille, un départ aérothermes atelier (3 aéros) et un départ plancher bureaux avec compteur de calories, cumulus 300 L »
         Fiche : {"generateurs":[{"type":"chaudiere gaz","kW":80},{"type":"chaudiere gaz","kW":80}],"decouplage":"bouteille","regime":"","circuits":[{"nom":"Aérothermes atelier","emetteur":"aerotherme","nombre":3,"kW":0,"vanne3V":false,"pompe":true,"organes_en_plus":[]},{"nom":"Plancher bureaux","emetteur":"plancher chauffant","nombre":1,"kW":0,"vanne3V":true,"pompe":true,"organes_en_plus":["compteur energie"]}],"ecs":{"ballon_L":300,"bouclage":false,"solaire_m2":0},"remarques":[]}
         Description : « 2 GF de 400 kW, un tunnel de froid ligne 1 avec 4 batteries, 2 CTA emballage, des pompes doubles sur les groupes »
-        Fiche : {"generateurs":[{"type":"groupe froid","kW":400},{"type":"groupe froid","kW":400}],"decouplage":"aucun","regime":"","circuits":[{"nom":"Tunnel ligne 1","emetteur":"batterie froide","nombre":4,"kW":0,"vanne3V":false,"pompe":true,"organes_en_plus":[]},{"nom":"CTA emballage","emetteur":"CTA","nombre":2,"kW":0,"vanne3V":false,"pompe":true,"organes_en_plus":[]}],"ecs":{"ballon_L":0,"bouclage":false,"solaire_m2":0},"remarques":["Pompes doubles sur les groupes froids."]}
+        Fiche : {"generateurs":[{"type":"groupe froid","kW":400,"pompe_double":true},{"type":"groupe froid","kW":400,"pompe_double":true}],"decouplage":"aucun","regime":"","circuits":[{"nom":"Tunnel ligne 1","emetteur":"batterie froide","nombre":4,"kW":0,"vanne3V":false,"pompe":true,"pompe_double":false,"organes_en_plus":[]},{"nom":"CTA emballage","emetteur":"CTA","nombre":2,"kW":0,"vanne3V":false,"pompe":true,"pompe_double":false,"organes_en_plus":[]}],"ecs":{"ballon_L":0,"bouclage":false,"solaire_m2":0},"remarques":[]}
         """;
 
-    public sealed class Generateur { public string type = "chaudiere"; public double kW; }
+    public sealed class Generateur { public string type = "chaudiere"; public double kW; public bool pompeDouble; }
     public sealed class Circuit
     {
         public string nom = "", emetteur = "radiateur";
         public int nombre = 1; public double kW;
-        public bool v3v, pompe = true;
+        public bool v3v, pompe = true, pompeDouble;
         public List<string> plus = [];
     }
     public sealed class Fiche
@@ -99,7 +99,7 @@ public static class PidCompose
         var f = new Fiche { decouplage = Assistant.norm(txt(j["decouplage"])) };
         foreach (var g in liste(j["generateurs"]))
         {
-            if (g is JsonObject o) f.generateurs.Add(new Generateur { type = Assistant.norm(txt(o["type"])), kW = num(o["kW"]) });
+            if (g is JsonObject o) f.generateurs.Add(new Generateur { type = Assistant.norm(txt(o["type"])), kW = num(o["kW"]), pompeDouble = vrai(o["pompe_double"]) });
             else if (txt(g) != "") f.generateurs.Add(new Generateur { type = Assistant.norm(txt(g)) });
         }
         var r = txt(j["regime"]).Replace("°C", "").Replace(" ", "").Split('/');
@@ -107,7 +107,7 @@ public static class PidCompose
         foreach (var c in liste(j["circuits"]))
         {
             if (c is not JsonObject o) continue;
-            var ci = new Circuit { nom = txt(o["nom"]), emetteur = Assistant.norm(txt(o["emetteur"])), nombre = (int)Math.Round(num(o["nombre"])), kW = num(o["kW"]), v3v = vrai(o["vanne3V"]), pompe = o["pompe"] == null || vrai(o["pompe"]) };
+            var ci = new Circuit { nom = txt(o["nom"]), emetteur = Assistant.norm(txt(o["emetteur"])), nombre = (int)Math.Round(num(o["nombre"])), kW = num(o["kW"]), v3v = vrai(o["vanne3V"]), pompe = o["pompe"] == null || vrai(o["pompe"]), pompeDouble = vrai(o["pompe_double"]) };
             ci.plus = liste(o["organes_en_plus"]).Select(x => Assistant.norm(txt(x))).Where(x => x != "").ToList();
             f.circuits.Add(ci);
         }
@@ -117,6 +117,14 @@ public static class PidCompose
     }
 
     // MARK: - Composition
+
+    /// Pompe double (deux pompes en parallèle, une en secours) : repère suivi de « ×2 », précisé dans l'info de la pompe.
+    static string dbl(string repere, bool double_) => double_ ? repere + " ×2" : repere;
+    static void reperesDoubles(Schema s)
+    {
+        foreach (var it in s.items.Where(i => i.kind == SymbolKind.pompe && i.label.EndsWith(" ×2")))
+            it.info = "pompe double : 2 pompes en parallèle, une en secours";
+    }
 
     enum Genre { radiateur, plancher, batterie }
     static Genre genre(Circuit c) => c.emetteur.Contains("plancher") || c.emetteur.Contains("sol chauffant") ? Genre.plancher
@@ -211,7 +219,7 @@ public static class PidCompose
         if (n == 1)
         {
             List<Org> o = [new Org.pique(SymbolKind.soupape, "3 bar"), new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.pique(SymbolKind.purgeur),
-                           new Org.o(SymbolKind.pompe, dec != null ? "P prim" : "P1"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)];
+                           new Org.o(SymbolKind.pompe, dbl(dec != null ? "P prim" : "P1", f.generateurs[0].pompeDouble)), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)];
             (finDep, xd, _) = b.chaine(departs[0], p0.x, yA, Dir.droite, o, PipeRole.aller, pas: 38);
         }
         else
@@ -220,7 +228,7 @@ public static class PidCompose
             List<(Ref fin, double x)> fins = [];
             for (int i = 0; i < n; i++)
             {
-                List<Org> o = [new Org.espace(90), new Org.pique(SymbolKind.soupape, "3 bar"), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, $"P ch{i + 1}"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)];
+                List<Org> o = [new Org.espace(90), new Org.pique(SymbolKind.soupape, "3 bar"), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, dbl($"P ch{i + 1}", f.generateurs[i].pompeDouble)), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)];
                 var (fin, x, _) = b.chaine(departs[i], p0.x, yA + i * pasGen, Dir.droite, o, PipeRole.aller, pas: 38);
                 fins.Add((fin, x));
             }
@@ -352,6 +360,7 @@ public static class PidCompose
         if (c.bouclageECS) c.questions.Add("Bouclage ECS demandé : il n'est pas encore dessiné, à ajouter dans l'éditeur.");
         if (ecs) c.questions.Add("Logique ECS dessinée selon la pratique courante (priorité par pompe de charge) : à valider avant chantier.");
 
+        reperesDoubles(b.s);
         SchemaGenerator.autoTes(b.s);
         SchemaGenerator.autoDN(b.s);
         SchemaGenerator.autoKvs(b.s);
@@ -404,7 +413,7 @@ public static class PidCompose
             var (d1, _, _) = b.chaine(new Ref(gf, 1), pg.x + 10, ty - 34, Dir.droite, [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.thermometre), new Org.pique(SymbolKind.soupape, "3 bar")], A, pas: 46);
             var na = b.noeud(xCA, ty - 34); b.link(d1, new Ref(na, 0), A); colA.Add((ty - 34, na));
             var nr = b.noeud(xCR, ty + 34); colR.Add((ty + 34, nr));
-            var (r1, _, _) = b.chaine(new Ref(nr, 0), xCR - 20, ty + 34, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.pompe, n > 1 ? $"P gf{i + 1}" : "P prim"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)], R, pas: 46);
+            var (r1, _, _) = b.chaine(new Ref(nr, 0), xCR - 20, ty + 34, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.pompe, dbl(n > 1 ? $"P gf{i + 1}" : "P prim", groupes[i].pompeDouble)), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)], R, pas: 46);
             b.link(r1, new Ref(gf, 0), R);
         }
 
@@ -430,7 +439,7 @@ public static class PidCompose
             var vd = b.put(SymbolKind.vanneNF, bx, ty - 84, rot: 270, label: "Vidange"); b.link(new Ref(tp, 5), new Ref(vd, 0), A);
             // Secondaire : filtre, pompe, clapet, soupape, puis les batteries
             var (plusA, plusR) = organesEnPlus(ci, sansTA: true);
-            List<Org> sec = [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.pompe, $"P{k}"), new Org.o(SymbolKind.clapet), new Org.pique(SymbolKind.soupape, "4 bar"),
+            List<Org> sec = [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.pompe, dbl($"P{k}", ci.pompeDouble)), new Org.o(SymbolKind.clapet), new Org.pique(SymbolKind.soupape, "4 bar"),
                              .. plusA.Where(o => !(o is Org.o oo && oo.k == SymbolKind.filtre)), .. plusR, new Org.o(SymbolKind.vanne)];
             var (s1, xs, _) = b.chaine(new Ref(tp, 3), bx + 24, ty - 34, Dir.droite, sec, A, pas: 46);
             var prevA = s1; List<UUID> rN = [];
@@ -465,6 +474,7 @@ public static class PidCompose
             c.lignes.Add($"Départ « {(ci.nom.Trim() == "" ? "sans nom" : ci.nom.Trim())} » : ballon froid, pompe, vase et soupape, {ci.nombre} batterie{(ci.nombre > 1 ? "s" : "")} froide{(ci.nombre > 1 ? "s" : "")} avec vanne d'équilibrage et vanne 2 voies{(ci.plus.Count > 0 ? ", " + string.Join(", ", ci.plus) : "")}");
         foreach (var r in f.remarques.Take(6)) c.questions.Add("À vérifier : " + r);
         if (f.ballonL > 0) c.questions.Add("Ballon d'eau chaude demandé avec la production de froid : il n'est pas dessiné, à ajouter dans l'éditeur.");
+        reperesDoubles(b.s);
         SchemaGenerator.autoTes(b.s);
         SchemaGenerator.autoDN(b.s);
         SchemaGenerator.autoKvs(b.s);
@@ -488,7 +498,7 @@ public static class PidCompose
             (haut, _, yb) = b.chaine(dep, cx, yA, Dir.haut, bas, PipeRole.aller, pas: 42);
             v3 = haut; yv = yb; bas = [];
         }
-        if (ci.pompe) bas.AddRange([new Org.o(SymbolKind.pompe, $"P {k}"), new Org.o(SymbolKind.clapet)]);
+        if (ci.pompe) bas.AddRange([new Org.o(SymbolKind.pompe, dbl($"P {k}", ci.pompeDouble)), new Org.o(SymbolKind.clapet)]);
         bas.AddRange(plusA.Where(o => o is Org.pique));
         // Place pour les organes du retour, qui descendent à côté
         var yRetour = yA - 60 + 34.0 * (plusR.Count + 1);
@@ -548,7 +558,7 @@ public static class PidCompose
         var dep = piquer(cx);
         List<Org> bas = [new Org.o(SymbolKind.vanne), .. plusA.Where(o => o is Org.o), new Org.o(SymbolKind.vanne3V, $"V3V {k}")];
         var (v3, _, yv) = b.chaine(dep, cx, yA, Dir.haut, bas, PipeRole.aller, pas: 42);
-        List<Org> haut = [new Org.o(SymbolKind.pompe, $"P {k}"), new Org.o(SymbolKind.clapet), new Org.pique(SymbolKind.sonde), new Org.pique(SymbolKind.aquastat, "55 °C"), .. plusA.Where(o => o is Org.pique), new Org.o(SymbolKind.vanne)];
+        List<Org> haut = [new Org.o(SymbolKind.pompe, dbl($"P {k}", ci.pompeDouble)), new Org.o(SymbolKind.clapet), new Org.pique(SymbolKind.sonde), new Org.pique(SymbolKind.aquastat, "55 °C"), .. plusA.Where(o => o is Org.pique), new Org.o(SymbolKind.vanne)];
         var (sortie, _, ys) = b.chaine(v3, cx, yv, Dir.haut, haut, PipeRole.aller, pas: 40);
         var pl = b.put(SymbolKind.plancher, cx + 24, ys + 58, label: nom, kW: ci.kW, dT: 5, info: $"{Fmt.n(ci.kW, 1)} kW");
         b.link(sortie, new Ref(pl, 0), PipeRole.aller);
@@ -570,8 +580,8 @@ public static class PidCompose
         {
             var dep = piquer(cx);
             List<Org> o = [new Org.o(SymbolKind.vanne)];
-            if (ci.pompe && i == 0 && ci.nombre == 1) o.AddRange([new Org.o(SymbolKind.pompe, $"P {k}"), new Org.o(SymbolKind.clapet)]);
-            else if (ci.pompe) o.AddRange([new Org.o(SymbolKind.pompe, $"P {k}.{i + 1}"), new Org.o(SymbolKind.clapet)]);
+            if (ci.pompe && i == 0 && ci.nombre == 1) o.AddRange([new Org.o(SymbolKind.pompe, dbl($"P {k}", ci.pompeDouble)), new Org.o(SymbolKind.clapet)]);
+            else if (ci.pompe) o.AddRange([new Org.o(SymbolKind.pompe, dbl($"P {k}.{i + 1}", ci.pompeDouble)), new Org.o(SymbolKind.clapet)]);
             else o.Insert(0, new Org.espace(40));
             if (i == 0) o.AddRange(plusA);
             o.Add(new Org.o(SymbolKind.vanneTA));

@@ -26,6 +26,8 @@ sealed class PidView : UserControl
     /// Recréés à chaque dessin : un élément d'interface ne peut avoir qu'un parent, et l'ancien cadre le garderait sinon.
     StackPanel blocPlan = new() { Spacing = 6 };
     readonly Button lire = new() { Content = "Lire un plan papier…" };
+    /// L'IA de Virex range la description dans une fiche, le cœur compose le schéma pièce par pièce.
+    readonly Button composer = new() { Content = "Composer avec l'IA" };
     ComboBox? choix;
     Button? boutonEnregistrer;
     Schema? schema;
@@ -63,7 +65,9 @@ sealed class PidView : UserControl
         Ui.Raccourci(generer, global::Windows.System.VirtualKey.Enter);
         generer.Click += (_, _) => Generer();
         lire.Click += async (_, _) => await LirePlan();
+        composer.Click += async (_, _) => await ComposerTexte();
         actions.Children.Add(generer);
+        if (PlanPapier.Disponible) actions.Children.Add(composer);
         actions.Children.Add(lire);
         page.Children.Add(actions);
         page.Children.Add(etat);
@@ -201,47 +205,48 @@ sealed class PidView : UserControl
 
     // MARK: Plan papier
 
-    /// Fait lire une photo, un scan ou un PDF de plan par l'IA en ligne, puis dessine ce qu'elle a lu.
+    /// Fait lire une photo, un scan ou un PDF de plan par l'IA de Virex (sans internet), qui compose le schéma pièce par pièce.
     async Task LirePlan()
     {
         etat.Children.Clear();
-        if (!CleIA.Presente)
-        {
-            var info = new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Informational, Title = "Clé d'accès IA nécessaire",
-                                     Message = "La lecture d'un plan passe par un service en ligne payant à l'usage. Ajoute ta clé d'accès dans ton profil." };
-            var aller = new Button { Content = "Ouvrir mon profil" };
-            aller.Click += (_, _) => fenetre.MontrerProfil();
-            info.ActionButton = aller;
-            etat.Children.Add(info);
-            return;
-        }
+        if (!PlanPapier.Disponible) { etat.Children.Add(Ui.Info(false, "IA absente", PlanPapier.Absente)); return; }
         var fichier = await Fichiers.Choisir(fenetre, [".jpg", ".jpeg", ".png", ".pdf"]);
         if (fichier == null) return;
-        if (!await Dialogues.Confirmer(XamlRoot, "Envoyer ce plan à l'IA ?",
-                $"« {Path.GetFileName(fichier)} » sera envoyé au service Claude d'Anthropic pour être lu. Ce service est payant à l'usage, facturé sur ta clé d'accès. Rien d'autre n'est envoyé.", "Envoyer"))
-            return;
         var attente = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         attente.Children.Add(new ProgressRing { IsActive = true, Width = 20, Height = 20 });
-        attente.Children.Add(Ui.Text("Lecture du plan en cours… Cela peut prendre une minute.", 13));
+        attente.Children.Add(Ui.Text("L'IA lit le plan et compose le schéma… Cela prend une à deux minutes.", 13));
         etat.Children.Add(attente);
         lire.IsEnabled = false;
         try
         {
-            var lu = await PlanPapier.Lire(fichier);
+            var (s, c) = await PlanPapier.Composer(fichier);
             etat.Children.Clear();
-            texte.Text = lu.Description;
-            if (lu.AVerifier.Count > 0)
-            {
-                var bloc = new StackPanel { Spacing = 4 };
-                bloc.Children.Add(Ui.Text("À vérifier sur le plan (vu par l'IA, pas dessiné)", 13, bold: true));
-                foreach (var l in lu.AVerifier) bloc.Children.Add(Ui.Text("• " + l, 13, color: Ui.Secondaire));
-                etat.Children.Add(Ui.Card(bloc, 12));
-            }
-            Generer();
+            Montrer(s, c);
         }
-        catch (PlanPapier.Erreur e) { etat.Children.Clear(); etat.Children.Add(Ui.Info(false, "Lecture impossible", e.Message)); }
         catch (Exception e) { etat.Children.Clear(); etat.Children.Add(Ui.Info(false, "Lecture impossible", e.Message)); }
         finally { lire.IsEnabled = true; }
+    }
+
+    /// Range la description écrite dans une fiche (générateurs, départs, émetteurs) et compose le schéma pièce par pièce.
+    async Task ComposerTexte()
+    {
+        var t = texte.Text.Trim();
+        if (t.Length < 4) return;
+        etat.Children.Clear();
+        if (!PlanPapier.Disponible) { etat.Children.Add(Ui.Info(false, "IA absente", PlanPapier.Absente)); return; }
+        var attente = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        attente.Children.Add(new ProgressRing { IsActive = true, Width = 20, Height = 20 });
+        attente.Children.Add(Ui.Text("L'IA compose le schéma… (10 à 30 secondes)", 13));
+        etat.Children.Add(attente);
+        composer.IsEnabled = false;
+        try
+        {
+            var (s, c) = await PlanPapier.ComposerTexte(t);
+            etat.Children.Clear();
+            Montrer(s, c);
+        }
+        catch (Exception e) { etat.Children.Clear(); etat.Children.Add(Ui.Info(false, "Composition impossible", e.Message)); }
+        finally { composer.IsEnabled = true; }
     }
 
     // MARK: Enregistrement et exports

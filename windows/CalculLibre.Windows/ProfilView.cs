@@ -63,25 +63,11 @@ sealed class ProfilView : UserControl
         page.Children.Add(nouveau);
         ListerCartouches();
 
-        // Clé d'accès pour la lecture des plans papier (service en ligne, payant à l'usage)
-        page.Children.Add(Sous("Clé d'accès IA (lecture de plan papier)"));
-        page.Children.Add(Ui.Text("Pour lire une photo ou un PDF de plan, l'appli utilise le service Claude d'Anthropic, payant à l'usage. Chacun utilise sa propre clé. Elle est rangée dans le coffre d'identifiants de Windows, jamais dans un fichier.", 13, color: Ui.Secondaire));
-        var etatCle = Ui.Text(CleIA.Presente ? "Une clé est enregistrée." : "Aucune clé enregistrée.", 13, bold: true);
-        var cle = new PasswordBox { Header = "Nouvelle clé", PlaceholderText = "Colle ta clé ici", HorizontalAlignment = HorizontalAlignment.Stretch };
-        var ligneCle = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var garder = new Button { Content = "Enregistrer la clé" };
-        garder.Click += (_, _) =>
-        {
-            if (cle.Password.Trim().Length == 0) return;
-            try { CleIA.Enregistrer(cle.Password); cle.Password = ""; etatCle.Text = "Une clé est enregistrée."; }
-            catch (Exception e) { etatCle.Text = "Enregistrement impossible : " + e.Message; }
-        };
-        var effacer = new Button { Content = "Effacer la clé" };
-        effacer.Click += (_, _) => { try { CleIA.Enregistrer(""); } catch (Exception) { } etatCle.Text = "Aucune clé enregistrée."; };
-        ligneCle.Children.Add(garder); ligneCle.Children.Add(effacer);
-        page.Children.Add(etatCle);
-        page.Children.Add(cle);
-        page.Children.Add(ligneCle);
+        // IA embarquée : sans clé, sans internet
+        page.Children.Add(Sous("IA de Virex"));
+        page.Children.Add(Ui.Text(PlanPapier.Disponible
+            ? "L'IA est installée sur ce PC. Elle lit les plans, compose les schémas et répond sur l'accueil, sans clé et sans internet : rien ne sort de l'ordinateur."
+            : PlanPapier.Absente, 13, color: Ui.Secondaire));
 
         // Version et mises à jour
         // Affichage sur chantier
