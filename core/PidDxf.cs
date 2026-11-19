@@ -352,7 +352,7 @@ public static class DXFExport
         L(new(xv, yv + 0.7), new(xv + 5.1, yv + 0.7), LL); Arc(new(xv + 6, yv + 0.7), 0.9, 0, 180, LL); L(new(xv + 6.9, yv + 0.7), new(xv + 12, yv + 0.7), LL);
         L(new(xv + 6, yv - 1), new(xv + 6, yv + 2.8), LL);
         Text("Croisement sans raccordement", new(xv + 14, yv), 1.7, LL); yv -= 4;
-        if (modele?.mention != false) Text("Schéma de principe : à valider par un professionnel avant exécution.", new(xl, yb + 1.6), 1.4, LL);
+        if (modele?.mention != false) Text("Schéma de principe proposé, à valider par un professionnel avant exécution.", new(xl, yb + 1.6), 1.4, LL);
 
         // Nomenclature : quantités par type d'organe, si la feuille est assez large
         const string LN = "0-NOMENCLATURE";

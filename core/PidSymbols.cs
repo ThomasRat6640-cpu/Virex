@@ -62,7 +62,7 @@ public sealed partial class SymbolKind
         new CGSize(26.0, 32.0), [new CGPoint(-12.0, -32.0), new CGPoint(12.0, -32.0), new CGPoint(0.0, 32.0)], 25.0, null,
         [Prim.poly([new CGPoint(-26.0, -32.0), new CGPoint(26.0, -32.0), new CGPoint(26.0, 32.0), new CGPoint(-26.0, 32.0)], true, false), Prim.text("PAC", new CGPoint(0.0, 0.0), 10.0)]);
     public static readonly SymbolKind ballon = new("ballon", "Ballon de stockage", "B", "Production et émission",
-        new CGSize(24.0, 48.0), [new CGPoint(-24.0, 32.0), new CGPoint(-24.0, 4.0), new CGPoint(24.0, 36.0), new CGPoint(24.0, -36.0), new CGPoint(-24.0, -16.0), new CGPoint(-24.0, -40.0), new CGPoint(24.0, 6.0)], 3.0, null,
+        new CGSize(24.0, 48.0), [new CGPoint(-24.0, 32.0), new CGPoint(-24.0, 4.0), new CGPoint(24.0, 36.0), new CGPoint(24.0, -36.0), new CGPoint(-24.0, -16.0), new CGPoint(-24.0, -40.0), new CGPoint(24.0, 6.0), new CGPoint(24.0, -20.0)], 3.0, null,
         [Prim.line(new CGPoint(-24.0, -38.0), new CGPoint(-24.0, 38.0)), Prim.line(new CGPoint(24.0, -38.0), new CGPoint(24.0, 38.0)), Prim.arc(new CGPoint(0.0, 14.2), 33.8, 44.8, 135.2), Prim.arc(new CGPoint(0.0, -14.2), 33.8, 224.8, 315.2), Prim.line(new CGPoint(-15.0, -44.49), new CGPoint(-15.0, -53.0)), Prim.line(new CGPoint(15.0, -44.49), new CGPoint(15.0, -53.0)), Prim.line(new CGPoint(-19.0, -53.0), new CGPoint(-11.0, -53.0)), Prim.line(new CGPoint(11.0, -53.0), new CGPoint(19.0, -53.0)), Prim.poly([new CGPoint(-24.0, 32.0), new CGPoint(10.0, 29.0), new CGPoint(-8.0, 24.0), new CGPoint(10.0, 19.0), new CGPoint(-8.0, 14.0), new CGPoint(10.0, 9.0), new CGPoint(-24.0, 4.0)], false, false), Prim.poly([new CGPoint(-24.0, -16.0), new CGPoint(10.0, -19.4), new CGPoint(-8.0, -23.6), new CGPoint(10.0, -27.8), new CGPoint(-8.0, -32.0), new CGPoint(10.0, -36.2), new CGPoint(-24.0, -40.0)], false, false)]);
     public static readonly SymbolKind echangeur = new("echangeur", "Échangeur à plaques", "E", "Production et émission",
         new CGSize(22.0, 28.0), [new CGPoint(-22.0, 18.0), new CGPoint(-22.0, -18.0), new CGPoint(22.0, 18.0), new CGPoint(22.0, -18.0)], 20.0, null,
@@ -122,7 +122,7 @@ public sealed partial class SymbolKind
         new CGSize(26.0, 18.0), [new CGPoint(0.0, -18.0), new CGPoint(-26.0, 0.0), new CGPoint(26.0, 0.0), new CGPoint(0.0, 18.0)], 0.0, null,
         [Prim.poly([new CGPoint(-26.0, -18.0), new CGPoint(26.0, -18.0), new CGPoint(26.0, 18.0), new CGPoint(-26.0, 18.0)], true, false), Prim.text("RÉGUL.", new CGPoint(0.0, 3.0), 7.0), Prim.text("ΔT", new CGPoint(0.0, -8.0), 6.0)]);
     public static readonly SymbolKind aquastat = new("aquastat", "Thermostat de sécurité (aquastat)", "AQ", "Régulation",
-        new CGSize(9.0, 18.0), [new CGPoint(0.0, -18.0)], 0.0, null,
+        new CGSize(9.0, 18.0), [new CGPoint(0.0, -18.0), new CGPoint(8.0, 2.0)], 0.0, null,
         [Prim.line(new CGPoint(0.0, -18.0), new CGPoint(0.0, -6.0)), Prim.poly([new CGPoint(-8.0, -6.0), new CGPoint(8.0, -6.0), new CGPoint(8.0, 10.0), new CGPoint(-8.0, 10.0)], true, false), Prim.text("AQ", new CGPoint(0.0, 2.0), 6.0)]);
     public static readonly SymbolKind vanneNF = new("vanneNF", "Vanne normalement fermée (vidange, remplissage)", "VNF", "Robinetterie",
         new CGSize(20.0, 16.0), [new CGPoint(-20.0, 0.0), new CGPoint(20.0, 0.0)], 0.0, null,
@@ -175,14 +175,44 @@ public sealed partial class SymbolKind
     public static readonly SymbolKind noeud = new("noeud", "Piquage, té", "N", "Raccords",
         new CGSize(5.0, 5.0), [new CGPoint(0.0, 0.0)], 0.0, null,
         [Prim.circle(new CGPoint(0.0, 0.0), 3.0, true)]);
-    public static readonly List<SymbolKind> allCases = [vanne, vanneTA, vanne3V, vanne2VMot, clapet, filtre, detendeurPression, soupape, vase, purgeur, manometre, thermometre, sonde, debitmetre, groupeSecu, disconnecteur, pompe, chaudiere, pac, ballon, echangeur, radiateur, plancher, capteurSolaire, bouteilleMelange, mitigeur, puisage, eauFroide, compresseur, condenseur, evaporateur, detendeurFrigo, deshydrateur, voyant, reservoirLiquide, pressostat, electrovanne, separateurHuile, regulateur, aquastat, vanneNF, robinetThermo, teReglage, soupapeDiff, desembouer, compteurCalo, nourrice, ballonTampon, batterieChaude, batterieFroide, groupeFroid, vannePapillon, manchette, compteurEau, sondePression, flowSwitch, noeud];
+    public static readonly SymbolKind pompeDouble = new("pompeDouble", "Pompe double", "PD", "Production et émission",
+        new CGSize(20.0, 16.0), [new CGPoint(-20.0, 0.0), new CGPoint(20.0, 0.0), new CGPoint(0.0, 16.0)], 0.0, null,
+        [Prim.line(new CGPoint(-20.0, 0.0), new CGPoint(-10.0, 0.0)), Prim.poly([new CGPoint(-10.0, -15.0), new CGPoint(10.0, -15.0), new CGPoint(10.0, 15.0), new CGPoint(-10.0, 15.0)], true, false), Prim.circle(new CGPoint(0.0, 7.0), 6.0, false), Prim.poly([new CGPoint(6.0, 7.0), new CGPoint(-3.0, 12.2), new CGPoint(-3.0, 1.8)], true, false), Prim.circle(new CGPoint(0.0, -7.0), 6.0, false), Prim.poly([new CGPoint(6.0, -7.0), new CGPoint(-3.0, -1.8), new CGPoint(-3.0, -12.2)], true, false), Prim.line(new CGPoint(10.0, 0.0), new CGPoint(20.0, 0.0))]);
+    public static readonly SymbolKind chaudiereBois = new("chaudiereBois", "Chaudière bois (bûches, plaquettes, granulés)", "CB", "Production et émission",
+        new CGSize(26.0, 32.0), [new CGPoint(-12.0, -32.0), new CGPoint(12.0, -32.0), new CGPoint(0.0, 32.0), new CGPoint(-16.0, 32.0), new CGPoint(16.0, 32.0)], 10.0, null,
+        [Prim.poly([new CGPoint(-26.0, -32.0), new CGPoint(26.0, -32.0), new CGPoint(26.0, 32.0), new CGPoint(-26.0, 32.0)], true, false), Prim.poly([new CGPoint(-20.0, -26.0), new CGPoint(20.0, -26.0), new CGPoint(20.0, 26.0), new CGPoint(-20.0, 26.0)], true, false), Prim.text("BOIS", new CGPoint(0.0, -4.0), 9.0), Prim.poly([new CGPoint(-16.0, 32.0), new CGPoint(-16.0, 20.0), new CGPoint(-10.0, 16.0), new CGPoint(-4.0, 20.0), new CGPoint(2.0, 16.0), new CGPoint(8.0, 20.0), new CGPoint(16.0, 20.0), new CGPoint(16.0, 32.0)], false, false)]);
+    public static readonly SymbolKind chaudiereVapeur = new("chaudiereVapeur", "Chaudière vapeur", "CV", "Vapeur",
+        new CGSize(26.0, 32.0), [new CGPoint(-12.0, -32.0), new CGPoint(12.0, -32.0), new CGPoint(0.0, 32.0)], 0.0, null,
+        [Prim.poly([new CGPoint(-26.0, -32.0), new CGPoint(26.0, -32.0), new CGPoint(26.0, 32.0), new CGPoint(-26.0, 32.0)], true, false), Prim.poly([new CGPoint(-20.0, -26.0), new CGPoint(20.0, -26.0), new CGPoint(20.0, 26.0), new CGPoint(-20.0, 26.0)], true, false), Prim.text("VAP", new CGPoint(0.0, 0.0), 10.0), Prim.line(new CGPoint(-20.0, 10.0), new CGPoint(20.0, 10.0))]);
+    public static readonly SymbolKind bache = new("bache", "Bâche alimentaire", "BA-V", "Vapeur",
+        new CGSize(36.0, 20.0), [new CGPoint(-24.0, 20.0), new CGPoint(24.0, -20.0), new CGPoint(0.0, 20.0), new CGPoint(24.0, 20.0)], 0.0, null,
+        [Prim.poly([new CGPoint(-24.0, -16.0), new CGPoint(24.0, -16.0)], false, false), Prim.poly([new CGPoint(-24.0, 16.0), new CGPoint(24.0, 16.0)], false, false), Prim.arc(new CGPoint(-24.0, 0.0), 16.0, 90.0, 270.0), Prim.arc(new CGPoint(24.0, 0.0), 16.0, 270.0, 450.0), Prim.line(new CGPoint(-24.0, 16.0), new CGPoint(-24.0, 20.0)), Prim.line(new CGPoint(24.0, -16.0), new CGPoint(24.0, -20.0)), Prim.line(new CGPoint(0.0, 16.0), new CGPoint(0.0, 20.0)), Prim.line(new CGPoint(24.0, 16.0), new CGPoint(24.0, 20.0)), Prim.text("BÂCHE", new CGPoint(0.0, 0.0), 7.0)]);
+    public static readonly SymbolKind detendeurVapeur = new("detendeurVapeur", "Détendeur vapeur", "DV", "Vapeur",
+        new CGSize(20.0, 16.0), [new CGPoint(-20.0, 0.0), new CGPoint(20.0, 0.0)], 0.0, null,
+        [Prim.poly([new CGPoint(-10.0, 8.0), new CGPoint(-10.0, -8.0), new CGPoint(0.0, 0.0)], true, false), Prim.poly([new CGPoint(10.0, 8.0), new CGPoint(10.0, -8.0), new CGPoint(0.0, 0.0)], true, false), Prim.line(new CGPoint(-20.0, 0.0), new CGPoint(-10.0, 0.0)), Prim.line(new CGPoint(10.0, 0.0), new CGPoint(20.0, 0.0)), Prim.line(new CGPoint(0.0, 0.0), new CGPoint(0.0, 8.0)), Prim.poly([new CGPoint(-6.0, 8.0), new CGPoint(6.0, 8.0), new CGPoint(6.0, 13.0), new CGPoint(-6.0, 13.0)], true, false), Prim.line(new CGPoint(6.0, 10.5), new CGPoint(14.0, 10.5)), Prim.line(new CGPoint(14.0, 10.5), new CGPoint(14.0, 0.0))]);
+    public static readonly SymbolKind purgeurVapeur = new("purgeurVapeur", "Purgeur vapeur", "PV", "Vapeur",
+        new CGSize(20.0, 16.0), [new CGPoint(-20.0, 0.0), new CGPoint(20.0, 0.0)], 0.0, null,
+        [Prim.line(new CGPoint(-20.0, 0.0), new CGPoint(-9.0, 0.0)), Prim.circle(new CGPoint(0.0, 0.0), 9.0, false), Prim.text("PV", new CGPoint(0.0, 0.0), 6.5), Prim.line(new CGPoint(9.0, 0.0), new CGPoint(20.0, 0.0))]);
+    public static readonly SymbolKind potPurge = new("potPurge", "Pot de purge", "PP", "Vapeur",
+        new CGSize(12.0, 22.0), [new CGPoint(0.0, 22.0), new CGPoint(12.0, -8.0), new CGPoint(0.0, -22.0)], 0.0, null,
+        [Prim.line(new CGPoint(0.0, 22.0), new CGPoint(0.0, 16.0)), Prim.poly([new CGPoint(-7.0, 16.0), new CGPoint(7.0, 16.0), new CGPoint(7.0, -16.0), new CGPoint(-7.0, -16.0)], true, false), Prim.line(new CGPoint(7.0, -8.0), new CGPoint(12.0, -8.0)), Prim.line(new CGPoint(0.0, -16.0), new CGPoint(0.0, -22.0))]);
+    public static readonly SymbolKind pompeRelevage = new("pompeRelevage", "Pompe de relevage des condensats", "PR", "Vapeur",
+        new CGSize(26.0, 20.0), [new CGPoint(-26.0, 10.0), new CGPoint(26.0, 10.0), new CGPoint(0.0, 20.0)], 0.0, null,
+        [Prim.line(new CGPoint(-26.0, 10.0), new CGPoint(-18.0, 10.0)), Prim.poly([new CGPoint(-18.0, 16.0), new CGPoint(4.0, 16.0), new CGPoint(4.0, -16.0), new CGPoint(-18.0, -16.0)], true, false), Prim.text("R", new CGPoint(-7.0, 0.0), 8.0), Prim.line(new CGPoint(4.0, 0.0), new CGPoint(8.0, 0.0)), Prim.circle(new CGPoint(15.0, 0.0), 7.0, false), Prim.poly([new CGPoint(22.0, 0.0), new CGPoint(11.5, 6.0), new CGPoint(11.5, -6.0)], true, false), Prim.line(new CGPoint(15.0, 7.0), new CGPoint(15.0, 10.0)), Prim.line(new CGPoint(15.0, 10.0), new CGPoint(26.0, 10.0))]);
+    public static readonly SymbolKind soupapeThermique = new("soupapeThermique", "Vanne de décharge thermique", "VDT", "Sécurité et mesure",
+        new CGSize(20.0, 16.0), [new CGPoint(-20.0, 0.0), new CGPoint(20.0, 0.0), new CGPoint(0.0, -20.0)], 0.0, null,
+        [Prim.poly([new CGPoint(-10.0, 8.0), new CGPoint(-10.0, -8.0), new CGPoint(0.0, 0.0)], true, false), Prim.poly([new CGPoint(10.0, 8.0), new CGPoint(10.0, -8.0), new CGPoint(0.0, 0.0)], true, false), Prim.line(new CGPoint(-20.0, 0.0), new CGPoint(-10.0, 0.0)), Prim.line(new CGPoint(10.0, 0.0), new CGPoint(20.0, 0.0)), Prim.line(new CGPoint(0.0, 0.0), new CGPoint(0.0, -12.0)), Prim.circle(new CGPoint(0.0, -15.0), 3.0, true), Prim.line(new CGPoint(0.0, 0.0), new CGPoint(0.0, 8.0)), Prim.text("T", new CGPoint(0.0, 12.0), 6.0)]);
+    public static readonly SymbolKind egout = new("egout", "Évacuation à l'égout", "EG", "Raccords",
+        new CGSize(12.0, 16.0), [new CGPoint(0.0, 16.0)], 0.0, null,
+        [Prim.line(new CGPoint(0.0, 16.0), new CGPoint(0.0, 6.0)), Prim.poly([new CGPoint(-8.0, 6.0), new CGPoint(8.0, 6.0), new CGPoint(2.0, -2.0), new CGPoint(2.0, -10.0), new CGPoint(-2.0, -10.0), new CGPoint(-2.0, -2.0)], true, false), Prim.line(new CGPoint(-8.0, -14.0), new CGPoint(8.0, -14.0))]);
+    public static readonly List<SymbolKind> allCases = [vanne, vanneTA, vanne3V, vanne2VMot, clapet, filtre, detendeurPression, soupape, vase, purgeur, manometre, thermometre, sonde, debitmetre, groupeSecu, disconnecteur, pompe, chaudiere, pac, ballon, echangeur, radiateur, plancher, capteurSolaire, bouteilleMelange, mitigeur, puisage, eauFroide, compresseur, condenseur, evaporateur, detendeurFrigo, deshydrateur, voyant, reservoirLiquide, pressostat, electrovanne, separateurHuile, regulateur, aquastat, vanneNF, robinetThermo, teReglage, soupapeDiff, desembouer, compteurCalo, nourrice, ballonTampon, batterieChaude, batterieFroide, groupeFroid, vannePapillon, manchette, compteurEau, sondePression, flowSwitch, noeud, pompeDouble, chaudiereBois, chaudiereVapeur, bache, detendeurVapeur, purgeurVapeur, potPurge, pompeRelevage, soupapeThermique, egout];
 }
 
 public sealed partial class PipeRole
 {
     public static readonly PipeRole aller = new("aller", "Départ chauffage", 1, [0.8967146873474121, 0.20957201719284058, 0.12591126561164856]);
     public static readonly PipeRole retour = new("retour", "Retour chauffage", 30, [0.9666414856910706, 0.6190455555915833, 0.0900283083319664]);
-    public static readonly PipeRole ecs = new("ecs", "Eau chaude sanitaire", 1, [0.7781218886375427, 0.19651228189468384, 0.475195050239563]);
+    public static readonly PipeRole ecs = new("ecs", "Eau chaude sanitaire", 6, [0.7781218886375427, 0.19651228189468384, 0.475195050239563]);
     public static readonly PipeRole ef = new("ef", "Eau froide", 3, [0.07356651872396469, 0.6331445574760437, 0.317428320646286]);
     public static readonly PipeRole egAller = new("egAller", "Eau glacée aller", 202, [0.5972346663475037, 0.3116433620452881, 0.8214463591575623]);
     public static readonly PipeRole egRetour = new("egRetour", "Eau glacée retour", 174, [0.1298919916152954, 0.2841220796108246, 0.6651036143302917]);
@@ -190,5 +220,8 @@ public sealed partial class PipeRole
     public static readonly PipeRole refoulement = new("refoulement", "Refoulement (HP vapeur)", 1, [0.8967146873474121, 0.20957201719284058, 0.12591126561164856]);
     public static readonly PipeRole liquide = new("liquide", "Ligne liquide", 30, [0.9509816765785217, 0.574677050113678, 0.1228465810418129]);
     public static readonly PipeRole signal = new("signal", "Liaison électrique, sonde", 8, [0.524644672870636, 0.524644672870636, 0.524644672870636]);
-    public static readonly List<PipeRole> allCases = [aller, retour, ecs, ef, egAller, egRetour, aspiration, refoulement, liquide, signal];
+    public static readonly PipeRole recup = new("recup", "Récupération de chaleur", 94, [0.21454036235809326, 0.60597825050354, 0.23541581630706787]);
+    public static readonly PipeRole vapeur = new("vapeur", "Vapeur", 14, [0.6256954073905945, 0.11668939143419266, 0.06778404861688614]);
+    public static readonly PipeRole condensats = new("condensats", "Condensats", 34, [0.6224269866943359, 0.4347437620162964, 0.20974400639533997]);
+    public static readonly List<PipeRole> allCases = [aller, retour, ecs, ef, egAller, egRetour, aspiration, refoulement, liquide, signal, recup, vapeur, condensats];
 }
