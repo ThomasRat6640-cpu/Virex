@@ -21,6 +21,8 @@ public static class SavoirHydro
         4. Ce qu'on compte : les générateurs (un par machine dessinée), le découplage, et chaque départ avec son nom (écrit à côté : « Tunnel 1200 », « CTA 1 », « Radiateurs RDC ») et le nombre d'émetteurs qu'il alimente. Les vannes, clapets, filtres, manomètres, thermomètres, sondes, soupapes et vases ne se comptent pas.
         5. Un départ derrière son propre ballon reste UN départ, avec toutes ses batteries. Deux équipements derrière un même ballon forment un seul départ de 2.
         6. Lis le cartouche et la légende : ils donnent souvent le fluide, le régime de température et la puissance des groupes.
-        7. Recopie les textes lus tels quels (« 797 kW », « 5/-3 °C », « 500 L », « Tunnel 908 ») ; si un texte est illisible, ne devine pas : écris-le dans les remarques.
+        7. Un volume écrit à côté d'un vase d'expansion (« 8 L », « 50 L ») n'est pas un ballon : il n'y a un ballon d'eau chaude sanitaire que si l'eau froide (vert) et l'eau chaude sanitaire (rose) y sont raccordées.
+        8. Une puissance, un régime ou un volume ne se recopie que s'il est écrit sur le plan ; sinon laisse 0 ou vide. Compte les émetteurs un par un, sans arrondir.
+        9. Recopie les textes lus tels quels (« 797 kW », « 5/-3 °C », « 500 L », « Tunnel 908 ») ; si un texte est illisible, ne devine pas : écris-le dans les remarques.
         """;
 }

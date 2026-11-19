@@ -192,9 +192,17 @@ public static class Ia
     public static (Schema, SchemaGenerator.Comprehension) composer(string? description, byte[]? image = null, string? nom = null, string? dossier = null)
     {
         var consigne = image != null ? PidCompose.consigneFiche + "\n\n" + SavoirHydro.lecture : PidCompose.consigneFiche;
-        var brut = MoteurIA.demander(consigne, image != null ? demandePlan : description ?? "", image != null ? [image] : null, json: true, jetons: 1500, propose: dossier);
+        var question = image != null ? demandePlan : description ?? "";
         var aide = image != null ? "Essayez avec une photo plus nette, ou décrivez l'installation par écrit." : "Reformulez la description.";
-        if (JsonNode.Parse(brut) is not JsonObject fiche) throw new MoteurIA.Erreur("L'IA n'a pas rendu une fiche lisible. " + aide);
+        // Un petit modèle s'égare parfois dans une longue analyse : une deuxième demande, plus courte, le ramène à la fiche.
+        JsonObject? fiche = null;
+        foreach (var (q, jetons) in new[] { (question, 1500), (question + "\nRéponds UNIQUEMENT par la fiche JSON, sans analyse ; remarques : 3 au plus.", 2500) })
+        {
+            try { fiche = JsonNode.Parse(MoteurIA.demander(consigne, q, image != null ? [image] : null, json: true, jetons: jetons, propose: dossier)) as JsonObject; }
+            catch (System.Text.Json.JsonException) { fiche = null; }
+            if (fiche != null) break;
+        }
+        if (fiche == null) throw new MoteurIA.Erreur("L'IA n'a pas rendu une fiche lisible. " + aide);
         var (s, c) = PidCompose.composer(PidCompose.lire(fiche), nom ?? (description is { } t ? t[..Math.Min(60, t.Length)] : "Schéma composé"));
         if (s.items.Count == 0) throw new MoteurIA.Erreur("L'IA n'a rien reconnu à dessiner. " + aide);
         return (s, c);

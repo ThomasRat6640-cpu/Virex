@@ -44,7 +44,7 @@ public static class PidCompose
         - Le régime et le découplage restent vides ("" et "aucun") quand la description n'en parle pas.
         - Un générateur est une machine qui produit le chaud ou le froid (chaudière, pompe à chaleur, groupe froid). Un ballon, une bouteille, une pompe ou un échangeur n'est PAS un générateur. Sur un plan, les générateurs sont dans la zone « production », souvent à gauche.
         - Compte ce qui est dit ou dessiné, pas ce qui est habituel. Les vannes, clapets, soupapes et vases sont ajoutés par le logiciel : ne les mets pas dans la fiche.
-        - Ce que tu ne peux pas ranger dans la fiche va dans "remarques", en phrases courtes.
+        - Ce que tu ne peux pas ranger dans la fiche va dans "remarques" : 4 phrases courtes au plus. Ne répète pas dans les remarques ce qui est déjà dans la fiche.
 
         Exemples (ne recopie pas leurs valeurs) :
         Description : « chaufferie avec 2 chaudières gaz de 80 kW et une bouteille, un départ aérothermes atelier (3 aéros) et un départ plancher bureaux avec compteur de calories, cumulus 300 L »
