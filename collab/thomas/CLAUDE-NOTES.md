@@ -113,3 +113,5 @@
   Défaut : vase commun sur le retour collecteur ; chaque générateur garde vers lui une liaison non fermable (pas de vanne, ou vanne
   condamnée) que ses vannes d'isolement ne coupent pas. Option : un petit vase par générateur, côté générateur des vannes.
   Une soupape par générateur, toujours. Le dessin actuel de la cascade ne respecte pas ce défaut (vannes retour entre générateur et vase).
+- Décision de Thomas (19/11/2026) : emplacement `core/Hydro/` (même projet Virex.Core) et format de règle en record C#
+  (Id, Domaine, Contexte, Enonce, Nature, Gravite, Origine, Source, Test) validés. Prochaine étape : phase 1 (socle, sans changer les dessins).
