@@ -23,8 +23,28 @@ public sealed record Pays(string code, string nom, double lon, double lat, List<
 /// Région d'un pays européen (province, canton, comté…) avec son ensoleillement PVGIS au point de repère (lat, lon).
 public sealed record Region(string id, string pays, string nom, double lon, double lat, double penteOptimale, double hOptimale, List<List<(double lon, double lat)>> contours);
 
+/// Grande ville d'Europe (Natural Earth) : position réelle, pays (code à trois lettres), population, capitale.
+public sealed record Ville(string nom, string pays, double lon, double lat, int population, bool capitale);
+
 public static class CarteSolaire
 {
+    /// Grandes villes d'Europe (capitales, plus de 400 000 habitants), pour les repères de la carte.
+    public static readonly List<Ville> villesEurope = ChargerVilles();
+
+    static List<Ville> ChargerVilles()
+    {
+        var l = new List<Ville>();
+        var asm = typeof(CarteSolaire).Assembly;
+        string? nom = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("europe-villes.json"));
+        if (nom == null) return l;
+        using var flux = asm.GetManifestResourceStream(nom)!;
+        if (JsonNode.Parse(flux) is not JsonObject o) return l;
+        foreach (var v in (o["villes"] as JsonArray ?? []).OfType<JsonObject>())
+            l.Add(new Ville(v["nom"]!.GetValue<string>(), v["pays"]!.GetValue<string>(), v["lon"]!.GetValue<double>(), v["lat"]!.GetValue<double>(),
+                            v["population"]!.GetValue<int>(), v["capitale"]!.GetValue<bool>()));
+        return l;
+    }
+
     /// Régions des pays européens (Natural Earth, PVGIS), pour la carte et le calcul hors de France.
     public static readonly List<Region> regions = ChargerRegions(out sourceRegions);
     public static readonly string sourceRegions;

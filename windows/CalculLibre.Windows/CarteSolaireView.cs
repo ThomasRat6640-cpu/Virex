@@ -37,6 +37,7 @@ sealed class CarteSolaireView : UserControl
     readonly Dictionary<string, List<Polygon>> parPays = new();
     readonly Dictionary<string, List<Polygon>> parRegion = new();
     readonly List<Polygon> frontiere = new();
+    readonly List<(FrameworkElement repere, bool toujours)> villesCarte = new();
     readonly Action<string, string>? choisirRegion;
     readonly AutoSuggestBox champAdresse = new() { PlaceholderText = "Ex. 12 rue des Lilas 63000 Clermont-Ferrand", QueryIcon = new SymbolIcon(Symbol.Find), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
     readonly AutoSuggestBox champEtranger = new() { PlaceholderText = "Ex. Plaza Mayor, Madrid, Espagne", QueryIcon = new SymbolIcon(Symbol.Find), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -163,6 +164,35 @@ sealed class CarteSolaireView : UserControl
             boutons[dep.code] = b;
             canvas.Children.Add(b);
         }
+        // Grandes villes d'Europe à leur position réelle : point et nom ; capitales et très grandes villes toujours visibles,
+        // les autres en zoomant. Un clic choisit le lieu de la ville (département, région ou pays).
+        var dejaBoutons = CarteSolaire.villes.Values.Select(v => v.ville).ToHashSet();
+        foreach (var v in CarteSolaire.villesEurope)
+        {
+            if (v.pays == "FRA" && dejaBoutons.Contains(v.nom)) continue;   // déjà un bouton de ville française
+            var repere = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3 };
+            repere.Children.Add(new Ellipse { Width = v.capitale ? 7 : 5, Height = v.capitale ? 7 : 5, Fill = new SolidColorBrush(Color.FromArgb(255, 30, 30, 30)),
+                                              Stroke = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255)), StrokeThickness = 1, VerticalAlignment = VerticalAlignment.Center });
+            repere.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), CornerRadius = new CornerRadius(2), Padding = new Thickness(2, 0, 2, 0),
+                                             Child = new TextBlock { Text = v.nom, FontSize = v.capitale ? 9.5 : 8.5, FontWeight = v.capitale ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
+                                                                     Foreground = new SolidColorBrush(Color.FromArgb(255, 20, 20, 20)) } });
+            ToolTipService.SetToolTip(repere, $"{v.nom} ({v.population:N0} habitants)".Replace(',', ' '));
+            AutomationProperties.SetName(repere, "Ville : " + v.nom);
+            var pos = Projeter(v.lon, v.lat);
+            Canvas.SetLeft(repere, pos.X - (v.capitale ? 3.5 : 2.5)); Canvas.SetTop(repere, pos.Y - 7);
+            var ville = v;
+            repere.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                if (ville.pays == "FRA") { if (CarteSolaire.departementEn(ville.lon, ville.lat) is { } dep) choisir(dep.code); return; }
+                var pays = CarteSolaire.pays.FirstOrDefault(p => p.code == ville.pays && p.europe && p.hOptimale > 0);
+                if (pays == null) return;
+                if (CarteSolaire.regionEn(ville.lon, ville.lat) is { } rg && rg.pays == pays.code && this.choisirRegion != null) this.choisirRegion(pays.choix, rg.id);
+                else choisir(pays.choix);
+            };
+            villesCarte.Add((repere, v.capitale || v.population >= 1_500_000 || (v.pays == "FRA" && v.population >= 150_000)));
+            canvas.Children.Add(repere);
+        }
         canvas.Children.Add(epingle);
         // Zoom de la carte : molette (autour du pointeur), boutons + / −, glisser pour se déplacer
         canvas.RenderTransform = vue;
@@ -233,12 +263,24 @@ sealed class CarteSolaireView : UserControl
             await Placer(a, choisir, n);
         };
         // Hors de France (Europe, Suisse et Royaume-Uni compris) : OpenStreetMap, à la validation seulement (règle du service)
+        // Propositions pendant la frappe, comme en France : Photon (OpenStreetMap, fait pour la saisie au fil de l'eau)
+        champEtranger.TextChanged += async (box, e) =>
+        {
+            if (e.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
+            if (box.Text.Trim().Length < 3) { box.ItemsSource = null; return; }
+            int n = ++demande;
+            await Task.Delay(350);
+            if (n != demande) return;
+            List<AdresseTrouvee> l;
+            try { l = AdresseSolaire.lireAdressesPhoton(await client.GetStringAsync(AdresseSolaire.urlSuggestionsMonde(box.Text))); } catch { l = []; }
+            if (n == demande) box.ItemsSource = l.Select(a => new Proposition(a)).ToList();
+        };
         champEtranger.QuerySubmitted += async (box, e) =>
         {
-            if (e.QueryText.Trim().Length == 0) return;
+            if (e.QueryText.Trim().Length == 0 && e.ChosenSuggestion == null) return;
             int n = ++demande;
             etatAdresse.Text = "Recherche de l'adresse…";
-            var a = await ChercherMonde(e.QueryText);
+            var a = (e.ChosenSuggestion as Proposition)?.adresse ?? await ChercherMonde(e.QueryText);
             if (n != demande) return;
             if (a == null) { etatAdresse.Text = "Adresse introuvable (vérifie l'orthographe, ajoute la ville et le pays, ou la connexion Internet)."; return; }
             champEtranger.Text = a.libelle; champAdresse.Text = "";
@@ -334,6 +376,8 @@ sealed class CarteSolaireView : UserControl
         foreach (var t in nomsPays) t.RenderTransform = inverse;
         foreach (var p in bordsPays) p.StrokeThickness = 0.6 / zoom;
         foreach (var p in frontiere) p.StrokeThickness = 3 / zoom;
+        // Villes : taille constante à l'écran ; les moins grandes n'apparaissent qu'en zoomant
+        foreach (var (repere, toujours) in villesCarte) { repere.RenderTransform = inverse; repere.Visibility = toujours || zoom >= 3 ? Visibility.Visible : Visibility.Collapsed; }
         foreach (var (code, polys) in parDep)
             foreach (var p in polys) p.StrokeThickness = (code == departementChoisi ? 1.6 : 0.5) / zoom;
     }

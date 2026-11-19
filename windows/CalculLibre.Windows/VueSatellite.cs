@@ -151,7 +151,7 @@ sealed class VueSatellite : UserControl
         int n = ++demande;
         var (lon, lat) = Centre();
         double coteGrille = 2 * niveaux[niveau];
-        if (!adresse.enFrance)
+        if (false)   // (ancienne grille hors de France : les photos couvrent maintenant toute l'Europe)
         {
             // Hors de France : pas de photo aérienne libre ; une grille à l'échelle sert à situer et dessiner le bâtiment
             photo.Source = null;
@@ -162,11 +162,12 @@ sealed class VueSatellite : UserControl
             Dessiner();
             return;
         }
+        var (url, source) = AdresseSolaire.photoPays(adresse.pays, lon, lat, niveaux[niveau], Pixels);
         var bitmap = new BitmapImage();
-        bitmap.ImageOpened += (_, _) => { if (n == demande) etat.Text = AdresseSolaire.sourcePhoto + "."; };
-        bitmap.ImageFailed += (_, _) => { if (n == demande) etat.Text = "Photo aérienne indisponible (pas de connexion, ou service de l'IGN injoignable)."; };
+        bitmap.ImageOpened += (_, _) => { if (n == demande) etat.Text = source + "."; };
+        bitmap.ImageFailed += (_, _) => { if (n == demande) etat.Text = "Photo aérienne indisponible (pas de connexion, ou service de photos injoignable)."; };
         etat.Text = "Chargement de la photo aérienne…";
-        bitmap.UriSource = new Uri(AdresseSolaire.urlPhoto(lon, lat, niveaux[niveau], Pixels));
+        bitmap.UriSource = new Uri(url);
         photo.Source = bitmap;
         plus.IsEnabled = niveau > 0; moins.IsEnabled = niveau < niveaux.Length - 1;
         recentrer.Visibility = decX != 0 || decY != 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -181,7 +182,7 @@ sealed class VueSatellite : UserControl
         dessus.Children.Clear();
         if (adresse == null) return;
         double demi = niveaux[niveau];
-        if (!adresse.enFrance)
+        if (false)
         {
             // Grille métrique (hors de France), lignes toutes les PasGrille() mètres
             double pas = PasGrille() / (2 * demi) * Pixels;
@@ -193,7 +194,7 @@ sealed class VueSatellite : UserControl
         (double, double) P(double x, double y) => AdresseSolaire.versPhoto(x - decX, y - decY, demi, Pixels);
         // Mode dessin : boutons, aide, contour en cours (cyan) avec ses points
         dessiner.Visibility = dessin ? Visibility.Collapsed : Visibility.Visible;
-        string ou = adresse.enFrance ? "la photo" : "la grille";
+        string ou = "la photo";
         dessiner.Content = batiment == null ? $"Dessiner le bâtiment sur {ou}" : $"Redessiner le bâtiment sur {ou}";
         outilsDessin.Visibility = dessin ? Visibility.Visible : Visibility.Collapsed;
         terminer.IsEnabled = points.Count >= 3; retirer.IsEnabled = points.Count > 0;

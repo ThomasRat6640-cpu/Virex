@@ -38,14 +38,14 @@ sealed class Installation3D : UserControl
     BitmapImage? photoSol; string photoCle = ""; double photoDemi;
 
     /// Charge (une fois par bâtiment et par cadre) la photo aérienne centrée sur le bâtiment.
-    void ChargerPhoto(double lon, double lat, double demi)
+    void ChargerPhoto(string pays, double lon, double lat, double demi)
     {
         string cle = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{lon:0.0000000},{lat:0.0000000},{demi:0.0}");
         if (cle == photoCle) return;
         photoCle = cle; photoDemi = demi;
         var image = new BitmapImage { DecodePixelWidth = PixelsPhoto };
         image.ImageFailed += (_, _) => { if (photoSol == image) { photoSol = null; Dessiner(); } };
-        image.UriSource = new Uri(AdresseSolaire.urlPhoto(lon, lat, demi, PixelsPhoto));
+        image.UriSource = new Uri(AdresseSolaire.photoPays(pays, lon, lat, demi, PixelsPhoto).url);
         photoSol = image;
     }
 
@@ -647,11 +647,11 @@ sealed class Installation3D : UserControl
         Color bleu = Color.FromArgb(255, 32, 52, 110), cadre = Color.FromArgb(255, 200, 210, 225);
         double sol = rayon * 1.5;
         // Photo aérienne centrée sur le centre du bâtiment, couvrant le sol de la scène
-        if (adresse is not { enFrance: true }) { photoSol = null; photoCle = ""; }
-        if (adresse is { enFrance: true })   // photos aériennes de l'IGN : France seulement
+        if (adresse == null) { photoSol = null; photoCle = ""; }
+        if (adresse != null)   // photo aérienne du pays (source nationale ou mosaïque européenne Copernicus)
         {
             double kx = 111_320 * Math.Cos(adresse.lat * Math.PI / 180), ky = 110_574;
-            ChargerPhoto(adresse.lon + cx / kx, adresse.lat + cy / ky, sol);
+            ChargerPhoto(adresse.pays, adresse.lon + cx / kx, adresse.lat + cy / ky, sol);
         }
         var faces = new List<Face>
         {

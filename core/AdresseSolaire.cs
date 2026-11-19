@@ -190,6 +190,51 @@ public static class AdresseSolaire
         return meilleur;
     }
 
+    // ——— Photos aériennes en Europe : source nationale libre quand elle existe, sinon la mosaïque européenne Copernicus (2 m).
+    /// Photo aérienne carrée (JPEG) pour une adresse du pays `pays` (code à deux lettres), et sa source à citer.
+    public static (string url, string source) photoPays(string pays, double lon, double lat, double demiCote, int pixels = 640)
+    {
+        double x = lon * 20037508.34 / 180, y = Math.Log(Math.Tan((90 + lat) * Math.PI / 360)) * 6378137;
+        double r = demiCote / Math.Cos(lat * Math.PI / 180);
+        string bbox = string.Create(CultureInfo.InvariantCulture, $"{x - r:0.##},{y - r:0.##},{x + r:0.##},{y + r:0.##}");
+        string Wms(string service, string couche) => $"{service}SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS={couche}&STYLES=&CRS=EPSG:3857&BBOX={bbox}&WIDTH={pixels}&HEIGHT={pixels}&FORMAT=image/jpeg";
+        return pays.ToUpperInvariant() switch
+        {
+            "FR" => (urlPhoto(lon, lat, demiCote, pixels), sourcePhoto),
+            "ES" => (Wms("https://www.ign.es/wms-inspire/pnoa-ma?", "OI.OrthoimageCoverage"), "Photographies aériennes : PNOA, © Instituto Geográfico Nacional d'Espagne (CC BY 4.0)"),
+            "CH" => (Wms("https://wms.geo.admin.ch/?", "ch.swisstopo.swissimage"), "Photographies aériennes : SWISSIMAGE, © swisstopo (données ouvertes)"),
+            "NL" => (Wms("https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?", "Actueel_orthoHR"), "Photographies aériennes : Beeldmateriaal Nederland, PDOK (CC BY 4.0)"),
+            _ => ($"https://image.discomap.eea.europa.eu/arcgis/rest/services/GioLand/VHR_2018_LAEA/ImageServer/exportImage?bbox={bbox}&bboxSR=3857&imageSR=3857&size={pixels},{pixels}&format=jpg&f=image",
+                  "Images : mosaïque européenne VHR 2018 (2 m), © Union européenne, Copernicus Land Monitoring Service, Agence européenne pour l'environnement"),
+        };
+    }
+
+    // ——— Suggestions d'adresses hors de France pendant la frappe : Photon (OpenStreetMap, fait pour la saisie au fil de l'eau)
+    public static string urlSuggestionsMonde(string texte, int nombre = 6)
+        => $"https://photon.komoot.io/api/?q={Uri.EscapeDataString(texte.Trim())}&limit={nombre}&lang=fr";
+
+    /// Propositions de Photon : libellé lisible (nom, rue, code postal, ville, pays), pays et choix du calculateur.
+    public static List<AdresseTrouvee> lireAdressesPhoton(string json)
+    {
+        var l = new List<AdresseTrouvee>();
+        JsonNode? racine;
+        try { racine = JsonNode.Parse(json); } catch { return l; }
+        foreach (var f in (racine?["features"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (f["geometry"]?["coordinates"] is not JsonArray c || c.Count < 2) continue;
+            var p = f["properties"];
+            string S(string k) => p?[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
+            double lon = c[0]!.GetValue<double>(), lat = c[1]!.GetValue<double>();
+            string rue = string.Join(" ", new[] { S("housenumber"), S("street") }.Where(s => s.Length > 0));
+            string ville = string.Join(" ", new[] { S("postcode"), S("city").Length > 0 ? S("city") : S("county") }.Where(s => s.Length > 0));
+            var morceaux = new[] { S("name"), rue, ville, S("country") }.Where(s => s.Length > 0).Distinct().ToList();
+            string pays = S("countrycode").ToUpperInvariant();
+            string choix = pays == "FR" ? CarteSolaire.departementEn(lon, lat)?.code ?? "" : CarteSolaire.paysIso2(pays)?.choix ?? "";
+            l.Add(new AdresseTrouvee(string.Join(", ", morceaux), lon, lat, choix, pays.Length == 2 ? pays : "??"));
+        }
+        return l;
+    }
+
     static double Nombre(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var x) ? x : 0;
 
     /// Aire signée d'un contour (positive dans le sens trigonométrique).

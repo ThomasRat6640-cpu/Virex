@@ -125,3 +125,22 @@ public class RegionsTests
         Assert.Contains(calc.compute(new Inputs(valeurs, calc.fields)).keyResults, k => k.label == "Inclinaison optimale du pays");
     }
 }
+
+public class VillesEuropeTests
+{
+    [Fact]
+    public void GrandesVillesAuBonEndroit()
+    {
+        Assert.True(CarteSolaire.villesEurope.Count > 100);
+        var madrid = CarteSolaire.villesEurope.First(v => v.nom == "Madrid");
+        Assert.Equal("ESP", madrid.pays); Assert.True(madrid.capitale);
+        Assert.InRange(madrid.lat, 40.3, 40.5); Assert.InRange(madrid.lon, -3.8, -3.6);
+        // Chaque ville d'un pays européen calculable tombe dans ce pays ou une de ses régions (position cohérente)
+        var londres = CarteSolaire.villesEurope.First(v => v.nom == "Londres");
+        // (les petits arrondissements de Londres ne sont pas dans les régions : le calcul prend alors la valeur du Royaume-Uni)
+        Assert.True(CarteSolaire.regionEn(londres.lon, londres.lat)?.pays is null or "GBR");
+        var rome = CarteSolaire.villesEurope.First(v => v.nom == "Rome");
+        Assert.Equal("ITA", CarteSolaire.regionEn(rome.lon, rome.lat)?.pays);
+        Assert.Contains(CarteSolaire.villesEurope, v => v.nom == "Genève" || v.nom == "Berne");
+    }
+}

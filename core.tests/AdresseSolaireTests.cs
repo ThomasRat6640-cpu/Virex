@@ -131,3 +131,26 @@ public class AdresseEtrangerTests
         Assert.Contains("around:30,40.4155,-3.7074", AdresseSolaire.requeteBatimentsOsm(lon, lat));
     }
 }
+
+public class PhotosEtSuggestionsEuropeTests
+{
+    [Fact]
+    public void PhotoSelonLePays()
+    {
+        Assert.Contains("data.geopf.fr", AdresseSolaire.photoPays("FR", 3.08, 45.77, 60).url);
+        Assert.Contains("ign.es", AdresseSolaire.photoPays("es", -3.7, 40.4, 60).url);
+        Assert.Contains("swissimage", AdresseSolaire.photoPays("CH", 6.14, 46.2, 60).url);
+        var (url, source) = AdresseSolaire.photoPays("IT", 12.49, 41.9, 60);
+        Assert.Contains("VHR_2018", url); Assert.Contains("Copernicus", source);
+    }
+
+    [Fact]
+    public void SuggestionsPhoton()
+    {
+        const string json = "{\"features\":[{\"geometry\":{\"coordinates\":[-3.707,40.4154]},\"properties\":{\"name\":\"Plaza Mayor\",\"postcode\":\"28012\",\"city\":\"Madrid\",\"country\":\"Espagne\",\"countrycode\":\"ES\"}}]}";
+        var a = Assert.Single(AdresseSolaire.lireAdressesPhoton(json));
+        Assert.Equal("Plaza Mayor, 28012 Madrid, Espagne", a.libelle);
+        Assert.Equal("pays:ESP", a.departement);
+        Assert.Contains("photon.komoot.io", AdresseSolaire.urlSuggestionsMonde("plaza mayor"));
+    }
+}
