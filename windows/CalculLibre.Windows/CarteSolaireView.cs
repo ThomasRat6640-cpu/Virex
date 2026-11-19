@@ -406,7 +406,8 @@ sealed class CarteSolaireView : UserControl
             Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(a, prop);
             sb.Children.Add(a);
         }
-        sb.Completed += (_, _) => { if (animation == sb) FigerAnimation(); };
+        // Fin : valeurs posées directement (l'animation reste figée sur les mêmes valeurs ; on ne l'arrête pas dans son propre événement)
+        sb.Completed += (_, _) => { if (animation == sb) { vue.ScaleX = vue.ScaleY = zoom; vue.TranslateX = tx; vue.TranslateY = ty; } };
         animation = sb;
         sb.Begin();
     }
