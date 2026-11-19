@@ -42,6 +42,14 @@ enum MoteurIA {
 
 // MARK: - Assistant de l'accueil
 
+/// Un message de la conversation avec l'IA (accueil).
+struct MessageIA: Identifiable {
+    let id = UUID()
+    var texte: String
+    var deLIA: Bool
+    var suggestions: [Assistant.Suggestion] = []
+}
+
 /// Réponse de l'IA à une demande tapée dans la barre d'accueil.
 struct ReponseIA {
     var texte: String
@@ -65,9 +73,40 @@ extension Assistant {
         return ReponseIA(texte: r["reponse"] as? String ?? "", suggestions: out)
     }
 
+    /// Conversation : la question, avec les échanges précédents (le cœur garde les 12 derniers).
+    static func discuter(_ fil: [MessageIA], _ question: String) async throws -> MessageIA {
+        let h = fil.map { ["role": $0.deLIA ? "assistant" : "user", "texte": $0.texte] }
+        let r = try await MoteurIA.appeler("ia.discuter", ["historique": h, "question": question])
+        var out: [Suggestion] = []
+        let desc = (r["schema"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if desc.count > 3 {
+            out.append(Suggestion(title: "Dessiner le P&ID : " + desc, detail: "L'assistant dessine le schéma, puis calcule les tronçons",
+                                  symbol: "point.3.connected.trianglepath.dotted", categoryID: "", action: .schema(desc)))
+        }
+        for id in r["calculateurs"] as? [String] ?? [] {
+            guard let c = Catalog.calculator(id) else { continue }
+            out.append(Suggestion(title: c.title, detail: c.summary, symbol: c.category.symbol, categoryID: c.category.id, action: .open(c.id)))
+        }
+        return MessageIA(texte: r["reponse"] as? String ?? "", deLIA: true, suggestions: out)
+    }
+
     /// Essai en ligne de commande : `Virex --ia "<demande>"`.
     static func runIfRequested() {
         let args = CommandLine.arguments
+        // --discuter "question 1" "question 2"… : une conversation suivie
+        if let k = args.firstIndex(of: "--discuter"), k + 1 < args.count {
+            let sem = DispatchSemaphore(value: 0)
+            Task.detached {
+                var fil: [MessageIA] = []
+                for q in args[(k + 1)...] {
+                    print("» " + q)
+                    do { let r = try await discuter(fil, q); fil += [MessageIA(texte: q, deLIA: false), r]; print(r.texte); r.suggestions.forEach { print("→ " + $0.title) } }
+                    catch { print("Échec : \(error.localizedDescription)"); break }
+                }
+                MoteurIA.arreter(); sem.signal()
+            }
+            sem.wait(); exit(0)
+        }
         guard let k = args.firstIndex(of: "--ia"), k + 1 < args.count else { return }
         let sem = DispatchSemaphore(value: 0)
         Task.detached {

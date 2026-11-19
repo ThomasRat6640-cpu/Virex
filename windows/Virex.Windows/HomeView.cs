@@ -10,6 +10,9 @@ sealed class HomeView : UserControl
 {
     readonly MainWindow fenetre;
     readonly StackPanel propositions = new() { Spacing = 6 };
+    /// Conversation en cours avec l'IA : on peut répondre, demander des précisions, comme avec une IA classique.
+    readonly List<(string role, string texte)> fil = [];
+    readonly StackPanel conversation = new() { Spacing = 8 };
 
     public HomeView(MainWindow fenetre)
     {
@@ -32,9 +35,10 @@ sealed class HomeView : UserControl
         demande.KeyDown += (_, e) =>
         {
             if (e.Key != global::Windows.System.VirtualKey.Enter) return;
+            if (fil.Count > 0) { var q = demande.Text; demande.Text = ""; _ = DemanderIA(q); return; }   // conversation en cours : Entrée répond à l'IA
             var premiere = MiniIA.Suggestions(demande.Text).FirstOrDefault();
             if (premiere != null) fenetre.Agir(premiere);
-            else _ = DemanderIA(demande.Text);
+            else { var q = demande.Text; demande.Text = ""; _ = DemanderIA(q); }
         };
         var maj = new StackPanel();
         page.Children.Add(maj);
@@ -44,6 +48,7 @@ sealed class HomeView : UserControl
             var n = await Maj.Chercher();
             if (n != null) maj.Children.Add(Maj.Bandeau(n, fenetre));
         };
+        page.Children.Add(conversation);
         page.Children.Add(demande);
         page.Children.Add(propositions);
         var liens = new StackPanel { Spacing = 0 };
@@ -146,38 +151,51 @@ sealed class HomeView : UserControl
         Content = new ScrollViewer { Content = page };
     }
 
-    /// Les mots-clés n'ont rien trouvé : l'IA de Virex répond en quelques phrases et propose les calculateurs utiles (sans internet).
+    /// La question part à l'IA avec la conversation en cours ; sa réponse s'ajoute au fil (sans internet).
     async Task DemanderIA(string question)
     {
-        if (!PlanPapier.Disponible || question.Trim().Length < 3) return;
-        propositions.Children.Clear();
+        question = question.Trim();
+        if (!PlanPapier.Disponible || question.Length < 2) return;
+        if (fil.Count == 0)
+        {
+            conversation.Children.Clear();
+            var entete = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+            entete.Children.Add(Ui.Text("Conversation avec l'IA de Virex", 14, bold: true, color: Ui.Res("VirexCuivre")));
+            var nouvelle = new HyperlinkButton { Content = "Nouvelle conversation", Padding = new Thickness(0) };
+            nouvelle.Click += (_, _) => { fil.Clear(); conversation.Children.Clear(); };
+            entete.Children.Add(nouvelle);
+            conversation.Children.Add(entete);
+        }
+        var avant = fil.ToList();
+        var bulle = Ui.Card(Ui.Text(question, 14), 10);
+        bulle.HorizontalAlignment = HorizontalAlignment.Right; bulle.MaxWidth = 620;
+        conversation.Children.Add(bulle);
         var attente = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         attente.Children.Add(new ProgressRing { IsActive = true, Width = 20, Height = 20 });
         attente.Children.Add(Ui.Text("L'IA réfléchit… (quelques secondes, un peu plus la première fois)", 13, color: Ui.Secondaire));
-        propositions.Children.Add(attente);
+        conversation.Children.Add(attente);
+        propositions.Children.Clear();
         try
         {
-            var r = await Task.Run(() => Ia.assistant(question));
-            propositions.Children.Clear();
-            if (r.texte.Length > 0)
-            {
-                var bloc = new StackPanel { Spacing = 4 };
-                bloc.Children.Add(Ui.Text("Réponse de l'IA de Virex", 13, bold: true, color: Ui.Res("VirexCuivre")));
-                bloc.Children.Add(Ui.Text(r.texte, 14));
-                bloc.Children.Add(Ui.Text("Faite sur ce PC, sans internet. Une IA peut se tromper : le résultat qui compte est celui du calculateur.", 12, color: Ui.Secondaire));
-                propositions.Children.Add(Ui.Card(bloc, 12));
-            }
+            var r = await Task.Run(() => Ia.discuter(avant, question));
+            conversation.Children.Remove(attente);
+            fil.Add(("user", question)); fil.Add(("assistant", r.texte));
+            var bloc = new StackPanel { Spacing = 6 };
+            bloc.Children.Add(Ui.Text(r.texte, 14));
             var actions = r.calculateurs.Select(id => Catalog.calculator(id)).Where(c => c != null)
                 .Select(c => new Suggestion(c!.title, c.summary, Ui.Emoji(c.category), ActionIA.ouvrir, c.id)).ToList();
             if (r.schema.Length > 3) actions.Insert(0, new Suggestion("Dessiner le P&ID : " + r.schema, "L'IA compose le schéma, puis l'app calcule les tronçons", "🧩", ActionIA.schema, r.schema));
             foreach (var s in actions)
             {
-                var b = new Button { Content = Ui.Text($"{s.Emoji}  {s.Titre}", 14, bold: true), Padding = new Thickness(14, 8, 14, 8), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
+                var b = new Button { Content = Ui.Text($"{s.Emoji}  {s.Titre}", 13, bold: true), Padding = new Thickness(12, 6, 12, 6), HorizontalAlignment = HorizontalAlignment.Left };
                 b.Click += (_, _) => fenetre.Agir(s);
-                propositions.Children.Add(b);
+                bloc.Children.Add(b);
             }
+            var carte = Ui.Card(bloc, 12); carte.MaxWidth = 760; carte.HorizontalAlignment = HorizontalAlignment.Left;
+            conversation.Children.Add(carte);
+            conversation.Children.Add(Ui.Text("Faite sur ce PC, sans internet. Une IA peut se tromper : le résultat qui compte est celui du calculateur. Tape ta réponse dans la barre ci-dessous.", 12, color: Ui.Secondaire));
         }
-        catch (Exception e) { propositions.Children.Clear(); propositions.Children.Add(Ui.Info(false, "L'IA n'a pas pu répondre", e.Message)); }
+        catch (Exception e) { conversation.Children.Remove(attente); conversation.Children.Add(Ui.Info(false, "L'IA n'a pas pu répondre", e.Message)); }
     }
 
     void Proposer(string texte)

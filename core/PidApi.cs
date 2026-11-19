@@ -47,6 +47,13 @@ public static class PidApi
         Api.Extensions["ia.arreter"] = _ => { MoteurIA.arreter(); return new JsonObject(); };
         Api.Extensions["ia.assistant"] = q => ia(() => { var r = Ia.assistant(txt(q, "question") ?? "", txt(q, "dossier"));
             return new JsonObject { ["reponse"] = r.texte, ["calculateurs"] = strs(r.calculateurs), ["schema"] = r.schema }; });
+        // { "historique": [{"role":"user","texte":"..."},{"role":"assistant","texte":"..."}], "question": "..." } → réponse de la conversation
+        Api.Extensions["ia.discuter"] = q => ia(() =>
+        {
+            var h = (q["historique"] as JsonArray ?? []).OfType<JsonObject>().Select(m => (txt(m, "role") ?? "user", txt(m, "texte") ?? "")).ToList();
+            var r = Ia.discuter(h, txt(q, "question") ?? "", txt(q, "dossier"));
+            return new JsonObject { ["reponse"] = r.texte, ["calculateurs"] = strs(r.calculateurs), ["schema"] = r.schema };
+        });
         Api.Extensions["ia.lirePlan"] = q => ia(() => lecture(Ia.lirePlan(Convert.FromBase64String(txt(q, "image") ?? ""), txt(q, "dossier"))));
         Api.Extensions["ia.decouper"] = q => ia(() => lecture(Ia.decouper(txt(q, "texte") ?? "")));
         Api.Extensions["ia.reformuler"] = q => ia(() => lecture(Ia.reformuler(txt(q, "texte") ?? "", txt(q, "dossier"))));
