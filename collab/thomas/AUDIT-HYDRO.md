@@ -222,4 +222,8 @@ Règle proposée :
 2. Entre un générateur et son vase : seulement une vanne **condamnée** (cadenassée ou sans poignée) avec un robinet de vidange. Toute autre vanne : bloquant.
 3. Les vannes d'isolement du générateur se posent **après** le piquage de la soupape.
 
-Question ouverte : quand chaque générateur d'une cascade a ses vannes, le vase commun peut être coupé d'un générateur. Faut-il un vase par générateur, ou suffit-il que la soupape reste raccordée ? Les sources lues ne le disent pas. C'est à toi.
+Cascade, décision de Thomas (19/11/2026) : chaque générateur reste relié à un vase, même isolé.
+- Défaut : vase commun sur le retour collecteur. Chaque générateur garde une liaison vers lui qu'on ne peut pas fermer (pas de vanne, ou vanne condamnée). Ses vannes d'isolement ne coupent pas cette liaison.
+- Option : un petit vase par générateur, côté générateur des vannes, pour pouvoir l'isoler entièrement.
+- Une soupape par générateur, toujours.
+- Règle proposée : `SECU-CASCADE-VASE-RELIE`, bloquant (origine : doctrine Thomas). Les cascades 05, 10 et 22 ne la respectent pas aujourd'hui : la vanne de retour de chaque générateur le coupe du vase commun.

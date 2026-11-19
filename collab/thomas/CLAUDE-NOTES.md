@@ -109,4 +109,7 @@
 - Décision de Thomas (19/11/2026) : règle de sécurité validée telle que proposée dans AUDIT-HYDRO.md.
   1. Générateur → soupape : aucun organe (bloquant). 2. Générateur → vase : seulement une vanne condamnée (cadenassée ou sans poignée)
   avec robinet de vidange, toute autre vanne bloquante. 3. Vannes d'isolement du générateur après le piquage de la soupape.
-  Sources : R16 p. 15, R14 p. 13, R1 p. 61. Encore ouverte : cascade, un vase par générateur ou soupape seule suffit ?
+  Sources : R16 p. 15, R14 p. 13, R1 p. 61. Cascade (décision de Thomas, 19/11/2026) : chaque générateur reste relié à un vase, même isolé.
+  Défaut : vase commun sur le retour collecteur ; chaque générateur garde vers lui une liaison non fermable (pas de vanne, ou vanne
+  condamnée) que ses vannes d'isolement ne coupent pas. Option : un petit vase par générateur, côté générateur des vannes.
+  Une soupape par générateur, toujours. Le dessin actuel de la cascade ne respecte pas ce défaut (vannes retour entre générateur et vase).
