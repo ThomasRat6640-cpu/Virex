@@ -186,11 +186,15 @@ public static partial class PidCalc
           case "groupeSecu":
             return [[0, 1, 2]];
           case "ballon":
-            return [[0, 1], [4, 5], [2, 3, 6]];
+            return [[0, 1], [4, 5], [2, 3, 6, 7]];
           case "ballonTampon":
           case "bouteilleMelange":
           case "nourrice":
+          case "bache":
+          case "potPurge":
             return [toList(range(0, k.ports.count()))];
+          case "chaudiereBois":
+            return [[0, 1], [3, 4]];
           case "echangeur":
           case "condenseur":
           case "evaporateur":
@@ -210,6 +214,7 @@ public static partial class PidCalc
           case "sondePression":
           case "flowSwitch":
           case "vanneNF":
+          case "egout":
             return [];
           default:
             return k.ports.count() >= 2 ? [[0, 1]] : [];
@@ -409,11 +414,11 @@ public static partial class PidCalc
             if (s.kind == SchemaKind.hydraulique) {
                 var g = new Graphe(s);
                 var longueurs = s.pipes.ToDictionary(a0 => a0.id, a0 => a0.longueur);
-                var pompes = s.items.filter(a0 => a0.kind == SymbolKind.pompe);
+                var pompes = s.items.filter(a0 => a0.estPompe);
                 var terminaux = s.items.filter((a0 => a0.estTerminal));
                 var bloques = new HashSet<Sommet>();
                 foreach (var it in s.items) {
-                    if (!(it.kind == SymbolKind.pompe || it.estTerminal)) continue;
+                    if (!(it.estPompe || it.estTerminal)) continue;
                     foreach (var gi in groupes(it.kind).indices()) {
                         bloques.insert(new Sommet(item: it.id, g: gi));
                     }
@@ -503,7 +508,7 @@ public static partial class PidCalc
                         primaires = primaires.OrderBy(a0 => a0.Item2.L).ToList();
                         // Part de chaque pompe de charge : au prorata de la puissance de son générateur quand toutes sont connues,
                         // à parts égales sinon (générateurs supposés identiques).
-                        double puiss((List<(UUID, bool)> pipes, List<UUID> items, double L) c) => c.items.Select(id => itemsById.get(id)).Where(it => it != null && (it.kind == SymbolKind.chaudiere || it.kind == SymbolKind.pac || it.kind == SymbolKind.groupeFroid)).Sum(it => it!.puissance);
+                        double puiss((List<(UUID, bool)> pipes, List<UUID> items, double L) c) => c.items.Select(id => itemsById.get(id)).Where(it => it != null && (it.kind == SymbolKind.chaudiere || it.kind == SymbolKind.chaudiereBois || it.kind == SymbolKind.pac || it.kind == SymbolKind.groupeFroid)).Sum(it => it!.puissance);
                         var parts = primaires.Select(a0 => puiss(a0.Item2)).ToList();
                         var total = parts.Sum();
                         var prorata = parts.All(x => x > 0);
@@ -553,7 +558,7 @@ public static partial class PidCalc
                     res.pipes [pp.id] = r;
                 }
                 foreach (var c in cycles) {
-                    if (!(c.p.kind == SymbolKind.pompe)) {
+                    if (!(c.p.estPompe)) {
                         continue;
                     }
                     var ch = new Chemin(terminal: c.t, pompe: c.p, debit: c.q, pipes: c.pipes.map((a0 => a0.Item1)), items: c.items);
@@ -563,7 +568,7 @@ public static partial class PidCalc
                         ch.dpTuyaux += res.pipes.get(pid)?.dpTuyau ?? 0;
                     }
                     foreach (var iid in c.items) {
-                        if (!(((itemsById.get(iid)) is {} it) && (it.kind != SymbolKind.pompe))) {
+                        if (!(((itemsById.get(iid)) is {} it) && (!it.estPompe))) {
                             continue;
                         }
                         var q = it.id == c.t.id ? c.q : (debitItem.getV(iid) ?? c.q);
@@ -607,7 +612,7 @@ public static partial class PidCalc
                     }
                 }
                 // Rénovation sans calcul : une pompe dont on a relevé les pressions donne sa HMT même si le réseau n'est pas décrit
-                foreach (var p in s.items.filter(a0 => a0.kind == SymbolKind.pompe && !res.pompes.contains(x => x.pompe.id == a0.id))) {
+                foreach (var p in s.items.filter(a0 => a0.estPompe && !res.pompes.contains(x => x.pompe.id == a0.id))) {
                     if ((hmtRelevee(p, fl)) is {} hm) {
                         res.pompes.append(new PompeResult(pompe: p, debit: 0, hmt: 0, dp: 0, indice: "—") { hmtMesuree = hm });
                     }
@@ -634,7 +639,7 @@ public static partial class PidCalc
                     res.ta.append(new TAResult(item: ta, debit: ch.debit, kvNecessaire: kv, modele: modele.Item1, kvs: modele.Item2, ouverture: min(100, kv / modele.Item2 * 100), dpVanne: pow(ch.debit / 1000 / kv, 2) * 100) { reglage = position(ab, kv) });
                 }
                 foreach (var it in s.items) {
-                    if (!(it.kind != SymbolKind.noeud && it.kind != SymbolKind.pompe)) continue;
+                    if (!(it.kind != SymbolKind.noeud && !it.estPompe)) continue;
                     if (!(((debitItem.getV(it.id)) is {} q) && (q > 0))) {
                         continue;
                     }
@@ -766,8 +771,8 @@ public static partial class PidCalc
             h.append(["Longueur totale de tube", $"{Fmt.n(tuyaux.reduce(0.0, (a0, a1) => a0 + a1.longueur), 1)} m"]);
             h.append(["Tubes", string.Join(", ", tuyaux.map(a0 => a0.materiau).Distinct().Select(m => Tubes.materiaux.Where(x => x.id == m).Select(x => x.nom.Split(" (")[0]).FirstOrDefault() ?? m))]);
             if (hydro) {
-                h.append(["Pompes", $"{schema.items.filter(a0 => a0.kind == SymbolKind.pompe).count()}"]);
-                var relevees = schema.items.filter(a0 => a0.kind == SymbolKind.pompe && a0.pAval > a0.pAmont);
+                h.append(["Pompes", $"{schema.items.filter(a0 => a0.estPompe).count()}"]);
+                var relevees = schema.items.filter(a0 => a0.estPompe && a0.pAval > a0.pAmont);
                 h.append(["HMT", relevees.isEmpty() ? "calculée par les pertes de charge du chemin le plus défavorable" : $"calculée, et relevée sur {relevees.count()} pompe{(relevees.count() > 1 ? "s" : "")} (pression après − pression avant)"]);
                 h.append(["Abaques de réglage saisis", $"{schema.items.filter(a0 => !a0.reglages.isEmpty()).count()}"]);
             }
@@ -793,6 +798,17 @@ public static partial class PidCalc
             c.figures = [SchemaGeo.figure(schema, plan: true)];
             c.tables = SchemaCalc.tables(schema, r, note: true);
             c.notes = r.alertes;
+            // Contrôle hydraulique (core/Hydro/Verificateur.cs) : un résumé dans les vérifications, le détail en tableau, bloquants d'abord
+            if (schema.kind == SchemaKind.hydraulique) {
+                var v = Hydro.Verificateur.verifier(schema);
+                int nb = v.Count(x => x.Gravite == Hydro.Gravite.Bloquant), na = v.Count(x => x.Gravite == Hydro.Gravite.Avertissement), nc = v.Count(x => x.Gravite == Hydro.Gravite.Conseil);
+                c.checks.insert(new Check(label: "Contrôle hydraulique (règles de Virex)", computed: nb + na == 0 ? "rien à corriger" : $"{nb} bloquant{(nb > 1 ? "s" : "")}, {na} avertissement{(na > 1 ? "s" : "")}",
+                                          limit: nc > 0 ? $"{nc} conseil{(nc > 1 ? "s" : "")}" : "", status: nb > 0 ? Status.fail : (na > 0 ? Status.warning : Status.ok)), at: 0);
+                if (v.Count > 0)
+                    c.tables.append(new ResultTable(title: "Contrôle hydraulique", headers: ["Gravité", "Règle", "Organe", "Constat", "Source"],
+                        rows: v.Select(x => new List<string> { x.Gravite switch { Hydro.Gravite.Bloquant => "bloquant", Hydro.Gravite.Avertissement => "avertissement", _ => "conseil" }, x.Regle, x.Organe, x.Message, x.Source }).ToList(), highlightRow: null));
+                c.notes.Insert(0, "Schéma de principe proposé, à valider par un professionnel avant exécution : il ne remplace pas un projet d'exécution.");
+            }
             return c;
         }
     }

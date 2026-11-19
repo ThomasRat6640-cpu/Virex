@@ -1,0 +1,7 @@
+· Production : chaudière fioul, 120 kW, régime 70/55 °C
+· Découplage : bouteille de découplage
+· Départ « Aérothermes » : 3 batteries (aerotherme), pompe à vitesse variable et clapet
+? Régime non dit : 70/55 °C (défaut, à vérifier).
+POMPE P prim : 6,04 m³/h, HMT 2,13 mCE, indice Bouteille
+POMPE P 1 : 5,25 m³/h, HMT 5,31 mCE, indice Aérothermes 1
+HMT 5,31 mCE, débit pompe 5250 L/h, 69 symboles, 75 liaisons

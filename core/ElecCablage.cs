@@ -200,7 +200,7 @@ public static class Cablage
         if (k == SymbolKind.debitmetre) return "debitmetre";
         if (k == SymbolKind.compteurCalo || k == SymbolKind.compteurEau) return "compteur";
         if (k == SymbolKind.aquastat) return "aquastat";
-        if (k == SymbolKind.pompe) return "pompe";
+        if (k == SymbolKind.pompe || k == SymbolKind.pompeDouble) return "pompe";
         if (k == SymbolKind.vanne3V) return "vanne3V";
         if (k == SymbolKind.vanne2VMot) return "vanne2V";
         if (k == SymbolKind.electrovanne) return "electrovanne";

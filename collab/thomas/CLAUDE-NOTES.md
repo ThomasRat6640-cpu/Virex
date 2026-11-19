@@ -99,3 +99,33 @@
 - Logique ECS à valider par Thomas (pompe de charge ou vanne de priorité).
 - Version Windows : interface WinUI 3 dans `windows/` (projet de départ prêt), construite par le Claude d'Enzo.
 - Mini IA de l'accueil (Assistant.swift) encore côté Mac : à déplacer dans le cœur si Windows en a besoin.
+
+## Hydraulique implacable (19/11/2026, branche thomas/hydro-audit)
+- Feuille de route : `~/Downloads/prompt-hydro-virex.md` (phases 0 à 11 + examen). Une phase = une branche = une PR ; tableau de règles validé par Thomas avant de coder.
+- Sources hors dépôt dans `~/Virex-sources/<id>/` avec le texte extrait (`.txt`, programme PDFKit). Ne jamais copier de texte ni de schéma des guides dans le dépôt.
+- Pro'Réno a déplacé ses PDF vers `media.proreno.fr`. Belimo et TLV refusent curl (403).
+- Essai sans IA : `Virex --snapshot <dossier> --fiche '<json>'` ; les 22 fiches d'audit sont dans `collab/thomas/audit-hydro/fiches/`.
+- Divergences et décisions de Thomas : à noter ici au fur et à mesure (aucune tranchée pour l'instant).
+- Décision de Thomas (19/11/2026) : règle de sécurité validée telle que proposée dans AUDIT-HYDRO.md.
+  1. Générateur → soupape : aucun organe (bloquant). 2. Générateur → vase : seulement une vanne condamnée (cadenassée ou sans poignée)
+  avec robinet de vidange, toute autre vanne bloquante. 3. Vannes d'isolement du générateur après le piquage de la soupape.
+  Sources : R16 p. 15, R14 p. 13, R1 p. 61. Cascade (décision de Thomas, 19/11/2026) : chaque générateur reste relié à un vase, même isolé.
+  Défaut : vase commun sur le retour collecteur ; chaque générateur garde vers lui une liaison non fermable (pas de vanne, ou vanne
+  condamnée) que ses vannes d'isolement ne coupent pas. Option : un petit vase par générateur, côté générateur des vannes.
+  Une soupape par générateur, toujours. Le dessin actuel de la cascade ne respecte pas ce défaut (vannes retour entre générateur et vase).
+- Décision de Thomas (19/11/2026) : emplacement `core/Hydro/` (même projet Virex.Core) et format de règle en record C#
+  (Id, Domaine, Contexte, Enonce, Nature, Gravite, Origine, Source, Test) validés. Prochaine étape : phase 1 (socle, sans changer les dessins).
+
+## Refonte hydraulique (19/11/2026, branche thomas/hydro-refonte)
+- Règles : `core/Hydro/Regles.cs` (une ligne par règle, test nommé). Les règles de lecture (nature « lecture ») sont le savoir de l'IA, par domaine.
+- Vérificateur : `Hydro.Verificateur.verifier(s)` ; `SchemaGenerator.controler(s)` rend les textes des bloquants et avertissements (ancienne signature).
+- Topologie : la soupape différentielle relie l'aller au retour, la vanne 3 voies ses trois voies ; une conduite « Expansion » ne compte pas comme branche
+  (longueur 30 m pour qu'aucun chemin de calcul ne la prenne).
+- Décisions de Thomas appliquées : rien entre générateur et soupape ; vers le vase une vanne condamnée (info « condamnée (cadenas) ») avec purge ;
+  cascade : soupape par générateur, conduite d'expansion vers le vase commun (option `vase_par_generateur`) ; volume du vase par le calculateur
+  `chauf.vase-expansion` si `volume_eau_L` est donné ; tarages « défaut, à vérifier » ; « non dit » / « aucun » ; divergences : doctrine par défaut,
+  option codée, liste `Regles.aTrancher`.
+- Pièges : le calcul des chemins ne sait pas traiter deux pompes en série (pas de découplage) : il ne rend pas de pompe ; c'est signalé.
+- Références : régénérer avec l'app Mac ; reference.json contient aussi un écart ancien sur ecl.photovoltaique (cas en plus côté Mac) :
+  ne garder que les blocs touchés (sol.cesi, sol.simulation) pour ne pas mélanger.
+- L'IA : « sans ballon tampon » doit donner "aucun" ; la consigne le dit en toutes lettres (le petit modèle ne le déduit pas seul).

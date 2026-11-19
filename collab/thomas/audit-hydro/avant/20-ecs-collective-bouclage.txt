@@ -1,0 +1,21 @@
+! Bouclage ECS demandé : il n'est pas encore dessiné, à ajouter dans l'éditeur.
+! Logique ECS dessinée selon la pratique courante (priorité par pompe de charge) : à valider avant chantier.
+· Production : chaudière gaz, 60 kW, régime 70/55 °C
+· Découplage : bouteille de découplage
+· Départ « Radiateurs » : 8 radiateurs, pompe et clapet
+· Ballon ECS de 500 L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique en sortie, bouclage
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+POMPE P prim : 1,88 m³/h, HMT 2,05 mCE, indice Bouteille
+POMPE P 1 : 0,7 m³/h, HMT 1,1 mCE, indice R1.8
+POMPE P ECS : 0,93 m³/h, HMT 1,58 mCE, indice ECS 500 L
+  chemin R1.1 par P 1 : q 88 L/h, L 22 m, ΔP 8,76 kPa, à dissiper 1,86, Kv 0,6
+  chemin R1.2 par P 1 : q 88 L/h, L 26 m, ΔP 9,29 kPa, à dissiper 1,32, Kv 0,69
+  chemin R1.3 par P 1 : q 88 L/h, L 30 m, ΔP 9,78 kPa, à dissiper 0,84, Kv 0,82
+  chemin R1.4 par P 1 : q 88 L/h, L 34 m, ΔP 10,03 kPa, à dissiper 0,59, Kv 0,93
+  chemin R1.5 par P 1 : q 88 L/h, L 30 m, ΔP 9,34 kPa, à dissiper 1,27, Kv 0,7
+  chemin R1.6 par P 1 : q 88 L/h, L 34 m, ΔP 9,87 kPa, à dissiper 0,74, Kv 0,86
+  chemin R1.7 par P 1 : q 88 L/h, L 38 m, ΔP 10,36 kPa, à dissiper 0,25, Kv 1,18
+  chemin R1.8 par P 1 : q 88 L/h, L 42 m, ΔP 10,61 kPa, à dissiper 0, Kv 1,6
+  chemin ECS 500 L par P ECS : q 933 L/h, L 30,5 m, ΔP 15,2 kPa, à dissiper 0, Kv 4
+  chemin Bouteille par P prim : q 1878 L/h, L 15 m, ΔP 19,72 kPa, à dissiper 0, Kv —
+HMT 2,05 mCE, débit pompe 1878 L/h, 96 symboles, 107 liaisons

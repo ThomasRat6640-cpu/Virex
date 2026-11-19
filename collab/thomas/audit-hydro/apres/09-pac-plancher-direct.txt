@@ -1,0 +1,6 @@
+· Production : pac air/eau, 10 kW, régime 35/30 °C
+· Départ « Plancher » : plancher chauffant, thermostat de sécurité qui coupe la pompe
+? Plancher « Plancher » sans vanne 3 voies : la production sort à 35 °C au plus.
+? Découplage : aucun, comme demandé.
+POMPE P1 : 1,38 m³/h, HMT 6,12 mCE, indice Plancher
+HMT 6,12 mCE, débit pompe 1383 L/h, 44 symboles, 46 liaisons

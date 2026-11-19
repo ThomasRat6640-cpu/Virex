@@ -1,0 +1,16 @@
+· Production : chaudière granulés, 30 kW, régime 70/55 °C
+· Découplage : ballon tampon 4 piquages
+· Départ « Radiateurs » : 8 radiateurs, pompe et clapet
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+POMPE P prim : 0,81 m³/h, HMT 1,92 mCE, indice Tampon
+POMPE P 1 : 0,7 m³/h, HMT 1,02 mCE, indice R1.8
+  chemin R1.1 par P 1 : q 88 L/h, L 21 m, ΔP 8,02 kPa, à dissiper 1,86, Kv 0,6
+  chemin R1.2 par P 1 : q 88 L/h, L 25 m, ΔP 8,56 kPa, à dissiper 1,32, Kv 0,69
+  chemin R1.3 par P 1 : q 88 L/h, L 29 m, ΔP 9,04 kPa, à dissiper 0,84, Kv 0,82
+  chemin R1.4 par P 1 : q 88 L/h, L 33 m, ΔP 9,29 kPa, à dissiper 0,59, Kv 0,93
+  chemin R1.5 par P 1 : q 88 L/h, L 29 m, ΔP 8,61 kPa, à dissiper 1,27, Kv 0,7
+  chemin R1.6 par P 1 : q 88 L/h, L 33 m, ΔP 9,14 kPa, à dissiper 0,74, Kv 0,86
+  chemin R1.7 par P 1 : q 88 L/h, L 37 m, ΔP 9,63 kPa, à dissiper 0,25, Kv 1,18
+  chemin R1.8 par P 1 : q 88 L/h, L 41 m, ΔP 9,88 kPa, à dissiper 0, Kv 1,6
+  chemin Tampon par P prim : q 805 L/h, L 14,5 m, ΔP 18,49 kPa, à dissiper 0, Kv —
+HMT 1,92 mCE, débit pompe 805 L/h, 80 symboles, 88 liaisons

@@ -21,6 +21,7 @@ enum SymbolFamily: String, CaseIterable, Codable {
     case frigo = "Froid"
     case regulation = "Régulation"
     case raccord = "Raccords"
+    case vapeur = "Vapeur"
 }
 
 /// Symboles normalisés (NF E 04-051, ISO 14617, pratiques des schémas de chauffage et de froid).
@@ -34,6 +35,7 @@ enum SymbolKind: String, Codable, CaseIterable, Identifiable {
     case nourrice, ballonTampon, batterieChaude, batterieFroide, groupeFroid
     case vannePapillon, manchette, compteurEau, sondePression, flowSwitch
     case noeud
+    case pompeDouble, chaudiereBois, chaudiereVapeur, bache, detendeurVapeur, purgeurVapeur, potPurge, pompeRelevage, soupapeThermique, egout
 
     var id: String { rawValue }
 
@@ -49,6 +51,7 @@ enum PipeRole: String, Codable, CaseIterable {
     case egAller = "Eau glacée aller", egRetour = "Eau glacée retour"
     case aspiration = "Aspiration (BP vapeur)", refoulement = "Refoulement (HP vapeur)", liquide = "Ligne liquide"
     case signal = "Liaison électrique, sonde"
+    case recup = "Récupération de chaleur", vapeur = "Vapeur", condensats = "Condensats"
 
     var color: NSColor {
         switch self {
@@ -62,13 +65,16 @@ enum PipeRole: String, Codable, CaseIterable {
         case .egRetour: return NSColor(calibratedRed: 0.10, green: 0.20, blue: 0.60, alpha: 1)
         case .liquide: return NSColor(calibratedRed: 0.93, green: 0.50, blue: 0.10, alpha: 1)
         case .signal: return NSColor(calibratedWhite: 0.45, alpha: 1)
+        case .recup: return NSColor(calibratedRed: 0.18, green: 0.55, blue: 0.18, alpha: 1)
+        case .vapeur: return NSColor(calibratedRed: 0.55, green: 0.06, blue: 0.06, alpha: 1)
+        case .condensats: return NSColor(calibratedRed: 0.55, green: 0.36, blue: 0.16, alpha: 1)
         }
     }
     var dxfColor: Int {
-        switch self { case .aller, .refoulement: return 1; case .retour: return 30; case .aspiration: return 5; case .ecs: return 1; case .ef: return 3; case .egAller: return 202; case .egRetour: return 174; case .liquide: return 30; case .signal: return 8 }
+        switch self { case .aller, .refoulement: return 1; case .retour: return 30; case .aspiration: return 5; case .ecs: return 6; case .ef: return 3; case .egAller: return 202; case .egRetour: return 174; case .liquide: return 30; case .signal: return 8; case .recup: return 94; case .vapeur: return 14; case .condensats: return 34 }
     }
     static func pour(_ k: SchemaKind) -> [PipeRole] {
-        k == .hydraulique ? [.aller, .retour, .egAller, .egRetour, .ecs, .ef, .signal] : [.aspiration, .refoulement, .liquide, .signal]
+        k == .hydraulique ? [.aller, .retour, .egAller, .egRetour, .ecs, .ef, .recup, .vapeur, .condensats, .signal] : [.aspiration, .refoulement, .liquide, .signal]
     }
 }
 
@@ -376,7 +382,7 @@ enum SchemaRenderer {
             let v = cs["valeur"] as? String ?? ""
             Sk.text(v, CGPoint(x: x + 2 * u, y: y + 0.8 * u), size: (v.count > 16 ? 4 : 5.2) * u, color: Sk.ink, bold: true)
         }
-        Sk.text("Schéma de principe : à valider par un professionnel avant exécution.", CGPoint(x: r.minX + 4 * u, y: r.minY + 3 * u), size: 4 * u, color: Sk.soft)
+        Sk.text("Schéma de principe proposé, à valider par un professionnel avant exécution.", CGPoint(x: r.minX + 4 * u, y: r.minY + 3 * u), size: 4 * u, color: Sk.soft)
         return CGRect(x: r.minX + 4, y: box.maxY + 4, width: r.width - 8, height: r.height - h - 8)
     }
 
@@ -389,7 +395,7 @@ enum SchemaRenderer {
         let roles = Set(s.pipes.map(\.role))
         let couleurs = PipeRole.allCases.filter { roles.contains($0) }.map { r -> String in
             let n: String
-            switch r { case .aller, .refoulement: n = "rouge"; case .retour: n = "orange"; case .aspiration: n = "bleu"; case .ecs: n = "rouge foncé"; case .ef: n = "vert"; case .egAller: n = "violet"; case .egRetour: n = "bleu foncé"; case .liquide: n = "orange"; case .signal: n = "pointillé gris" }
+            switch r { case .aller, .refoulement: n = "rouge"; case .retour: n = "orange"; case .aspiration: n = "bleu"; case .ecs: n = "rose"; case .ef: n = "vert"; case .egAller: n = "violet"; case .egRetour: n = "bleu foncé"; case .liquide: n = "orange"; case .signal: n = "pointillé gris"; case .recup: n = "vert foncé"; case .vapeur: n = "rouge sombre"; case .condensats: n = "brun" }
             return "\(n) : \(r.rawValue.lowercased())"
         }
         if !couleurs.isEmpty { legend.append("Traits — " + couleurs.joined(separator: " ; ") + ".") }

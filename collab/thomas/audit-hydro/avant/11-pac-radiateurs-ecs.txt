@@ -1,0 +1,19 @@
+! Logique ECS dessinée selon la pratique courante (priorité par pompe de charge) : à valider avant chantier.
+· Production : pompe à chaleur, 12 kW, régime 50/40 °C
+· Découplage : ballon tampon 4 piquages
+· Départ « Radiateurs basse tempé » : 6 radiateurs, pompe et clapet
+· Ballon ECS de 200 L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique en sortie
+? Pompe à chaleur : ballon tampon 4 piquages pour garantir le débit minimal et découpler.
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+POMPE P prim : 1,54 m³/h, HMT 3,48 mCE, indice Tampon
+POMPE P 1 : 0,78 m³/h, HMT 1,25 mCE, indice R1.6
+POMPE P ECS : 0,56 m³/h, HMT 1,34 mCE, indice ECS 200 L
+  chemin R1.1 par P 1 : q 130 L/h, L 21 m, ΔP 10,25 kPa, à dissiper 1,88, Kv 0,82
+  chemin R1.2 par P 1 : q 130 L/h, L 25 m, ΔP 10,82 kPa, à dissiper 1,31, Kv 0,93
+  chemin R1.3 par P 1 : q 130 L/h, L 29 m, ΔP 11,36 kPa, à dissiper 0,77, Kv 1,09
+  chemin R1.4 par P 1 : q 130 L/h, L 29 m, ΔP 11,02 kPa, à dissiper 1,11, Kv 0,98
+  chemin R1.5 par P 1 : q 130 L/h, L 33 m, ΔP 11,59 kPa, à dissiper 0,54, Kv 1,19
+  chemin R1.6 par P 1 : q 130 L/h, L 37 m, ΔP 12,13 kPa, à dissiper 0, Kv 1,6
+  chemin ECS 200 L par P ECS : q 556 L/h, L 29,5 m, ΔP 12,98 kPa, à dissiper 0, Kv 2,5
+  chemin Tampon par P prim : q 1538 L/h, L 14,5 m, ΔP 33,84 kPa, à dissiper 0, Kv —
+HMT 3,48 mCE, débit pompe 1538 L/h, 89 symboles, 98 liaisons

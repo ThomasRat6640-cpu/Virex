@@ -1,0 +1,4 @@
+· Chauffe-eau seul : ballon de 300 L avec appoint électrique, groupe de sécurité, réducteur, mitigeur
+· Boucle solaire de 5 m² avec sa station et son régulateur
+? Aucun générateur décrit : pas de chaudière dessinée ; préciser l'appoint s'il n'est pas électrique.
+HMT 0 mCE, débit pompe 0 L/h, 36 symboles, 38 liaisons

@@ -1,0 +1,15 @@
+· Production : chaudière gaz, 30 kW, régime 70/50 °C
+· Découplage : bouteille de découplage
+· Départ « Radiateurs » : 4 radiateurs, pompe et clapet, vanne 3 voies
+· Départ « Plancher » : plancher chauffant, pompe et clapet, vanne 3 voies
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+POMPE P prim : 1,51 m³/h, HMT 1,94 mCE, indice Bouteille
+POMPE P 1 : 0,26 m³/h, HMT 2,83 mCE, indice R1.4
+POMPE P 2 : 1,05 m³/h, HMT 5,34 mCE, indice Plancher
+  chemin R1.1 par P 1 : q 66 L/h, L 23 m, ΔP 25,73 kPa, à dissiper 1,58, Kv 0,5
+  chemin R1.2 par P 1 : q 66 L/h, L 27 m, ΔP 26,33 kPa, à dissiper 0,98, Kv 0,61
+  chemin R1.3 par P 1 : q 66 L/h, L 31 m, ΔP 26,94 kPa, à dissiper 0,37, Kv 0,89
+  chemin R1.4 par P 1 : q 66 L/h, L 35 m, ΔP 27,31 kPa, à dissiper 0, Kv 1,6
+  chemin Plancher par P 2 : q 1049 L/h, L 28,5 m, ΔP 51,55 kPa, à dissiper 0, Kv 4
+  chemin Bouteille par P prim : q 1508 L/h, L 15 m, ΔP 18,72 kPa, à dissiper 0, Kv —
+HMT 5,34 mCE, débit pompe 1049 L/h, 71 symboles, 81 liaisons

@@ -1,0 +1,17 @@
+! Antigel non dit : le circuit est dessiné en eau ; à préciser s'il peut geler (eau glycolée).
+· 2 productions sur la même feuille, chacune avec son réseau
+· Production : groupe froid, 120 kW, eau glacée 7/12 °C, une pompe avec filtre et clapet par groupe
+· Collecteurs aller et retour verticaux, un départ par ligne
+· Départ « Batteries froides CTA » : ballon froid, pompe à vitesse variable, vase et soupape, 2 batteries froides avec vanne d'équilibrage et vanne 2 voies
+· Production : chaudière gaz, 100 kW, régime 70/55 °C
+· Soupape différentielle en tête de distribution (pompe de production sans découplage)
+· Départ « Batteries chaudes CTA » : 2 batteries (batterie chaude)
+? Puissance des batteries non donnée : 10 kW chacune en attendant le bilan frigorifique.
+? Régime non dit : 7/12 °C (défaut, à vérifier).
+? Chaque départ a son ballon froid : découplage entre les pompes des groupes et la pompe du départ.
+? Régime non dit : 70/55 °C (défaut, à vérifier).
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+POMPE P prim : 3,96 m³/h, HMT 5,33 mCE, indice Ballon 1
+POMPE P1 : 3,44 m³/h, HMT 5,5 mCE, indice Batteries froides CTA 2
+POMPE P2 : 1,15 m³/h, HMT 5,47 mCE, indice Batteries chaudes CTA 1
+HMT 5,5 mCE, débit pompe 3441 L/h, 131 symboles, 138 liaisons

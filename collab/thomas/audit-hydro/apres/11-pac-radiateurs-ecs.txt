@@ -1,0 +1,12 @@
+! Logique ECS dessinée selon la pratique courante : à valider avant chantier.
+· Production : pac air/eau, 12 kW, régime 50/40 °C
+· Découplage : ballon tampon 4 piquages
+· Départ « Radiateurs basse température » : 6 radiateurs, pompe à vitesse variable et clapet
+· Ballon ECS de 200 L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique, charge par pompe
+? Découplage non dit, pompe à chaleur : ballon tampon 4 piquages (débit minimal et découplage). Dire « aucun » pour la PAC en direct.
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+? Puissance d'échange du ballon non donnée : 9,6 kW provisoires pour le débit de charge, à reprendre avec le calcul des besoins d'ECS.
+POMPE P prim : 1,54 m³/h, HMT 3,49 mCE, indice Tampon
+POMPE P 1 : 0,78 m³/h, HMT 1,35 mCE, indice R1.6
+POMPE P ECS : 0,56 m³/h, HMT 1,43 mCE, indice ECS 200 L
+HMT 3,49 mCE, débit pompe 1538 L/h, 100 symboles, 109 liaisons

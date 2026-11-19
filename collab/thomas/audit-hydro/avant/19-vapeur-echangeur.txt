@@ -1,0 +1,6 @@
+! À vérifier : retour des condensats par bâche
+· Production : chaudière, 500 kW, régime 70/55 °C
+· Départ « Échangeur vapeur/eau p » : 1 batterie (echangeur)
+POMPE P1 : 17,5 m³/h, HMT 6,72 mCE, indice Échangeur vapeur/eau p
+  chemin Échangeur vapeur/eau p par P1 : q 17 500 L/h, L 25 m, ΔP 64,79 kPa, à dissiper 0, Kv 63
+HMT 6,72 mCE, débit pompe 17 500 L/h, 36 symboles, 37 liaisons

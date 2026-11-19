@@ -1,0 +1,6 @@
+· Production : chaudière gaz, 100 kW, régime 70/55 °C
+· Départ « CTA » : 2 batteries (cta)
+POMPE P1 : 4,67 m³/h, HMT 5,7 mCE, indice CTA 2
+  chemin CTA 1 par P1 : q 2333 L/h, L 25 m, ΔP 54,48 kPa, à dissiper 0,45, Kv 9,61
+  chemin CTA 2 par P1 : q 2333 L/h, L 33 m, ΔP 54,93 kPa, à dissiper 0, Kv 10
+HMT 5,7 mCE, débit pompe 4667 L/h, 46 symboles, 49 liaisons

@@ -1,0 +1,14 @@
+! Logique ECS dessinée selon la pratique courante : à valider avant chantier.
+· Production : chaudière granulés, 25 kW, régime 70/55 °C
+· Protection retour : vanne 3 voies anti-retour froid sur le retour chaudière
+· Découplage : ballon tampon 4 piquages
+· Départ « Radiateurs » : 8 radiateurs, pompe à vitesse variable et clapet
+· Ballon ECS de 300 L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique, charge par pompe
+· Boucle solaire de 6 m² avec sa station et son régulateur
+? Régime non dit : 70/55 °C (défaut, à vérifier).
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+? Puissance d'échange du ballon non donnée : 16 kW provisoires pour le débit de charge, à reprendre avec le calcul des besoins d'ECS.
+POMPE P prim : 1,88 m³/h, HMT 4,39 mCE, indice Tampon
+POMPE P 1 : 0,7 m³/h, HMT 1,19 mCE, indice R1.8
+POMPE P ECS : 0,93 m³/h, HMT 1,67 mCE, indice ECS 300 L
+HMT 4,39 mCE, débit pompe 1878 L/h, 137 symboles, 150 liaisons

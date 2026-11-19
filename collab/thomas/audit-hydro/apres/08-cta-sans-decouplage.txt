@@ -1,0 +1,7 @@
+· Production : chaudière gaz, 100 kW, régime 70/55 °C
+· Soupape différentielle en tête de distribution (pompe de production sans découplage)
+· Départ « CTA » : 2 batteries (cta)
+? Régime non dit : 70/55 °C (défaut, à vérifier).
+? Découplage : aucun, comme demandé.
+POMPE P1 : 4,67 m³/h, HMT 5,81 mCE, indice CTA 1
+HMT 5,81 mCE, débit pompe 4667 L/h, 57 symboles, 61 liaisons

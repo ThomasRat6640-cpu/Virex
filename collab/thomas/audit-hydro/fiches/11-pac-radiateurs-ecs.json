@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"pompe a chaleur","kW":12}],"regime":"50/40","circuits":[{"nom":"Radiateurs basse température","emetteur":"radiateur","nombre":6}],"ecs":{"ballon_L":200}}

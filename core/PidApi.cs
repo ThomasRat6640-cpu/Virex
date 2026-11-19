@@ -27,9 +27,16 @@ public static class PidApi
             return new JsonObject { ["result"] = Api.result(n.compute(new Inputs([], []))), ["summary"] = n.summary, ["hypotheses"] = new JsonArray(n.hypotheses().Select(x => (JsonNode)strs(x)).ToArray()), ["references"] = strs(n.references), ["limits"] = strs(n.limits) };
         };
         Api.Extensions["pid.check"] = q => strs(SchemaGenerator.controler(schema(q)));
+        // Vérificateur hydraulique : constats structurés (bloquants d'abord), à afficher sous le schéma
+        Api.Extensions["pid.verifier"] = q => new JsonArray(Hydro.Verificateur.verifier(schema(q)).Select(c => (JsonNode)new JsonObject {
+            ["regle"] = c.Regle, ["gravite"] = c.Gravite.ToString().ToLowerInvariant(), ["organe"] = c.Organe, ["message"] = c.Message, ["source"] = c.Source }).ToArray());
+        Api.Extensions["pid.regles"] = _ => new JsonObject {
+            ["regles"] = new JsonArray(Hydro.Regles.toutes.Select(r => (JsonNode)new JsonObject { ["id"] = r.Id, ["domaine"] = r.Domaine.ToString(), ["contexte"] = r.Contexte,
+                ["enonce"] = r.Enonce, ["nature"] = r.Nature.ToString(), ["gravite"] = r.Gravite.ToString(), ["origine"] = r.Origine.ToString(), ["source"] = r.Source, ["test"] = r.Test }).ToArray()),
+            ["aTrancher"] = new JsonArray(Hydro.Regles.aTrancher.Select(d => (JsonNode)new JsonObject { ["id"] = d.Id, ["sujet"] = d.Sujet, ["defaut"] = d.Defaut, ["option"] = d.Option, ["sources"] = d.Sources }).ToArray()) };
         Api.Extensions["pid.planPrompt"] = _ => JsonValue.Create(SchemaGenerator.consigneLecturePlan)!;
         // Schéma composé pièce par pièce depuis une fiche (remplie par une IA ou par une interface)
-        Api.Extensions["pid.fichePrompt"] = _ => JsonValue.Create(PidCompose.consigneFiche)!;
+        Api.Extensions["pid.fichePrompt"] = q => JsonValue.Create(PidCompose.consignePour(txt(q, "texte"), plan: q["plan"]?.GetValue<bool>() == true))!;
         Api.Extensions["pid.compose"] = q =>
         {
             var fiche = q["fiche"] is JsonObject o ? o : (JsonNode.Parse(q["fiche"]?.GetValue<string>() ?? "{}") as JsonObject ?? new JsonObject());

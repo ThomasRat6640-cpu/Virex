@@ -1,0 +1,9 @@
+· Production : pompe à chaleur, 10 kW, régime 35/30 °C
+· Découplage : ballon tampon 4 piquages
+· Départ « Plancher » : plancher chauffant, pompe et clapet, vanne 3 voies
+? Pompe à chaleur : ballon tampon 4 piquages pour garantir le débit minimal et découpler.
+POMPE P prim : 1,59 m³/h, HMT 3,49 mCE, indice Tampon
+POMPE P 1 : 1,38 m³/h, HMT 4,32 mCE, indice Plancher
+  chemin Plancher par P 1 : q 1383 L/h, L 19 m, ΔP 42,12 kPa, à dissiper 0, Kv 6,3
+  chemin Tampon par P prim : q 1591 L/h, L 14,5 m, ΔP 34,07 kPa, à dissiper 0, Kv —
+HMT 4,32 mCE, débit pompe 1383 L/h, 45 symboles, 49 liaisons

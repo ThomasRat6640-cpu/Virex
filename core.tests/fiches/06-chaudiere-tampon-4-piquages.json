@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere fioul","kW":45}],"decouplage":"ballon tampon","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":6},{"nom":"Plancher véranda","emetteur":"plancher chauffant"}]}

@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere gaz","kW":60}],"decouplage":"bouteille","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":8}],"ecs":{"ballon_L":500,"bouclage":true}}

@@ -64,7 +64,7 @@ public sealed partial class PipeRole
     PipeRole(string name, string raw, int dxf, List<double> rgb) { this.name = name; rawValue = raw; dxfColor = dxf; this.rgb = rgb; }
     public override string ToString() => name;
     public static PipeRole? from(string raw) => allCases.FirstOrDefault(r => r.rawValue == raw);
-    public static List<PipeRole> pour(SchemaKind k) => k == SchemaKind.hydraulique ? [aller, retour, egAller, egRetour, ecs, ef, signal] : [aspiration, refoulement, liquide, signal];
+    public static List<PipeRole> pour(SchemaKind k) => k == SchemaKind.hydraulique ? [aller, retour, egAller, egRetour, ecs, ef, recup, vapeur, condensats, signal] : [aspiration, refoulement, liquide, signal];
 }
 
 public enum SchemaKind { hydraulique, frigorifique }
@@ -96,6 +96,8 @@ public sealed class SchemaItem
     { this.kind = kind; this.x = x; this.y = y; this.rotation = rotation; this.label = label; this.dp = dp; this.kvs = kvs; this.mirror = mirror; this.puissance = puissance; this.deltaT = deltaT; this.info = info; }
     /// Terminal : reçoit un débit fixé par sa puissance.
     public bool estTerminal => new[] { SymbolKind.radiateur, SymbolKind.plancher, SymbolKind.batterieChaude, SymbolKind.batterieFroide, SymbolKind.ballon, SymbolKind.echangeur, SymbolKind.evaporateur, SymbolKind.condenseur }.Contains(kind) && puissance > 0;
+    /// Pompe simple ou double (même rôle dans le calcul).
+    public bool estPompe => kind == SymbolKind.pompe || kind == SymbolKind.pompeDouble;
     public SchemaItem copy() => (SchemaItem)MemberwiseClone();
 }
 
@@ -290,7 +292,7 @@ public static class SchemaGeo
         var roles = s.pipes.Select(p => p.role).ToHashSet();
         var couleurs = PipeRole.allCases.Where(roles.Contains).Select(r =>
         {
-            string n = r.name switch { "aller" or "refoulement" => "rouge", "retour" => "orange", "aspiration" => "bleu", "ecs" => "rouge foncé", "ef" => "vert",
+            string n = r.name switch { "aller" or "refoulement" => "rouge", "retour" => "orange", "aspiration" => "bleu", "ecs" => "rose", "ef" => "vert", "recup" => "vert foncé", "vapeur" => "rouge sombre", "condensats" => "brun",
                                        "egAller" => "violet", "egRetour" => "bleu foncé", "liquide" => "orange", _ => "pointillé gris" };
             return $"{n} : {r.rawValue.ToLowerInvariant()}";
         }).ToList();

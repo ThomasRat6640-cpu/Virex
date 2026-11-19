@@ -1,0 +1,10 @@
+· Production : chaudière gaz, 18 kW, régime 70/55 °C
+· Découplage : bouteille de découplage
+· Départ « Plancher RDC » : plancher chauffant, pompe et clapet, vanne 3 voies
+? Circuits à températures ou à pompes différentes : bouteille de découplage, une pompe par circuit.
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+POMPE P prim : 0,81 m³/h, HMT 1,92 mCE, indice Bouteille
+POMPE P 1 : 0,7 m³/h, HMT 5,39 mCE, indice Plancher RDC
+  chemin Plancher RDC par P 1 : q 700 L/h, L 20 m, ΔP 51,97 kPa, à dissiper 0, Kv 2,5
+  chemin Bouteille par P prim : q 805 L/h, L 15 m, ΔP 18,53 kPa, à dissiper 0, Kv —
+HMT 5,39 mCE, débit pompe 700 L/h, 42 symboles, 46 liaisons
