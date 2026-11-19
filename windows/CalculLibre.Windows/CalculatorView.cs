@@ -17,6 +17,12 @@ sealed class CalculatorView : UserControl
     readonly Dictionary<string, FrameworkElement> lignes = new();
     readonly List<(Expander groupe, List<Field> champs)> groupes = [];
     readonly StackPanel resultats = new() { Spacing = 14, Padding = new Thickness(8, 0, 28, 32) };
+    /// Photovoltaïque : bande du haut (carte, 3D) et bas de page (saisie, résultats), dans une seule zone qui défile.
+    Grid? bandePV, basPV;
+    /// Bloc du champ « dep » (liste masquée, carte, 3D) : la carte et la 3D en sont retirées pour la bande du haut.
+    StackPanel? blocCartePV;
+    /// Photovoltaïque : remarques, références et limites, sous la saisie.
+    StackPanel? notesPV;
     readonly Grid racine = new();
     readonly ScrollViewer zoneFormulaire, zoneResultats;
     bool pret;
@@ -26,6 +32,10 @@ sealed class CalculatorView : UserControl
     readonly StackPanel messages = new() { Spacing = 6 };
     readonly Button boutonEnregistrer = new();
     readonly Button boutonDupliquer = new() { Content = "Dupliquer (variante)" };
+    /// Carte de France à la place de la liste « Zone géographique » (calculateur photovoltaïque).
+    CarteSolaireView? carte;
+    /// Vue 3D d'une installation simple, sous la carte (calculateur photovoltaïque).
+    Installation3D? vue3D;
 
     /// `projet` et `enregistre` : calcul rouvert depuis un projet, avec ses valeurs.
     /// `depart` : valeurs à remettre dans les champs (page redessinée après un changement d'affichage).
@@ -84,12 +94,29 @@ sealed class CalculatorView : UserControl
         foreach (var nom in calc.fields.Select(f => f.group).Distinct())
         {
             var champs = calc.fields.Where(f => f.group == nom).ToList();
-            var contenu = new StackPanel { Spacing = 12 };
+            // Photovoltaïque : saisie en tableau (libellé, valeur, unité) ; les autres calculs gardent la présentation habituelle
+            bool tableau = calc.id == "ecl.photovoltaique";
+            var contenu = new StackPanel { Spacing = tableau ? 0 : 12 };
+            int rang = 0;
+            StackPanel? table = null;   // tableau du groupe : en-tête puis lignes, dans un cadre
             foreach (var f in champs)
             {
                 var ligne = Champ(f);
                 lignes[f.id] = ligne;
-                contenu.Children.Add(ligne);
+                if (tableau && f.id != "dep")
+                {
+                    ligne = LigneTableau(f, ligne, rang++);
+                    lignes[f.id] = ligne;
+                    if (table == null)
+                    {
+                        table = new StackPanel();
+                        table.Children.Add(EnteteTableau());
+                        contenu.Children.Add(new Border { Child = table, BorderBrush = Ui.Res("CardStrokeColorDefaultBrush"), BorderThickness = new Thickness(1),
+                                                          CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 6, 0, 0) });
+                    }
+                    table.Children.Add(ligne);
+                }
+                else contenu.Children.Add(ligne);
             }
             var groupe = new Expander
             {
@@ -109,6 +136,43 @@ sealed class CalculatorView : UserControl
 
         zoneFormulaire = new ScrollViewer { Content = formulaire };
         zoneResultats = new ScrollViewer { Content = resultats };
+        // Photovoltaïque : carte et vue 3D côte à côte en haut de la page, puis saisie et résultats ; toute la page défile
+        if (carte != null && vue3D != null && blocCartePV is { } avecCarte)
+        {
+            avecCarte.Children.Remove(carte); avecCarte.Children.Remove(vue3D);
+            vue3D.Margin = new Thickness(0);
+            Border Carte(UIElement contenu) => new()
+            {
+                Child = contenu, Padding = new Thickness(18), CornerRadius = new CornerRadius(10),
+                Background = Ui.Res("CardBackgroundFillColorDefaultBrush"), BorderBrush = Ui.Res("CardStrokeColorDefaultBrush"), BorderThickness = new Thickness(1),
+            };
+            bandePV = new Grid { ColumnSpacing = 20, RowSpacing = 20, Padding = new Thickness(28, 4, 28, 20) };
+            bandePV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });   // carte plus large que la 3D
+            bandePV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            bandePV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            bandePV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            bandePV.Children.Add(Carte(carte));
+            bandePV.Children.Add(Carte(vue3D));
+            zoneFormulaire.Content = null; zoneResultats.Content = null;
+            basPV = new Grid { ColumnSpacing = 0 };
+            basPV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            basPV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+            basPV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            basPV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            basPV.Children.Add(formulaire);
+            notesPV = new StackPanel { Spacing = 14, Padding = new Thickness(28, 0, 12, 32) };
+            formulaire.Padding = new Thickness(28, 0, 12, 12);
+            var gauche = new StackPanel();
+            basPV.Children.Remove(formulaire);
+            gauche.Children.Add(formulaire); gauche.Children.Add(notesPV);
+            basPV.Children.Insert(0, gauche);
+            basPV.Children.Add(resultats);
+            var page = new StackPanel();
+            page.Children.Add(bandePV);
+            page.Children.Add(basPV);
+            zoneFormulaire.Content = page;
+            zoneResultats.Visibility = Visibility.Collapsed;
+        }
         racine.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         racine.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         racine.RowDefinitions.Add(new RowDefinition { Height = new GridLength(0) });
@@ -141,7 +205,18 @@ sealed class CalculatorView : UserControl
             CalcResult r;
             try { r = calc.compute(new Inputs(values, calc.fields)); }
             catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
-            NotePdf.Write(chemin, enregistre?.Title ?? calc.title, calc.category.name, calc.summary, NotePdf.Hypotheses(calc, values), r, calc.references, calc.limits, ctx, Store.Header);
+            var hypotheses = NotePdf.Hypotheses(calc, values);
+            // Photovoltaïque : adresse tapée sous la carte, bâtiment retenu et pose sur le toit, en tête des données d'entrée
+            if (carte?.Adresse is { } adresse)
+            {
+                var site = new List<Hypothese> { new("Site", "Adresse du projet", adresse.libelle) };
+                if (carte.BatimentRetenu is { } bat)
+                    site.Add(new("Site", bat.usage.StartsWith("Dessiné") ? "Bâtiment (dessiné sur la photo aérienne)" : "Bâtiment (BD TOPO de l'IGN)",
+                                 $"{Fmt.n(bat.surface, 0)} m² au sol, {Fmt.n(bat.hauteur, 1)} m de haut"));
+                if (vue3D?.PoseSurToit is { Length: > 0 } pose) site.Add(new("Site", "Panneaux sur le toit (vue 3D)", pose));
+                hypotheses.InsertRange(0, site);
+            }
+            NotePdf.Write(chemin, enregistre?.Title ?? calc.title, calc.category.name, calc.summary, hypotheses, r, calc.references, calc.limits, ctx, Store.Header);
             messages.Children.Add(Ui.Info(true, "Note de calcul enregistrée", chemin, chemin));
         }
         catch (Exception e) { messages.Children.Add(Ui.Info(false, "PDF impossible", e.Message)); }
@@ -163,6 +238,20 @@ sealed class CalculatorView : UserControl
     /// Deux colonnes sur un écran large, formulaire au-dessus des résultats sinon.
     void Disposer(bool large)
     {
+        if (basPV != null && bandePV != null)
+        {
+            // Photovoltaïque : une seule zone qui défile ; carte et 3D côte à côte si la fenêtre est large (sinon l'une sous l'autre)
+            Grid.SetRow(zoneFormulaire, 1); Grid.SetColumn(zoneFormulaire, 0); Grid.SetColumnSpan(zoneFormulaire, 2);
+            racine.RowDefinitions[2].Height = new GridLength(0);
+            bool cote = ActualWidth == 0 || ActualWidth >= 1100;
+            var (c0, c1) = (bandePV.Children[0] as FrameworkElement, bandePV.Children[1] as FrameworkElement);
+            Grid.SetColumn(c0, 0); Grid.SetRow(c0, 0); Grid.SetColumnSpan(c0, cote ? 1 : 2);
+            Grid.SetColumn(c1, cote ? 1 : 0); Grid.SetRow(c1, cote ? 0 : 1); Grid.SetColumnSpan(c1, cote ? 1 : 2);
+            Grid.SetColumn(resultats, large ? 1 : 0); Grid.SetRow(resultats, large ? 0 : 1); Grid.SetColumnSpan(resultats, large ? 1 : 2);
+            Grid.SetColumnSpan((FrameworkElement)basPV.Children[0], large ? 1 : 2);
+            resultats.Padding = large ? new Thickness(8, 0, 28, 32) : new Thickness(28, 12, 28, 32);
+            return;
+        }
         Grid.SetRow(zoneFormulaire, 1); Grid.SetColumn(zoneFormulaire, 0);
         Grid.SetColumnSpan(zoneFormulaire, large ? 1 : 2);
         Grid.SetRow(zoneResultats, large ? 1 : 2); Grid.SetColumn(zoneResultats, large ? 1 : 0);
@@ -237,6 +326,28 @@ sealed class CalculatorView : UserControl
                     Recalculer();
                 };
                 controle = cb;
+                if (calc.id == "ecl.photovoltaique" && f.id == "dep")
+                {
+                    // Carte des départements à la place de la liste ; la liste reste le premier enfant (masquée) :
+                    // « Valeurs par défaut » et les calculs enregistrés la remplissent comme avant
+                    cb.Visibility = Visibility.Collapsed;
+                    // L'adresse tapée sous la carte pose une épingle et donne le bâtiment réel à la vue 3D
+                    // Un clic sur un département ou un pays remet la région à vide ; une région choisit son pays et sa région
+                    carte = new CarteSolaireView(code => { values["region"] = Value.text(""); cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(c => c.id == code)); Recalculer(); },
+                                                 (adresse, batiment) => vue3D?.MettreBatiment(adresse, batiment),
+                                                 (pays, region) => Appliquer(x => x.id == "dep" ? Value.text(pays) : x.id == "region" ? Value.text(region) : values[x.id]));
+                    var avecCarte = new StackPanel { Spacing = 6 };
+                    blocCartePV = avecCarte;
+                    avecCarte.Children.Add(cb);
+                    avecCarte.Children.Add(carte);
+                    vue3D = new Installation3D { Margin = new Thickness(0, 10, 0, 0) };
+                    // Bouton de la vue 3D : reprendre l'orientation du toit réel dans le calcul
+                    vue3D.OrientationDuToit = o => Appliquer(x => x.id == "orient" ? Value.text(o) : values[x.id]);
+                    // Toit plein : puissance visée ramenée à ce qui tient (arrondie vers le bas au centième de kWc, pour que le calcul trouve ce nombre)
+                    vue3D.LimiterPanneaux = n => Appliquer(x => x.id == "pvise" ? Value.number(Math.Floor(n * values["pu"].asNumber / 10) / 100) : values[x.id]);
+                    avecCarte.Children.Add(vue3D);
+                    return avecCarte;
+                }
                 break;
             case FieldKind.toggle:
                 var ts = new ToggleSwitch { Header = f.label, IsOn = f.defaultValue.asBool, OnContent = "Oui", OffContent = "Non" };
@@ -267,6 +378,56 @@ sealed class CalculatorView : UserControl
             if (Descendant<T>(enfant) is { } plus) return plus;
         }
         return null;
+    }
+
+    /// Saisie dans un champ du tableau (photovoltaïque) : le contrôle lui-même, la ligne étant une grille.
+    readonly Dictionary<string, FrameworkElement> controles = new();
+
+    /// En-tête du tableau de saisie : Paramètre, Valeur, Unité (mêmes colonnes que les lignes).
+    static Grid EnteteTableau()
+    {
+        var g = new Grid { Padding = new Thickness(10, 6, 10, 6), ColumnSpacing = 10, Background = Ui.Res("SubtleFillColorTertiaryBrush") };
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star), MinWidth = 120 });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 110, MaxWidth = 220 });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 28 });
+        foreach (var (texte, col) in new[] { ("Paramètre", 0), ("Valeur", 1), ("Unité", 2) })
+        {
+            var t = Ui.Text(texte, 12, bold: true, color: Ui.Secondaire);
+            Grid.SetColumn(t, col);
+            g.Children.Add(t);
+        }
+        return g;
+    }
+
+    /// Ligne du tableau de saisie : libellé (et aide en petit) à gauche, valeur au milieu, unité à droite ; une ligne sur deux teintée.
+    FrameworkElement LigneTableau(Field f, FrameworkElement element, int rang)
+    {
+        var controle = element;
+        if (element is StackPanel bloc && bloc.Children.Count > 0 && bloc.Children[0] is FrameworkElement premier) { bloc.Children.Clear(); controle = premier; }
+        switch (controle)
+        {
+            case NumberBox nb: nb.Header = null; break;
+            case ComboBox cb: cb.Header = null; break;
+            case ToggleSwitch ts: ts.Header = null; break;
+            case TextBox tb: tb.Header = null; break;
+        }
+        controles[f.id] = controle;
+        controle.HorizontalAlignment = HorizontalAlignment.Stretch;
+        controle.VerticalAlignment = VerticalAlignment.Center;
+        var grille = new Grid { Padding = new Thickness(10, 6, 10, 6), ColumnSpacing = 10, MinHeight = 44,
+                                Background = rang % 2 == 1 ? Ui.Res("SubtleFillColorSecondaryBrush") : null, CornerRadius = new CornerRadius(4) };
+        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star), MinWidth = 120 });
+        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 110, MaxWidth = 220 });
+        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 28 });
+        var libelle = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
+        libelle.Children.Add(Ui.Text(f.label, 14));
+        if (!string.IsNullOrEmpty(f.help)) libelle.Children.Add(Ui.Text(f.help, 11, color: Ui.Secondaire));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(controle, f.label);
+        var unite = Ui.Text(f.unit, 13, color: Ui.Secondaire);
+        unite.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(controle, 1); Grid.SetColumn(unite, 2);
+        grille.Children.Add(libelle); grille.Children.Add(controle); grille.Children.Add(unite);
+        return grille;
     }
 
     void Reinitialiser() => Appliquer(f => f.defaultValue);
@@ -326,7 +487,7 @@ sealed class CalculatorView : UserControl
         {
             var v = valeur(f);
             values[f.id] = v;
-            var c = lignes[f.id] is StackPanel sp ? (FrameworkElement)sp.Children[0] : lignes[f.id];
+            var c = controles.TryGetValue(f.id, out var ct) ? ct : lignes[f.id] is StackPanel sp ? (FrameworkElement)sp.Children[0] : lignes[f.id];
             switch (c)
             {
                 case NumberBox nb: nb.Value = v.asNumber; break;
@@ -350,17 +511,44 @@ sealed class CalculatorView : UserControl
             bool unVisible = false;
             foreach (var f in champs)
             {
-                bool v = calc.isVisible(f, saisie);
+                // Photovoltaïque : pas de « Zone géographique », le lieu vient du département ou de l'adresse choisis sur la carte
+                bool v = calc.isVisible(f, saisie) && !(calc.id == "ecl.photovoltaique" && f.id is "zone" or "region");   // la carte les remplace
                 lignes[f.id].Visibility = v ? Visibility.Visible : Visibility.Collapsed;
                 unVisible |= v;
             }
             groupe.Visibility = unVisible ? Visibility.Visible : Visibility.Collapsed;
         }
+        carte?.Mettre(values["dep"].asText, values["orient"].asText, values["tilt"].asNumber, values["region"].asText);
         CalcResult r;
         try { r = calc.compute(saisie); }
         catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
+        if (vue3D != null)
+        {
+            // Le nombre de panneaux est celui que donne le calcul (cœur)
+            var nb = r.keyResults.FirstOrDefault(k => k.label == "Nombre de panneaux")?.value ?? "0";
+            // Lieu : le département choisi sur la carte (sa latitude donne la hauteur du soleil)
+            var dep = CarteSolaire.departements.FirstOrDefault(d => d.code == values["dep"].asText);
+            vue3D.Mettre(values["orient"].asText, values["tilt"].asNumber, int.TryParse(new string(nb.Where(char.IsDigit).ToArray()), out var n) ? n : 0, values["su"].asNumber,
+                         dep != null ? $"{dep.nom} ({dep.code})" : "", dep?.lat ?? 0);
+        }
         Montrer(r);
     }
 
-    void Montrer(CalcResult r) => ResultsView.Fill(resultats, r, calc.references, calc.limits, methodeEnHaut: true);
+    void Montrer(CalcResult r)
+    {
+        ResultsView.Fill(resultats, r, calc.references, calc.limits, methodeEnHaut: true);
+        if (notesPV != null) DeplacerNotes(r);
+    }
+
+    /// Photovoltaïque : Remarques, Références et Limites de validité passent sous la saisie (colonne de gauche),
+    /// pour que les deux colonnes finissent à peu près à la même hauteur. Ce sont les derniers blocs avant la mention de bas de page.
+    void DeplacerNotes(CalcResult r)
+    {
+        notesPV!.Children.Clear();
+        int n = (r.notes.Count > 0 ? 1 : 0) + (calc.references.Count > 0 ? 1 : 0) + (calc.limits.Count > 0 ? 1 : 0);
+        int debut = resultats.Children.Count - 1 - n;
+        if (n == 0 || debut < 0) return;
+        var blocs = Enumerable.Range(debut, n).Select(k => resultats.Children[k]).ToList();
+        foreach (var b in blocs) { resultats.Children.Remove(b); notesPV.Children.Add(b); }
+    }
 }

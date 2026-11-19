@@ -1,4 +1,4 @@
-// Contrôle des dessins : `CalculLibre.exe --snapshot <dossier> [préfixe]` calcule chaque calculateur avec ses
+﻿// Contrôle des dessins : `CalculLibre.exe --snapshot <dossier> [préfixe]` calcule chaque calculateur avec ses
 // valeurs par défaut et enregistre ses diagrammes et schémas en PNG (équivalent du --snapshot de l'app Mac).
 using System.Runtime.InteropServices.WindowsRuntime;
 using CalculLibre.Core;
@@ -63,7 +63,93 @@ static class Snapshot
                     File.WriteAllText(Path.Combine(dossier, "dxf", $"{c.id}-{f.kind}{k + 1}.dxf"), FigureDraw.Sketch(f).Dxf());
                 }
             }
-            // Schémas P&ID types, avec leurs calculs (flèches de sens, diamètres)
+            // Carte de l'ensoleillement du calculateur photovoltaïque
+            // Vue 3D de l'installation photovoltaïque, sous trois angles et trois orientations
+            if (prefixe == "ecl-soleil")
+            {
+                // Course du soleil : maison type le 21 juin à 8 h, 12 h et 17 h, puis zoom ×2
+                foreach (var (nom, h, zoom) in new[] { ("8h", 8.0, 1.0), ("12h", 12.0, 1.0), ("17h", 17.0, 1.0), ("zoom", 15.0, 2.0) })
+                {
+                    var vue = new Installation3D();
+                    vue.Mettre("s", 30, 10, 1.95, "Département d'essai", 45.8);
+                    vue.Moment(6, h, zoom);
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = vue, Width = 680 },
+                                      hote, Path.Combine(dossier, $"ecl-soleil-{nom}.png"), journal);
+                }
+            }
+            if (prefixe == "ecl-maison")
+            {
+                // Bâtiments réels (formes écrites à la main, sans réseau) : maison en L tournée, puis grand bâtiment à toit-terrasse
+                static List<(double x, double y)> Tourne(IEnumerable<(double x, double y)> pts, double deg)
+                    => pts.Select(p => (p.x * Math.Cos(deg * Math.PI / 180) - p.y * Math.Sin(deg * Math.PI / 180), p.x * Math.Sin(deg * Math.PI / 180) + p.y * Math.Cos(deg * Math.PI / 180))).ToList();
+                var essais = new[]
+                {
+                    ("l", new Batiment(Tourne([(-7, -4), (7, -4), (7, 4), (1, 4), (1, 10), (-7, 10)], 25), 5.8, 2, "Résidentiel", true), 30.0, 10, -35.0),
+                    ("l-dessus", new Batiment(Tourne([(-7, -4), (7, -4), (7, 4), (1, 4), (1, 10), (-7, 10)], 25), 5.8, 2, "Résidentiel", true), 30.0, 10, 0.0),
+                    ("terrasse", new Batiment(Tourne([(-15, -10), (15, -10), (15, 10), (-15, 10)], -10), 12, 4, "Résidentiel", true), 30.0, 40, -35.0),
+                };
+                foreach (var (nom, b, tilt, nb, angle) in essais)
+                {
+                    var vue = new Installation3D();
+                    vue.Mettre("s", tilt, nb, 1.95, "Département d'essai", 45.8);
+                    vue.MettreBatiment(new AdresseTrouvee("1 rue d'essai 63000 Ville d'essai", 3.08, 45.77, "63"), b);
+                    vue.Angle(angle, nom.EndsWith("dessus") ? 80 : null);
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = vue, Width = 680 },
+                                      hote, Path.Combine(dossier, $"ecl-maison-{nom}.png"), journal);
+                }
+                // Bâtiment réel lu en direct (mairie de Clermont-Ferrand, adresse publique) avec la photo aérienne : il faut Internet
+                try
+                {
+                    using var http = new System.Net.Http.HttpClient();
+                    var a = AdresseSolaire.lireAdresses(await http.GetStringAsync(AdresseSolaire.urlRecherche("10 rue Philippe Marcombes Clermont-Ferrand"))).First();
+                    var reel = AdresseSolaire.lireBatiment(await http.GetStringAsync(AdresseSolaire.urlBatiments(a.lon, a.lat)), a.lon, a.lat);
+                    var vue = new Installation3D();
+                    vue.Mettre("s", 30, 12, 1.95);
+                    vue.MettreBatiment(a, reel);
+                    vue.Angle(-35);
+                    var cadre = new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = vue, Width = 680 };
+                    hote.Children.Clear(); hote.Children.Add(cadre);
+                    await Task.Delay(5000);   // le temps de recevoir la photo aérienne
+                    await Enregistrer(cadre, hote, Path.Combine(dossier, "ecl-maison-reel.png"), journal);
+                    // Bâtiment dessiné à la main au même endroit (maison de 12 × 9 m)
+                    var dessine = AdresseSolaire.batimentDessine([(-6, -4.5), (6, -4.5), (6, 4.5), (-6, 4.5)], 5.5);
+                    vue.MettreBatiment(a, dessine);
+                    await Task.Delay(5000);
+                    await Enregistrer(cadre, hote, Path.Combine(dossier, "ecl-maison-dessinee.png"), journal);
+                    vue.InverserToit();
+                    await Enregistrer(cadre, hote, Path.Combine(dossier, "ecl-maison-dessinee-inverse.png"), journal);
+                }
+                catch (Exception e) { journal.Add($"PLANTAGE bâtiment réel : {e.Message}"); }
+            }
+            if (prefixe == "ecl-3d")
+            {
+                foreach (var (nom, orient, tilt, nb, angle) in new[] { ("sud", "s", 30.0, 8, -35.0), ("est", "eo", 15.0, 12, 30.0), ("cote", "s", 45.0, 20, -90.0) })
+                {
+                    var vue = new Installation3D();
+                    vue.Mettre(orient, tilt, nb, 1.95);
+                    vue.Angle(angle);
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = vue, Width = 680 },
+                                      hote, Path.Combine(dossier, $"ecl-3d-{nom}.png"), journal);
+                }
+                // 20 panneaux sur une maison type : toit plein sur un pan, puis les deux pans cochés
+                {
+                    var vue = new Installation3D();
+                    vue.Mettre("s", 30, 20, 1.95);
+                    vue.Pans(true, true);
+                    vue.Angle(-150);
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = vue, Width = 680 },
+                                      hote, Path.Combine(dossier, "ecl-3d-deux-pans.png"), journal);
+                }
+            }            if (prefixe == "ecl-carte")
+            {
+                var carte = new CarteSolaireView(_ => { }, (_, _) => { });
+                carte.Mettre("13", "s", 30);
+                var cadreCarte = new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = carte, Width = 520 };
+                await Enregistrer(cadreCarte, hote, Path.Combine(dossier, "ecl-carte.png"), journal);
+                // Même carte zoomée sur Clermont-Ferrand (une vue n'a qu'un parent : on la garde dans le même cadre)
+                carte.ZoomerSur(3.08, 45.77, 6);
+                await Enregistrer(cadreCarte, hote, Path.Combine(dossier, "ecl-carte-zoom.png"), journal);
+            }            // Schémas P&ID types, avec leurs calculs (flèches de sens, diamètres)
             string[] textes =
             [
                 "Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS",

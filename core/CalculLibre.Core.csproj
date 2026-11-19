@@ -12,6 +12,10 @@
     <IsAotCompatible>true</IsAotCompatible>
     <NoWarn>CS8981;CS8618;CS8602;CS8604;CS8600;CS8601;CS8603;CS8625;CS0162;CS0168;CS0219</NoWarn>
   </PropertyGroup>
+  <!-- Données partagées (carte de France de l'ensoleillement : contours IGN simplifiés). -->
+  <ItemGroup>
+    <EmbeddedResource Include="donnees\*.json" />
+  </ItemGroup>
   <!-- Bibliothèque native pour l'app Mac : dotnet publish -r osx-arm64 -p:NativeLib=Shared -->
   <PropertyGroup Condition="'$(NativeLib)' != ''">
     <PublishAot>true</PublishAot>
