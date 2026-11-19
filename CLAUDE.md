@@ -29,7 +29,7 @@ Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `
 ## L'IA embarquée (sans clé, sans internet)
 - Tout est dans le cœur : `core/Ia.cs` lance le moteur `llama-server` (dossier `ia/` livré avec l'app), porte les consignes et lit les réponses.
   Les deux apps appellent les mêmes fonctions. Aucun service en ligne, aucune clé d'accès, aucun Ollama.
-- Ce qu'elle fait : réponse courte sur l'accueil (`Ia.assistant`), lecture d'un plan papier (`Ia.lirePlan`), schéma composé depuis une
+- Ce qu'elle fait : conversation sur l'accueil, comme avec une IA classique (`Ia.discuter`, historique des 12 derniers messages), réponse courte (`Ia.assistant`), lecture d'un plan papier (`Ia.lirePlan`), schéma composé depuis une
   description ou un plan (`Ia.composer` → fiche → `PidCompose.composer`), photo de tableau et appareils à câbler (`MoteurIA.demander` avec un schéma JSON).
 - Elle ne calcule rien et ne donne aucun chiffre de dimensionnement : elle range, le cœur dessine et calcule.
 - `core/IaSavoir.cs` : **savoir de lecture des schémas hydrauliques** (méthode HYDRO de Thomas : décomposition production / collecteurs /
@@ -38,7 +38,7 @@ Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `
   `build_app.sh`, `make_dmg.sh` et le build Windows les copient dans l'app. Sans `ia/`, l'app se construit quand même, sans IA.
 - Une réponse prend de 5 secondes à 2 minutes : toujours appeler l'IA hors du fil de l'interface (`Task.Run` sous Windows,
   `MoteurIA.appeler` sur Mac, qui ne bloque pas les calculateurs).
-- API JSON (Mac) : `ia.etat`, `ia.assistant`, `ia.composer`, `ia.lirePlan`, `ia.reformuler`, `ia.decouper`, `ia.arreter`.
+- API JSON (Mac) : `ia.etat`, `ia.discuter`, `ia.assistant`, `ia.composer`, `ia.lirePlan`, `ia.reformuler`, `ia.decouper`, `ia.arreter`.
 
 ## Construire et tester
 **Cœur (Mac et Windows)**

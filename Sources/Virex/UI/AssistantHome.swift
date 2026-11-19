@@ -13,6 +13,8 @@ struct AssistantHome: View {
     @State private var iaLocale = false
     @State private var iaEnCours = false
     @State private var iaReponse: ReponseIA?
+    /// Conversation en cours avec l'IA : on peut répondre, demander des précisions, comme avec une IA classique.
+    @State private var fil: [MessageIA] = []
     @State private var iaErreur: String?
 
     var body: some View {
@@ -26,13 +28,13 @@ struct AssistantHome: View {
                     Text(Theme.slogan).font(.callout.weight(.semibold)).foregroundStyle(Theme.brand)
                     Text("Que voulez-vous calculer ?").font(.title3).foregroundStyle(.secondary)
                 }
+                if !fil.isEmpty { conversation }
                 searchBar(sugg)
-                if query.isEmpty {
+                if query.isEmpty && fil.isEmpty {
                     examples
                     if !store.recents.isEmpty { recents }
-                } else {
-                    if let r = iaReponse, !r.texte.isEmpty { carteIA(r.texte) }
-                    if sugg.isEmpty && iaReponse == nil && !iaEnCours {
+                } else if !query.isEmpty {
+                    if sugg.isEmpty && fil.isEmpty && !iaEnCours {
                         Text(iaLocale ? "Je n'ai rien trouvé avec ces mots. Appuyez sur Entrée pour demander à l'IA."
                                       : "Je n'ai rien trouvé. Essayez avec d'autres mots, ou parcourez les outils dans le menu.")
                             .foregroundStyle(.secondary)
@@ -42,13 +44,14 @@ struct AssistantHome: View {
                             SuggestionRow(s: s, active: k == selected) { perform(s.action) }
                         }
                     }
-                    if iaEnCours {
-                        HStack(spacing: 8) { ProgressView().controlSize(.small); Text("L'IA réfléchit… (quelques secondes, un peu plus la première fois)").font(.callout).foregroundStyle(.secondary) }
-                    } else if iaLocale && iaReponse == nil {
-                        Button { demanderIA() } label: { Label("Demander à l'IA", systemImage: "sparkles") }
+                    if iaLocale && !iaEnCours {
+                        Button { demanderIA() } label: { Label(fil.isEmpty ? "Demander à l'IA" : "Répondre à l'IA", systemImage: "sparkles") }
                     }
-                    if let e = iaErreur { Label(e, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.red) }
                 }
+                if iaEnCours {
+                    HStack(spacing: 8) { ProgressView().controlSize(.small); Text("L'IA réfléchit… (quelques secondes, un peu plus la première fois)").font(.callout).foregroundStyle(.secondary) }
+                }
+                if let e = iaErreur { Label(e, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.red) }
                 Spacer(minLength: 20)
                 CreditsFooter()
             }
@@ -63,15 +66,43 @@ struct AssistantHome: View {
         .onAppear { iaLocale = MoteurIA.disponible }
     }
 
-    /// Envoie la demande à l'IA locale ; la réponse s'affiche au-dessus des propositions.
+    /// Envoie la question à l'IA avec la conversation en cours ; sa réponse s'ajoute au fil.
     private func demanderIA() {
         let q = query.trimmingCharacters(in: .whitespaces)
-        guard iaLocale, !iaEnCours, q.count > 2 else { return }
-        iaEnCours = true; iaErreur = nil
+        guard iaLocale, !iaEnCours, q.count > 1 else { return }
+        let avant = fil
+        fil.append(MessageIA(texte: q, deLIA: false))
+        query = ""; iaEnCours = true; iaErreur = nil
         Task {
-            do { let r = try await Assistant.demanderIA(q); if q == query.trimmingCharacters(in: .whitespaces) { iaReponse = r } }
+            do { fil.append(try await Assistant.discuter(avant, q)) }
             catch { iaErreur = error.localizedDescription }
             iaEnCours = false
+        }
+    }
+
+    /// Le fil de la conversation : questions à droite, réponses de l'IA à gauche avec les calculateurs proposés.
+    private var conversation: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("Conversation avec l'IA de Virex", systemImage: "sparkles").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.brand)
+                Spacer()
+                Button { fil = []; iaErreur = nil } label: { Label("Nouvelle conversation", systemImage: "square.and.pencil") }.buttonStyle(.borderless).disabled(iaEnCours)
+            }
+            ForEach(fil) { m in
+                if m.deLIA {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(m.texte).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                        ForEach(m.suggestions) { s in SuggestionRow(s: s, active: false) { perform(s.action) } }
+                    }
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.brand.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                } else {
+                    HStack { Spacer(minLength: 80); Text(m.texte).padding(10).background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.stroke)).textSelection(.enabled) }
+                }
+            }
+            Text("Faite sur ce Mac, sans internet. Une IA peut se tromper : le résultat qui compte est celui du calculateur. Tapez votre réponse dans la barre ci-dessous.")
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -96,10 +127,10 @@ struct AssistantHome: View {
     private func searchBar(_ sugg: [Assistant.Suggestion]) -> some View {
         HStack(spacing: 12) {
             Image(systemName: "sparkles").font(.title2).foregroundStyle(Theme.brand)
-            TextField("Ex. : dimensionner une chambre froide", text: $query)
+            TextField(fil.isEmpty ? "Ex. : dimensionner une chambre froide" : "Répondre à l'IA, demander une précision…", text: $query)
                 .textFieldStyle(.plain).font(.title3)
                 .focused($focused)
-                .onSubmit { if sugg.indices.contains(selected) { perform(sugg[selected].action) } else { demanderIA() } }
+                .onSubmit { if !fil.isEmpty { demanderIA() } else if sugg.indices.contains(selected) { perform(sugg[selected].action) } else { demanderIA() } }
                 .onKeyPress(.downArrow) { selected = min(selected + 1, max(0, sugg.count - 1)); return .handled }
                 .onKeyPress(.upArrow) { selected = max(selected - 1, 0); return .handled }
             if !query.isEmpty {

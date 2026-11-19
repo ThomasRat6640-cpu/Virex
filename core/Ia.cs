@@ -100,7 +100,8 @@ public static class MoteurIA
     }
 
     /// Pose une question au modèle. `images` : JPEG ou PNG. `json` : la réponse est un objet JSON ; `schema` : sa forme exacte (schéma JSON).
-    public static string demander(string consigne, string texte, IEnumerable<byte[]>? images = null, bool json = false, int jetons = 500, string? propose = null, JsonObject? schema = null)
+    public static string demander(string consigne, string texte, IEnumerable<byte[]>? images = null, bool json = false, int jetons = 500, string? propose = null, JsonObject? schema = null,
+                                  IEnumerable<(string role, string texte)>? historique = null, double temperature = 0)
     {
         if (!disponible(propose)) throw new Erreur("L'IA n'est pas livrée avec cette version de l'app (dossier ia absent).");
         if (!demarrer(propose)) throw new Erreur("Le moteur de l'IA n'a pas pu démarrer sur cet ordinateur.");
@@ -109,10 +110,13 @@ public static class MoteurIA
         var contenu = new JsonArray(parts.ToArray());
         var corps = new JsonObject
         {
-            ["temperature"] = 0, ["max_tokens"] = jetons, ["cache_prompt"] = true,
+            ["temperature"] = temperature, ["max_tokens"] = jetons, ["cache_prompt"] = true,
             ["chat_template_kwargs"] = new JsonObject { ["enable_thinking"] = false },
-            ["messages"] = new JsonArray(new JsonObject { ["role"] = "system", ["content"] = consigne }, new JsonObject { ["role"] = "user", ["content"] = contenu }),
         };
+        var messages = new List<JsonNode> { new JsonObject { ["role"] = "system", ["content"] = consigne } };
+        foreach (var (role, t) in historique ?? []) messages.Add(new JsonObject { ["role"] = role == "assistant" ? "assistant" : "user", ["content"] = t });
+        messages.Add(new JsonObject { ["role"] = "user", ["content"] = contenu });
+        corps["messages"] = new JsonArray(messages.ToArray());
         if (schema != null) corps["response_format"] = new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "reponse", ["schema"] = schema.DeepClone() } };
         else if (json) corps["response_format"] = new JsonObject { ["type"] = "json_object" };
         HttpResponseMessage rep;
@@ -151,6 +155,37 @@ public static class Ia
             .Where(id => Catalog.calculator(id) != null).Distinct().Take(4).ToList();
         string txt(string k) => d[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s.Trim() : "";
         return new Reponse(txt("reponse"), ids, txt("schema"));
+    }
+
+    /// Consigne de la conversation : on discute comme avec une IA classique, en restant dans le métier de l'énergie.
+    public static string consigneConversation => $$"""
+        Tu es l'IA de Virex, une application pour les professionnels de l'énergie : génie climatique, froid, solaire thermique et photovoltaïque, électricité, enveloppe thermique. Tu fonctionnes sur l'ordinateur de l'utilisateur, sans internet.
+        Tu discutes avec un technicien, en français simple, comme un collègue expérimenté : tu expliques, tu donnes des méthodes, des ordres de grandeur courants, des points de vigilance, et tu réponds aux questions de suite en tenant compte de ce qui a été dit avant.
+        Règles :
+        - Réponses claires et assez courtes (2 à 8 phrases), avec une liste à tirets si c'est plus lisible.
+        - Pour un dimensionnement précis (puissance, section, débit, volume…), donne la méthode et renvoie vers le bon calculateur de Virex : c'est lui qui fait le calcul et la note.
+        - Si tu ne sais pas, dis-le. N'invente ni norme, ni référence de matériel, ni chiffre précis.
+        Rappels du métier (à respecter) :
+        - Chaudière à condensation : elle condense quand l'eau de retour est froide (sous 55 °C environ) ; c'est voulu, c'est là qu'elle a son meilleur rendement. Un retour trop chaud l'empêche de condenser.
+        - Cycles courts : chaudière surdimensionnée, débit trop faible, régulation ou hystérésis mal réglée, petit volume d'eau ; jamais « à cause de la condensation ».
+        - Pompe à chaleur : meilleur COP avec un départ d'eau bas (plancher chauffant, 35 °C) ; un ballon tampon garantit son débit minimal.
+        - Un circuit hydraulique fermé a un vase d'expansion, une soupape de sécurité et un clapet au refoulement de chaque pompe.
+        Tu rends UNIQUEMENT un objet JSON avec trois clés :
+        - "reponse" : ta réponse (texte, retours à la ligne permis).
+        - "calculateurs" : de 0 à 3 identifiants utiles pris dans la liste ci-dessous (identifiant exact), sinon liste vide.
+        - "schema" : si l'utilisateur veut dessiner un schéma hydraulique, la description de l'installation en une ligne ; sinon une chaîne vide.
+        Liste des calculateurs (identifiant | titre) :
+        {{string.Join("\n", Catalog.all.Select(c => $"{c.id} | {c.title}"))}}
+        """;
+
+    /// Conversation : `historique` = échanges précédents (rôle « user » ou « assistant », texte), du plus ancien au plus récent.
+    /// On garde les 12 derniers messages : le modèle est petit, sa mémoire de travail aussi.
+    public static Reponse discuter(IEnumerable<(string role, string texte)> historique, string question, string? dossier = null)
+    {
+        var h = historique.TakeLast(12).ToList();
+        var brut = MoteurIA.demander(consigneConversation, question, json: true, jetons: 900, propose: dossier, historique: h, temperature: 0.3);
+        try { return lireReponse(brut); }
+        catch (Exception) when (brut.Length > 0 && !brut.TrimStart().StartsWith("{")) { return new Reponse(brut, [], ""); }   // réponse en texte simple : gardée telle quelle
     }
 
     public static Reponse assistant(string question, string? dossier = null) =>
