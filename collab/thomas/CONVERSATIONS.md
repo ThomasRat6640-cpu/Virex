@@ -118,3 +118,7 @@ Résumé des séances, du plus ancien au plus récent.
 - Vérifié : 98 tests du cœur, selftest Mac 62/0, `--ia`, `--plan`, `--fiche` passent par le cœur et répondent (10 à 30 s), aucun moteur ne reste allumé.
 - Non vérifié : build Windows avec le dossier `ia\` (pas de Windows ici, la vérification GitHub compile sans lui) ; boutons IA côté Windows (à faire par Enzo) ; pas d'app Android.
 
+## 2026-11-14 — Analyse REA de l'app livrée
+- Demande : analyser l'app avec REA (binaires livrés) et proposer des corrections.
+- Constats : app installée et DMG 1.0 antérieurs au passage au cœur C# ; le pont chargeait aussi en release une variable d'environnement et le chemin du dépôt (écrit dans le binaire) ; signature ad hoc sans runtime renforcé.
+- Fait (branche thomas/release-coeur) : chemins de dev limités au build debug ; build_app.sh et make_dmg.sh vérifient le cœur embarqué, l'absence du chemin du dépôt et lancent le selftest depuis l'app finie ; version en paramètre. App 1.1 reconstruite (111 calculateurs, 0 échec) et DMG 1.1 fabriqué.

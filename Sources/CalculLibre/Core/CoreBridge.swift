@@ -9,14 +9,19 @@ enum CoreBridge {
     private static let fns: (CallFn, FreeFn)? = load()
     private static let lock = NSLock()
 
-    /// Emplacements essayés : app (Contents/Frameworks), variable CALCULLIBRE_CORE, dossier core/out du dépôt (développement).
+    /// Emplacements essayés : app (Contents/Frameworks).
+    /// En développement (build debug) seulement : variable CALCULLIBRE_CORE, puis dossier core/out du dépôt.
+    /// La version publiée ne charge que le cœur embarqué : pas de chemin du dépôt écrit dans le binaire,
+    /// pas de bibliothèque de remplacement par variable d'environnement.
     static var candidates: [String] {
         var c: [String] = []
         if let fw = Bundle.main.privateFrameworksPath { c.append(fw + "/libCalculLibreCore.dylib") }
+        #if DEBUG
         if let env = ProcessInfo.processInfo.environment["CALCULLIBRE_CORE"] { c.append(env) }
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         c.append(repo.appendingPathComponent("core/out/libCalculLibreCore.dylib").path)
+        #endif
         return c
     }
 
