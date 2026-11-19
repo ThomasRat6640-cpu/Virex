@@ -66,7 +66,16 @@ enum Snapshot {
             let bb = SchemaGeo.bounds(sch)
             let img = SchemaRenderer.image(sch, size: CGSize(width: (bb.width + 20) * 1.6, height: (bb.height + 20) * 1.6), results: res.pipes)
             if let t = img.tiffRepresentation, let rep = NSBitmapImageRep(data: t), let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: dir.appendingPathComponent("pid.png")) }
+            // Figure imprimée (celle de la note de calcul), avec cadre et cartouche
+            let fig = SchemaRenderer.figure(sch, results: res.pipes)
+            let page = NSImage(size: CGSize(width: 1040, height: 1040 / fig.aspect), flipped: false) { r in fig.draw(r); return true }
+            if let t = page.tiffRepresentation, let rep = NSBitmapImageRep(data: t), let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: dir.appendingPathComponent("pid-note.png")) }
             try? DXFExport.data(sch).write(to: dir.appendingPathComponent("pid.dxf"))
+            // Note de calcul complète du schéma, comme le bouton « Note de calcul »
+            let noteCalc = SchemaNote(schema: sch); let vide = Inputs(values: [:], fields: [])
+            try? NotePDF.data(calculator: noteCalc, inputs: vide, result: noteCalc.compute(vide),
+                              ctx: .init(company: Company(name: "Entreprise Test", trade: "CVC", author: "T. Test"), affaire: "", indice: "A", objet: sch.name, comment: ""))
+                .write(to: dir.appendingPathComponent("pid-note.pdf"))
             exit(0)
         }
         if ids.isEmpty {

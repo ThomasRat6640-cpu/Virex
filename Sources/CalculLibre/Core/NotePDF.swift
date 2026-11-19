@@ -55,6 +55,7 @@ enum NotePDF {
 
         // 1 — Hypothèses
         r.section("1", "Hypothèses et données d'entrée")
+        if let sn = calculator as? SchemaNote, !sn.hypotheses.isEmpty { r.keyValueTable(sn.hypotheses) }   // un schéma n'a pas de formulaire : ses données viennent du plan
         let groups = orderedGroups(inputs.fields)
         for g in groups {
             let rows = inputs.fields.filter { $0.group == g && calculator.isVisible($0, inputs) }.map { fld -> [String] in
@@ -465,15 +466,27 @@ enum NotePDF {
             if !t.title.isEmpty { subTitle(t.title) }
             let n = max(1, t.headers.count)
             let rowH: CGFloat = 17
-            let colW = contentW / CGFloat(n)
+            // Largeur de chaque colonne selon son contenu ; si le tableau est trop large, l'écriture rétrécit et les textes trop longs sont coupés.
+            func larg(_ s: String, _ font: NSFont) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
+            var natur = (0..<n).map { i in larg(t.headers[i], f(7.8, .semibold)) + 12 }
+            for row in t.rows { for (ci, c) in row.enumerated() where ci < n { natur[ci] = max(natur[ci], min(larg(c, f(8.2, .regular)) + 12, contentW * 0.42)) } }
+            let total = natur.reduce(0, +)
+            let ech = min(1, max(0.72, contentW / total))                       // réduction de l'écriture
+            let cols = natur.map { $0 * contentW / total }
+            var xs: [CGFloat] = [margin]; for w in cols { xs.append(xs.last! + w) }
+            func coupe(_ s: String, _ font: NSFont, _ w: CGFloat) -> String {
+                if larg(s, font) <= w - 8 { return s }
+                var c = s; while c.count > 1 && larg(c + "…", font) > w - 8 { c.removeLast() }
+                return c + "…"
+            }
             ensure(rowH * 3)
 
             func drawHeader(_ r: inout Renderer) {
                 let head = CGRect(x: margin, y: r.y - rowH, width: contentW, height: rowH)
                 r.fill(head, ink)
                 for (i, h) in t.headers.enumerated() {
-                    r.draw(h, at: CGPoint(x: margin + CGFloat(i) * colW + 5, y: head.minY + 4.5),
-                           font: f(7.8, .semibold), color: .white)
+                    let fh = f(7.8 * ech, .semibold)
+                    r.draw(coupe(h, fh, cols[i]), at: CGPoint(x: xs[i] + 5, y: head.minY + 4.5), font: fh, color: .white)
                 }
                 r.y = head.minY
             }
@@ -490,8 +503,8 @@ enum NotePDF {
                 if isHL { fill(box, accent.withAlphaComponent(0.14)) }
                 else if ri % 2 == 0 { fill(box, band) }
                 for (ci, c) in row.enumerated() where ci < n {
-                    draw(c, at: CGPoint(x: margin + CGFloat(ci) * colW + 5, y: box.minY + 4.5),
-                         font: f(8.2, isHL ? .bold : .regular), color: isHL ? accent : ink)
+                    let fc = f(8.2 * ech, isHL ? .bold : .regular)
+                    draw(coupe(c, fc, cols[ci]), at: CGPoint(x: xs[ci] + 5, y: box.minY + 4.5), font: fc, color: isHL ? accent : ink)
                 }
                 line(from: CGPoint(x: margin, y: box.minY), to: CGPoint(x: pageW - margin, y: box.minY))
                 y = box.minY

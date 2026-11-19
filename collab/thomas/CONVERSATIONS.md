@@ -59,3 +59,42 @@ Résumé des séances, du plus ancien au plus récent.
   - app Mac : plus aucun calcul en Swift, appels au cœur (bibliothèque native embarquée) ; selftest 111/0 ; références régénérées par l'app identiques ;
   - `windows/` : projet WinUI 3 relié au cœur ; vérification automatique GitHub (tests du cœur sur Windows et macOS, compilation Windows) ;
   - CLAUDE.md : architecture, règle d'or, décision figée, outils Mac/Windows, « quand l'autre modifie quelque chose ».
+
+## Séance 10 — schémas P&ID plus propres et générateur plus malin (15/11/2026, branche thomas/schemas-pro)
+- Demande : les schémas imprimés ne sont pas beaux, la bibliothèque de symboles est pauvre, pas de cartouche ; rendre le générateur plus poussé (s'inspirer du savoir Hydraulique 2D, des plans du gros chantier P&ID et du site Cloudairy).
+- Constat sur les 4 schémas imprimés : repères de tronçons empilés, pas de cadre ni de cartouche, accents cassés, vannes fermées non noircies, aspiration frigo en orange, pressostat BP marqué HP, liaisons de régulation posées sur les tuyaux, « chiller » compris comme une chaudière, chaudière inventée pour un chauffe-eau solaire seul, station solaire dessinée dans les circuits de chauffage.
+- Cloudairy : page commerciale, aucune méthode décrite. Idées gardées : repères automatiques, contrôle après génération, plan fini (cartouche, légende).
+- Fait (tout dans `core/`, donc Mac et Windows) :
+  - `core/PidDxf.cs` : plan DXF en mm, format choisi seul (A4 à A0), cadre, cartouche, légende, nomenclature, calques HYDRO, ponts, flèches de sens, points de raccordement, repères sans chevauchement, police ISO, accents ;
+  - symboles redessinés selon la charte HYDRO (vanne, filtre en Y, manomètre, chaudière, PAC, groupe froid, pressostat…) et 5 nouveaux (vanne papillon, manchon, compteur d'eau, sonde de pression, contrôleur de débit) ;
+  - générateur : fautes de frappe corrigées, « chiller » reconnu, chauffe-eau seul sans chaudière, groupe froid à gauche avec soupape, station solaire sous le schéma, liaisons de régulation à côté des tuyaux, contrôle de la doctrine (`pid.check`) ;
+  - référence régénérée : 57 symboles, 17 schémas ; 131 tests réussis ; selftest 111/0.
+- Non vérifié : ouverture du DXF dans AutoCAD (contrôlé seulement avec un lecteur DXF). Aperçus dans `dist/apercus/` (non versionné).
+- Suite (même jour) : cadre et cartouche aussi sur le schéma de la note de calcul PDF (Mac). Le contenu vient du cœur (`pid.cartouche`), le Mac ne fait que le dessiner. Pas de cartouche sur le petit schéma des calculateurs solaires ni dans l'éditeur.
+- Reste : plusieurs ballons ou plusieurs générateurs, champs du cartouche modifiables (n° de plan, auteur).
+
+## Séance 11 — pertes de charge fiables, rénovation, abaque (15/11/2026, même branche thomas/schemas-pro)
+- Demande : tableau de pertes de charge précis comme un tableur (repère, tube, DN, longueur, coudes, tés, vannes, équipements) pour trouver la pompe et régler l'équilibrage ; sur les radiateurs, pas de vanne d'équilibrage mais un té de réglage à la sortie ; saisir l'abaque du fabricant pour sortir le réglage ; ne pas annoncer une puissance ou une HMT inventée ; mode rénovation (HMT = pression après la pompe − pression avant) ; CTA et batteries chaudes et froides cohérentes ; dessiner un plan papier envoyé ; s'inspirer de schémas de chauffage central et d'une schémathèque de fabricant.
+- Fait dans `core/` :
+  - équilibrage des radiateurs par le té de réglage (plus de vanne d'équilibrage au pied des colonnes) ; tableau « Tés de réglage des radiateurs » ;
+  - abaque saisi sur une vanne ou un té (`reglages` : « position=Kv ; … ») : le tableau donne la position de réglage ;
+  - rénovation : `pAmont` / `pAval` sur la pompe, HMT relevée et écart avec la HMT calculée, même sans réseau décrit ;
+  - tableau des tronçons : colonnes Tube, Vannes, Autres ζ ;
+  - puissance non donnée : plus affichée sur le générateur, dite « à calculer » ;
+  - batteries chaudes (CTA, aérotherme) dessinées sur une production de chaleur ; derrière un découplage, une pompe par colonne de radiateurs.
+- Fait côté Mac : saisie des tronçons en tableau dans la feuille « Tableau » (recalcul à chaque frappe), pressions relevées sur la pompe, abaque sur les vannes.
+- Non vérifié à l'écran : la feuille « Tableau » et les nouveaux champs (compilés, pas regardés dans l'app).
+- Plan papier (accord de Thomas pour une IA en ligne) : bouton « Depuis un plan papier… » dans l'écran des schémas. La photo, le scan ou le PDF part à l'API Claude d'Anthropic, qui rend une description dans les mots du générateur ; Thomas la relit, puis « Dessiner ». Ce que l'IA voit sans pouvoir le dire s'affiche en « à ajouter à la main ». Clé d'accès personnelle dans le trousseau du Mac. Consigne de lecture dans le cœur (`pid.planPrompt`) pour Windows.
+- Non vérifié : l'appel réel à l'IA (aucune clé enregistrée). Essai possible : `CalculLibre --plan <fichier>`.
+- Reste : pompe solaire non calculée (le capteur n'est pas un terminal), plusieurs générateurs, modèles tirés de la schémathèque.
+
+## Séance 12 — symboles refaits et note de calcul des schémas (15/11/2026, même branche)
+- Demande : mettre à jour l'app installée ; la note de calcul d'un schéma doit donner la puissance, les pertes de charge, la HMT de la pompe et l'équilibrage, puis s'imprimer en PDF ; symboles jugés très laids : filtre à tamis, groupe de sécurité, disconnecteur, vase d'expansion, ballons, plancher chauffant, échangeur à plaques, bouteille de découplage.
+- Fait :
+  - 9 symboles redessinés (`core/PidSymbols.cs`) : filtre en Y avec vidange, groupe de sécurité (vanne, clapet, soupape, entonnoir), disconnecteur (2 clapets et décharge), vase à membrane, ballons à fonds bombés sur pieds, plancher en serpentin, échangeur à plaques, bouteille cylindrique ;
+  - note de calcul : bilan de puissance (somme des émetteurs, ECS, puissance à installer), données d'entrée du schéma, vitesses résumées en une ligne, tableau des tronçons coupé en deux (relevé, pertes de charge), schéma couché sur une pleine page avec cartouche ;
+  - tous les tableaux des notes PDF : largeur des colonnes selon le contenu (vaut aussi pour les 111 calculateurs) ;
+  - Mac : puissance et écart de température saisissables sur chaque émetteur ;
+  - app installée dans `~/Applications` par `./build_app.sh`.
+- Vérifié : 131 tests, selftest 111/0, note PDF relue page par page, planche des symboles.
+- Non vérifié : les nouveaux écrans dans l'app ouverte (Thomas doit la quitter et la relancer).
