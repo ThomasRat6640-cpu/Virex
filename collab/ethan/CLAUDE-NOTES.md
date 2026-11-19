@@ -34,3 +34,10 @@
 - Faire valider par Thomas : valeurs par défaut des circuits, câbles conseillés, câblage de l'aquastat.
 - Schémas électriques : enregistrement dans un projet, cartouche, export DXF, thermostats d'ambiance.
 - Une branche `ethan/<sujet>` et une PR par sujet. Les calculs se corrigent uniquement dans `core/`.
+
+## Repères panneaux solaires (PR 18)
+- Données de carte générées par `tools/carte/*.ps1` (Natural Earth, IGN, PVGIS) dans `core/donnees/` ; lecture dans `CarteSolaire.cs`.
+- Services en ligne, sans clé : BAN et BD TOPO (IGN), Photon, Nominatim et API OpenStreetMap (bâtiments ; Overpass souvent saturé, en secours), photos par pays dans `AdresseSolaire.photoPays`.
+- Contrôle en image : `--snapshot <dossier> ecl-carte`, `ecl-3d`, `ecl-soleil`, `ecl-maison` (ce dernier utilise Internet).
+- Photos nettes partout (Esri World Imagery) : conditions d'utilisation à vérifier avant de l'ajouter ; décision à prendre avec Thomas et Enzo.
+- Si l'app d'Ethan est ouverte, la compilation Release échoue : compiler à part avec `-o` dans un dossier temporaire pour les essais.

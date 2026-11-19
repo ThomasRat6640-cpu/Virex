@@ -81,3 +81,17 @@
 - 17/11/2026 : vue 3D d'une installation simple ajoutée sous la carte solaire (PR 18), demandée par Ethan. Vérifiée dans la fenêtre réelle.
 
 - 17/11/2026 : carte solaire par département (PVGIS au centre de chaque département, inclinaison optimale affichée), demande d'Ethan. Champ « dep » ajouté au calcul partagé : Thomas prévenu sur la PR 18. Vérifié dans la fenêtre réelle.
+
+## 18 et 19/11/2026 — Panneaux solaires : Europe, adresse, vue 3D réaliste (PR 18) ; mât retiré (PR 20)
+- Mise à jour du logiciel : branche locale `essai/version-complete` (non envoyée) qui assemble les branches de Thomas, d'Enzo et d'Ethan pour tester sur le PC d'Ethan.
+- Demandes successives d'Ethan sur la page Panneaux solaires, toutes faites sur `ethan/carte-solaire` (PR 18) :
+  - Adresse précise (BAN), épingle, bâtiment réel (BD TOPO) en 3D ; vue satellite IGN zoomable ; carte de France zoomable.
+  - Vue 3D : photo aérienne au sol, façades (fenêtres, porte), toits en couleur, bâtiment dessiné à la main si inconnu, « inverser le sens du toit », choix des pans, compteur de panneaux et alerte « toit plein », course du soleil avec jauge horaire et animation, ombre portée, rayons parallèles, légende, plein écran.
+  - Carte d'Europe : 45 pays et 712 régions avec leur valeur PVGIS, 197 villes, frontière française en noir, mer en bleu, zoom animé.
+  - Adresse en France (drapeau) et hors de France (globe ; Photon et Nominatim d'OpenStreetMap), bâtiment OpenStreetMap à l'étranger.
+  - Photos aériennes : sources nationales libres (France, Espagne, Suisse, Pays-Bas, Italie, Pologne, Tchéquie, Croatie, Belgique, NRW, Bavière), mosaïque Copernicus VHR 2018 (2 m) ailleurs.
+  - Saisie PV en tableau, carte et 3D côte à côte, remarques et références sous la saisie, adresse et bâtiment dans la note PDF.
+- Cœur modifié : `Soleil.cs`, `AdresseSolaire.cs`, `CarteSolaire.cs` (pays, régions, villes) ; dans `ecl.photovoltaique`, liste « Département ou pays » (+45 pays) et champ `region`. Aucun résultat de cas ne change ; `reference.json` modifié à la main : Thomas doit régénérer la référence depuis le Mac (commentaire sur la PR 18).
+- Retrait du calculateur « Mât d'éclairage au vent » : PR 20 (110 calculateurs, 2 319 cas).
+- Vérifié : 152 tests sur la branche, images de contrôle, essais dans l'appli (Clermont-Ferrand, Madrid, Genève, Rome). Pas vérifié : la fluidité ressentie du zoom ; un plantage WinUI vu une fois pendant un essai à Rome, non reproduit.
+- Reste dans la seule branche d'essai : « Méthode et hypothèses » en bas de la page PV (touche le code d'Enzo, à refaire après sa fusion).

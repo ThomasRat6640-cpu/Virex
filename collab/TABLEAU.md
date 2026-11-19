@@ -10,3 +10,5 @@
 | Ethan | Schémas électriques : câblage de chaufferie déduit du schéma P&ID (touche `core/` : `ElecCablage.cs`, 5 tests ajoutés ; page Windows) | `ethan/cablage-chaufferie`, issue 6, bâtie sur `ethan/schema-electrique` | PR 8 en brouillon, à relire après la PR 7 |
 | Ethan | Catalogue chaufferie vérifié (107 réf.), lecture de plan sans IA, interface simplifiée | `ethan/catalogue-chaufferie`, PR 16 | brouillon, à relire après la PR 8 |
 | Ethan | Tableau réalisé : unifilaire, étiquettes, catalogue électrique (49 réf.), lecture de photo | `ethan/tableau-realise`, PR 17 | brouillon, à relire après la PR 16 |
+| Ethan | Panneaux solaires : carte d'Europe (pays, régions, villes), adresse France et étranger, vue satellite, vue 3D du bâtiment réel avec soleil et ombres (touche `core/`) | `ethan/carte-solaire`, PR 18 | prête, à relire ; référence Mac à régénérer |
+| Ethan | Retrait du calculateur « Mât d'éclairage au vent » (touche `core/`) | `ethan/sans-mat-eclairage`, PR 20 | à relire |
