@@ -1,0 +1,15 @@
+! Logique ECS dessinée selon la pratique courante (priorité par pompe de charge) : à valider avant chantier.
+· Production : chaudière gaz, 24 kW, régime 70/50 °C
+· Départ « Radiateurs » : 6 radiateurs
+· Ballon ECS de 150 L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique en sortie
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+POMPE P1 (chauffage) : 0,39 m³/h, HMT 2,63 mCE, indice R1.6
+POMPE P1 (ECS prioritaire) : 0,93 m³/h, HMT 4,77 mCE, indice ECS 150 L
+  chemin R1.1 par P1 : q 66 L/h, L 27,5 m, ΔP 23,31 kPa, à dissiper 2,12, Kv 0,43
+  chemin R1.2 par P1 : q 66 L/h, L 31,5 m, ΔP 23,91 kPa, à dissiper 1,52, Kv 0,5
+  chemin R1.3 par P1 : q 66 L/h, L 35,5 m, ΔP 24,29 kPa, à dissiper 1,14, Kv 0,57
+  chemin R1.4 par P1 : q 66 L/h, L 35,5 m, ΔP 24,45 kPa, à dissiper 0,98, Kv 0,61
+  chemin R1.5 par P1 : q 66 L/h, L 39,5 m, ΔP 25,06 kPa, à dissiper 0,37, Kv 0,89
+  chemin R1.6 par P1 : q 66 L/h, L 43,5 m, ΔP 25,43 kPa, à dissiper 0, Kv 1,6
+  chemin ECS 150 L par P1 : q 932 L/h, L 38,5 m, ΔP 46,02 kPa, à dissiper 0, Kv 4
+HMT 4,77 mCE, débit pompe 932 L/h, 84 symboles, 94 liaisons

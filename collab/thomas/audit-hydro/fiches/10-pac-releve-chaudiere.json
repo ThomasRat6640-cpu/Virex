@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"pompe a chaleur","kW":16},{"type":"chaudiere gaz","kW":24}],"decouplage":"aucun","regime":"45/38","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":7}],"ecs":{"ballon_L":200}}

@@ -1,0 +1,13 @@
+· Production : groupe froid, 50 kW, eau glacée 7/12 °C, une pompe avec filtre et clapet par groupe
+· Collecteurs aller et retour verticaux, un départ par ligne
+· Départ « Ventilo-convecteurs » : ballon froid, pompe, vase et soupape, 4 batteries froides avec vanne d'équilibrage et vanne 2 voies
+? Puissance des batteries non donnée : 10 kW chacune en attendant le bilan frigorifique.
+? Chaque départ a son ballon froid : découplage entre les pompes des groupes et la pompe du départ.
+POMPE P prim : 8,4 m³/h, HMT 5,08 mCE, indice Ballon 1
+POMPE P1 : 7,3 m³/h, HMT 5,28 mCE, indice Ventilo-convecteurs 4
+  chemin Ventilo-convecteurs 1 par P1 : q 1825 L/h, L 21,5 m, ΔP 50,37 kPa, à dissiper 2,74, Kv 7,4
+  chemin Ventilo-convecteurs 2 par P1 : q 1825 L/h, L 29,5 m, ΔP 51,77 kPa, à dissiper 1,35, Kv 8,44
+  chemin Ventilo-convecteurs 3 par P1 : q 1825 L/h, L 37,5 m, ΔP 52,55 kPa, à dissiper 0,57, Kv 9,24
+  chemin Ventilo-convecteurs 4 par P1 : q 1825 L/h, L 45,5 m, ΔP 53,12 kPa, à dissiper 0, Kv 10
+  chemin Ballon 1 par P prim : q 8395 L/h, L 19 m, ΔP 51,03 kPa, à dissiper 0, Kv 40
+HMT 5,28 mCE, débit pompe 7300 L/h, 79 symboles, 86 liaisons

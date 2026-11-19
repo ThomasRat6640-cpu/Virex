@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"pompe a chaleur","kW":20},{"type":"pompe a chaleur","kW":20}],"decouplage":"ballon tampon","regime":"40/35","circuits":[{"nom":"Plancher logements","emetteur":"plancher chauffant","kW":30}]}

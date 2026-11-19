@@ -141,3 +141,9 @@ Résumé des séances, du plus ancien au plus récent.
 - Demande de Thomas : garder l'acoustique, rangée dans la section Isolation (le reste hors énergie était déjà retiré par la PR #21).
 - Fait : `core/Acoustique.cs` restauré (3 calculateurs : loi de masse, double paroi, salle), catégorie `isolation`, ajouté au module isolation. Entrées de référence restaurées à l'identique (seule la catégorie change). Mots-clés de l'assistant ajoutés. 65 calculateurs.
 - Vérifié : `dotnet test core.tests` 101/101. Non vérifié : build Swift et selftest (pas de Mac dans la session).
+
+## 19/11/2026 — Hydraulique implacable, phase 0 : audit (branche thomas/hydro-audit)
+- Demande : feuille de route pour refondre le moteur hydraulique du cœur (règles sourcées, topologie, vérificateur, briques, fiche élargie). Cette séance : phase 0 seulement, sans code.
+- Fait : 22 fiches de montages courants (`collab/thomas/audit-hydro/fiches/`), schémas générés sans IA, images relues, `collab/thomas/AUDIT-HYDRO.md` (verdict par fiche, 17 défauts, proposition `core/Hydro/` et format des règles, règle de sécurité soupape/vase à valider). Sources dans `~/Virex-sources/` (hors dépôt).
+- Vérifié : `dotnet test core.tests` 152/152 au départ (rien changé depuis). Bilan : 3 bons, 6 à revoir, 13 faux ; le contrôle actuel ne signale rien.
+- Reste : avis de Thomas sur l'audit, l'emplacement, le format des règles et la règle soupape/vase ; R4, R8, R22 (Belimo), R19, R20 (TLV), R24 (Grundfos) à enregistrer depuis un navigateur.

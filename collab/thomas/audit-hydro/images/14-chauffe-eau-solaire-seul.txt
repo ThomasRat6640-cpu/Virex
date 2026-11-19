@@ -1,0 +1,9 @@
+! Logique ECS dessinée selon la pratique courante (priorité par pompe de charge) : à valider avant chantier.
+· Production : chaudière (puissance à calculer), régime 70/55 °C
+· Ballon ECS de 300 L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique en sortie
+· Boucle solaire de 5 m² avec sa station et son régulateur
+? Production non précisée : chaudière.
+? Puissance de production non donnée : elle se calcule (déperditions, besoins d'eau chaude). Débits provisoires établis avec 10 kW.
+POMPE P1 (ECS prioritaire) : 0,47 m³/h, HMT 5,17 mCE, indice ECS 300 L
+  chemin ECS 300 L par P1 : q 467 L/h, L 22 m, ΔP 49,84 kPa, à dissiper 0, Kv 2,5
+HMT 5,17 mCE, débit pompe 467 L/h, 63 symboles, 67 liaisons

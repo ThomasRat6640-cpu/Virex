@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere gaz","kW":80},{"type":"chaudiere gaz","kW":80}],"decouplage":"bouteille","regime":"80/60","circuits":[{"nom":"Radiateurs bureaux","emetteur":"radiateur","nombre":8},{"nom":"CTA salle","emetteur":"CTA","nombre":1,"kW":40}],"ecs":{"ballon_L":500}}

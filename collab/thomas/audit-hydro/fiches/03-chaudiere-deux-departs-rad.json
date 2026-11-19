@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere gaz","kW":35}],"circuits":[{"nom":"Radiateurs RDC","emetteur":"radiateur","nombre":5},{"nom":"Radiateurs étage","emetteur":"radiateur","nombre":4}],"ecs":{"ballon_L":200}}

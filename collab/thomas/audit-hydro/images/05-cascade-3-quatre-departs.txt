@@ -1,0 +1,40 @@
+· Production : 3 générateurs en cascade (chaudière gaz), une pompe de charge et un clapet par générateur, 450 kW, régime 70/55 °C
+· Découplage : bouteille de découplage
+· Départ « Radiateurs nord » : 8 radiateurs, pompe et clapet, vanne 3 voies
+· Départ « Radiateurs sud » : 8 radiateurs, pompe et clapet, vanne 3 voies
+· Départ « Plancher hall » : plancher chauffant, pompe et clapet, vanne 3 voies
+· Départ « Aérothermes atelier » : 3 batteries (aerotherme), pompe et clapet
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+POMPE P ch1 : 1,48 m³/h, HMT 2,01 mCE, indice Bouteille
+POMPE P ch2 : 1,48 m³/h, HMT 2,1 mCE, indice Bouteille
+POMPE P ch3 : 1,48 m³/h, HMT 2,14 mCE, indice Bouteille
+POMPE P 1 : 0,7 m³/h, HMT 3,05 mCE, indice R1.8
+POMPE P 2 : 0,7 m³/h, HMT 3,3 mCE, indice R2.8
+POMPE P 3 : 0,7 m³/h, HMT 5,81 mCE, indice Plancher hall
+POMPE P 4.1 : 0,58 m³/h, HMT 4,49 mCE, indice Aérothermes atelier 1
+POMPE P 4.2 : 0,58 m³/h, HMT 4,54 mCE, indice Aérothermes atelier 2
+POMPE P 4.3 : 0,58 m³/h, HMT 4,57 mCE, indice Aérothermes atelier 3
+  chemin R1.1 par P 1 : q 88 L/h, L 23,5 m, ΔP 27,6 kPa, à dissiper 1,86, Kv 0,6
+  chemin R1.2 par P 1 : q 88 L/h, L 27,5 m, ΔP 28,13 kPa, à dissiper 1,32, Kv 0,69
+  chemin R1.3 par P 1 : q 88 L/h, L 31,5 m, ΔP 28,62 kPa, à dissiper 0,84, Kv 0,82
+  chemin R1.4 par P 1 : q 88 L/h, L 35,5 m, ΔP 28,87 kPa, à dissiper 0,59, Kv 0,93
+  chemin R1.5 par P 1 : q 88 L/h, L 31,5 m, ΔP 28,18 kPa, à dissiper 1,27, Kv 0,7
+  chemin R1.6 par P 1 : q 88 L/h, L 35,5 m, ΔP 28,72 kPa, à dissiper 0,74, Kv 0,86
+  chemin R1.7 par P 1 : q 88 L/h, L 39,5 m, ΔP 29,2 kPa, à dissiper 0,25, Kv 1,18
+  chemin R1.8 par P 1 : q 88 L/h, L 43,5 m, ΔP 29,45 kPa, à dissiper 0, Kv 1,6
+  chemin R2.1 par P 2 : q 88 L/h, L 40,5 m, ΔP 29,98 kPa, à dissiper 1,86, Kv 0,6
+  chemin R2.2 par P 2 : q 88 L/h, L 44,5 m, ΔP 30,51 kPa, à dissiper 1,32, Kv 0,69
+  chemin R2.3 par P 2 : q 88 L/h, L 48,5 m, ΔP 31 kPa, à dissiper 0,84, Kv 0,82
+  chemin R2.4 par P 2 : q 88 L/h, L 52,5 m, ΔP 31,25 kPa, à dissiper 0,59, Kv 0,93
+  chemin R2.5 par P 2 : q 88 L/h, L 48,5 m, ΔP 30,56 kPa, à dissiper 1,27, Kv 0,7
+  chemin R2.6 par P 2 : q 88 L/h, L 52,5 m, ΔP 31,1 kPa, à dissiper 0,74, Kv 0,86
+  chemin R2.7 par P 2 : q 88 L/h, L 56,5 m, ΔP 31,59 kPa, à dissiper 0,25, Kv 1,18
+  chemin R2.8 par P 2 : q 88 L/h, L 60,5 m, ΔP 31,84 kPa, à dissiper 0, Kv 1,6
+  chemin Plancher hall par P 3 : q 700 L/h, L 54 m, ΔP 56,06 kPa, à dissiper 0, Kv 2,5
+  chemin Aérothermes atelier 1 par P 4.1 : q 583 L/h, L 57 m, ΔP 43,25 kPa, à dissiper 0, Kv 2,5
+  chemin Aérothermes atelier 2 par P 4.2 : q 583 L/h, L 65 m, ΔP 43,73 kPa, à dissiper 0, Kv 2,5
+  chemin Aérothermes atelier 3 par P 4.3 : q 583 L/h, L 73 m, ΔP 44,06 kPa, à dissiper 0, Kv 2,5
+  chemin Bouteille par P ch1 : q 1476 L/h, L 22,5 m, ΔP 19,36 kPa, à dissiper 0, Kv —
+  chemin Bouteille par P ch2 : q 1476 L/h, L 28,5 m, ΔP 20,25 kPa, à dissiper 0, Kv —
+  chemin Bouteille par P ch3 : q 1476 L/h, L 34,5 m, ΔP 20,6 kPa, à dissiper 0, Kv —
+HMT 5,81 mCE, débit pompe 700 L/h, 207 symboles, 242 liaisons

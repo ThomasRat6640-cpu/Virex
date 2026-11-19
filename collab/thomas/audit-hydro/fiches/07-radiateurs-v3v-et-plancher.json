@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere gaz","kW":30}],"decouplage":"bouteille","regime":"70/50","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":4,"vanne3V":true},{"nom":"Plancher","emetteur":"plancher chauffant","kW":6}]}

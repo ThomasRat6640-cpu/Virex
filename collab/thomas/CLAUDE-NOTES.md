@@ -99,3 +99,10 @@
 - Logique ECS à valider par Thomas (pompe de charge ou vanne de priorité).
 - Version Windows : interface WinUI 3 dans `windows/` (projet de départ prêt), construite par le Claude d'Enzo.
 - Mini IA de l'accueil (Assistant.swift) encore côté Mac : à déplacer dans le cœur si Windows en a besoin.
+
+## Hydraulique implacable (19/11/2026, branche thomas/hydro-audit)
+- Feuille de route : `~/Downloads/prompt-hydro-virex.md` (phases 0 à 11 + examen). Une phase = une branche = une PR ; tableau de règles validé par Thomas avant de coder.
+- Sources hors dépôt dans `~/Virex-sources/<id>/` avec le texte extrait (`.txt`, programme PDFKit). Ne jamais copier de texte ni de schéma des guides dans le dépôt.
+- Pro'Réno a déplacé ses PDF vers `media.proreno.fr`. Belimo et TLV refusent curl (403).
+- Essai sans IA : `Virex --snapshot <dossier> --fiche '<json>'` ; les 22 fiches d'audit sont dans `collab/thomas/audit-hydro/fiches/`.
+- Divergences et décisions de Thomas : à noter ici au fur et à mesure (aucune tranchée pour l'instant).

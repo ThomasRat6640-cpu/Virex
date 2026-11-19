@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere gaz","kW":24}],"decouplage":"aucun","regime":"70/50","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":6,"pompe":false}],"ecs":{"ballon_L":150}}

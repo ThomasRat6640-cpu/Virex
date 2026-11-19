@@ -1,0 +1,25 @@
+! Logique ECS dessinée selon la pratique courante (priorité par pompe de charge) : à valider avant chantier.
+· Production : 2 générateurs en cascade (chaudière gaz), une pompe de charge et un clapet par générateur, 160 kW, régime 80/60 °C
+· Découplage : bouteille de découplage
+· Départ « Radiateurs bureaux » : 8 radiateurs, pompe et clapet
+· Départ « CTA salle » : 1 batterie (cta), pompe et clapet
+· Ballon ECS de 500 L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique en sortie
+? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+POMPE P ch1 : 1,85 m³/h, HMT 2 mCE, indice Bouteille
+POMPE P ch2 : 1,85 m³/h, HMT 2,06 mCE, indice Bouteille
+POMPE P 1 : 0,53 m³/h, HMT 1,27 mCE, indice R1.8
+POMPE P 2 : 1,76 m³/h, HMT 5,31 mCE, indice CTA salle
+POMPE P ECS : 0,94 m³/h, HMT 1,75 mCE, indice ECS 500 L
+  chemin R1.1 par P 1 : q 66 L/h, L 22 m, ΔP 9,72 kPa, à dissiper 2,51, Kv 0,4
+  chemin R1.2 par P 1 : q 66 L/h, L 26 m, ΔP 10,3 kPa, à dissiper 1,93, Kv 0,46
+  chemin R1.3 par P 1 : q 66 L/h, L 30 m, ΔP 10,89 kPa, à dissiper 1,34, Kv 0,54
+  chemin R1.4 par P 1 : q 66 L/h, L 34 m, ΔP 11,24 kPa, à dissiper 0,98, Kv 0,61
+  chemin R1.5 par P 1 : q 66 L/h, L 30 m, ΔP 10,7 kPa, à dissiper 1,53, Kv 0,51
+  chemin R1.6 par P 1 : q 66 L/h, L 34 m, ΔP 11,28 kPa, à dissiper 0,94, Kv 0,62
+  chemin R1.7 par P 1 : q 66 L/h, L 38 m, ΔP 11,87 kPa, à dissiper 0,36, Kv 0,91
+  chemin R1.8 par P 1 : q 66 L/h, L 42 m, ΔP 12,23 kPa, à dissiper 0, Kv 1,6
+  chemin CTA salle par P 2 : q 1757 L/h, L 35 m, ΔP 50,96 kPa, à dissiper 0, Kv 6,3
+  chemin ECS 500 L par P ECS : q 937 L/h, L 38,5 m, ΔP 16,77 kPa, à dissiper 0, Kv 4
+  chemin Bouteille par P ch1 : q 1852 L/h, L 22,5 m, ΔP 19,26 kPa, à dissiper 0, Kv —
+  chemin Bouteille par P ch2 : q 1852 L/h, L 28,5 m, ΔP 19,76 kPa, à dissiper 0, Kv —
+HMT 5,31 mCE, débit pompe 1757 L/h, 123 symboles, 139 liaisons

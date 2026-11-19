@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere fioul","kW":120,"pompe_double":true}],"decouplage":"bouteille","circuits":[{"nom":"Aérothermes","emetteur":"aerotherme","nombre":3,"kW":90,"pompe_double":true}]}

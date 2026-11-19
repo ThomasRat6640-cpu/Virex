@@ -1,0 +1,26 @@
+· Production : 2 groupes froids en parallèle, 600 kW, eau glacée 7/12 °C, une pompe avec filtre et clapet par groupe
+· Collecteurs aller et retour verticaux, un départ par ligne
+· Départ « CTA 1 » : ballon froid, pompe, vase et soupape, 1 batterie froide avec vanne d'équilibrage et vanne 2 voies
+· Départ « Tunnel » : ballon froid, pompe, vase et soupape, 3 batteries froides avec vanne d'équilibrage et vanne 2 voies
+· Départ « Ventilos bureaux » : ballon froid, pompe, vase et soupape, 4 batteries froides avec vanne d'équilibrage et vanne 2 voies
+? Chaque départ a son ballon froid : découplage entre les pompes des groupes et la pompe du départ.
+POMPE P gf1 : 47,22 m³/h, HMT 6,02 mCE, indice Ballon Tunnel
+POMPE P gf2 : 47,22 m³/h, HMT 6,02 mCE, indice Ballon Tunnel
+POMPE P1 : 27,38 m³/h, HMT 5,38 mCE, indice CTA 1
+POMPE P2 : 43,8 m³/h, HMT 4,84 mCE, indice Tunnel 3
+POMPE P3 : 10,95 m³/h, HMT 5,58 mCE, indice Ventilos bureaux 4
+  chemin CTA 1 par P1 : q 27 376 L/h, L 21,5 m, ΔP 54,04 kPa, à dissiper 0, Kv 100
+  chemin Tunnel 1 par P2 : q 14 600 L/h, L 21,5 m, ΔP 46,79 kPa, à dissiper 1,82, Kv 54,46
+  chemin Tunnel 2 par P2 : q 14 600 L/h, L 29,5 m, ΔP 48,06 kPa, à dissiper 0,54, Kv 60,04
+  chemin Tunnel 3 par P2 : q 14 600 L/h, L 37,5 m, ΔP 48,6 kPa, à dissiper 0, Kv 63
+  chemin Ventilos bureaux 1 par P3 : q 2738 L/h, L 21,5 m, ΔP 53,52 kPa, à dissiper 2,59, Kv 8,62
+  chemin Ventilos bureaux 2 par P3 : q 2738 L/h, L 29,5 m, ΔP 54,39 kPa, à dissiper 1,72, Kv 9,02
+  chemin Ventilos bureaux 3 par P3 : q 2738 L/h, L 37,5 m, ΔP 55,78 kPa, à dissiper 0,33, Kv 9,79
+  chemin Ventilos bureaux 4 par P3 : q 2738 L/h, L 45,5 m, ΔP 56,11 kPa, à dissiper 0, Kv 10
+  chemin Ballon CTA 1 par P gf1 : q 15 741 L/h, L 31 m, ΔP 54,36 kPa, à dissiper 6,12, Kv 59,13
+  chemin Ballon CTA 1 par P gf2 : q 15 741 L/h, L 39 m, ΔP 56,07 kPa, à dissiper 4,41, Kv 67,9
+  chemin Ballon Tunnel par P gf1 : q 25 186 L/h, L 22 m, ΔP 60,47 kPa, à dissiper 0, Kv 145,41
+  chemin Ballon Tunnel par P gf2 : q 25 186 L/h, L 22 m, ΔP 60,47 kPa, à dissiper 0, Kv 145,41
+  chemin Ballon 3 par P gf2 : q 6296 L/h, L 31 m, ΔP 53,9 kPa, à dissiper 6,58, Kv 22,87
+  chemin Ballon 3 par P gf1 : q 6296 L/h, L 39 m, ΔP 55,61 kPa, à dissiper 4,87, Kv 26
+HMT 6,02 mCE, débit pompe 47 223 L/h, 178 symboles, 196 liaisons

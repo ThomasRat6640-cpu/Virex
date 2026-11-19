@@ -1,0 +1,16 @@
+· Production : groupe froid, 120 kW, eau glacée 7/12 °C, une pompe avec filtre et clapet par groupe
+· Collecteurs aller et retour verticaux, un départ par ligne
+· Départ « Batteries froides CTA » : ballon froid, pompe, vase et soupape, 2 batteries froides avec vanne d'équilibrage et vanne 2 voies
+· Départ « Batteries chaudes CTA » : ballon froid, pompe, vase et soupape, 2 batteries froides avec vanne d'équilibrage et vanne 2 voies
+? Puissance des batteries non donnée : 10 kW chacune en attendant le bilan frigorifique.
+? Chaque départ a son ballon froid : découplage entre les pompes des groupes et la pompe du départ.
+POMPE P prim : 8,4 m³/h, HMT 5,43 mCE, indice Ballon 2
+POMPE P1 : 3,65 m³/h, HMT 5,08 mCE, indice Batteries froides CTA 2
+POMPE P2 : 3,65 m³/h, HMT 5,08 mCE, indice Batteries chaudes CTA 2
+  chemin Batteries froides CTA 1 par P1 : q 1825 L/h, L 21,5 m, ΔP 50,52 kPa, à dissiper 0,57, Kv 9,24
+  chemin Batteries froides CTA 2 par P1 : q 1825 L/h, L 29,5 m, ΔP 51,09 kPa, à dissiper 0, Kv 10
+  chemin Batteries chaudes CTA 1 par P2 : q 1825 L/h, L 21,5 m, ΔP 50,52 kPa, à dissiper 0,57, Kv 9,24
+  chemin Batteries chaudes CTA 2 par P2 : q 1825 L/h, L 29,5 m, ΔP 51,09 kPa, à dissiper 0, Kv 10
+  chemin Ballon 1 par P prim : q 4198 L/h, L 26 m, ΔP 54,43 kPa, à dissiper 0,14, Kv 15,84
+  chemin Ballon 2 par P prim : q 4198 L/h, L 26 m, ΔP 54,58 kPa, à dissiper 0, Kv 16
+HMT 5,43 mCE, débit pompe 8395 L/h, 101 symboles, 109 liaisons

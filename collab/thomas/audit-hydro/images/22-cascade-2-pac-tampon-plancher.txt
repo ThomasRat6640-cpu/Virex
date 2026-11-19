@@ -1,0 +1,10 @@
+· Production : 2 générateurs en cascade (pompe à chaleur), une pompe de charge et un clapet par générateur, 40 kW, régime 40/35 °C
+· Découplage : ballon tampon 4 piquages
+· Départ « Plancher logements » : plancher chauffant, pompe et clapet, vanne 3 voies
+POMPE P ch1 : 2,99 m³/h, HMT 3,75 mCE, indice Tampon
+POMPE P ch2 : 2,99 m³/h, HMT 3,8 mCE, indice Tampon
+POMPE P 1 : 5,19 m³/h, HMT 4,2 mCE, indice Plancher logements
+  chemin Plancher logements par P 1 : q 5195 L/h, L 19 m, ΔP 40,97 kPa, à dissiper 0, Kv 25
+  chemin Tampon par P ch1 : q 2987 L/h, L 22 m, ΔP 36,51 kPa, à dissiper 0, Kv —
+  chemin Tampon par P ch2 : q 2987 L/h, L 28 m, ΔP 37,04 kPa, à dissiper 0, Kv —
+HMT 4,2 mCE, débit pompe 5195 L/h, 60 symboles, 67 liaisons

@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"groupe froid","kW":300},{"type":"groupe froid","kW":300}],"regime":"7/12","circuits":[{"nom":"CTA 1","emetteur":"CTA","nombre":1,"kW":150},{"nom":"Tunnel","emetteur":"batterie froide","nombre":3,"kW":240},{"nom":"Ventilos bureaux","emetteur":"ventilo-convecteur","nombre":4,"kW":60}]}
