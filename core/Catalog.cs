@@ -1,6 +1,7 @@
 namespace CalculLibre.Core;
 
-/// Tous les calculateurs, dans l'ordre de l'app, rangés par module.
+/// Tous les calculateurs, dans l'ordre de l'app, rangés par module. Uniquement le métier de l'énergie :
+/// génie climatique, renouvelables (solaire thermique et photovoltaïque), électricité, enveloppe thermique.
 public static partial class Catalog
 {
     public static readonly List<(string module, List<Calculator> calcs)> modules =
@@ -12,14 +13,8 @@ public static partial class Catalog
         ("gaz", GazModules.all),
         ("plomberie", PlomberieModules.all),
         ("electricite", ElectriciteModules.all),
-        ("eclairage", EclairageModules.all),
-        ("beton", BetonModules.all),
-        ("acierbois", AcierBoisModules.all),
-        ("mecanique", MecaniqueModules.all),
-        ("escaliers", EscaliersModules.all),
+        ("eclairage", [.. EclairageModules.all, .. AcierBoisModules.all]),
         ("isolation", IsolationModules.all),
-        ("acoustique", AcoustiqueModules.all),
-        ("renovation", RenovationModules.all),
         ("donnees", DonneesModules.all),
     ];
     public static readonly List<Calculator> all = modules.SelectMany(m => m.calcs).ToList();

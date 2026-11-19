@@ -111,3 +111,10 @@ Résumé des séances, du plus ancien au plus récent.
 - Vérifié : 140 tests du cœur (8 nouveaux, références inchangées), selftest 111/0, 2 descriptions libres passées par l'IA puis tracées (13 à 25 s), planches relues à l'œil par Claude. Non vérifié : jugement de Thomas sur les planches, bouton dans l'app ouverte, version Windows.
 - Suite, même jour — Thomas compare son plan d'eau glacée et celui rendu par l'app : pas bon. Il veut aussi que « Redessiner le schéma » passe par l'IA, et que l'IA soit mieux instruite. Fait : eau glacée composée dans le cœur (groupes en parallèle, collecteurs verticaux, un ballon froid par départ), consigne de l'IA réécrite avec le vocabulaire du métier et 2 exemples, plan papier lu directement en fiche, bouton « Redessiner avec l'IA » dans l'éditeur.
 - Vérifié : 141 tests du cœur, références inchangées ; 8 descriptions libres bien rangées par l'IA ; le plan réel relu (2 groupes, 7 départs) et retracé. Non vérifié : boutons cliqués dans l'app ouverte ; avis de Thomas sur la nouvelle planche.
+
+## 19/11/2026 — Fusion, IA pour toutes les apps, app recentrée sur l'énergie (branche thomas/ia-coeur-energie)
+- Demandes : fusionner ; l'IA doit être visible par Enzo et Ethan (dans le cœur, pas seulement le Mac), même une future app Android ; retirer tout ce qui sort de l'énergie.
+- Fait : PR 4 et 10 fusionnées. IA déplacée dans `core/Ia.cs`, Mac branché dessus, outillage Windows prêt. 49 calculateurs hors énergie retirés, 62 restent.
+- Vérifié : 98 tests du cœur, selftest Mac 62/0, `--ia`, `--plan`, `--fiche` passent par le cœur et répondent (10 à 30 s), aucun moteur ne reste allumé.
+- Non vérifié : build Windows avec le dossier `ia\` (pas de Windows ici, la vérification GitHub compile sans lui) ; boutons IA côté Windows (à faire par Enzo) ; pas d'app Android.
+
