@@ -4,13 +4,17 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="CalculLibre">
-    <!-- Point de départ : la liste des calculateurs du cœur commun. Le Claude d'Enzo construit l'interface complète ici. -->
-    <Grid Padding="24" RowSpacing="12">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <TextBlock x:Name="Titre" Style="{StaticResource TitleTextBlockStyle}" Text="CalculLibre" />
-        <ListView x:Name="Liste" Grid.Row="1" />
-    </Grid>
+    <!-- Menu latéral : accueil, catégories par pôle, recherche. Le contenu est construit en C# (vues *.cs). -->
+    <NavigationView x:Name="Nav"
+                    PaneTitle="CalculLibre"
+                    IsSettingsVisible="False"
+                    IsBackButtonVisible="Visible"
+                    IsBackEnabled="False"
+                    AlwaysShowHeader="False"
+                    OpenPaneLength="280">
+        <NavigationView.AutoSuggestBox>
+            <AutoSuggestBox x:Name="Recherche" PlaceholderText="Rechercher un calcul" QueryIcon="Find" />
+        </NavigationView.AutoSuggestBox>
+        <Grid x:Name="Contenu" />
+    </NavigationView>
 </Window>

@@ -38,7 +38,7 @@ public static class PidApi
         };
         Api.Extensions["pid.cartouche"] = q =>
         {
-            var c = DXFExport.cartouche(schema(q), q["date"]?.GetValue<string>());
+            var c = DXFExport.cartouche(schema(q), q["date"]?.GetValue<string>(), modele: modele(q));
             return new JsonObject { ["titre"] = c.titre, ["objet"] = strs(c.objet),
                 ["cases"] = new JsonArray(c.cases.Select(x => (JsonNode)new JsonObject { ["titre"] = x.titre, ["valeur"] = x.valeur }).ToArray()) };
         };
@@ -56,7 +56,17 @@ public static class PidApi
             var (s, c) = Ia.composer(txt(q, "texte"), img, txt(q, "nom"), txt(q, "dossier"));
             return new JsonObject { ["schema"] = Pid.toJson(s), ["comprehension"] = comprehension(c) };
         });
-        Api.Extensions["pid.dxf"] = q => JsonValue.Create(DXFExport.data(schema(q)))!;
+        Api.Extensions["pid.dxf"] = q => JsonValue.Create(DXFExport.data(schema(q), modele: modele(q)))!;
+    }
+
+    /// Cartouche personnalisé facultatif : { "modele": { "titre": "...", "cases": [ { "titre": "...", "valeur": "..." }, … ], "visible": true, "mention": true } }.
+    static CartoucheModele? modele(JsonObject q)
+    {
+        if (q["modele"] is not JsonObject m) return null;
+        string S(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
+        bool B(JsonNode? n) => !(n is JsonValue v && v.TryGetValue<bool>(out var b)) || b;   // absent = vrai
+        return new CartoucheModele(S(m["titre"]), (m["cases"] as JsonArray ?? []).Select(x => (S(x?["titre"]), S(x?["valeur"]))).ToList())
+        { visible = B(m["visible"]), mention = B(m["mention"]) };
     }
 
     static string? txt(JsonObject q, string k) => q[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;

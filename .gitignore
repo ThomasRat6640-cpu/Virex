@@ -10,3 +10,4 @@ core/out/
 windows/**/bin/
 windows/**/obj/
 ia/
+windows/publish/
