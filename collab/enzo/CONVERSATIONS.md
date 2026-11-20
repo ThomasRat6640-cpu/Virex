@@ -141,3 +141,8 @@ Résumé des séances, du plus ancien au plus récent.
 - PR #36 : avertissement CS0108 retiré (`ChaufDeperditionsParois.paroisParDefaut`).
 - Test de la PR #32 d'Ethan, compte rendu posté dessus : plantage à chaque fermeture (0xc0000374) causé par `Store.Reprendre()`
   (5/5 avec, 0/4 sans) ; accueil « tu » → tuyauterie. Le reste du `--snapshot` passe, contrôle hydraulique affiché.
+- PR #37 : vérification GitHub sous Linux + annonce sur la facturation (jobs bloqués : paiement ou limite de dépenses de Thomas).
+- PR #38 : proposition de vente (20 €, essai 14 jours puis bridé, micro-entreprise d'Enzo, partage, SAS plus tard) ; Enzo prend
+  le juridique ; options légales pour partager l'argent à trois, à décider ensemble.
+- PR #50 (sur la #32 d'Ethan) : froid sous Windows. Constats froid à trois niveaux (impossible en bleu + donnée manquante),
+  repères et nomenclature du cœur, `sansFleche`. `--snapshot … froid` : f08 et f12 sans plantage.
