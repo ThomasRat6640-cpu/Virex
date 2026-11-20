@@ -61,6 +61,67 @@ public static class VerificateurFroid
                 var noms = string.Join(", ", s.pipes.Where(p => t.Contains(p.id)).Select(p => p.label));
                 C("FR-LIQUIDE-EMPRISONNE", Niveau.Avertissement, null, $"Liquide enfermé entre deux organes fermés en {Etats.nom(ph)} ({noms}) : pas de soupape sur ce tronçon.", ph);
             }
+        // Détente directe : bulbe, égalisation, détendeur électronique
+        SchemaItem? autre(SchemaPipe p, string id) => s.item(p.from == id ? p.to : p.from);
+        IEnumerable<SchemaPipe> liaisons(string id, bool signal = false) => s.pipes.Where(p => (p.from == id || p.to == id) && (p.role == PipeRole.signal) == signal);
+        bool estEvap(SchemaItem? x) => x != null && (x.kind == SymbolKind.evaporateur || x.kind == SymbolKind.evaporateurPlafonnier || x.kind == SymbolKind.evaporateurDoubleFlux);
+        // Nœud de l'aspiration juste après un évaporateur : relié directement à sa sortie (aucun organe, aucun échangeur entre les deux)
+        bool justeApresEvap(SchemaItem n) => n.kind == SymbolKind.noeud && liaisons(n.id).Any(p => estEvap(autre(p, n.id)) && topo.phases.TryGetValue(p.id, out var ph) && !TopologieFroid.hp(ph));
+        foreach (var dt in s.items.Where(i => i.kind == SymbolKind.detendeurThermo))
+        {
+            var bulbe = s.pipes.Where(p => p.role == PipeRole.signal && ((p.from == dt.id && p.fromPort == 2) || (p.to == dt.id && p.toPort == 2))).Select(p => autre(p, dt.id)).FirstOrDefault();
+            if (bulbe == null || !justeApresEvap(bulbe))
+                C("FR-DX-BULBE", Niveau.ErreurCertaine, dt, $"{dt.label} : bulbe {(bulbe == null ? "non raccordé" : "pas sur l'aspiration juste après l'évaporateur")}.", Phase.Production);
+            var eg = s.pipes.Where(p => p.role != PipeRole.signal && ((p.from == dt.id && p.fromPort == 3) || (p.to == dt.id && p.toPort == 3))).Select(p => autre(p, dt.id)).FirstOrDefault();
+            if (eg != null && bulbe != null && !(eg.id != bulbe.id && liaisons(eg.id).Any(p => autre(p, eg.id)?.id == bulbe.id)))
+                C("FR-DX-EGALISATION", Niveau.ErreurCertaine, dt, $"{dt.label} : égalisation externe pas raccordée juste après le bulbe.", Phase.Production);
+        }
+        foreach (var de in s.items.Where(i => i.kind == SymbolKind.detendeurElec))
+        {
+            var amont = liaisons(de.id).Where(p => (p.to == de.id && p.toPort == 0) || (p.from == de.id && p.fromPort == 0)).Select(p => autre(p, de.id)).FirstOrDefault();
+            if (amont?.kind != SymbolKind.filtre && amont?.kind != SymbolKind.deshydrateur)
+                C("FR-EEV-FILTRE-CAPTEURS", Niveau.Avertissement, de, $"{de.label} : pas de filtre mécanique juste en amont.", Phase.Production);
+            // capteurs : sur la sortie de l'évaporateur qu'il alimente, avant la première vanne
+            var evap = s.items.FirstOrDefault(i => estEvap(i) && liaisons(i.id).Any(p => p.role == PipeRole.liquide && autre(p, i.id)?.id == de.id));
+            if (evap != null)
+            {
+                var vus = new HashSet<string> { evap.id }; var file = new Queue<SchemaItem>(liaisons(evap.id).Where(p => p.role == PipeRole.aspiration).Select(p => autre(p, evap.id)!).Where(x => x != null));
+                bool temp = false, pres = false;
+                while (file.Count > 0)
+                {
+                    var x = file.Dequeue(); if (!vus.Add(x.id)) continue;
+                    if (x.kind == SymbolKind.sonde) temp = true;
+                    if (x.kind == SymbolKind.sondePression) pres = true;
+                    if (x.kind != SymbolKind.noeud) continue;   // on s'arrête à la première vanne ou au premier organe
+                    foreach (var p in liaisons(x.id)) if (autre(p, x.id) is { } y && !vus.Contains(y.id)) file.Enqueue(y);
+                }
+                if (!temp || !pres) C("FR-EEV-FILTRE-CAPTEURS", Niveau.Avertissement, de, $"{de.label} : capteur{(!temp && !pres ? "s de température et de pression" : !temp ? " de température" : " de pression")} absent{(!temp && !pres ? "s" : "")} juste après l'évaporateur.", Phase.Production);
+            }
+        }
+
+        // Chambres froides : sondes, chambre négative, alarme personne enfermée
+        bool dans(SchemaItem it, SchemaItem cadre) { var e = SchemaGeo.extent(cadre); return Math.Abs(it.x - cadre.x) < e.width && Math.Abs(it.y - cadre.y) < e.height; }
+        foreach (var enc in s.items.Where(i => i.kind == SymbolKind.enceinte))
+        {
+            var evs = s.items.Where(i => estEvap(i) && dans(i, enc)).ToList();
+            var sondes = s.items.Where(i => i.kind == SymbolKind.sonde && dans(i, enc)).ToList();
+            bool contre(SchemaItem so, SchemaItem ev) => Math.Abs(so.x - ev.x) < SchemaGeo.extent(ev).width + 24 && Math.Abs(so.y - ev.y) < SchemaGeo.extent(ev).height + 4;
+            foreach (var ev in evs)
+                if (!sondes.Any(so => contre(so, ev)))
+                    C("FR-CH-SONDES", Niveau.Avertissement, ev, $"{enc.label} : {ev.label} sans sonde de dégivrage dans l'évaporateur.", Phase.DegivrageChauffe);
+            if (evs.Count > 0 && !sondes.Any(so => !evs.Any(ev => contre(so, ev))))
+                C("FR-CH-SONDES", Niveau.Avertissement, enc, $"{enc.label} : pas de sonde d'ambiance dans le volume de la chambre (sonde de dégivrage et sonde d'ambiance inversées ou absente).", Phase.Production);
+            if (Assistant.norm(enc.label).Contains("negative"))
+            {
+                var se = s.items.FirstOrDefault(i => i.kind == SymbolKind.soupapeEquilibrage && Math.Abs(i.x - enc.x) <= SchemaGeo.extent(enc).width + 12 && Math.Abs(i.y - enc.y) <= SchemaGeo.extent(enc).height + 12);
+                var chauffee = se != null && s.items.Any(r => r.kind == SymbolKind.resistance && Math.Abs(r.x - se.x) < 40 && Math.Abs(r.y - se.y) < 40);
+                var sol = s.items.Any(r => r.kind == SymbolKind.rechauffageSol && Math.Abs(r.y - (enc.y - SchemaGeo.extent(enc).height)) < 30 && Math.Abs(r.x - enc.x) < SchemaGeo.extent(enc).width + 60);
+                if (se == null || !chauffee) C("FR-NEG-EQUILIBRAGE-SOL", Niveau.Avertissement, enc, $"{enc.label} : {(se == null ? "pas de soupape d'équilibrage de pression" : "soupape d'équilibrage non chauffée")}.");
+                if (!sol) C("FR-NEG-EQUILIBRAGE-SOL", Niveau.Avertissement, enc, $"{enc.label} : pas de réchauffage du sol.");
+            }
+            if (!s.items.Any(i => i.kind == SymbolKind.alarmePersonne && dans(i, enc)))
+                C("FR-ALARME-PERSONNE", Niveau.Avertissement, enc, $"{enc.label} : pas d'alarme « personne enfermée » (seuil de taille et de température à vérifier).");
+        }
         return o.OrderBy(c => c.Niveau).ToList();
     }
 }

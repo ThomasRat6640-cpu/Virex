@@ -37,6 +37,7 @@ enum SymbolKind: String, Codable, CaseIterable, Identifiable {
     case noeud
     case pompeDouble, chaudiereBois, chaudiereVapeur, bache, detendeurVapeur, purgeurVapeur, potPurge, pompeRelevage, soupapeThermique, egout
     case caissonCTA
+    case detendeurThermo, detendeurElec, evaporateurPlafonnier, evaporateurDoubleFlux, enceinte, resistance, soupapeEquilibrage, alarmePersonne, rechauffageSol
 
     var id: String { rawValue }
 

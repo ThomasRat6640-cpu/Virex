@@ -57,7 +57,7 @@ public static class Dessin
                     if (!ouvert) break;
                     // Un coude qui débouche sur un rail (tuyau entre deux nœuds) : on est arrivé au collecteur, la chandelle s'arrête là
                     if (suiv.kind == SymbolKind.noeud && s.pipes.Any(p => p.id != venu.id && p.role != PipeRole.signal && (p.from == suiv.id || p.to == suiv.id) && s.item(p.from)?.kind == SymbolKind.noeud && s.item(p.to)?.kind == SymbolKind.noeud)) break;
-                    if (suiv.kind != SymbolKind.noeud && suiv.kind != SymbolKind.caissonCTA) orgs.Add((suiv, pts.Count - 1));
+                    if (suiv.kind != SymbolKind.noeud && suiv.kind != SymbolKind.caissonCTA && suiv.kind != SymbolKind.enceinte) orgs.Add((suiv, pts.Count - 1));
                     var ici = venu;
                     venu = s.pipes.FirstOrDefault(p => p.id != ici.id && p.role != PipeRole.signal && !Topologie.estExpansion(p) && (p.from == suiv.id || p.to == suiv.id)
                         && (suiv.kind == SymbolKind.noeud || (p.from == suiv.id ? p.fromPort : p.toPort) <= 1));
@@ -130,7 +130,7 @@ public static class Dessin
         // Tuyau qui traverse un organe qui n'est pas à ses bouts
         int surOrgane = 0;
         foreach (var g in segs)
-            foreach (var it in s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.caissonCTA && i.id != g.p.from && i.id != g.p.to))
+            foreach (var it in s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.caissonCTA && i.kind != SymbolKind.enceinte && i.id != g.p.from && i.id != g.p.to))
             {
                 var e = SchemaGeo.extent(it);
                 if (coupe(g, it.x - e.width + 3, it.x + e.width - 3, it.y - e.height + 3, it.y + e.height - 3)) { surOrgane++; detail.Add($"tuyau {g.p.label} sur {it.label} ({it.kind.rawValue})"); break; }
@@ -143,7 +143,7 @@ public static class Dessin
             // atteindre des organes enfermés dans une boucle) ; il est seulement compté à part.
             var surTuyau = segs.Any(w => (g.h && w.h && Math.Abs(g.y0 - w.y0) < 2 && Math.Min(g.xmax, w.xmax) - Math.Max(g.xmin, w.xmin) > 4)
                 || (g.v && w.v && Math.Abs(g.x0 - w.x0) < 2 && Math.Min(g.ymax, w.ymax) - Math.Max(g.ymin, w.ymin) > 4));
-            var surSymbole = s.items.FirstOrDefault(it => it.kind != SymbolKind.noeud && it.kind != SymbolKind.caissonCTA && it.id != g.p.from && it.id != g.p.to && coupe(g, it.x - SchemaGeo.extent(it).width + 2, it.x + SchemaGeo.extent(it).width - 2, it.y - SchemaGeo.extent(it).height + 2, it.y + SchemaGeo.extent(it).height - 2));
+            var surSymbole = s.items.FirstOrDefault(it => it.kind != SymbolKind.noeud && it.kind != SymbolKind.caissonCTA && it.kind != SymbolKind.enceinte && it.id != g.p.from && it.id != g.p.to && coupe(g, it.x - SchemaGeo.extent(it).width + 2, it.x + SchemaGeo.extent(it).width - 2, it.y - SchemaGeo.extent(it).height + 2, it.y + SchemaGeo.extent(it).height - 2));
             if (surTuyau || surSymbole != null) { regul++; detail.Add($"régulation {s.item(g.p.from)?.label}→{s.item(g.p.to)?.label} sur {(surTuyau ? "un tuyau" : surSymbole!.label + " " + surSymbole.kind.rawValue)}"); }
         }
         // Batteries : aller et retour arrivent par le dessous, en vertical
@@ -166,7 +166,7 @@ public static class Dessin
         foreach (var (it, r) in boites)
         {
             var t = segs.Concat(sig).Any(g => coupe(g, r.minX, r.maxX, r.minY, r.maxY));
-            var sy = s.items.Any(o => o.kind != SymbolKind.noeud && o.kind != SymbolKind.caissonCTA && Math.Abs(o.x - r.midX) < SchemaGeo.extent(o).width + r.width / 2 - 1 && Math.Abs(o.y - r.midY) < SchemaGeo.extent(o).height + r.height / 2 - 1);
+            var sy = s.items.Any(o => o.kind != SymbolKind.noeud && o.kind != SymbolKind.caissonCTA && o.kind != SymbolKind.enceinte && Math.Abs(o.x - r.midX) < SchemaGeo.extent(o).width + r.width / 2 - 1 && Math.Abs(o.y - r.midY) < SchemaGeo.extent(o).height + r.height / 2 - 1);
             if (t || sy) { surTrait++; detail.Add($"texte {it.label} sur {(t ? "un trait" : "un symbole")}"); }
         }
         // Aller sous un retour sur une même portion (longs collecteurs horizontaux). Exception justifiée : les piquages d'un ballon froid
@@ -195,11 +195,11 @@ public static class Dessin
             var r = et[a].r;
             var touche = et.Skip(a + 1).Any(q => r.minX < q.r.maxX + 2 && q.r.minX < r.maxX + 2 && r.minY < q.r.maxY + 1 && q.r.minY < r.maxY + 1)
                 || boites.Any(q => r.minX < q.r.maxX && q.r.minX < r.maxX && r.minY < q.r.maxY && q.r.minY < r.maxY)
-                || s.items.Any(o => o.kind != SymbolKind.noeud && o.kind != SymbolKind.caissonCTA && Math.Abs(o.x - r.midX) < SchemaGeo.extent(o).width + r.width / 2 - 1 && Math.Abs(o.y - r.midY) < SchemaGeo.extent(o).height + r.height / 2 - 1);
+                || s.items.Any(o => o.kind != SymbolKind.noeud && o.kind != SymbolKind.caissonCTA && o.kind != SymbolKind.enceinte && Math.Abs(o.x - r.midX) < SchemaGeo.extent(o).width + r.width / 2 - 1 && Math.Abs(o.y - r.midY) < SchemaGeo.extent(o).height + r.height / 2 - 1);
             if (touche) { etiq++; detail.Add($"étiquette {et[a].p.label} gênée"); }
         }
         // Repères uniques, nomenclature sans ligne en double
-        var doubles = s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.caissonCTA && i.label.Trim() != "").GroupBy(i => i.label.Trim()).Where(g => g.Count() > 1).ToList();
+        var doubles = s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.caissonCTA && i.kind != SymbolKind.enceinte && i.label.Trim() != "").GroupBy(i => i.label.Trim()).Where(g => g.Count() > 1).ToList();
         foreach (var g in doubles) detail.Add($"repère en double : {g.Key}");
         var nom = Reperes.nomenclature(s);
         var nomDoubles = nom.Count - nom.Select(l => l.Split(" : ", 2).Last()).Distinct().Count();
