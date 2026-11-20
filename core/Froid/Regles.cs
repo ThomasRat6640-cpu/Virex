@@ -91,6 +91,19 @@ public static class ReglesFroid
             "Dégivrage par gaz chauds : électrovanne liquide, électrovanne d'aspiration (ouverture douce), électrovanne gaz chauds, et évacuation du condensat par un régulateur de pression.",
             Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Fabricant, null, null, [Phase.DegivrageVidange, Phase.DegivrageChauffe, Phase.DegivrageEgouttage],
             danfossHb + " p. 76-78", "FroidTests.GazChaudsStructure"),
+        new("FR-CO2-ARRET-PRESSION", SousDomaine.Co2, "circuit au CO2 (cascade ou transcritique)",
+            "À l'arrêt, le CO2 se réchauffe et sa pression monte (environ 57 bar à 20 °C) : un groupe auxiliaire maintient la pression, ou l'installation est calculée pour cette pression.",
+            Hydro.Nature.Controle, Niveau.Avertissement, NatureSource.Fabricant, "r744", null, [Phase.Arret], danfossHb + ", § 10.3.3, PDF p. 157 ; Hussmann, système transcritique au CO2, 3182569_G (juin 2026) p. 6", "FroidTests.Co2ArretPression"),
+        new("FR-CO2-SOUPAPE", SousDomaine.Co2, "soupape d'un circuit au CO2",
+            "Neige carbonique : une soupape côté vapeur rejette sans conduite, directement à l'atmosphère ; une soupape côté liquide se décharge dans le circuit, au-dessus de 5,2 bar.",
+            Hydro.Nature.Controle, Niveau.Avertissement, NatureSource.Fabricant, "r744", null, [Phase.Arret, Phase.Production], danfossHb + ", § 10.4.1, PDF p. 159", "FroidTests.Co2Soupape"),
+        new("FR-CO2-DETECTION", SousDomaine.Co2, "circuit au CO2",
+            "Le CO2 est inodore, plus lourd que l'air et asphyxiant : un détecteur de fuite permanent avec alarme.",
+            Hydro.Nature.Controle, Niveau.Avertissement, NatureSource.Fabricant, "r744", null, tousEtats, "Hussmann, système transcritique au CO2, 3182569_G (juin 2026) p. 6", "FroidTests.Co2Detection"),
+        new("FR-TC-STRUCTURE", SousDomaine.Co2, "CO2 transcritique booster",
+            "Transcritique : gas cooler, vanne haute pression, réservoir flash ; la vapeur du réservoir repart par une vanne de gaz flash vers l'aspiration MT ou par un compresseur parallèle.",
+            Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Fabricant, "r744", Froid.Architecture.booster, [Phase.Production],
+            "Hussmann, système transcritique au CO2, 3182569_G (juin 2026) p. 8 ; Danfoss, AK-PC 782A, BC245386497365fr-000101 (2023.12), § 5.7.6 et 5.7.9", "FroidTests.TranscritiqueStructure"),
     ];
 
     const string danfossFn = "Danfoss, Fitters Notes, DKRCC.PF.000.G1.02 (10-2006)";

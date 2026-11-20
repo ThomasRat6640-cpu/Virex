@@ -268,3 +268,11 @@ Résumé des séances, du plus ancien au plus récent.
 - 6 règles : FR-NH3-PURGE (arrêté du 16/07/1997, art. 43), FR-NH3-DETECTION (art. 42 ; arrêté du 19/11/2009, 4.3.1), FR-NH3-VENTILATION (art. 3), FR-NH3-ARRET-URGENCE (art. 39 ; 2.12.2 C), FR-NH3-ICPE-4735 (contrôle impossible sans quantité ni capacité des récipients), FR-GC-STRUCTURE (Danfoss 2025.01 p. 76-78). FR-A2L-CHARGE ne s'applique plus à l'ammoniac. Quantité lue en « t » aussi.
 - Tests : 452 réussis ; selftest 0 échec ; pid-reference régénérée (symboles ajoutés seulement) ; vérificateur hydraulique identique à main.
 - À trancher par Thomas : double soupape (source non retrouvée), technologie des compresseurs et économiseur.
+
+### 20/11/2026 — Froid B5 : CO2 (PR thomas/froid-co2)
+- Cascade NH3/CO2 (f11) : la brique ammoniac a un mode cascade : l'échangeur cascade remplace la bouteille BP côté ammoniac ; côté CO2, séparateur, pompes, évaporateurs noyés ; groupe de maintien, soupape CO2 côté vapeur (rejet direct à l'atmosphère), détecteur de CO2. Puissance répartie par évaporateur (400 kW / 6).
+- CO2 transcritique booster (f12, `core/Froid/Briques/Co2.cs`) : compresseurs BT refoulant dans l'aspiration MT, compresseurs MT, compresseur parallèle, séparateur d'huile, récupération de chaleur, gas cooler, vanne HP, réservoir flash, vanne de gaz flash ; postes à détente électronique (MT positif, BT négatif).
+- 4 règles : FR-CO2-ARRET-PRESSION (Danfoss 2025.01 § 10.3.3 ; Hussmann 3182569_G p. 6), FR-CO2-SOUPAPE (Danfoss § 10.4.1), FR-CO2-DETECTION (Hussmann p. 6), FR-TC-STRUCTURE (Hussmann p. 8 ; Danfoss AK-PC 782A § 5.7). La règle du détendeur électronique ne vise plus VHP ni VFG.
+- Demande : cascade NH3/CO2 et transcritique booster reconnus ; CO2 seul, autres cascades et éjecteurs restent « non reconnus ».
+- 458 tests réussis, selftest 0 échec, référence P&ID inchangée, hydraulique identique à main.
+- À trancher par Thomas : nombre de compresseurs MT/BT (2 + 2 par défaut), pressions de calcul du CO2, côté eau de la récupération de chaleur à raccorder, groupe de maintien dessiné avec le symbole « groupe froid ».

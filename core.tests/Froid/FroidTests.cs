@@ -352,4 +352,53 @@ public class FroidTests
         retirer(s, i => i.kind == SymbolKind.regulateurPression);
         Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-GC-STRUCTURE");
     }
+
+    /// Cascade NH3/CO2 et CO2 transcritique booster : dessinés, sans erreur certaine.
+    [Theory]
+    [InlineData("f11-cascade-nh3-co2")]
+    [InlineData("f12-supermarche-co2-transcritique")]
+    public void FichesCo2Dessinees(string nom)
+    {
+        var (s, f) = DxFiche(nom);
+        Assert.Equal(SchemaKind.frigorifique, s.kind);
+        Assert.Contains(s.items, i => i.kind == SymbolKind.compresseur);
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Niveau == Niveau.ErreurCertaine);
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle.StartsWith("FR-CO2") || x.Regle.StartsWith("FR-TC"));
+        var p = Virex.Core.Hydro.Dessin.mesurer(s);
+        Assert.Equal(0, p.diagonales); Assert.Equal(0, p.chevauchements); Assert.Equal(0, p.tuyauxSurOrgane); Assert.Equal(0, p.reperesDoubles);
+        if (nom.StartsWith("f11")) { Assert.Contains(s.items, i => i.label == "Échangeur cascade"); Assert.Equal(6, s.items.Count(i => i.kind == SymbolKind.evaporateurPlafonnier)); }
+        else { Assert.Equal(Architecture.booster, f.architecture); Assert.True(f.parallele); Assert.True(f.recuperation); }
+    }
+
+    [Fact]
+    public void Co2ArretPression()
+    {
+        var (s, f) = DxFiche("f12-supermarche-co2-transcritique");
+        retirer(s, i => i.label == "Groupe de maintien");
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-CO2-ARRET-PRESSION" && x.Phase == Phase.Arret);
+    }
+
+    [Fact]
+    public void Co2Soupape()
+    {
+        var (s, f) = DxFiche("f11-cascade-nh3-co2");
+        s.items.First(i => i.label == "Soupape CO2").info = "rejet par une conduite vers l'extérieur";
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-CO2-SOUPAPE");
+    }
+
+    [Fact]
+    public void Co2Detection()
+    {
+        var (s, f) = DxFiche("f12-supermarche-co2-transcritique");
+        retirer(s, i => i.kind == SymbolKind.detecteurGaz);
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-CO2-DETECTION");
+    }
+
+    [Fact]
+    public void TranscritiqueStructure()
+    {
+        var (s, f) = DxFiche("f12-supermarche-co2-transcritique");
+        retirer(s, i => i.label == "VFG" || i.label == "CPP");
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-TC-STRUCTURE" && x.Message.Contains("gaz flash"));
+    }
 }
