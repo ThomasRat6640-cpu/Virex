@@ -127,7 +127,10 @@ public static class PidCompose
         {
             var (s2, c2) = parts[i];
             var (bas, _) = Briques.hauteur(s); var (_, haut2) = Briques.hauteur(s2);
-            Briques.fusionner(s, s2, 0, bas - haut2 - 120);
+            var paires = Briques.pairesCta4Tubes(s, s2);
+            var dxPart = paires.Count > 0 ? Briques.alignerCta4Tubes(s, s2, paires) : 0;
+            Briques.fusionner(s, s2, dxPart, bas - haut2 - 120);
+            if (paires.Count > 0) Briques.caissonsCta4Tubes(s, paires);
             c.lignes.AddRange(c2.lignes); c.hypotheses.AddRange(c2.hypotheses); c.questions.AddRange(c2.questions);
             c.ecs |= c2.ecs; c.solaire |= c2.solaire; c.bouclageECS |= c2.bouclageECS;
         }
@@ -147,7 +150,7 @@ public static class PidCompose
         }
         SchemaGenerator.autoKvs(s);
         c.questions.AddRange(SchemaGenerator.controler(s));
-        Reperes.placer(s);
+        Reperes.numeroter(s); Reperes.placer(s); Reperes.placerTroncons(s);
         return (s, c);
     }
 
