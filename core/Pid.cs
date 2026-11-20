@@ -92,6 +92,8 @@ public sealed class SchemaItem
     public double pAmont = 0, pAval = 0;
     /// Abaque de réglage du fabricant, saisi tel que lu sur la documentation : « position=Kv ; position=Kv… » (ex. « 1=0,35 ; 2=0,8 ; 3=1,6 »).
     public string reglages = "";
+    /// Position du repère (centre du texte) par rapport au symbole, posée par Reperes.placer ; null = position par défaut de l'interface.
+    public double? repereX, repereY;
     public SchemaItem(SymbolKind kind, double x, double y, int rotation = 0, string label = "", double dp = 0, double? kvs = null, bool mirror = false, double puissance = 0, double deltaT = 0, string info = "")
     { this.kind = kind; this.x = x; this.y = y; this.rotation = rotation; this.label = label; this.dp = dp; this.kvs = kvs; this.mirror = mirror; this.puissance = puissance; this.deltaT = deltaT; this.info = info; }
     /// Terminal : reçoit un débit fixé par sa puissance.
@@ -151,7 +153,7 @@ public static class Pid
         ["items"] = new JsonArray(s.items.Select(i => (JsonNode)new JsonObject {
             ["id"] = i.id, ["kind"] = i.kind.rawValue, ["x"] = i.x, ["y"] = i.y, ["rotation"] = i.rotation, ["label"] = i.label, ["dp"] = i.dp,
             ["kvs"] = i.kvs, ["mirror"] = i.mirror, ["puissance"] = i.puissance, ["deltaT"] = i.deltaT, ["info"] = i.info,
-            ["pAmont"] = i.pAmont, ["pAval"] = i.pAval, ["reglages"] = i.reglages }).ToArray()),
+            ["pAmont"] = i.pAmont, ["pAval"] = i.pAval, ["reglages"] = i.reglages, ["repereX"] = i.repereX, ["repereY"] = i.repereY, ["repere"] = Reperes.texte(i), ["nomenclature"] = Reperes.enNomenclature(i) }).ToArray()),
         ["pipes"] = new JsonArray(s.pipes.Select(p => (JsonNode)new JsonObject {
             ["id"] = p.id, ["from"] = p.from, ["fromPort"] = p.fromPort, ["to"] = p.to, ["toPort"] = p.toPort, ["label"] = p.label, ["role"] = p.role.rawValue,
             ["materiau"] = p.materiau, ["dn"] = p.dn, ["longueur"] = p.longueur, ["puissance"] = p.puissance, ["deltaT"] = p.deltaT, ["debitManuel"] = p.debitManuel,
@@ -180,7 +182,7 @@ public static class Pid
                 var k = SymbolKind.from(S(n["kind"], "")); if (k == null) continue;
                 s.items.Add(new SchemaItem(k, D(n["x"], 0), D(n["y"], 0), I(n["rotation"], 0), S(n["label"], ""), D(n["dp"], 0), DN(n["kvs"]),
                                            B(n["mirror"], false), D(n["puissance"], 0), D(n["deltaT"], 0), S(n["info"], ""))
-                    { id = S(n["id"], newUUID()), pAmont = D(n["pAmont"], 0), pAval = D(n["pAval"], 0), reglages = S(n["reglages"], "") });
+                    { id = S(n["id"], newUUID()), pAmont = D(n["pAmont"], 0), pAval = D(n["pAval"], 0), reglages = S(n["reglages"], ""), repereX = DN(n["repereX"]), repereY = DN(n["repereY"]) });
             }
         if (o["pipes"] is JsonArray ps)
             foreach (var n in ps.OfType<JsonObject>())
@@ -265,13 +267,28 @@ public static class SchemaGeo
         if (new[] { SymbolKind.chaudiere, SymbolKind.pac, SymbolKind.ballon, SymbolKind.ballonTampon, SymbolKind.radiateur, SymbolKind.plancher, SymbolKind.regulateur, SymbolKind.bouteilleMelange, SymbolKind.echangeur, SymbolKind.capteurSolaire, SymbolKind.groupeFroid, SymbolKind.nourrice }.Contains(it.kind)) return false;
         return it.rotation % 180 != 0;
     }
+    /// Cadre de la nomenclature (détails renvoyés hors du dessin), à droite du dessin ; null s'il n'y a rien à y mettre. Même calcul que l'app Mac.
+    public static CGRect? cadreNomenclature(Schema s)
+    {
+        var l = s.items.Where(i => i.kind != SymbolKind.noeud && Reperes.enNomenclature(i)).Select(i => $"{i.label} : {i.info}").ToList();
+        if (l.Count == 0) return null;
+        var d = dessin(s); double w = l.Max(x => x.Length) * 4.2 + 12, h = (l.Count + 1) * 11 + 8;
+        return new CGRect(d.maxX + 30, d.maxY - h, w, h);
+    }
     public static CGRect bounds(Schema s)
+    {
+        var r = dessin(s);
+        if (cadreNomenclature(s) is { } n) r = r.union(n);
+        return r;
+    }
+    public static CGRect dessin(Schema s)
     {
         var r = CGRect.@null;
         foreach (var it in s.items)
         {
             var h = it.kind.half;
             r = r.union(new CGRect(it.x - h.width - 30, it.y - h.height - 20, 2 * h.width + 60, 2 * h.height + 40));
+            if (it.repereX is { } rx && it.repereY is { } ry) { var tw = Reperes.texte(it).Length * 5.0; r = r.union(new CGRect(it.x + rx - tw / 2 - 2, it.y + ry - 7, tw + 4, 14)); continue; }
             double lw = Math.Max(it.label.count(), (int)(it.info.count() * 0.85)) * 5.2; var e = extent(it);
             if (labelADroite(it)) r = r.union(new CGRect(it.x, it.y - 10, e.width + 8 + lw, 20));
             else r = r.union(new CGRect(it.x - lw / 2, it.y, lw, e.height + 24));

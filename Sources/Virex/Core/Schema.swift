@@ -98,12 +98,17 @@ struct SchemaItem: Codable, Identifiable, Equatable {
     var pAval: Double = 0
     /// Abaque de réglage du fabricant : « position=Kv ; position=Kv… ».
     var reglages: String = ""
+    /// Repère posé par le cœur (Reperes.placer) : centre du texte par rapport au symbole, texte court, détail renvoyé en nomenclature.
+    var repereX: Double? = nil
+    var repereY: Double? = nil
+    var repere: String? = nil
+    var nomenclature: Bool = false
 
     init(kind: SymbolKind, x: Double, y: Double, rotation: Int = 0, label: String, dp: Double, kvs: Double?, mirror: Bool = false, puissance: Double = 0, deltaT: Double = 0, info: String = "") {
         self.kind = kind; self.x = x; self.y = y; self.rotation = rotation; self.label = label; self.dp = dp; self.kvs = kvs
         self.mirror = mirror; self.puissance = puissance; self.deltaT = deltaT; self.info = info
     }
-    enum CodingKeys: String, CodingKey { case id, kind, x, y, rotation, label, dp, kvs, mirror, puissance, deltaT, info, pAmont, pAval, reglages }
+    enum CodingKeys: String, CodingKey { case id, kind, x, y, rotation, label, dp, kvs, mirror, puissance, deltaT, info, pAmont, pAval, reglages, repereX, repereY, repere, nomenclature }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id); kind = try c.decode(SymbolKind.self, forKey: .kind)
@@ -119,6 +124,10 @@ struct SchemaItem: Codable, Identifiable, Equatable {
         pAmont = try c.decodeIfPresent(Double.self, forKey: .pAmont) ?? 0
         pAval = try c.decodeIfPresent(Double.self, forKey: .pAval) ?? 0
         reglages = try c.decodeIfPresent(String.self, forKey: .reglages) ?? ""
+        repereX = try c.decodeIfPresent(Double.self, forKey: .repereX)
+        repereY = try c.decodeIfPresent(Double.self, forKey: .repereY)
+        repere = try c.decodeIfPresent(String.self, forKey: .repere)
+        nomenclature = try c.decodeIfPresent(Bool.self, forKey: .nomenclature) ?? false
     }
 
     /// Terminal : reçoit un débit fixé par sa puissance.
@@ -214,12 +223,28 @@ enum SchemaGeo {
         if [.chaudiere, .pac, .ballon, .ballonTampon, .radiateur, .plancher, .regulateur, .bouteilleMelange, .echangeur, .capteurSolaire, .groupeFroid, .nourrice].contains(it.kind) { return false }
         return it.rotation % 180 != 0
     }
+    /// Nomenclature de la planche (détails renvoyés par le cœur) : colonne à droite du dessin.
+    static func nomenclature(_ s: Schema) -> (lignes: [String], cadre: CGRect)? {
+        let l = s.items.filter { $0.nomenclature && $0.kind != .noeud }.map { "\($0.label) : \($0.info)" }.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        guard !l.isEmpty else { return nil }
+        let d = dessin(s), w = CGFloat(l.map(\.count).max() ?? 10) * 4.2 + 12, h = CGFloat(l.count + 1) * 11 + 8
+        return (l, CGRect(x: d.maxX + 30, y: d.maxY - h, width: w, height: h))
+    }
     static func bounds(_ s: Schema) -> CGRect {
+        var r = dessin(s)
+        if let n = nomenclature(s) { r = r.union(n.cadre) }
+        return r
+    }
+    static func dessin(_ s: Schema) -> CGRect {
         var r = CGRect.null
         for it in s.items {
             let h = it.kind.half
             r = r.union(CGRect(x: it.x - h.width - 30, y: it.y - h.height - 20, width: 2 * h.width + 60, height: 2 * h.height + 40))
             // place des libellés
+            if let rx = it.repereX, let ry = it.repereY, let txt = it.repere {
+                let lw = CGFloat(txt.count) * 5.0
+                r = r.union(CGRect(x: it.x + rx - lw / 2 - 2, y: it.y + ry - 7, width: lw + 4, height: 14)); continue
+            }
             let lw = CGFloat(max(it.label.count, Int(Double(it.info.count) * 0.85))) * 5.2, e = extent(it)
             if labelADroite(it) { r = r.union(CGRect(x: it.x, y: it.y - 10, width: e.width + 8 + lw, height: 20)) }
             else { r = r.union(CGRect(x: it.x - lw / 2, y: it.y, width: lw, height: e.height + 24)) }
@@ -304,7 +329,13 @@ enum SchemaRenderer {
                         fill: NSColor.systemYellow.withAlphaComponent(0.18), stroke: NSColor.systemOrange, w: 1, radius: 4)
             }
             drawSymbol(it.kind, at: c, rotation: it.rotation, mirror: it.mirror, scale: scale, fill: NSColor.white)
-            if it.kind != .noeud {
+            if it.kind != .noeud, let rx = it.repereX, let ry = it.repereY, let txt = it.repere {
+                // Repère posé par le cœur, à une place libre ; trait de rappel fin s'il est loin du symbole
+                let e = SchemaGeo.extent(it)
+                let at = T(CGPoint(x: it.x + rx, y: it.y + ry))
+                if abs(ry) > e.height + 50 { Sk.line(T(CGPoint(x: it.x, y: it.y + (ry > 0 ? e.height : -e.height))), CGPoint(x: at.x, y: at.y - (ry > 0 ? 6 : -6) * scale), Sk.soft, w: 0.5) }
+                Sk.text(txt, at, size: 7.5 * max(scale, 0.7), color: Sk.ink, bold: true, h: .center, v: .middle, bg: NSColor.white)
+            } else if it.kind != .noeud {
                 // Repère centré au-dessus pour un organe horizontal, à droite pour un organe vertical
                 let e = SchemaGeo.extent(it)
                 let fs = 7.5 * max(scale, 0.7), fi = 6.5 * max(scale, 0.7)
@@ -319,6 +350,17 @@ enum SchemaRenderer {
                 }
             }
         }
+        drawNomenclature(s, T, scale: scale)
+    }
+
+    /// Nomenclature : repère et détail, une ligne chacun, dans un cadre à droite du dessin.
+    static func drawNomenclature(_ s: Schema, _ T: (CGPoint) -> CGPoint, scale: CGFloat) {
+        guard let n = SchemaGeo.nomenclature(s) else { return }
+        let a = T(CGPoint(x: n.cadre.minX, y: n.cadre.minY)), b = T(CGPoint(x: n.cadre.maxX, y: n.cadre.maxY))
+        Sk.rect(CGRect(x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y), fill: NSColor.white, stroke: Sk.ink, w: 0.6)
+        var y = n.cadre.maxY - 10
+        Sk.text("NOMENCLATURE", T(CGPoint(x: n.cadre.minX + 6, y: y)), size: 6.5 * max(scale, 0.7), color: Sk.ink, bold: true, v: .middle)
+        for l in n.lignes { y -= 11; Sk.text(l, T(CGPoint(x: n.cadre.minX + 6, y: y)), size: 6 * max(scale, 0.7), color: Sk.ink, v: .middle) }
     }
 
     static func drawSymbol(_ k: SymbolKind, at c: CGPoint, rotation: Int = 0, mirror: Bool = false, scale: CGFloat, fill: NSColor? = nil) {
