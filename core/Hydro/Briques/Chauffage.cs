@@ -150,15 +150,19 @@ public sealed class Chaud
         if (dec is not { } d) return (finDep, null, finDep, 0, xd + 60);
         var bx = xd + 80; var ym = (yA + yR) / 2;
         var serie = !decouple;
+        // Tampon 2 piquages en série : posé pour que ses piquages tombent sur les lignes (aller en bas sur le départ, retour en haut sur le retour)
+        if (serie && d == SymbolKind.ballonTampon) ym = serieRetour ? yR - 70 : yA + 70;
         var label = d == SymbolKind.ballonTampon ? (serie ? "Tampon 2 piquages" : (froid ? "Ballon" : "Tampon")) : "Bouteille";
         var di = b.put(d, bx, ym, label: label, info: serie ? (serieRetour ? "en série sur le retour" : "en série sur le départ") : "");
         if (serie && !serieRetour)
         {
             // Tampon 2 piquages en série sur le départ : entrée en bas, sortie en haut (R1 p. 55)
             b.link(finDep, new Ref(di, 1), A);
-            var (s1, _, _) = b.chaine(new Ref(di, 2), bx + 24, ym + 34, Dir.droite, [new Org.o(SymbolKind.vanne)], A, pas: 38);
+            var (s1, _, _) = b.chaine(new Ref(di, 2), bx + 24, ym + 70, Dir.droite, [new Org.o(SymbolKind.vanne)], A, pas: 38);
             accessoiresTampon(di, bx, ym);
-            return (s1, null, finDep, 0, bx + 110);
+            // La sortie haute redescend en ligne droite sur le rail aller des collecteurs
+            var nS = b.noeud(bx + 110, ym + 70); b.link(s1, new Ref(nS, 0), A);
+            return (new Ref(nS, 0), null, finDep, 0, bx + 110);
         }
         if (serie && serieRetour)
         {
@@ -171,8 +175,8 @@ public sealed class Chaud
         {
             accessoiresTampon(di, bx, ym);
             // Vannes sur les piquages secondaires du tampon (vanne collée à chaque équipement)
-            var (a1, _, _) = b.chaine(collA, bx + 24, ym + 34, Dir.droite, [new Org.o(SymbolKind.vanne)], A, pas: 36);
-            var vr = b.put(SymbolKind.vanne, bx + 60, ym - 34, rot: 180);
+            var (a1, _, _) = b.chaine(collA, bx + 24, ym + 70, Dir.droite, [new Org.o(SymbolKind.vanne)], A, pas: 36);
+            var vr = b.put(SymbolKind.vanne, bx + 60, ym - 70, rot: 180);
             b.link(new Ref(vr, 1), collR, R);
             collA = a1; collR = new Ref(vr, 0);
         }
@@ -180,10 +184,10 @@ public sealed class Chaud
     }
     void accessoiresTampon(UUID di, double bx, double ym)
     {
-        var pv = b.put(SymbolKind.vanne, bx, ym + 82, rot: 90); b.link(new Ref(di, 4), new Ref(pv, 0), A);
-        var pu = b.put(SymbolKind.purgeur, bx, ym + 122); b.link(new Ref(pv, 1), new Ref(pu, 0), A);
-        // Vidange couchée sous le tampon : elle ne descend pas sur la ligne retour
-        var vd = b.put(SymbolKind.vanneNF, bx + 32, ym - 50, label: "Vidange"); b.link(new Ref(di, 5), new Ref(vd, 0), R);
+        var pv = b.put(SymbolKind.vanne, bx, ym + 118, rot: 90); b.link(new Ref(di, 4), new Ref(pv, 0), A);
+        var pu = b.put(SymbolKind.purgeur, bx, ym + 158); b.link(new Ref(pv, 1), new Ref(pu, 0), A);
+        // Vidange droite sous le tampon (les lignes partent des piquages latéraux, rien ne passe dessous)
+        var vd = b.put(SymbolKind.vanneNF, bx, ym - 120, rot: 270, label: "Vidange"); b.link(new Ref(di, 5), new Ref(vd, 0), R);
     }
 
     // MARK: - Collecteurs et départs
@@ -359,6 +363,18 @@ public sealed class Chaud
     double batteries(Circuit ci, string nom, int k, double cx, List<Org> plusA, List<Org> plusR)
     {
         var kWun = ci.kW / ci.nombre;
+        if (ci.nombre == 1)
+        {
+            // Une seule batterie : chaque chandelle monte droit du rail à la batterie, avec tous les organes du départ dessus
+            var dep1 = piquer(cx);
+            List<Org> av = [new Org.o(SymbolKind.vanne)];
+            if (ci.pompe == true) av.AddRange([.. pompeEtClapet($"P {k}", ci.pompeDouble, false), new Org.o(SymbolKind.vanne)]);
+            av.AddRange(plusA);
+            var (_, nR1) = Briques.batterie(b, froid, cx + Briques.entraxeBatterie / 2, yA, yR, A, R, nom, kWun, froid ? 5 : dT, kWun > 0 ? $"{Fmt.n(kWun, 1)} kW" : "puissance à calculer",
+                avant: av, apresRetour: plusR, depuisAller: dep1);
+            rN.Add(nR1);
+            return cx + Briques.entraxeBatterie + 110;
+        }
         var dep = piquer(cx);
         List<Org> o = [new Org.o(SymbolKind.vanne)];
         if (ci.pompe == true) o.AddRange([.. pompeEtClapet($"P {k}", ci.pompeDouble, false), new Org.o(SymbolKind.vanne)]);
@@ -378,7 +394,7 @@ public sealed class Chaud
             var (nA, nR) = Briques.batterie(b, froid, xb, yRA, yRR, A, R, ci.nombre > 1 ? $"{nom} {i + 1}" : nom, kWun, froid ? 5 : dT, kWun > 0 ? $"{Fmt.n(kWun, 1)} kW" : "puissance à calculer");
             b.link(prevA, new Ref(nA, 0), A); prevA = new Ref(nA, 0);
             rails.Add(nR);
-            xb += 150;
+            xb += 180;
         }
         // Retour : du dernier piquage vers la descente (les piquages se suivent de droite à gauche)
         for (int i = rails.Count - 1; i > 0; i--) b.link(new Ref(rails[i], 0), new Ref(rails[i - 1], 0), R);
@@ -447,7 +463,7 @@ public sealed class Chaud
         if (bois) ro.Add(new Org.o(SymbolKind.vanne3V, "V3V anti-retour"));
         if (n == 1) ro.AddRange([new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.vase, vaseInfo)]);
         Ref finR;
-        if (collR != null) { b.link(new Ref(nR0, 0), collR, R); (finR, _, _) = b.chaine(retourDebut, xRetour + 40, yR, Dir.gauche, ro, R, pas: bois ? 46 : 38); }
+        if (collR != null) { b.link(new Ref(nR0, 0), collR, R); (finR, _, _) = b.chaine(retourDebut, xRetour + 40, b.port(retourDebut).y, Dir.gauche, ro, R, pas: bois ? 46 : 38); }
         else (finR, _, _) = b.chaine(new Ref(nR0, 0), xCollecteur, yR, Dir.gauche, ro, R, pas: bois ? 46 : 38);
         var retours = reseau ? [new Ref(echangeur!, 3)] : b.s.items.Where(i => Topologie.estGenerateur(i) && i.kind != SymbolKind.capteurSolaire).Select(i => new Ref(i.id, 0)).ToList();
         if (n == 1) b.link(finR, retours[0], R);

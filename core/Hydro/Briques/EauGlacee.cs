@@ -52,7 +52,7 @@ public static partial class Briques
         var b = new B(new Schema(nom));
         fluide(b.s, f, c);
         var A = PipeRole.egAller; var R = PipeRole.egRetour;
-        const double pasLigne = 420.0, pasGroupe = 200.0;
+        const double pasLigne = 560.0, pasGroupe = 200.0;
         int n = groupes.Count, m = circuits.Count;
         var yMilieu = -(m - 1) * pasLigne / 2;
         List<(double y, UUID id)> colA = [], colR = [];
@@ -90,17 +90,18 @@ public static partial class Briques
             var ty = -k2 * pasLigne; k2++;
             var nomC = ci.nom.Trim() == "" ? $"Départ {k2}" : (ci.nom.Trim().Length > 22 ? ci.nom.Trim()[..22] : ci.nom.Trim());
             var tp = b.put(SymbolKind.ballonTampon, bx, ty, label: nomC.Length > 14 ? $"Ballon {k2}" : $"Ballon {nomC}");
-            var na = b.noeud(xCA, ty - 34); colA.Add((ty - 34, na));
-            var (a1, _, _) = b.chaine(new Ref(na, 0), xCA, ty - 34, Dir.droite, [new Org.o(SymbolKind.vanne)], A, pas: 46);
+            // Piquages du ballon à la hauteur des lignes (±70) : eau froide qui entre et sort en bas (stratification), retour en haut
+            var na = b.noeud(xCA, ty - 70); colA.Add((ty - 70, na));
+            var (a1, _, _) = b.chaine(new Ref(na, 0), xCA, ty - 70, Dir.droite, [new Org.o(SymbolKind.vanne)], A, pas: 46);
             b.link(a1, new Ref(tp, 1), A);
-            var (r1, _, _) = b.chaine(new Ref(tp, 0), bx - 24, ty + 34, Dir.gauche, [new Org.pique(SymbolKind.thermometre), new Org.o(SymbolKind.vanneTA), new Org.espace(8), new Org.o(SymbolKind.vanne)], R, pas: 38);
-            var nr = b.noeud(xCR, ty + 34); b.link(r1, new Ref(nr, 0), R); colR.Add((ty + 34, nr));
+            var (r1, _, _) = b.chaine(new Ref(tp, 0), bx - 24, ty + 70, Dir.gauche, [new Org.pique(SymbolKind.thermometre), new Org.o(SymbolKind.vanneTA), new Org.espace(8), new Org.o(SymbolKind.vanne)], R, pas: 38);
+            var nr = b.noeud(xCR, ty + 70); b.link(r1, new Ref(nr, 0), R); colR.Add((ty + 70, nr));
             // Ballon : en haut, un purgeur derrière sa vanne et le vase derrière sa vanne condamnée ; en bas, la vidange
-            var nT = b.noeud(bx, ty + 76); b.link(new Ref(tp, 4), new Ref(nT, 0), R);
-            var pv = b.put(SymbolKind.vanne, bx, ty + 106, rot: 90); b.link(new Ref(nT, 0), new Ref(pv, 0), R);
-            var pu = b.put(SymbolKind.purgeur, bx, ty + 142); b.link(new Ref(pv, 1), new Ref(pu, 0), R);
-            b.vase(nT, bx, ty + 76, horiz: false, volumeVase(f.volumeEauL, 40, 4), R);
-            var vd = b.put(SymbolKind.vanneNF, bx, ty - 84, rot: 270, label: "Vidange"); b.link(new Ref(tp, 5), new Ref(vd, 0), A);
+            var nT = b.noeud(bx, ty + 112); b.link(new Ref(tp, 4), new Ref(nT, 0), R);
+            var pv = b.put(SymbolKind.vanne, bx, ty + 142, rot: 90); b.link(new Ref(nT, 0), new Ref(pv, 0), R);
+            var pu = b.put(SymbolKind.purgeur, bx, ty + 178); b.link(new Ref(pv, 1), new Ref(pu, 0), R);
+            b.vase(nT, bx, ty + 112, horiz: false, volumeVase(f.volumeEauL, 40, 4), R);
+            var vd = b.put(SymbolKind.vanneNF, bx, ty - 120, rot: 270, label: "Vidange"); b.link(new Ref(tp, 5), new Ref(vd, 0), A);
             // Secondaire : filtre, pompe à vitesse variable, clapet, soupape, puis les batteries
             List<Org> plusA = [], plusR = [];
             foreach (var p in ci.plus)
@@ -110,24 +111,39 @@ public static partial class Briques
                 else if (p.Contains("compteur")) plusR.Add(new Org.o(SymbolKind.compteurCalo));
                 else if (p.Contains("desemb") || p.Contains("boue")) plusR.Add(new Org.o(SymbolKind.desembouer));
             }
-            List<Org> sec = [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre),
+            List<Org> secOrg = [new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre),
                 new Org.o(ci.pompeDouble ? SymbolKind.pompeDouble : SymbolKind.pompe, $"P{k2}"), new Org.o(SymbolKind.clapet), soupape("4 bar"), .. plusA.Take(2), .. plusR.Take(2), new Org.o(SymbolKind.vanne)];
-            var (s1, xs, _) = b.chaine(new Ref(tp, 3), bx + 24, ty - 34, Dir.droite, sec, A, pas: 46);
-            // Batteries : le tronc aller monte au-dessus du retour (rail aller en haut), le retour revient au ballon sur la ligne du haut
-            var yRA = ty + 64;
-            var nM = b.noeud(xs + 30, ty - 34); b.link(s1, new Ref(nM, 0), A);
-            var nH = b.noeud(xs + 30, yRA); b.link(new Ref(nM, 0), new Ref(nH, 0), A);
-            var prevA = new Ref(nH, 0); List<UUID> rN = [];
-            var x = xs + 110; var kWun = ci.kW / ci.nombre;
-            for (int j = 0; j < ci.nombre; j++)
+            var kWun = ci.kW / ci.nombre;
+            // Le retour revient au ballon par la ligne du haut, depuis la gauche : l'aller monte à droite du retour, rien ne se croise
+            var vr = b.put(SymbolKind.vanne, bx + 50, ty + 70, rot: 180); b.link(new Ref(vr, 1), new Ref(tp, 2), R);
+            if (ci.nombre == 1)
             {
-                var (nA, nR) = batterie(b, true, x, yRA, ty + 34, A, R, ci.nombre > 1 ? $"{nomC} {j + 1}" : nomC, kWun, 5, kWun > 0 ? $"{Fmt.n(kWun, 0)} kW" : "puissance à calculer");
-                b.link(prevA, new Ref(nA, 0), A); prevA = new Ref(nA, 0); rN.Add(nR);
-                x += 150;
+                // Une batterie : la chandelle aller porte tous les organes du secondaire, droite jusqu'à la batterie
+                var (va, xva, _) = b.chaine(new Ref(tp, 3), bx + 24, ty - 70, Dir.droite, [new Org.o(SymbolKind.vanne)], A, pas: 46);
+                var xa = bx + 200;
+                var nP = b.noeud(xa, ty - 70); b.link(va, new Ref(nP, 0), A);
+                var (_, nR1) = batterie(b, true, xa - entraxeBatterie / 2, ty - 70, ty + 70, A, R, nomC, kWun, 5, kWun > 0 ? $"{Fmt.n(kWun, 0)} kW" : "puissance à calculer",
+                    avant: secOrg, allerADroite: true, depuisAller: new Ref(nP, 0));
+                b.link(new Ref(nR1, 0), new Ref(vr, 0), R);
+                continue;
             }
-            for (int i = rN.Count - 1; i > 0; i--) b.link(new Ref(rN[i], 0), new Ref(rN[i - 1], 0), R);
-            var vr = b.put(SymbolKind.vanne, bx + 50, ty + 34, rot: 180);
-            b.link(new Ref(rN[0], 0), new Ref(vr, 0), R); b.link(new Ref(vr, 1), new Ref(tp, 2), R);
+            // Plusieurs batteries : secondaire en ligne sous le départ, tronc qui remonte après la dernière batterie, rail aller au-dessus du
+            // retour ; les batteries sont entre le ballon et le tronc (le tronc ne croise pas la ligne retour)
+            // Les organes du secondaire montent sur le tronc (en ligne droite), la ligne du bas reste nue
+            var (s1, _, _) = b.chaine(new Ref(tp, 3), bx + 24, ty - 70, Dir.droite, [new Org.o(SymbolKind.vanne)], A, pas: 46);
+            var xT = bx + 200 + ci.nombre * 180;
+            var nM = b.noeud(xT, ty - 70); b.link(s1, new Ref(nM, 0), A);
+            var (tr, _, yTr) = b.chaine(new Ref(nM, 0), xT, ty - 70, Dir.haut, secOrg, A, pas: 44);
+            var yRA = Math.Max(ty + 110, yTr + 40);
+            var nH = b.noeud(xT, yRA); b.link(tr, new Ref(nH, 0), A);
+            var prevA = new Ref(nH, 0); var rN = new UUID[ci.nombre];
+            for (int jj = ci.nombre - 1; jj >= 0; jj--)
+            {
+                var (nA, nR) = batterie(b, true, bx + 200 + jj * 180, yRA, ty + 70, A, R, $"{nomC} {jj + 1}", kWun, 5, kWun > 0 ? $"{Fmt.n(kWun, 0)} kW" : "puissance à calculer", allerADroite: true);
+                b.link(prevA, new Ref(nA, 0), A); prevA = new Ref(nA, 0); rN[jj] = nR;
+            }
+            for (int i = rN.Length - 1; i > 0; i--) b.link(new Ref(rN[i], 0), new Ref(rN[i - 1], 0), R);
+            b.link(new Ref(rN[0], 0), new Ref(vr, 0), R);
         }
 
         // 3. Collecteurs verticaux : les piquages se suivent du haut vers le bas
