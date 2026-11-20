@@ -37,6 +37,7 @@ sealed class CalculatorView : UserControl
     /// Vue 3D d'une installation simple, sous la carte (calculateur photovoltaïque).
     Installation3D? vue3D;
     int panneauxPV;
+    ContentControl? resumeTarifs;
 
     /// `projet` et `enregistre` : calcul rouvert depuis un projet, avec ses valeurs.
     /// `depart` : valeurs à remettre dans les champs (page redessinée après un changement d'affichage).
@@ -348,9 +349,10 @@ sealed class CalculatorView : UserControl
                     vue3D.LimiterPanneaux = n => Appliquer(x => x.id == "pvise" ? Value.number(Math.Floor(n * values["pu"].asNumber / 10) / 100) : values[x.id]);
                     avecCarte.Children.Add(vue3D);
                     // Fenêtre à part : matériel indispensable et approximation des prix, selon le nombre de panneaux du calcul
-                    var tarifs = new Button { Content = "💶 Tarifs et matériel (selon le nombre de panneaux)", Margin = new Thickness(0, 8, 0, 0) };
-                    tarifs.Click += (_, _) => TarifsPV.Ouvrir(panneauxPV, values["pu"].asNumber);
-                    avecCarte.Children.Add(tarifs);
+                    // Bien en vue sous la vue 3D : prix approximatif et principaux matériels, mis à jour à chaque calcul
+                    resumeTarifs = new ContentControl { Margin = new Thickness(0, 12, 0, 0), HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                                                        HorizontalAlignment = HorizontalAlignment.Stretch };
+                    avecCarte.Children.Add(resumeTarifs);
                     return avecCarte;
                 }
                 break;
@@ -537,6 +539,7 @@ sealed class CalculatorView : UserControl
             vue3D.Mettre(values["orient"].asText, values["tilt"].asNumber, panneauxPV, values["su"].asNumber,
                          dep != null ? $"{dep.nom} ({dep.code})" : "", dep?.lat ?? 0);
             TarifsPV.Suivre(panneauxPV, values["pu"].asNumber);
+            if (resumeTarifs != null) { double pu = values["pu"].asNumber; int nbP = panneauxPV; resumeTarifs.Content = TarifsPV.Resume(nbP, pu, () => TarifsPV.Ouvrir(nbP, pu)); }
         }
         Montrer(r);
     }

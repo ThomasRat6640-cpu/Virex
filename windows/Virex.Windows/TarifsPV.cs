@@ -72,6 +72,29 @@ static class TarifsPV
         return pile;
     }
 
+    /// Encadré bien visible de la page : prix approximatif en grand, principaux matériels, bouton vers la liste complète.
+    internal static FrameworkElement Resume(int nb, double puissancePanneau, Action ouvrir)
+    {
+        var e = MaterielPV.estimer(nb, puissancePanneau);
+        var cuivre = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 176, 122, 74));
+        var pile = new StackPanel { Spacing = 8 };
+        pile.Children.Add(Ui.Text("💶 Prix approximatif et matériel indispensable", 18, bold: true));
+        pile.Children.Add(Ui.Text(e.Lignes.Count == 0 ? "Aucun panneau dans le calcul." : $"{Euros(e.TotalBas)} à {Euros(e.TotalHaut)} HT", 30, bold: true, color: cuivre));
+        if (e.Lignes.Count > 0)
+        {
+            pile.Children.Add(Ui.Text($"{e.Panneaux} panneau(x), {Fmt.n(e.PuissanceKWc, 2)} kWc — {Fmt.n(e.ParWcBas, 2)} à {Fmt.n(e.ParWcHaut, 2)} € HT par Wc, matériel et pose. Indicatif, à vérifier sur devis.", 13));
+            var liste = new StackPanel { Spacing = 3 };
+            foreach (var l in e.Lignes.Where(x => x.Poste is not ("Pose" or "Démarches")).Take(8))
+                liste.Children.Add(Ui.Text($"• {Fmt.n(l.Quantite, l.Quantite % 1 == 0 ? 0 : 2)} {l.Unite} — {l.Designation}", 14));
+            pile.Children.Add(liste);
+        }
+        var bouton = new Button { Content = "📋 Voir la liste complète et le détail des prix", Style = (Style)Application.Current.Resources["AccentButtonStyle"], FontSize = 15, Padding = new Thickness(16, 8, 16, 8) };
+        bouton.Click += (_, _) => ouvrir();
+        pile.Children.Add(bouton);
+        return new Border { Child = pile, Padding = new Thickness(18), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2), BorderBrush = cuivre,
+                            Background = new SolidColorBrush(global::Windows.UI.Color.FromArgb(40, 176, 122, 74)) };
+    }
+
     static void Remplir() { if (hote != null) hote.Content = Contenu(panneaux, puissance); }
 
     static string Euros(double v) => Fmt.n(v < 100 ? Math.Round(v) : Math.Round(v / 10) * 10, 0) + " €";

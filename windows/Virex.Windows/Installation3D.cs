@@ -351,7 +351,7 @@ sealed class Installation3D : UserControl
     {
         this.lieu = lieu; this.latitude = latitude > 0 ? latitude : 46.5;
         this.orientation = orientation; this.inclinaison = inclinaison;
-        this.panneaux = Math.Clamp(panneaux, 0, 2000); this.surfacePanneau = surfacePanneau > 0.2 ? surfacePanneau : 1.95;
+        this.panneaux = Math.Clamp(panneaux, 0, 10000); this.surfacePanneau = surfacePanneau > 0.2 ? surfacePanneau : 1.95;
         Dessiner();
     }
 

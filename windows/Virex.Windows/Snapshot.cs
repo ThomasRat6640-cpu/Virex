@@ -150,6 +150,7 @@ static class Snapshot
                 carte.ZoomerSur(3.08, 45.77, 6);
                 await Enregistrer(cadreCarte, hote, Path.Combine(dossier, "ecl-carte-zoom.png"), journal);
                 // Fenêtre « Tarifs et matériel » : petite installation (micro-onduleurs) et grande (onduleurs de chaîne)
+                await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(16), Child = TarifsPV.Resume(30, 425, () => { }), Width = 680, RequestedTheme = ElementTheme.Light }, hote, Path.Combine(dossier, "ecl-tarifs-resume.png"), journal);
                 foreach (var (nb, nom) in new[] { (8, "ecl-tarifs-8.png"), (2000, "ecl-tarifs-2000.png") })
                     await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(16), Child = TarifsPV.Contenu(nb, 425), Width = 900, RequestedTheme = ElementTheme.Light },
                                       hote, Path.Combine(dossier, nom), journal);
