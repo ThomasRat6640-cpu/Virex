@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"groupe froid","kW":150}],"decouplage":"ballon tampon","regime":"7/12","circuits":[{"nom":"CTA 1","emetteur":"batterie froide","nombre":1,"kW":70},{"nom":"CTA 2","emetteur":"batterie froide","nombre":1,"kW":60}]}

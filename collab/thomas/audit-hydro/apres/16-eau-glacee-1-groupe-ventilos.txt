@@ -1,9 +1,8 @@
 ! Antigel non dit : le circuit est dessiné en eau ; à préciser s'il peut geler (eau glycolée).
+! 4 émetteurs sans puissance : débits, diamètres et HMT de leurs départs à calculer.
 · Production : groupe froid, 50 kW, eau glacée 7/12 °C, une pompe avec filtre et clapet par groupe
 · Collecteurs aller et retour verticaux, un départ par ligne
 · Départ « Ventilo-convecteurs » : ballon froid, pompe à vitesse variable, vase et soupape, 4 batteries froides avec vanne d'équilibrage et vanne 2 voies
-? Puissance des batteries non donnée : 10 kW chacune en attendant le bilan frigorifique.
+? Puissance des batteries non donnée : « puissance à calculer » (bilan frigorifique) ; ni débit ni HMT pour ces départs.
 ? Chaque départ a son ballon froid : découplage entre les pompes des groupes et la pompe du départ.
-POMPE P prim : 7,91 m³/h, HMT 5,1 mCE, indice Ballon 1
-POMPE P1 : 6,88 m³/h, HMT 5,66 mCE, indice Ventilo-convecteurs 4
-HMT 5,66 mCE, débit pompe 6882 L/h, 94 symboles, 101 liaisons
+HMT 0 mCE, débit pompe 0 L/h, 94 symboles, 102 liaisons

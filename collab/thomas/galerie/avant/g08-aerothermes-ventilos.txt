@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere gaz","kW":80}],"decouplage":"bouteille","regime":"70/50","circuits":[{"nom":"Aérothermes atelier","emetteur":"aerotherme","nombre":3,"kW":45},{"nom":"Ventilo-convecteurs bureaux","emetteur":"ventilo-convecteur","nombre":4,"kW":20}]}

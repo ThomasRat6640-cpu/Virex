@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"groupe froid","kW":80},{"type":"chaudiere gaz","kW":60}],"circuits":[{"nom":"CTA batterie froide","emetteur":"batterie froide","nombre":1,"kW":60},{"nom":"CTA batterie chaude","emetteur":"batterie chaude","nombre":1,"kW":40}]}

@@ -1,9 +1,9 @@
 ! Pompes de départ sans découplage : elles se mettent en série avec la pompe de production (à vérifier, ou dire « bouteille »).
 ! 2 pompes dans le même circuit sans découplage : elles se gênent.
+! 1 émetteur sans puissance : débits, diamètres et HMT de leur départ à calculer.
 · Production : chaudière condensation, 18 kW, régime 70/55 °C
 · Départ « Plancher RDC » : plancher chauffant, pompe et clapet, vanne 3 voies, thermostat de sécurité qui coupe la pompe
 ? Régime non dit : 70/55 °C (défaut, à vérifier).
 ? Découplage : aucun, comme demandé.
-? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
+? Puissance non donnée sur 1 départ : « puissance à calculer » (déperditions) ; ni débit ni HMT pour ce départ.
 HMT 0 mCE, débit pompe 0 L/h, 48 symboles, 52 liaisons
-! Plancher RDC : aucune boucle fermée vers une pompe (vérifier les raccordements).

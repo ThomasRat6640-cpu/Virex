@@ -167,3 +167,126 @@ Résumé des séances, du plus ancien au plus récent.
 - Vérifié : dotnet test 267/0, build_native, swift build, selftest 65/0, --ia, --snapshot --fiche (texte et json), --pid, --reference et
   --pid-reference (vers un dossier de travail), telecharger_ia.sh, build_app.sh (app installée), make_dmg.sh 1.2 (dist/Virex-1.2.dmg, 3,3 Go).
 - À noter : `--ia` sur la bouteille de découplage répond faux (« chocs thermiques et vibrations ») : l'assistant de l'accueil est à revoir.
+
+## 20/11/2026 — Corrections, schémathèque, propreté (branche thomas/hydro-schematheque)
+- Partie A faite : ci.yml = dotnet test sur Linux seulement (commit 43de7da) ; CLAUDE.md (PR 30) : Thomas = cœur + Mac, Enzo/Ethan = Windows.
+- Partie B en cours : sources lues (RAGE PAC p. 20 et 27 ; De Dietrich MCA p. 25 et 28 ; Cegibat N°118 et dossier bouteilles).
+- Partie B faite (20/11) : B1 plus de puissance par défaut (émetteurs, batteries, ballon ECS : « puissance à calculer », diamètres « à calculer »,
+  avertissement PUISSANCE-A-CALCULER) ; B2 ECS de PAC par vanne 3 voies directionnelle avant le tampon (R12 p. 20 et 27), options circulateur/tampon ;
+  B3 cascade : source De Dietrich MCA p. 25 et 28, vase commun aussi piqué sur le retour côté installation, contrôle des états (arrêté / isolé),
+  vase derrière un échangeur (SECU-VASE-ECHANGEUR), DTU 65.11 non vérifié ; B4 conseil condensation selon Cegibat N°118 et dossier bouteilles.
+  Vérifié : 275 tests, selftest 65/0, 22 fiches sans bloquant, IA OK. Reste : C, C bis, D, E.
+- Partie C faite : 12 montages types (s01 à s12) comparés aux sources, `collab/thomas/SCHEMATHEQUE.md` ; solaire autovidangeable ;
+  4 montages proscrits SOCOL 2016 (p. 35, 37, 39, 41) en contrôles et en pièges ; granulés : décharge thermique en avertissement.
+- Partie C bis faite : `core/Hydro/Proprete.cs` (mesure), briques reprises (CTA, eau glacée, vapeur, ECS, sécurité), 4 fiches CTA (c01 à c04),
+  `PropreteTests` (0 diagonale ; plafonds), `collab/thomas/PROPRETE.md` (avant/après : 17 eau glacée 92 → 34, CTA 4 tubes 76 → 15, vapeur 58 → 13),
+  images de toutes les fiches dans `collab/thomas/schematheque/`.
+- Partie D : 336 tests, build_native, swift build, selftest 65/0, référence P&ID régénérée depuis l'app Mac (dessins changés, voulu) ;
+  reference.json inchangé.
+- Reste noté (À trancher par Thomas) : aller sous retour sur les départs d'eau glacée ; clapet en autovidangeable ;
+  quelques croisements sur piquage (10, s05) et textes qui se touchent.
+- Partie E : PR 33 ouverte puis fusionnée sur décision de Thomas (20/11). La vérification GitHub ne démarre pas (compte) : ce n'est pas un blocage,
+  les résultats Mac font foi (336 tests, selftest 65/0, IA OK sur 5 descriptions). ci.yml vérifié : Linux seulement, dotnet test core.tests.
+- Toujours À trancher par Thomas : départ d'eau glacée (aller sous le retour) ; solaire autovidangeable (clapet ou pas).
+
+## 20/11/2026 — Refonte du dessin (branche thomas/dessin-propre)
+- Demande : schémas propres (tracé, batteries, vapeur, textes, symboles, régulation) sans changer l'hydraulique, plus le point 8
+  (secondaire d'échangeur vapeur fermé avec sa pompe).
+- Fait : galerie de 10 schémas avant/après (`collab/thomas/galerie/`) ; brique batterie par le dessous ; eau glacée aller au-dessus ;
+  vapeur entrée haute, condensats bas, secondaire fermé (règle ECH-SECONDAIRE-BOUCLE, bloquant) ; `core/Reperes.cs` (repères sans
+  collision, nomenclature) affiché par l'app Mac ; régulation locale ; symboles batterie (contre-courant, flèche d'air, signe centré) et
+  régulateur (« Rég ») redessinés ; mesure de propreté complétée et testée.
+- Vérifié : 397 tests ; selftest 65/0 ; vérificateur identique avant/après sur 48 schémas (seul s11 gagne « puissance à calculer » pour
+  l'utilisation process ajoutée) ; références P&ID régénérées depuis l'app Mac ; reference.json : seulement l'`aspect` des 43 figures
+  solaires (cadre de nomenclature).
+- Reste : branche ECS sous la ligne retour (PAC, priorité ECS), vidange du tampon sous la V3V ECS, repères des tronçons pas encore placés
+  par le cœur ; app Windows à mettre à jour pour afficher les repères et la nomenclature (Enzo/Ethan).
+- Note : 4 copies « … 2.json » identiques des fiches (doublons du Finder, jamais versionnées) mises de côté hors du dépôt.
+
+## 20/11/2026 — Dessin propre, deuxième passe (branche thomas/dessin-propre-2)
+- Demande : corriger les défauts vus par Thomas sur la galerie de la PR 39 et apprendre à la mesure à les voir.
+- Fait : CTA 4 tubes dans un seul caisson ; 0 croisement dans un départ (aller du côté opposé au retour, organes du secondaire froid sur
+  le tronc) ; chandelles droites avec tous leurs organes ; bouteille et tampon redessinés (piquages à ±70 = hauteur des rails) ; tampon en
+  série posé sur ses lignes ; étiquettes de tronçons posées par le cœur (option sur l'aperçu Mac, toujours sur le PDF) ; repères uniques
+  (PVE1…), nomenclature regroupée ; chaque « Rég » relié à sa sonde et à son actionneur (sinon commandé par le régulateur central) ;
+  condensats par le dessus de la bâche (Spirax Sarco « The feedtank and feedwater conditioning » : Condensate return, Feedpump take-off) ;
+  textes des générateurs dessous ; 9 nouveaux compteurs ; 2 fiches (c05 CTA 4 tubes une CTA, c06 eau glacée 3 CTA).
+- Vérifié : 403 tests ; selftest 65/0 ; vérificateur identique à main sur 50 schémas ; pid-reference régénérée depuis l'app Mac (symboles
+  bouteille, tampon, batterie, régulateur, caisson ; positions) ; reference.json : seulement l'`aspect` des 43 figures solaires.
+- Reste : voir la fin de PROPRETE.md (régulation sur un symbole par manque de place, tampons PAC/bois, branche ECS sous le retour).
+  Windows : afficher repères, étiquettes et nomenclature du cœur, et le symbole caissonCTA (Enzo/Ethan).
+
+## 20/11/2026 — Finitions hydrauliques (branche thomas/dessin-propre-3), partie A du prompt froid
+- Fait : caisson CTA 4 tubes (une flèche, froid puis chaud, contre-courant, un titre, repères BF/BC) ; production de chaud à droite de
+  la production de froid et juste sous elle ; organes des chandelles sous leur batterie ; régulateur central à gauche ; régulation de la
+  batterie chaude placée entre les deux batteries ; 2 compteurs (flèches, organes loin).
+- Vérifié : 403 tests ; selftest 65/0 ; vérificateur identique à main ; pid-reference régénérée (caisson, positions).
+- À trancher : branche ECS sous le retour, vidange du point bas (voir PROPRETE.md).
+- Suite : partie B (froid), B0 état des lieux puis STOP.
+
+## 20/11/2026 — Froid, B0 : état des lieux (branche thomas/froid-audit)
+- Fait : lecture du froid (PidGen.frigo, PidCalc.Fluides, symboles, Froid.cs) ; 15 fiches (f01 à f14, f07 en deux variantes) dans
+  `core.tests/fiches-froid/`, dessinées par Virex tel qu'il est dans `collab/thomas/galerie-froid/avant/` ; `collab/thomas/AUDIT-FROID.md`
+  (0 fiche juste : 7 circuits DX identiques, 6 partis en hydraulique) et proposition d'architecture B1.
+- STOP : attente de la réponse de Thomas sur l'audit et l'architecture avant B1. Sources de froid pas encore téléchargées.
+
+## 20/11/2026 — Froid, B1 : socle (branche thomas/froid-socle)
+- Réponses de Thomas : repères EVAP / EV ; aucun fluide par défaut (« fluide à préciser », contrôle impossible) ; garde-fou dès la
+  première PR (une demande de froid ne part jamais dans l'hydraulique) ; f07 à valider par Thomas ; ECS et vidange restent à trancher.
+- Sources : 30 téléchargées dans ~/Virex-sources/froid/ (rapport.txt) ; bloquées, ouvertes dans Safari pour Thomas : F8 (Bitzer AT-660),
+  F16 (SCM, 403), F22 (Kelvion, 404), F26 (Intarcon, 404), F32 (F-Gas, EUR-Lex). Le guide Danfoss est en édition 2025.01 (AB13778641621700-000801).
+- Fait : core/Froid/ — Fluides (classes et PRG relevés Bitzer 2023 p. 6-9), Demande (reconnaissance, garde-fou), Fiche (B2, non dit),
+  Regles (5 règles sourcées), Topologie (HP/BP, phases, volumes isolables, liquide emprisonné), Etats (phases et états par organe),
+  Verificateur (erreur certaine, avertissement, contrôle impossible avec la donnée manquante). Plus de R32 ni de 5 kW par défaut ;
+  préfixe EVAP. Vérificateur de froid branché sur pid.verifier ; Mac : « Contrôle frigorifique », niveau « contrôle impossible » en bleu.
+- Vérifié : 428 tests (25 de froid) ; selftest 65/0 ; hydraulique identique à main ; pid-reference régénérée (préfixe EVAP, compréhension).
+- Suite : PR thomas/froid-dx (symboles, briques DX, pump-down, enceintes, dégivrages électrique et air ; f01 à f05, f14).
+
+## 20/11/2026 — Froid, B3/B5 détente directe (branche thomas/froid-dx)
+- Fait : 9 symboles (détendeurs thermostatique et électronique, évaporateurs plafonnier et double flux raccordés par le dessous, enceinte,
+  résistance, soupape d'équilibrage, alarme personne enfermée, réchauffage de sol) ; raccord de commande du compresseur ; fiche de froid
+  lue depuis un texte (enceintes, températures signées, puissances, détente, dégivrage, pump-down, charge, volume) ; brique DX
+  (HP en haut, BP en bas, rails liquide et aspiration, chandelles par le dessous, enceinte en cadre, accessoires des négatives, sondes,
+  régulateur par enceinte, pump-down) ; 6 règles DX et chambres froides (Danfoss Fitters Notes 10-2006 p. 6 et 8-9 ; Carel E2V-C ;
+  AKO 3516524A33 Ed. 01 ; Énergie Plus ; alarme « seuil à vérifier »).
+- Dessinées : f01, f02, f03, f05, f14 (propreté 0, 1 liaison de régulation sur f02). Restent non reconnues : f04 (centrale, prochaine
+  PR), f06, f07b, f08 à f12 (PR NH3, CO2, tunnels).
+- Vérifié : 440 tests ; selftest 65/0 ; hydraulique identique à main ; pid-reference régénérée (77 symboles).
+- À trancher : porte chauffée des négatives (aucune source relue ne la confirme) ; seuil de l'alarme personne enfermée.
+
+## 20/11/2026 — Froid, centrale (branche thomas/froid-centrale)
+- Fait : production à plusieurs compresseurs en parallèle (collecteurs d'aspiration et de refoulement, clapet et pressostat HP par
+  compresseur, séparateur d'huile avec raccord d'huile et retour d'huile vers l'aspiration), condenseur HP flottante, BP flottante dans la
+  compréhension ; meubles positifs et négatifs (pas d'alarme personne enfermée dans un meuble) ; fiche : « trois meubles »,
+  « deux chambres », « quatre compresseurs » ; rôle de tuyau « Huile » (jaune, convention proposée) ; 2 règles d'huile (Copeland AE-104 PDF p. 10).
+- Dessinée : f04 (4 compresseurs, 5 enceintes). f03 passe à 2 compresseurs en parallèle. Le régulateur de pression d'évaporation de f03
+  n'est pas encore dessiné.
+- Vérifié : 443 tests ; selftest 65/0 ; hydraulique identique ; pid-reference régénérée.
+
+### 20/11/2026 — Froid B4 : ammoniac (PR thomas/froid-nh3)
+- Brique NH3 (`core/Froid/Briques/Nh3.cs`) : compresseurs en parallèle, séparateur et pot d'huile (purge à deux vannes dont une à contrepoids, captage), condenseur évaporatif, purgeur d'incondensables, réservoir HP avec double soupape, vanne de niveau, bouteille BP, pompes de recirculation ou thermosiphon, dégivrage par gaz chauds (trois électrovannes, régulateur de pression sur l'évacuation), salle des machines (détecteur, extracteur, deux arrêts d'urgence opposés). Tuyauteries en acier.
+- 6 règles : FR-NH3-PURGE (arrêté du 16/07/1997, art. 43), FR-NH3-DETECTION (art. 42 ; arrêté du 19/11/2009, 4.3.1), FR-NH3-VENTILATION (art. 3), FR-NH3-ARRET-URGENCE (art. 39 ; 2.12.2 C), FR-NH3-ICPE-4735 (contrôle impossible sans quantité ni capacité des récipients), FR-GC-STRUCTURE (Danfoss 2025.01 p. 76-78). FR-A2L-CHARGE ne s'applique plus à l'ammoniac. Quantité lue en « t » aussi.
+- Tests : 452 réussis ; selftest 0 échec ; pid-reference régénérée (symboles ajoutés seulement) ; vérificateur hydraulique identique à main.
+- À trancher par Thomas : double soupape (source non retrouvée), technologie des compresseurs et économiseur.
+
+### 20/11/2026 — Froid B5 : CO2 (PR thomas/froid-co2)
+- Cascade NH3/CO2 (f11) : la brique ammoniac a un mode cascade : l'échangeur cascade remplace la bouteille BP côté ammoniac ; côté CO2, séparateur, pompes, évaporateurs noyés ; groupe de maintien, soupape CO2 côté vapeur (rejet direct à l'atmosphère), détecteur de CO2. Puissance répartie par évaporateur (400 kW / 6).
+- CO2 transcritique booster (f12, `core/Froid/Briques/Co2.cs`) : compresseurs BT refoulant dans l'aspiration MT, compresseurs MT, compresseur parallèle, séparateur d'huile, récupération de chaleur, gas cooler, vanne HP, réservoir flash, vanne de gaz flash ; postes à détente électronique (MT positif, BT négatif).
+- 4 règles : FR-CO2-ARRET-PRESSION (Danfoss 2025.01 § 10.3.3 ; Hussmann 3182569_G p. 6), FR-CO2-SOUPAPE (Danfoss § 10.4.1), FR-CO2-DETECTION (Hussmann p. 6), FR-TC-STRUCTURE (Hussmann p. 8 ; Danfoss AK-PC 782A § 5.7). La règle du détendeur électronique ne vise plus VHP ni VFG.
+- Demande : cascade NH3/CO2 et transcritique booster reconnus ; CO2 seul, autres cascades et éjecteurs restent « non reconnus ».
+- 458 tests réussis, selftest 0 échec, référence P&ID inchangée, hydraulique identique à main.
+- À trancher par Thomas : nombre de compresseurs MT/BT (2 + 2 par défaut), pressions de calcul du CO2, côté eau de la récupération de chaleur à raccorder, groupe de maintien dessiné avec le symbole « groupe froid ».
+
+### 20/11/2026 — Froid B6 : indirect, tunnels, atmosphère contrôlée (PR thomas/froid-indirect-tunnels)
+- Froid indirect (f07a, f13) : quand le texte compte ses zones, chambres ou batteries, il devient une fiche hydraulique (`core/Froid/Indirect.cs`) dessinée par les briques d'eau glacée : groupe froid avec sa puissance, une batterie et une vanne 2 voies par zone ou chambre, eau glycolée. Le circuit interne du groupe n'est pas dessiné ; groupe au R290 : remarque « fluide inflammable ». Les autres textes d'eau glacée (« CTA bureaux 30 kW ») restent au générateur à mots-clés (référence P&ID inchangée).
+- Tunnel de refroidissement en détente directe (f07b) : une enceinte, un évaporateur par zone, pas d'alarme « personne enfermée » (convoyeur). Les deux variantes du tunnel chocolat restent « à valider par Thomas ».
+- Atmosphère contrôlée (f06) : cellule étanche (le « sas étanche » n'est plus une enceinte à part), soupape de surpression, analyseur O2/CO2, générateur d'azote et épurateur de CO2 raccordés sans détail. Règle FR-AC-CELLULE (Storex, CA storage V1, PDF p. 9). « épurateur de CO2 » ne fait plus croire à un circuit au CO2.
+- 3 symboles : equipementProcess, analyseurGaz, groupeMaintien (le groupe de maintien du CO2 n'utilise plus le symbole « groupe froid »).
+- 463 tests réussis, selftest 0 échec, pid-reference régénérée (symboles ajoutés seulement), hydraulique identique à main.
+
+### 20/11/2026 — Froid B7 : savoir de l'IA, CLAUDE.md, annonce (PR thomas/froid-ia)
+- 10 règles de lecture du froid dans `core/Froid/Regles.cs` (couleurs, cycle, bulbe, centrale, NH3 noyé, salle des machines, cascade, booster, sondes des chambres, indirect), chacune sourcée.
+- `core/Froid/Savoir.cs` : sous-domaines d'une demande ; le savoir est ajouté à la conversation et à l'assistant quand la question parle de froid. Essai : « à quoi sert une bouteille BP » répondait faux (bouteille de découplage), répond juste avec le savoir.
+- `Ia.froidSansIa` : une demande de froid écrite se dessine sans l'IA (les briques la lisent) ; test sur les 15 fiches.
+- CLAUDE.md : section « Froid : règles, états et vérificateur », 479 tests ; TABLEAU ; annonce `collab/annonces/2026-11-20-froid.md` pour Windows.
+- 479 tests réussis, selftest 0 échec.

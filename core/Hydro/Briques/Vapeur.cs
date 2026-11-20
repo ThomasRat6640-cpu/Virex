@@ -19,8 +19,9 @@ public static partial class Briques
 
         // 1. Bâche alimentaire et appoint d'eau traitée
         var bache = b.put(SymbolKind.bache, -60, 150, label: "Bâche alimentaire", info: "évent à l'air libre");
-        var ap = b.put(SymbolKind.eauFroide, -170, 210, label: "Appoint eau traitée");
-        var (fa, _, _) = b.chaine(new Ref(ap, 0), -150, 210, Dir.droite, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.compteurEau), new Org.o(SymbolKind.vanne)], PipeRole.ef, pas: 30);
+        // Appoint par le dessus de la bâche, en vertical
+        var ap = b.put(SymbolKind.eauFroide, -60, 330, rot: 270, label: "Appoint eau traitée");
+        var (fa, _, _) = b.chaine(new Ref(ap, 0), -60, 310, Dir.bas, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.compteurEau), new Org.o(SymbolKind.vanne)], PipeRole.ef, pas: 32);
         b.link(fa, new Ref(bache, 2), PipeRole.ef);
 
         // 2. Pompe alimentaire avec son clapet, puis la chaudière vapeur
@@ -41,47 +42,79 @@ public static partial class Briques
         var (fpur, xpur, _) = b.chaine(new Ref(pot, 1), pp.x, pp.y, Dir.droite, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.purgeurVapeur), new Org.o(SymbolKind.vanne)], K, pas: 36);
         var vd = b.put(SymbolKind.vanneNF, xc + 80, p1.y - 64, rot: 270, label: "Purge pot"); b.link(new Ref(pot, 2), new Ref(vd, 0), K);
 
-        // 4. Retour des condensats : collecteur de condensats en haut, vers la bâche (gravité ou relevage)
-        var yK = p1.y + 110;
-        var nK0 = b.noeud(-90, yK);
-        var nPur = b.noeud(xpur + 30, yK); b.link(fpur, new Ref(nPur, 0), K);
-        UUID dernier = nPur;
-
-        // 5. Consommateurs : un poste par départ, sur les piquages du collecteur (4 au plus)
+        // 4. Consommateurs : piquages par le dessus du collecteur, montée puis conduite vers la colonne du poste, descente droite
+        //    (vanne, filtre, détendeur, soupape aval, vanne 2 voies) jusqu'à l'entrée haute de l'échangeur ; condensats par le bas (R18).
         var conso = circuits.Count == 0 ? [new Circuit { nom = "Échangeur vapeur/eau", emetteur = "echangeur", nombre = 1 }] : circuits.Take(4).ToList();
         if (circuits.Count > 4) c.questions.Add($"{circuits.Count} départs vapeur demandés : 4 sont dessinés sur le collecteur.");
+        int m = conso.Count;
+        // Le piquage le plus à gauche dessert le poste le plus loin, par la conduite la plus haute : aucun croisement
+        double yH(int j) => p1.y + 140 + 30 * (j - 1);
+        var ey = yH(1) - 440;                         // tous les échangeurs à la même hauteur, l'utilisation sous les conduites vapeur
+        var yK = Math.Min(ey - 18 - 150, 60);         // collecteur de condensats, sous tout le reste
+        var nK0 = b.noeud(-120, yK);   // remonte à gauche de la bâche, puis entre par le dessus
+        var nPur = b.noeud(b.port(fpur).x, yK); b.link(fpur, new Ref(nPur, 0), K);
+        List<UUID> colK = [nPur];
         int j = 0;
         foreach (var ci in conso)
         {
             j++;
-            var pk = b.port(new Ref(col, j));
-            var (fd, _, yd) = b.chaine(new Ref(col, j), pk.x, pk.y, Dir.haut,
-                [new Org.espace(130), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.detendeurVapeur, $"DV{j}"), soupape("aval détente"), new Org.o(SymbolKind.vanne2VMot, $"V2V vap {j}")], V, pas: 40);
+            var pj = m - j + 1;
+            var pk0 = b.port(new Ref(col, pj));
+            var xj = xc + 320 + (j - 1) * 580;
+            var na = b.noeud(pk0.x, yH(j)); b.link(new Ref(col, pj), new Ref(na, 0), V);
+            var nb = b.noeud(xj, yH(j)); b.link(new Ref(na, 0), new Ref(nb, 0), V);
+            var nbC = b.s.items.Count;
+            var (fd, _, _) = b.chaine(new Ref(nb, 0), xj, yH(j), Dir.bas,
+                [new Org.espace(yH(j) - yH(1) + 182), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.detendeurVapeur, $"DV{j}"), soupape("aval détente"), new Org.o(SymbolKind.vanne2VMot, $"V2V vap {j}")], V, pas: 40);
+            // Soupape aval tournée vers l'extérieur (à gauche) : le côté droit reste libre pour la régulation de la vanne 2 voies
+            foreach (var it in b.s.items.Skip(nbC).Where(i => i.kind == SymbolKind.soupape)) { it.x = xj - (it.x - xj); it.rotation = 90; }
+            var nE = b.noeud(xj, ey + 18); b.link(fd, new Ref(nE, 0), V);
             var nomC = ci.nom.Trim() == "" ? $"Échangeur {j}" : (ci.nom.Trim().Length > 22 ? ci.nom.Trim()[..22] : ci.nom.Trim());
-            var ex = b.put(SymbolKind.echangeur, pk.x + 70, yd + 90, label: nomC, info: "vapeur/eau", kW: 0);
-            b.link(fd, new Ref(ex, 0), V);
-            var p1e = b.port(new Ref(ex, 1));
-            var (fk, xk, _) = b.chaine(new Ref(ex, 1), p1e.x, p1e.y, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.purgeurVapeur), new Org.o(SymbolKind.vanne)], K, pas: 30);
-            var nk = b.noeud(xk - 20, yK); b.link(fk, new Ref(nk, 0), K);
-            b.link(new Ref(nk, 0), new Ref(dernier, 0), K); dernier = nk;
-            // Secondaire : vers le circuit d'eau (process ou chauffage), avec sa sonde de départ
-            var p2 = b.port(new Ref(ex, 2)); var p3 = b.port(new Ref(ex, 3));
-            var (fs, _, _) = b.chaine(new Ref(ex, 2), p2.x, p2.y, Dir.droite, [new Org.pique(SymbolKind.sonde), new Org.o(SymbolKind.vanne, $"Vers {nomC}".Length > 24 ? "Vers le circuit" : $"Vers {nomC}")], PipeRole.aller, pas: 40);
-            var (fr, _, _) = b.chaine(new Ref(ex, 3), p3.x, p3.y, Dir.droite, [new Org.o(SymbolKind.vanne, "Retour circuit")], PipeRole.retour, pas: 40);
+            var ex = b.put(SymbolKind.echangeur, xj + 22, ey, label: nomC, info: "vapeur/eau", kW: 0);
+            b.link(new Ref(nE, 0), new Ref(ex, 0), V);
+            // Condensats : sortie basse, purgeur en point bas, descente jusqu'au collecteur de condensats
+            var (fk, _, _) = b.chaine(new Ref(ex, 1), xj, ey - 18, Dir.bas, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.purgeurVapeur), new Org.o(SymbolKind.vanne)], K, pas: 34);
+            var nk = b.noeud(xj, yK); b.link(fk, new Ref(nk, 0), K);
+            colK.Add(nk);
+            // Secondaire (eau) : boucle fermée (doctrine Thomas) — soupape et sonde à la sortie, pompe et clapet, l'utilisation, retour avec
+            // vase jusqu'à l'échangeur (partie séparée par l'échangeur : sa soupape et son vase, De Dietrich MCA p. 28 §6.7)
+            // Le circuit d'eau monte en chandelle droite jusqu'à l'utilisation, avec tous ses organes dessus ; le retour redescend à côté
+            var p2 = b.port(new Ref(ex, 2));
+            var xu = p2.x + 110;   // place pour le bloc de régulation entre la vanne 2 voies vapeur et la sonde
+            var nU = b.noeud(xu, p2.y); b.link(new Ref(ex, 2), new Ref(nU, 0), PipeRole.aller);
+            var nb0 = b.s.items.Count;
+            var (fs, _, yS) = b.chaine(new Ref(nU, 0), xu, p2.y, Dir.haut, [soupape("3 bar"), new Org.pique(SymbolKind.sonde), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, $"P sec {j}"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)], PipeRole.aller, pas: 40);
+            // Sonde tournée vers le poste de détente (côté de sa vanne 2 voies) : la régulation ne traverse pas la colonne d'eau
+            foreach (var it in b.s.items.Skip(nb0).Where(i => i.kind == SymbolKind.sonde)) { it.x = xu - (it.x - xu); it.rotation = 90; }
+            var xb = xu + 22; var yb = yS + 40 + 30;
+            var ut = b.put(SymbolKind.batterieChaude, xb, yb, label: $"Process {j}", kW: ci.kW, dT: 20, info: ci.kW > 0 ? $"{Fmt.n(ci.kW, 0)} kW" : "puissance à calculer");
+            b.link(fs, new Ref(ut, 0), PipeRole.aller);
+            var (fr2, _, _) = b.chaine(new Ref(ut, 1), xb + 22, yb - 30, Dir.bas, [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.vase, volumeVase(0, 0))], PipeRole.retour, pas: 40);
+            var nRt = b.noeud(xb + 22, ey - 18); b.link(fr2, new Ref(nRt, 0), PipeRole.retour);
+            var (fr3, _, _) = b.chaine(new Ref(nRt, 0), xb + 22, ey - 18, Dir.gauche, [new Org.espace(10), new Org.o(SymbolKind.vanne)], PipeRole.retour, pas: 30);
+            b.link(fr3, new Ref(ex, 3), PipeRole.retour);
         }
         foreach (var v in b.s.items.Where(i => i.label.StartsWith("V2V vap"))) v.info = "régulation de la température secondaire";
         foreach (var d in b.s.items.Where(i => i.kind == SymbolKind.detendeurVapeur)) d.info = "réglage aval à préciser";
-        // Liaison des condensats jusqu'à la bâche
-        b.link(new Ref(dernier, 0), new Ref(nK0, 0), K);
+        // Collecteur de condensats : les piquages se suivent de droite à gauche jusqu'à la bâche
+        // (la pompe de relevage est posée sur le collecteur, en ligne, avant la remontée verticale vers la bâche)
+        var nK1 = b.noeud(260, yK);
+        var suite = colK.Select(id => b.s.item(id)!).OrderByDescending(i => i.x).Select(i => i.id).Append(nK1).ToList();
+        for (int i = 0; i + 1 < suite.Count; i++) b.link(new Ref(suite[i], 0), new Ref(suite[i + 1], 0), K);
         var relevage = f.condensats == Condensats.relevage;
         if (relevage)
         {
-            var (fr, _, _) = b.chaine(new Ref(nK0, 0), -90, yK, Dir.bas, [new Org.espace(10), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompeRelevage, "PR"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)], K, pas: 44);
-            b.link(fr, new Ref(bache, 0), K);
+            var (fr, _, _) = b.chaine(new Ref(nK1, 0), 260, yK, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompeRelevage, "PR"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne)], K, pas: 44);
+            b.link(fr, new Ref(nK0, 0), K);
         }
-        else b.link(new Ref(nK0, 0), new Ref(bache, 0), K);
+        else b.link(new Ref(nK1, 0), new Ref(nK0, 0), K);
+        // Les condensats entrent par le dessus de la bâche (tube de dispersion sous le niveau d'eau) ; la pompe alimentaire aspire en bas
+        // (Spirax Sarco, Learn about steam, « The feedtank and feedwater conditioning » : Condensate return, Feedpump take-off)
+        var pB = b.port(new Ref(bache, 0));
+        var nKh = b.noeud(-120, pB.y + 40); b.link(new Ref(nK0, 0), new Ref(nKh, 0), K);
+        var nKd = b.noeud(pB.x, pB.y + 40); b.link(new Ref(nKh, 0), new Ref(nKd, 0), K);
+        b.link(new Ref(nKd, 0), new Ref(bache, 0), K);
         if (f.condensats == Condensats.nonDit) c.questions.Add("Retour des condensats non dit : dessiné par gravité ; une pompe de relevage est nécessaire si la bâche est plus haute ou la contre-pression trop forte (R19 p. 1).");
-        c.questions.Add("Circuits secondaires des échangeurs : soupape et vase à prévoir côté circuit d'eau (non dessinés ici).");
         SchemaGenerator.cablerRegulation(b, x: xc + 330, y: p1.y - 170);
         finirPompes(b);
         foreach (var p in b.s.pipes.Where(p => p.role == V || p.role == K)) { p.materiau = "acier"; p.dn = "à calculer"; }

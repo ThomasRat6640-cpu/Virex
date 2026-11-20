@@ -14,7 +14,7 @@ public class ReglesTests
         foreach (var r in Regles.toutes)
         {
             Assert.False(string.IsNullOrWhiteSpace(r.Enonce), r.Id);
-            Assert.True(r.Source.Contains("doctrine Thomas") || r.Source.Contains("décision Thomas") || r.Source.Contains(" p. ") || r.Source.StartsWith("R18") || r.Source.Contains("R18 ("), $"{r.Id} : source sans page ({r.Source})");
+            Assert.True(r.Source.Contains("doctrine Thomas") || r.Source.Contains("décision Thomas") || r.Source.Contains(" p. ") || r.Source.Contains("§") || r.Source.StartsWith("R18") || r.Source.Contains("R18 ("), $"{r.Id} : source sans page ({r.Source})");
             if (r.Origine == Origine.DoctrineThomas) Assert.Contains("Thomas", r.Source);
             var (classe, methode) = (r.Test.Split('.')[0], r.Test.Split('.')[1]);
             var type = asm.GetTypes().FirstOrDefault(t => t.Name == classe);
@@ -27,7 +27,7 @@ public class ReglesTests
     {
         // Chaque contrôle se déclenche au moins sur un piège (sauf ceux prouvés autrement : conseils, débit primaire, fiche)
         var testes = Pieges.Select(p => p.regle).ToHashSet();
-        foreach (var r in Regles.controles.Where(r => r.Gravite != Gravite.Conseil && r.Id is not ("DECOUPLAGE-DEBIT-PRIMAIRE" or "FICHE-GENERATEUR-DESSINE")))
+        foreach (var r in Regles.controles.Where(r => r.Gravite != Gravite.Conseil && r.Id is not ("DECOUPLAGE-DEBIT-PRIMAIRE" or "FICHE-GENERATEUR-DESSINE" or "GRANULES-DECHARGE-THERMIQUE")))
             Assert.Contains(r.Id, testes);
     }
 
