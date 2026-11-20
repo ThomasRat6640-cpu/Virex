@@ -237,7 +237,10 @@ sealed class CarteSolaireView : UserControl
             if (!glisse && Math.Abs(p.X - xDepart) + Math.Abs(p.Y - yDepart) < 5) return;
             if (!glisse) { glisse = true; cadre.CapturePointer(e.Pointer); }
             tx = txDepart + p.X - xDepart; ty = tyDepart + p.Y - yDepart;
-            Appliquer();
+            // Fluidité : un seul déplacement par image affichée, même si la souris envoie plus d'événements
+            if (deplacementDemande) return;
+            deplacementDemande = true;
+            CompositionTarget.Rendering += DeplacerAuProchainAffichage;
         };
         cadre.PointerReleased += (_, e) => { appui = false; if (glisse) { glisse = false; cadre.ReleasePointerCapture(e.Pointer); } };
         cadre.PointerCaptureLost += (_, _) => { appui = false; glisse = false; };
@@ -419,6 +422,14 @@ sealed class CarteSolaireView : UserControl
         var sb = animation; animation = null;
         sb.Stop();
         vue.ScaleX = vue.ScaleY = zoom; vue.TranslateX = tx; vue.TranslateY = ty;
+    }
+
+    bool deplacementDemande;
+    void DeplacerAuProchainAffichage(object? sender, object e)
+    {
+        CompositionTarget.Rendering -= DeplacerAuProchainAffichage;
+        deplacementDemande = false;
+        Appliquer();
     }
 
     void Appliquer(bool anime = false)

@@ -36,6 +36,7 @@ sealed class CalculatorView : UserControl
     CarteSolaireView? carte;
     /// Vue 3D d'une installation simple, sous la carte (calculateur photovoltaïque).
     Installation3D? vue3D;
+    int panneauxPV;
 
     /// `projet` et `enregistre` : calcul rouvert depuis un projet, avec ses valeurs.
     /// `depart` : valeurs à remettre dans les champs (page redessinée après un changement d'affichage).
@@ -346,6 +347,10 @@ sealed class CalculatorView : UserControl
                     // Toit plein : puissance visée ramenée à ce qui tient (arrondie vers le bas au centième de kWc, pour que le calcul trouve ce nombre)
                     vue3D.LimiterPanneaux = n => Appliquer(x => x.id == "pvise" ? Value.number(Math.Floor(n * values["pu"].asNumber / 10) / 100) : values[x.id]);
                     avecCarte.Children.Add(vue3D);
+                    // Fenêtre à part : matériel indispensable et approximation des prix, selon le nombre de panneaux du calcul
+                    var tarifs = new Button { Content = "💶 Tarifs et matériel (selon le nombre de panneaux)", Margin = new Thickness(0, 8, 0, 0) };
+                    tarifs.Click += (_, _) => TarifsPV.Ouvrir(panneauxPV, values["pu"].asNumber);
+                    avecCarte.Children.Add(tarifs);
                     return avecCarte;
                 }
                 break;
@@ -528,8 +533,10 @@ sealed class CalculatorView : UserControl
             var nb = r.keyResults.FirstOrDefault(k => k.label == "Nombre de panneaux")?.value ?? "0";
             // Lieu : le département choisi sur la carte (sa latitude donne la hauteur du soleil)
             var dep = CarteSolaire.departements.FirstOrDefault(d => d.code == values["dep"].asText);
-            vue3D.Mettre(values["orient"].asText, values["tilt"].asNumber, int.TryParse(new string(nb.Where(char.IsDigit).ToArray()), out var n) ? n : 0, values["su"].asNumber,
+            panneauxPV = int.TryParse(new string(nb.Where(char.IsDigit).ToArray()), out var n) ? n : 0;
+            vue3D.Mettre(values["orient"].asText, values["tilt"].asNumber, panneauxPV, values["su"].asNumber,
                          dep != null ? $"{dep.nom} ({dep.code})" : "", dep?.lat ?? 0);
+            TarifsPV.Suivre(panneauxPV, values["pu"].asNumber);
         }
         Montrer(r);
     }

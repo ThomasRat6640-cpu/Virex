@@ -142,7 +142,7 @@ sealed class Installation3D : UserControl
         corps.Children.Add(sousTitre);
         var cadre = new Border { CornerRadius = new CornerRadius(8), Child = dessin, Background = new SolidColorBrush(Color.FromArgb(255, 214, 233, 248)), HorizontalAlignment = HorizontalAlignment.Left };
         Brancher(cadre);
-        rotation.ValueChanged += (_, e) => { lacet = e.NewValue; Dessiner(); };
+        rotation.ValueChanged += (_, e) => { lacet = e.NewValue; if (enGlisse || glisse) DessinerBientot(); else Dessiner(); };
         corps.Children.Add(new Viewbox { Child = cadre, Stretch = Stretch.Uniform, MaxWidth = W, HorizontalAlignment = HorizontalAlignment.Left });
         var pleinEcran = new Button { Content = "⛶ Plein écran" };
         pleinEcran.Click += (_, _) => OuvrirPleinEcran();
@@ -257,13 +257,31 @@ sealed class Installation3D : UserControl
         {
             if (!glisse) return;
             var p = e.GetCurrentPoint(cadre).Position;
-            if (deplace) { decalX = decalXDepart + p.X - xDepart; decalY = decalYDepart + p.Y - yDepart; Dessiner(); return; }
+            if (deplace) { decalX = decalXDepart + p.X - xDepart; decalY = decalYDepart + p.Y - yDepart; DessinerBientot(); return; }
             tangage = Math.Clamp(tangageDepart + (p.Y - yDepart) * 0.3, 8, 85);
             lacet = Normaliser(lacetDepart + (p.X - xDepart) * 0.6);
-            if (rotation.Value != lacet) rotation.Value = lacet; else Dessiner();
+            enGlisse = true;
+            if (rotation.Value != lacet) rotation.Value = lacet; else DessinerBientot();
+            enGlisse = false;
         };
         cadre.PointerReleased += (_, e) => { glisse = false; cadre.ReleasePointerCapture(e.Pointer); };
-        cadre.PointerWheelChanged += (_, e) => { Zoomer(e.GetCurrentPoint(cadre).Properties.MouseWheelDelta > 0 ? 1.2 : 1 / 1.2); e.Handled = true; };
+        cadre.PointerWheelChanged += (_, e) => { zoomVue = Math.Clamp(zoomVue * (e.GetCurrentPoint(cadre).Properties.MouseWheelDelta > 0 ? 1.2 : 1 / 1.2), 0.4, 8); DessinerBientot(); e.Handled = true; };
+    }
+
+    // Fluidité : pendant un glissement ou un zoom à la molette, la souris envoie bien plus d'événements que l'écran
+    // n'affiche d'images. On ne redessine qu'une fois par image affichée (le dernier état gagne), pas à chaque événement.
+    bool dessinDemande, enGlisse;
+    void DessinerBientot()
+    {
+        if (dessinDemande) return;
+        dessinDemande = true;
+        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += AuProchainAffichage;
+    }
+    void AuProchainAffichage(object? sender, object e)
+    {
+        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= AuProchainAffichage;
+        dessinDemande = false;
+        Dessiner();
     }
 
     void BasculerAnimation()
@@ -333,7 +351,7 @@ sealed class Installation3D : UserControl
     {
         this.lieu = lieu; this.latitude = latitude > 0 ? latitude : 46.5;
         this.orientation = orientation; this.inclinaison = inclinaison;
-        this.panneaux = Math.Clamp(panneaux, 0, 200); this.surfacePanneau = surfacePanneau > 0.2 ? surfacePanneau : 1.95;
+        this.panneaux = Math.Clamp(panneaux, 0, 2000); this.surfacePanneau = surfacePanneau > 0.2 ? surfacePanneau : 1.95;
         Dessiner();
     }
 
