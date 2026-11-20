@@ -202,6 +202,7 @@ static class Store
 
     static Donnees Charger()
     {
+        Reprendre();
         try
         {
             if (File.Exists(fichier)) return JsonSerializer.Deserialize<Donnees>(File.ReadAllText(fichier), options) ?? new Donnees();
@@ -212,6 +213,24 @@ static class Store
             try { File.Copy(fichier, Path.Combine(dossier, "donnees-illisible.json"), overwrite: true); } catch { }
         }
         return new Donnees();
+    }
+
+    /// Passage à Virex : au premier lancement, les données de l'ancienne appli (%AppData%\CalculLibre : profil, projets,
+    /// cartouches…) sont copiées dans %AppData%\Virex. L'ancien dossier n'est pas touché (rien n'est perdu si on revient en arrière).
+    static void Reprendre()
+    {
+        try
+        {
+            var ancien = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CalculLibre");
+            if (File.Exists(fichier) || !File.Exists(Path.Combine(ancien, "donnees.json"))) return;
+            foreach (var source in Directory.EnumerateFiles(ancien, "*", SearchOption.AllDirectories))
+            {
+                var cible = Path.Combine(dossier, Path.GetRelativePath(ancien, source));
+                Directory.CreateDirectory(Path.GetDirectoryName(cible)!);
+                if (!File.Exists(cible)) File.Copy(source, cible);
+            }
+        }
+        catch { }   // copie impossible : l'appli démarre avec des données neuves, l'ancien dossier reste intact
     }
 
     public static void Save()

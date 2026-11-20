@@ -48,16 +48,20 @@
     <Message Importance="high" Text="Virex : téléchargement de l'IA embarquée (3,4 Go, une seule fois)…" />
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\..\tools\telecharger_ia.ps1&quot;" />
   </Target>
+  <!-- Les métadonnées %(Filename) ne sont pas encore connues quand un élément est déclaré : le chemin de destination se calcule
+       donc dans la transformation de la copie (sinon MSBuild essaie de copier chaque fichier sur le dossier ia). -->
   <Target Name="FichiersIA">
     <ItemGroup>
-      <FichierIA Include="$(DossierIA)modele.gguf;$(DossierIA)vision.gguf" Condition="Exists('$(DossierIA)modele.gguf')" Dest="ia\%(Filename)%(Extension)" />
-      <FichierIA Include="$(DossierIA)moteur-win-x64\**\*" Condition="Exists('$(DossierIA)modele.gguf')" Dest="ia\moteur-win-x64\%(RecursiveDir)%(Filename)%(Extension)" />
+      <ModeleIA Include="$(DossierIA)modele.gguf;$(DossierIA)vision.gguf" Condition="Exists('$(DossierIA)modele.gguf')" />
+      <MoteurIA Include="$(DossierIA)moteur-win-x64\**\*" Condition="Exists('$(DossierIA)modele.gguf')" />
     </ItemGroup>
   </Target>
   <Target Name="CopierIA" AfterTargets="Build" DependsOnTargets="FichiersIA" Condition="'$(VirexSansIA)' != 'true'">
-    <Copy SourceFiles="@(FichierIA)" DestinationFiles="@(FichierIA->'$(OutDir)%(Dest)')" SkipUnchangedFiles="true" Condition="'%(FichierIA.Filename)' != ''" />
+    <Copy SourceFiles="@(ModeleIA)" DestinationFolder="$(OutDir)ia" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(MoteurIA)" DestinationFiles="@(MoteurIA->'$(OutDir)ia\moteur-win-x64\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
   <Target Name="PublierIA" AfterTargets="Publish" DependsOnTargets="FichiersIA" Condition="'$(VirexSansIA)' != 'true'">
-    <Copy SourceFiles="@(FichierIA)" DestinationFiles="@(FichierIA->'$(PublishDir)%(Dest)')" SkipUnchangedFiles="true" Condition="'%(FichierIA.Filename)' != ''" />
+    <Copy SourceFiles="@(ModeleIA)" DestinationFolder="$(PublishDir)ia" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(MoteurIA)" DestinationFiles="@(MoteurIA->'$(PublishDir)ia\moteur-win-x64\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 </Project>
