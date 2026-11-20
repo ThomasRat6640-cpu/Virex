@@ -192,6 +192,7 @@ public static partial class PidCalc
           case "nourrice":
           case "bache":
           case "potPurge":
+          case "bouteilleBP":
             return [toList(range(0, k.ports.count()))];
           case "chaudiereBois":
             return [[0, 1], [3, 4]];
@@ -215,6 +216,11 @@ public static partial class PidCalc
           case "flowSwitch":
           case "vanneNF":
           case "egout":
+          case "detecteurGaz":
+          case "extracteur":
+          case "arretUrgence":
+          case "doubleSoupape":
+          case "purgeurIncondensables":
             return [];
           default:
             return k.ports.count() >= 2 ? [[0, 1]] : [];

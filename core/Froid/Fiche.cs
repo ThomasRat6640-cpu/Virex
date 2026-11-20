@@ -81,7 +81,7 @@ public sealed class FicheFroid
         {
             // une enceinte : un segment qui la nomme (chambre, salle, sas en tête) ou qui donne sa température
             var aTemp = System.Text.RegularExpressions.Regex.IsMatch(seg, @"\d\s?(?:°|deg)");
-            if (!(seg.Contains("chambre") || seg.Contains("meuble") || seg.Contains("salle de travail") || seg.TrimStart().StartsWith("sas") || aTemp)) continue;
+            if (!(seg.Contains("chambre") || seg.Contains("meuble") || seg.Contains("tunnel") || seg.Contains("entrepot") || seg.Contains("salle de travail") || seg.TrimStart().StartsWith("sas") || aTemp)) continue;
             // « trois meubles », « deux chambres positives » : autant d'enceintes
             var mn = System.Text.RegularExpressions.Regex.Match(seg, @"\b(\d+|deux|trois|quatre|cinq|six)\s+(?:meubles?|chambres?)");
             var combien = mn.Success ? (int.TryParse(mn.Groups[1].Value, out var nn) ? nn : Array.IndexOf(new[] { "", "un", "deux", "trois", "quatre", "cinq", "six" }, mn.Groups[1].Value)) : 1;
@@ -91,7 +91,7 @@ public sealed class FicheFroid
                 for (int q = 0; q < Math.Max(1, combien); q++) f.enceintes.Add(new Enceinte { type = neg ? TypeEnceinte.meubleNegatif : TypeEnceinte.meublePositif, nom = seg.Trim() });
                 continue;
             }
-            TypeEnceinte? ty = seg.Contains("negative") ? TypeEnceinte.negative : seg.Contains("positive") ? TypeEnceinte.positive : seg.Contains(" sas") || seg.StartsWith("sas") ? TypeEnceinte.sas
+            TypeEnceinte? ty = seg.Contains("surgelation") ? TypeEnceinte.tunnelSurgelation : seg.Contains("tunnel") ? TypeEnceinte.tunnelRefroidissement : seg.Contains("entrepot") ? (seg.Contains("negati") ? TypeEnceinte.negative : TypeEnceinte.positive) : seg.Contains("negative") ? TypeEnceinte.negative : seg.Contains("positive") ? TypeEnceinte.positive : seg.Contains(" sas") || seg.StartsWith("sas") ? TypeEnceinte.sas
                 : seg.Contains("salle de travail") ? TypeEnceinte.salleTravail : seg.Contains("atmosphere controlee") ? TypeEnceinte.atmosphereControlee : seg.Contains("chambre froide") ? TypeEnceinte.nonDit : null;
             if (ty == null) continue;
             var e = new Enceinte { type = ty.Value, nom = seg.Trim() };
@@ -103,19 +103,27 @@ public sealed class FicheFroid
             f.enceintes.Add(e);
             for (int q = 1; q < combien; q++) f.enceintes.Add(new Enceinte { type = e.type, nom = e.nom, temperature = e.temperature, kW = e.kW });
         }
-        if (t.Contains("deux evaporateurs") || t.Contains("2 evaporateurs")) foreach (var e in f.enceintes.Where(e => e.evaporateurs == 1).Take(1)) e.evaporateurs = 2;
+        var mev = System.Text.RegularExpressions.Regex.Match(t, @"\b(\d+|deux|trois|quatre|cinq|six)\s+evaporateurs");
+        if (mev.Success && f.enceintes.Count >= 1 && f.enceintes.All(e => e.evaporateurs == 1))
+        {
+            var nev = int.TryParse(mev.Groups[1].Value, out var ne) ? ne : Array.IndexOf(new[] { "", "un", "deux", "trois", "quatre", "cinq", "six" }, mev.Groups[1].Value);
+            if (f.enceintes.Count == 1) f.enceintes[0].evaporateurs = nev;
+        }
         if (f.enceintes.Count == 1 && f.enceintes[0].kW == null && System.Text.RegularExpressions.Regex.Match(t, @"(\d+(?:[.,]\d+)?)\s?kw") is { Success: true } m1) f.enceintes[0].kW = nb(m1.Groups[1].Value);
         f.detente = t.Contains("electronique") ? Detente.electronique : t.Contains("thermostatique") ? Detente.thermostatique : Detente.nonDit;
         f.degivrage = t.Contains("gaz chauds") ? Degivrage.gazChauds : t.Contains("degivrage electrique") || t.Contains("resistances") ? Degivrage.electrique
             : t.Contains("degivrage naturel") || t.Contains("par arret") || t.Contains("degivrage par air") ? Degivrage.naturel : Degivrage.nonDit;
         f.pumpDown = t.Contains("pump down") || t.Contains("pump-down") ? true : null;
         f.condensation = t.Contains("evaporatif") ? Condensation.evaporatif : t.Contains("gas cooler") ? Condensation.gasCooler : t.Contains("a air") || t.Contains("air ") && t.Contains("condens") ? Condensation.air : Condensation.nonDit;
-        if (t.Contains("groupe de condensation")) f.architecture = Architecture.groupeCondensation;
+        if (t.Contains("thermosiphon")) f.architecture = Architecture.noyeThermosiphon;
+        else if (t.Contains("pompe") && (f.Fluide?.Famille == Famille.NH3 || t.Contains("recirculation"))) f.architecture = Architecture.pompe;
+        else if (t.Contains("groupe de condensation")) f.architecture = Architecture.groupeCondensation;
         else if (t.Contains("centrale")) f.architecture = Architecture.centrale;
         var mcp = System.Text.RegularExpressions.Regex.Match(t, @"\b(\d+|deux|trois|quatre|cinq|six)\s+compresseurs");
         if (mcp.Success) f.compresseurs = int.TryParse(mcp.Groups[1].Value, out var ncp) ? ncp : Array.IndexOf(new[] { "", "un", "deux", "trois", "quatre", "cinq", "six" }, mcp.Groups[1].Value);
         f.hpFlottante = t.Contains("hp flottante") ? true : null; f.bpFlottante = t.Contains("bp flottante") ? true : null;
         if (System.Text.RegularExpressions.Regex.Match(t, @"(\d+(?:[.,]\d+)?)\s?kg") is { Success: true } mc) f.chargeKg = nb(mc.Groups[1].Value);
+        else if (System.Text.RegularExpressions.Regex.Match(t, @"(\d+(?:[.,]\d+)?)\s?(?:t|tonnes?)\b") is { Success: true } mt) f.chargeKg = nb(mt.Groups[1].Value) * 1000;
         if (System.Text.RegularExpressions.Regex.Match(t, @"(\d+(?:[.,]\d+)?)\s?m(?:3|³)") is { Success: true } mv) f.volumeLocalM3 = nb(mv.Groups[1].Value);
         var tot = f.enceintes.Where(e => e.kW != null).Sum(e => e.kW!.Value); if (f.enceintes.Count > 0 && f.enceintes.All(e => e.kW != null)) f.kW = tot;
         return f;

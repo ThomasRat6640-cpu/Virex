@@ -16,6 +16,8 @@ public enum Niveau { ErreurCertaine, Avertissement, ControleImpossible, Conseil 
 public static class ReglesFroid
 {
     static readonly Phase[] tousEtats = Enum.GetValues<Phase>();
+    const string arr1997 = "arrêté du 16 juillet 1997 (installations de réfrigération à l'ammoniac, autorisation), version AIDA consultée le 20/11/2026";
+    const string arr2009 = "arrêté du 19 novembre 2009 (rubrique 4735, déclaration), version AIDA consultée le 20/11/2026";
     const string danfossHb = "Danfoss, Industrial Refrigeration Application Handbook Ammonia and CO2, AB13778641621700-000801 (2025.01)";
 
     static readonly List<RegleFroid> liste =
@@ -70,6 +72,25 @@ public static class ReglesFroid
             "Un séparateur d'huile est obligatoire sur les installations à évaporateurs noyés réglés par flotteur, biétagées ou en cascade.",
             Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Fabricant, null, null, [Phase.Production],
             "Copeland, AE-104 System Design, section « Oil Separators », PDF p. 10 (© 2024)", "FroidTests.SeparateurObligatoire"),
+        new("FR-NH3-PURGE", SousDomaine.Nh3, "point de purge d'une installation à l'ammoniac (huile, liquide)",
+            "Chaque point de purge a deux vannes, dont une à contrepoids (ou équivalent), et un point de captage vers un dispositif de neutralisation.",
+            Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Reglementaire, "r717", null, tousEtats, arr1997 + ", article 43", "FroidTests.Nh3Purge"),
+        new("FR-NH3-DETECTION", SousDomaine.Nh3, "salle des machines à l'ammoniac",
+            "Détecteurs d'ammoniac dans la salle des machines : premier seuil, alarme et ventilation additionnelle ; second seuil, mise à l'arrêt en sécurité.",
+            Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Reglementaire, "r717", null, tousEtats, arr1997 + ", article 42 ; " + arr2009 + ", annexe I point 4.3.1", "FroidTests.Nh3Detection"),
+        new("FR-NH3-VENTILATION", SousDomaine.Nh3, "salle des machines à l'ammoniac",
+            "La salle des machines a une ventilation mécanique, rejet loin des habitations et des sources de chaleur.",
+            Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Reglementaire, "r717", null, tousEtats, arr1997 + ", article 3", "FroidTests.Nh3Ventilation"),
+        new("FR-NH3-ARRET-URGENCE", SousDomaine.Nh3, "installation à l'ammoniac",
+            "Arrêt d'urgence indépendant de la conduite ; la mise en sécurité se commande à la main en au moins deux points opposés et signalés.",
+            Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Reglementaire, "r717", null, tousEtats, arr1997 + ", article 39 ; " + arr2009 + ", annexe I point 2.12.2 C", "FroidTests.Nh3ArretUrgence"),
+        new("FR-NH3-ICPE-4735", SousDomaine.Nh3, "installation à l'ammoniac",
+            "Le régime de la rubrique 4735 (déclaration avec contrôle, autorisation) dépend de la quantité d'ammoniac et de la capacité unitaire des récipients.",
+            Hydro.Nature.Controle, Niveau.ControleImpossible, NatureSource.Reglementaire, "r717", null, tousEtats, "nomenclature ICPE, rubrique 4735 (décret n° 2014-285 du 3 mars 2014, art. 4), relevé sur AIDA (Ineris)", "FroidTests.Nh3Icpe"),
+        new("FR-GC-STRUCTURE", SousDomaine.Nh3, "dégivrage par gaz chauds d'un évaporateur noyé",
+            "Dégivrage par gaz chauds : électrovanne liquide, électrovanne d'aspiration (ouverture douce), électrovanne gaz chauds, et évacuation du condensat par un régulateur de pression.",
+            Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Fabricant, null, null, [Phase.DegivrageVidange, Phase.DegivrageChauffe, Phase.DegivrageEgouttage],
+            danfossHb + " p. 76-78", "FroidTests.GazChaudsStructure"),
     ];
 
     const string danfossFn = "Danfoss, Fitters Notes, DKRCC.PF.000.G1.02 (10-2006)";

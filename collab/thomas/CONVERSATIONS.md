@@ -262,3 +262,9 @@ Résumé des séances, du plus ancien au plus récent.
 - Dessinée : f04 (4 compresseurs, 5 enceintes). f03 passe à 2 compresseurs en parallèle. Le régulateur de pression d'évaporation de f03
   n'est pas encore dessiné.
 - Vérifié : 443 tests ; selftest 65/0 ; hydraulique identique ; pid-reference régénérée.
+
+### 20/11/2026 — Froid B4 : ammoniac (PR thomas/froid-nh3)
+- Brique NH3 (`core/Froid/Briques/Nh3.cs`) : compresseurs en parallèle, séparateur et pot d'huile (purge à deux vannes dont une à contrepoids, captage), condenseur évaporatif, purgeur d'incondensables, réservoir HP avec double soupape, vanne de niveau, bouteille BP, pompes de recirculation ou thermosiphon, dégivrage par gaz chauds (trois électrovannes, régulateur de pression sur l'évacuation), salle des machines (détecteur, extracteur, deux arrêts d'urgence opposés). Tuyauteries en acier.
+- 6 règles : FR-NH3-PURGE (arrêté du 16/07/1997, art. 43), FR-NH3-DETECTION (art. 42 ; arrêté du 19/11/2009, 4.3.1), FR-NH3-VENTILATION (art. 3), FR-NH3-ARRET-URGENCE (art. 39 ; 2.12.2 C), FR-NH3-ICPE-4735 (contrôle impossible sans quantité ni capacité des récipients), FR-GC-STRUCTURE (Danfoss 2025.01 p. 76-78). FR-A2L-CHARGE ne s'applique plus à l'ammoniac. Quantité lue en « t » aussi.
+- Tests : 452 réussis ; selftest 0 échec ; pid-reference régénérée (symboles ajoutés seulement) ; vérificateur hydraulique identique à main.
+- À trancher par Thomas : double soupape (source non retrouvée), technologie des compresseurs et économiseur.
