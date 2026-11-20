@@ -826,7 +826,9 @@ public static partial class PidGen
                     var ps = b.port(new Ref(so.id, 1)); var cs = b.s.item(so.id)!;
                     var (ox, oy) = (Math.Round((ps.x - cs.x) / 16), Math.Round((ps.y - cs.y) / 16));
                     var mx = (ps.x + q.x) / 2; var my = (ps.y + q.y) / 2;
-                    var places = new List<CGPoint> { new(ps.x + ox * 38, ps.y + oy * 30), new(mx, my), new(ps.x + ox * 70, ps.y + oy * 50) };
+                    var places = new List<CGPoint>();
+                    foreach (var k in new[] { 38.0, 22, 26, 30, 34, 46, 54, 70 }) foreach (var dyy in new[] { 0.0, -11, -22 }) places.Add(new(ps.x + ox * k, ps.y + oy * k * 0.8 + dyy));
+                    places.Add(new(mx, my));
                     foreach (var dx in new[] { 0.0, 40, -40, 80, -80, 120, -120 }) foreach (var dy in new[] { 0.0, 30, -30, 60, -60, 90, -90 }) places.Add(new(mx + dx, my + dy));
                     // Première place libre où les deux liaisons (sonde, servomoteur) ne passent sur rien ; sinon la première place libre
                     (UUID rg, int pS, int pV)? choix = null; CGPoint? repli = null;
@@ -853,12 +855,14 @@ public static partial class PidGen
             var gens = libres.Where(it => (it.kind == SymbolKind.chaudiere || it.kind == SymbolKind.pac || it.kind == SymbolKind.groupeFroid) && it.kind.ports.Count > 2).ToList();
             if (gens.Count == 0 && sondes.Count == 0 && aCentral.Count == 0) { relier(); return; }
             // Régulateur central en périphérie, au-dessus de tout ; la sonde extérieure à sa droite ; faisceau par la gauche des générateurs
-            var haut = b.s.items.Max(i => i.y + SchemaGeo.extent(i).height) + 70;
             var tous = gens.Concat(sondes).Concat(aCentral.Select(r => b.s.item(r.id)!)).ToList();
-            var xg = tous.Min(g => g.x - SchemaGeo.extent(g).width) - 30;
-            var rc = b.put(SymbolKind.regulateur, xg + 40, haut, label: "Régulation");
+            // Régulateur central en périphérie gauche, à la hauteur du générateur le plus haut (il n'allonge pas le schéma vers le haut)
+            var gauche = b.s.items.Min(i => i.x - SchemaGeo.extent(i).width);
+            var xg = Math.Min(tous.Min(g => g.x - SchemaGeo.extent(g).width), gauche) - 30;
+            var haut = (gens.Count > 0 ? gens.Max(g => g.y + SchemaGeo.extent(g).height) : tous.Max(g => g.y)) + 20;
+            var rc = b.put(SymbolKind.regulateur, xg - 40, haut, label: "Régulation");
             // Sonde extérieure au-dessus du régulateur : les liaisons vers le schéma partent par les autres côtés sans la croiser
-            var se = b.put(SymbolKind.sonde, xg + 40, haut + 60, rot: 180, label: "S ext");
+            var se = b.put(SymbolKind.sonde, xg - 40, haut + 60, rot: 180, label: "S ext");
             b.link(new Ref(rc, 3), new Ref(se, 1), PipeRole.signal);
             int k2 = 0;
             foreach (var g in tous.OrderBy(g => g.y)) {

@@ -94,6 +94,8 @@ public sealed class SchemaItem
     public string reglages = "";
     /// Position du repère (centre du texte) par rapport au symbole, posée par Reperes.placer ; null = position par défaut de l'interface.
     public double? repereX, repereY;
+    /// Batterie dans un caisson de CTA : la flèche d'air est celle du caisson, pas la sienne.
+    public bool sansFleche;
     public SchemaItem(SymbolKind kind, double x, double y, int rotation = 0, string label = "", double dp = 0, double? kvs = null, bool mirror = false, double puissance = 0, double deltaT = 0, string info = "")
     { this.kind = kind; this.x = x; this.y = y; this.rotation = rotation; this.label = label; this.dp = dp; this.kvs = kvs; this.mirror = mirror; this.puissance = puissance; this.deltaT = deltaT; this.info = info; }
     /// Terminal : reçoit un débit fixé par sa puissance.
@@ -156,7 +158,7 @@ public static class Pid
         ["items"] = new JsonArray(s.items.Select(i => (JsonNode)new JsonObject {
             ["id"] = i.id, ["kind"] = i.kind.rawValue, ["x"] = i.x, ["y"] = i.y, ["rotation"] = i.rotation, ["label"] = i.label, ["dp"] = i.dp,
             ["kvs"] = i.kvs, ["mirror"] = i.mirror, ["puissance"] = i.puissance, ["deltaT"] = i.deltaT, ["info"] = i.info,
-            ["pAmont"] = i.pAmont, ["pAval"] = i.pAval, ["reglages"] = i.reglages, ["repereX"] = i.repereX, ["repereY"] = i.repereY, ["repere"] = Reperes.texte(i), ["nomenclature"] = Reperes.enNomenclature(i) }).ToArray()),
+            ["pAmont"] = i.pAmont, ["pAval"] = i.pAval, ["reglages"] = i.reglages, ["repereX"] = i.repereX, ["repereY"] = i.repereY, ["repere"] = Reperes.texte(i), ["nomenclature"] = Reperes.enNomenclature(i), ["sansFleche"] = i.sansFleche }).ToArray()),
         ["pipes"] = new JsonArray(s.pipes.Select(p => (JsonNode)new JsonObject {
             ["id"] = p.id, ["from"] = p.from, ["fromPort"] = p.fromPort, ["to"] = p.to, ["toPort"] = p.toPort, ["label"] = p.label, ["role"] = p.role.rawValue,
             ["materiau"] = p.materiau, ["dn"] = p.dn, ["longueur"] = p.longueur, ["puissance"] = p.puissance, ["deltaT"] = p.deltaT, ["debitManuel"] = p.debitManuel,
@@ -186,7 +188,7 @@ public static class Pid
                 var k = SymbolKind.from(S(n["kind"], "")); if (k == null) continue;
                 s.items.Add(new SchemaItem(k, D(n["x"], 0), D(n["y"], 0), I(n["rotation"], 0), S(n["label"], ""), D(n["dp"], 0), DN(n["kvs"]),
                                            B(n["mirror"], false), D(n["puissance"], 0), D(n["deltaT"], 0), S(n["info"], ""))
-                    { id = S(n["id"], newUUID()), pAmont = D(n["pAmont"], 0), pAval = D(n["pAval"], 0), reglages = S(n["reglages"], ""), repereX = DN(n["repereX"]), repereY = DN(n["repereY"]) });
+                    { id = S(n["id"], newUUID()), pAmont = D(n["pAmont"], 0), pAval = D(n["pAval"], 0), reglages = S(n["reglages"], ""), repereX = DN(n["repereX"]), repereY = DN(n["repereY"]), sansFleche = B(n["sansFleche"], false) });
             }
         if (o["pipes"] is JsonArray ps)
             foreach (var n in ps.OfType<JsonObject>())

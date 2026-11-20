@@ -157,8 +157,8 @@ public sealed partial class SymbolKind
         [Prim.poly([new CGPoint(-30.0, -22.0), new CGPoint(30.0, -22.0), new CGPoint(30.0, 22.0), new CGPoint(-30.0, 22.0)], true, false), Prim.line(new CGPoint(-30.0, -22.0), new CGPoint(-9.0, -6.6)), Prim.line(new CGPoint(9.0, 6.6), new CGPoint(30.0, 22.0)), Prim.line(new CGPoint(-22.0, -30.0), new CGPoint(-22.0, -22.0)), Prim.line(new CGPoint(22.0, -30.0), new CGPoint(22.0, -22.0)), Prim.text("−", new CGPoint(0.0, 0.0), 14.0), Prim.line(new CGPoint(18.0, 27.0), new CGPoint(-18.0, 27.0)), Prim.poly([new CGPoint(-18.0, 27.0), new CGPoint(-12.0, 30.0), new CGPoint(-12.0, 24.0)], true, true)]);
     /// Caisson de CTA : cadre qui regroupe les batteries d'une même CTA (CTA 4 tubes : froide et chaude accolées, dans le sens de l'air).
     public static readonly SymbolKind caissonCTA = new("caissonCTA", "Caisson de CTA", "CTA", "Production et émission",
-        new CGSize(80.0, 40.0), [], 0.0, null,
-        [Prim.poly([new CGPoint(-80.0, -40.0), new CGPoint(80.0, -40.0), new CGPoint(80.0, 40.0), new CGPoint(-80.0, 40.0)], true, false)]);
+        new CGSize(110.0, 52.0), [], 0.0, null,
+        [Prim.poly([new CGPoint(-110.0, -52.0), new CGPoint(110.0, -52.0), new CGPoint(110.0, 52.0), new CGPoint(-110.0, 52.0)], true, false), Prim.line(new CGPoint(-80.0, 44.0), new CGPoint(80.0, 44.0)), Prim.poly([new CGPoint(80.0, 44.0), new CGPoint(72.0, 48.0), new CGPoint(72.0, 40.0)], true, true)]);
     public static readonly SymbolKind groupeFroid = new("groupeFroid", "Groupe froid, refroidisseur d'eau", "GF", "Froid",
         new CGSize(34.0, 26.0), [new CGPoint(-16.0, -26.0), new CGPoint(16.0, -26.0)], 35.0, null,
         [Prim.poly([new CGPoint(-34.0, -20.0), new CGPoint(34.0, -20.0), new CGPoint(34.0, 26.0), new CGPoint(-34.0, 26.0)], true, false), Prim.line(new CGPoint(-34.0, 3.0), new CGPoint(34.0, 3.0)), Prim.line(new CGPoint(-16.0, -26.0), new CGPoint(-16.0, -20.0)), Prim.line(new CGPoint(16.0, -26.0), new CGPoint(16.0, -20.0)), Prim.text("EVAP", new CGPoint(0.0, -8.5), 6.0), Prim.text("COND", new CGPoint(0.0, 14.5), 6.0)]);

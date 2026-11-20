@@ -366,12 +366,12 @@ public sealed class Chaud
         if (ci.nombre == 1)
         {
             // Une seule batterie : chaque chandelle monte droit du rail à la batterie, avec tous les organes du départ dessus
-            var dep1 = piquer(cx);
+            var dep1 = piquer(cx + Briques.entraxeBatterie);   // aller à droite, retour à gauche : la paire tient dans la place du départ
             List<Org> av = [new Org.o(SymbolKind.vanne)];
             if (ci.pompe == true) av.AddRange([.. pompeEtClapet($"P {k}", ci.pompeDouble, false), new Org.o(SymbolKind.vanne)]);
             av.AddRange(plusA);
             var (_, nR1) = Briques.batterie(b, froid, cx + Briques.entraxeBatterie / 2, yA, yR, A, R, nom, kWun, froid ? 5 : dT, kWun > 0 ? $"{Fmt.n(kWun, 1)} kW" : "puissance à calculer",
-                avant: av, apresRetour: plusR, depuisAller: dep1);
+                avant: av, apresRetour: plusR, depuisAller: dep1, allerADroite: true);
             rN.Add(nR1);
             return cx + Briques.entraxeBatterie + 110;
         }
@@ -391,10 +391,10 @@ public sealed class Chaud
         List<UUID> rails = [];
         for (int i = 0; i < ci.nombre; i++)
         {
-            var (nA, nR) = Briques.batterie(b, froid, xb, yRA, yRR, A, R, ci.nombre > 1 ? $"{nom} {i + 1}" : nom, kWun, froid ? 5 : dT, kWun > 0 ? $"{Fmt.n(kWun, 1)} kW" : "puissance à calculer");
+            var (nA, nR) = Briques.batterie(b, froid, xb, yRA, yRR, A, R, ci.nombre > 1 ? $"{nom} {i + 1}" : nom, kWun, froid ? 5 : dT, kWun > 0 ? $"{Fmt.n(kWun, 1)} kW" : "puissance à calculer", allerADroite: true);
             b.link(prevA, new Ref(nA, 0), A); prevA = new Ref(nA, 0);
             rails.Add(nR);
-            xb += 180;
+            xb += 300;
         }
         // Retour : du dernier piquage vers la descente (les piquages se suivent de droite à gauche)
         for (int i = rails.Count - 1; i > 0; i--) b.link(new Ref(rails[i], 0), new Ref(rails[i - 1], 0), R);
