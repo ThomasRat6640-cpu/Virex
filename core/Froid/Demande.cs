@@ -27,9 +27,12 @@ public static class Demande
         if (indirect && !dx) return new(true, true, true, fluide, code, []);
         // Ce que le générateur de froid ne sait pas encore dessiner (briques à venir : DX multi-postes, NH3, CO2, tunnels…)
         var manque = new List<string>();
-        if (fluide?.Famille == Famille.CO2) manque.Add("CO2");
-        if (a(t, "cascade")) manque.Add("cascade");
-        if (a(t, "transcritique", "booster", "flash gas", "compression parallele", "ejecteur")) manque.Add("CO2 transcritique, booster");
+        var co2 = fluide?.Famille == Famille.CO2 || a(t, "co2", "r744");
+        var cascadeNh3Co2 = a(t, "cascade") && fluide?.Famille == Famille.NH3 && co2;
+        var booster = co2 && a(t, "transcritique", "booster");
+        if (co2 && !cascadeNh3Co2 && !booster) manque.Add("CO2 hors cascade NH3/CO2 et hors transcritique booster");
+        if (a(t, "cascade") && !cascadeNh3Co2) manque.Add("cascade autre que NH3/CO2");
+        if (a(t, "ejecteur")) manque.Add("éjecteurs");
         if (fluide?.Famille != Famille.NH3 && a(t, "tunnel", "surgelation", "entrepot")) manque.Add("tunnel ou entrepôt");
         if (a(t, "spirale", "plaques")) manque.Add("congélateur à plaques ou spirale");
         if (fluide?.Famille != Famille.NH3 && a(t, "thermosiphon", "noye", "bouteille bp", "bouteille separatrice")) manque.Add("évaporateurs noyés ou pompés hors ammoniac");

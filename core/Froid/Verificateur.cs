@@ -93,6 +93,34 @@ public static class VerificateurFroid
                     C("FR-GC-STRUCTURE", Niveau.ErreurCertaine, ev, $"{ev.label} : dégivrage par gaz chauds {(nEv < 3 ? $"avec {nEv} électrovanne{(nEv > 1 ? "s" : "")} (liquide, aspiration, gaz chauds : trois)" : "sans régulateur de pression sur l'évacuation du condensat")}.", Phase.DegivrageChauffe);
             }
 
+        // CO2 (transcritique, ou côté utilisation d'une cascade) : pression à l'arrêt, soupapes, détection ; structure du transcritique
+        var co2 = fluide?.Famille == Famille.CO2 || s.items.Any(i => i.kind == SymbolKind.echangeur && i.label.StartsWith("Échangeur cascade"));
+        if (co2)
+        {
+            if (!s.items.Any(i => Assistant.norm(i.label).Contains("groupe de maintien")))
+                C("FR-CO2-ARRET-PRESSION", Niveau.Avertissement, null, "CO2 : pas de groupe de maintien de la pression à l'arrêt (sinon, installation calculée pour la pression d'équilibre à l'ambiance).", Phase.Arret);
+            foreach (var so in s.items.Where(i => (i.kind == SymbolKind.soupape || i.kind == SymbolKind.doubleSoupape) && (fluide?.Famille == Famille.CO2 || i.label.Contains("CO2"))))
+            {
+                var ph = s.pipes.Where(p => p.from == so.id || p.to == so.id).Select(p => topo.phases.TryGetValue(p.id, out var x) ? x : (PhaseFluide?)null).FirstOrDefault();
+                var info = Assistant.norm(so.info ?? "");
+                if (ph == PhaseFluide.LiquideHP && !info.Contains("interne"))
+                    C("FR-CO2-SOUPAPE", Niveau.Avertissement, so, $"{so.label} : soupape sur le liquide rejetant dehors (neige carbonique) : décharge dans le circuit, au-dessus de 5,2 bar.");
+                else if (ph != PhaseFluide.LiquideHP && !info.Contains("atmosphere") && !info.Contains("interne"))
+                    C("FR-CO2-SOUPAPE", Niveau.Avertissement, so, $"{so.label} : rejet côté vapeur non dit : sans conduite, directement à l'atmosphère (neige carbonique dans une conduite longue).");
+            }
+            if (!s.items.Any(i => i.kind == SymbolKind.detecteurGaz && Assistant.norm(i.info ?? "").Contains("co2")))
+                C("FR-CO2-DETECTION", Niveau.Avertissement, null, "CO2 : pas de détecteur de fuite permanent avec alarme.");
+        }
+        if (f?.architecture == Architecture.booster)
+        {
+            var manque = new List<string>();
+            if (!s.items.Any(i => Assistant.norm(i.label).StartsWith("gas cooler"))) manque.Add("gas cooler");
+            if (!s.items.Any(i => i.label == "VHP")) manque.Add("vanne haute pression");
+            if (!s.items.Any(i => Assistant.norm(i.label).StartsWith("reservoir flash"))) manque.Add("réservoir flash");
+            if (!s.items.Any(i => i.label == "VFG" || i.label == "CPP")) manque.Add("vanne de gaz flash ou compresseur parallèle");
+            if (manque.Count > 0) C("FR-TC-STRUCTURE", Niveau.ErreurCertaine, null, $"CO2 transcritique : manque {string.Join(", ", manque)}.");
+        }
+
         var phases = Etats.phases(s, f);
         // Pump-down demandé : électrovanne liquide et pressostat BP qui commande le compresseur
         if (f?.pumpDown == true)
@@ -130,7 +158,7 @@ public static class VerificateurFroid
             if (eg != null && bulbe != null && !(eg.id != bulbe.id && liaisons(eg.id).Any(p => autre(p, eg.id)?.id == bulbe.id)))
                 C("FR-DX-EGALISATION", Niveau.ErreurCertaine, dt, $"{dt.label} : égalisation externe pas raccordée juste après le bulbe.", Phase.Production);
         }
-        foreach (var de in s.items.Where(i => i.kind == SymbolKind.detendeurElec))
+        foreach (var de in s.items.Where(i => i.kind == SymbolKind.detendeurElec && i.label is not ("VHP" or "VFG")))
         {
             var amont = liaisons(de.id).Where(p => (p.to == de.id && p.toPort == 0) || (p.from == de.id && p.fromPort == 0)).Select(p => autre(p, de.id)).FirstOrDefault();
             if (amont?.kind != SymbolKind.filtre && amont?.kind != SymbolKind.deshydrateur)

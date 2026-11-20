@@ -25,6 +25,7 @@ public sealed class FicheFroid
     public string? fluide;                 // id de Fluides.tous, ou null (non dit)
     public string? fluideInconnu;          // code écrit mais absent de la table
     public Architecture architecture = Architecture.nonDit;
+    public bool parallele;   // CO2 transcritique : compression parallèle
     public List<Enceinte> enceintes = [];
     public Detente detente = Detente.nonDit;
     public Degivrage degivrage = Degivrage.nonDit;
@@ -88,7 +89,8 @@ public sealed class FicheFroid
             if (seg.Contains("meuble"))
             {
                 var neg = seg.Contains("negati") || seg.Contains("surgel");
-                for (int q = 0; q < Math.Max(1, combien); q++) f.enceintes.Add(new Enceinte { type = neg ? TypeEnceinte.meubleNegatif : TypeEnceinte.meublePositif, nom = seg.Trim() });
+                var mkm = System.Text.RegularExpressions.Regex.Match(seg, @"(\d+(?:[.,]\d+)?)\s?kw");
+                for (int q = 0; q < Math.Max(1, combien); q++) f.enceintes.Add(new Enceinte { type = neg ? TypeEnceinte.meubleNegatif : TypeEnceinte.meublePositif, nom = seg.Trim(), kW = mkm.Success ? nb(mkm.Groups[1].Value) / Math.Max(1, combien) : null });
                 continue;
             }
             TypeEnceinte? ty = seg.Contains("surgelation") ? TypeEnceinte.tunnelSurgelation : seg.Contains("tunnel") ? TypeEnceinte.tunnelRefroidissement : seg.Contains("entrepot") ? (seg.Contains("negati") ? TypeEnceinte.negative : TypeEnceinte.positive) : seg.Contains("negative") ? TypeEnceinte.negative : seg.Contains("positive") ? TypeEnceinte.positive : seg.Contains(" sas") || seg.StartsWith("sas") ? TypeEnceinte.sas
@@ -113,9 +115,13 @@ public sealed class FicheFroid
         f.detente = t.Contains("electronique") ? Detente.electronique : t.Contains("thermostatique") ? Detente.thermostatique : Detente.nonDit;
         f.degivrage = t.Contains("gaz chauds") ? Degivrage.gazChauds : t.Contains("degivrage electrique") || t.Contains("resistances") ? Degivrage.electrique
             : t.Contains("degivrage naturel") || t.Contains("par arret") || t.Contains("degivrage par air") ? Degivrage.naturel : Degivrage.nonDit;
+        f.parallele = t.Contains("compression parallele") || t.Contains("compresseur parallele");
+        f.recuperation = t.Contains("recuperation de chaleur") ? true : null;
         f.pumpDown = t.Contains("pump down") || t.Contains("pump-down") ? true : null;
         f.condensation = t.Contains("evaporatif") ? Condensation.evaporatif : t.Contains("gas cooler") ? Condensation.gasCooler : t.Contains("a air") || t.Contains("air ") && t.Contains("condens") ? Condensation.air : Condensation.nonDit;
-        if (t.Contains("thermosiphon")) f.architecture = Architecture.noyeThermosiphon;
+        if (t.Contains("transcritique") || t.Contains("booster")) f.architecture = Architecture.booster;
+        else if (t.Contains("cascade")) f.architecture = Architecture.cascade;
+        else if (t.Contains("thermosiphon")) f.architecture = Architecture.noyeThermosiphon;
         else if (t.Contains("pompe") && (f.Fluide?.Famille == Famille.NH3 || t.Contains("recirculation"))) f.architecture = Architecture.pompe;
         else if (t.Contains("groupe de condensation")) f.architecture = Architecture.groupeCondensation;
         else if (t.Contains("centrale")) f.architecture = Architecture.centrale;

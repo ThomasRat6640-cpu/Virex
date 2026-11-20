@@ -17,10 +17,11 @@ public static class BriqueNh3
 
     public static (Schema, PidGen.SchemaGenerator.Comprehension) dessiner(FicheFroid f, string nom, PidGen.SchemaGenerator.Comprehension c)
     {
+        var cascade = f.architecture == Architecture.cascade;   // cascade NH3/CO2 : l'ammoniac condense le CO2 dans l'échangeur cascade
         var b = new B(new Schema(nom) { kind = SchemaKind.frigorifique, fluide = "r717" });
         var ench = f.enceintes.Count > 0 ? f.enceintes : [new Enceinte()];
         var pompe = f.architecture != Architecture.noyeThermosiphon;
-        var gazChauds = f.degivrage == Degivrage.gazChauds;
+        var gazChauds = f.degivrage == Degivrage.gazChauds && !cascade;   // pas de gaz chauds d'ammoniac dans les évaporateurs à CO2
         var P = f.kW ?? 0;
         var nCp = Math.Max(1, f.compresseurs ?? 2);
         if (f.compresseurs == null) c.hypotheses.Add("Nombre de compresseurs non dit : 2 dessinés (à préciser).");
@@ -67,14 +68,46 @@ public static class BriqueNh3
         var (lv, xl, _) = b.chaine(new Ref(nDs, 0), res.x + 50, res.y - 30, Dir.droite, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanneFlotteur, "Vanne de niveau")], L, pas: 46);
 
         // 2. Bouteille séparatrice BP : gaz vers les compresseurs, liquide vers les pompes (ou par gravité), retour humide
-        var xb = xl + 120;
-        var bt = b.put(SymbolKind.bouteilleBP, xb, 250, label: "Bouteille BP");
-        var pin = b.port(new Ref(bt, 1));
-        var nIn = b.noeud(pin.x - 30, pin.y); b.link(lv, new Ref(nIn, 0), L); b.link(new Ref(nIn, 0), new Ref(bt, 1), PipeRole.liquide);
-        var ptop = b.port(new Ref(bt, 0));
-        var nTop = b.noeud(ptop.x, 415); b.link(new Ref(bt, 0), new Ref(nTop, 0), BP);   // gaz de la bouteille vers les compresseurs, au-dessus du pot d'huile
-        var nTopG = b.noeud(xProd + 30, 415); b.link(new Ref(nTop, 0), new Ref(nTopG, 0), BP);
-        var nTopB = b.noeud(xProd + 30, yA - 60); b.link(new Ref(nTopG, 0), new Ref(nTopB, 0), BP); b.link(new Ref(nTopB, 0), new Ref(nAsp[^1], 0), BP);
+        double xb, xSalle; UUID bt;
+        if (!cascade)
+        {
+            xb = xl + 120; xSalle = xb;
+            bt = b.put(SymbolKind.bouteilleBP, xb, 250, label: "Bouteille BP");
+            var pin = b.port(new Ref(bt, 1));
+            var nIn = b.noeud(pin.x - 30, pin.y); b.link(lv, new Ref(nIn, 0), L); b.link(new Ref(nIn, 0), new Ref(bt, 1), PipeRole.liquide);
+            var ptop = b.port(new Ref(bt, 0));
+            var nTop = b.noeud(ptop.x, 415); b.link(new Ref(bt, 0), new Ref(nTop, 0), BP);   // gaz de la bouteille vers les compresseurs, au-dessus du pot d'huile
+            var nTopG = b.noeud(xProd + 30, 415); b.link(new Ref(nTop, 0), new Ref(nTopG, 0), BP);
+            var nTopB = b.noeud(xProd + 30, yA - 60); b.link(new Ref(nTopG, 0), new Ref(nTopB, 0), BP); b.link(new Ref(nTopB, 0), new Ref(nAsp[^1], 0), BP);
+        }
+        else
+        {
+            // Échangeur cascade : l'ammoniac s'évapore côté gauche (entrée liquide en bas, vapeur en haut vers les compresseurs),
+            // le CO2 se condense côté droit (vapeur en haut, liquide en bas vers le séparateur CO2)
+            var xe = xl + 110; xSalle = xe;
+            var ec = b.put(SymbolKind.echangeur, xe, 330, label: "Échangeur cascade", info: "évaporateur de l'ammoniac, condenseur du CO2");
+            var e1 = b.port(new Ref(ec, 1));
+            var nE1 = b.noeud(e1.x - 40, e1.y); b.link(lv, new Ref(nE1, 0), L, bend: e1.x - 40); b.link(new Ref(nE1, 0), new Ref(ec, 1), L);
+            var e0 = b.port(new Ref(ec, 0));
+            var nE0 = b.noeud(e0.x - 15, e0.y); b.link(new Ref(ec, 0), new Ref(nE0, 0), BP);
+            var nTop = b.noeud(e0.x - 15, 415); b.link(new Ref(nE0, 0), new Ref(nTop, 0), BP);
+            var nTopG = b.noeud(xProd + 30, 415); b.link(new Ref(nTop, 0), new Ref(nTopG, 0), BP);
+            var nTopB = b.noeud(xProd + 30, yA - 60); b.link(new Ref(nTopG, 0), new Ref(nTopB, 0), BP); b.link(new Ref(nTopB, 0), new Ref(nAsp[^1], 0), BP);
+            xb = xe + 170;
+            bt = b.put(SymbolKind.bouteilleBP, xb, 250, label: "Séparateur CO2", info: "séparateur de liquide du CO2 (côté utilisation)");
+            var e3 = b.port(new Ref(ec, 3)); var pin = b.port(new Ref(bt, 1));
+            var nE3 = b.noeud(e3.x + 30, e3.y); b.link(new Ref(ec, 3), new Ref(nE3, 0), L);
+            var nE3b = b.noeud(e3.x + 30, pin.y); b.link(new Ref(nE3, 0), new Ref(nE3b, 0), L); b.link(new Ref(nE3b, 0), new Ref(bt, 1), L);
+            var e2 = b.port(new Ref(ec, 2)); var ptop = b.port(new Ref(bt, 0));
+            var nV1 = b.noeud(ptop.x, 400); b.link(new Ref(bt, 0), new Ref(nV1, 0), BP);
+            var nV2 = b.noeud(e2.x + 60, 400); b.link(new Ref(nV1, 0), new Ref(nV2, 0), BP);
+            var nV3 = b.noeud(e2.x + 60, e2.y); b.link(new Ref(nV2, 0), new Ref(nV3, 0), BP); b.link(new Ref(nV3, 0), new Ref(ec, 2), BP);
+            // Pression à l'arrêt : groupe de maintien ; soupape côté vapeur, rejet direct à l'atmosphère (Danfoss 2025.01, PDF p. 157 et 159)
+            var so = b.put(SymbolKind.soupape, ptop.x + 50, 440, label: "Soupape CO2", info: "côté vapeur, rejet direct à l'atmosphère");
+            b.link(new Ref(nV1, 0), new Ref(so, 0), BP);
+            b.put(SymbolKind.groupeFroid, xb + 110, 420, label: "Groupe de maintien", info: "groupe auxiliaire de maintien de la pression du CO2 à l'arrêt");
+            b.put(SymbolKind.detecteurGaz, xb + 70, 330, label: "DG2", info: "détecteur de CO2 avec alarme");
+        }
         var pbas = b.port(new Ref(bt, 3));
         var nBas = b.noeud(pbas.x, pbas.y - 60); b.link(new Ref(bt, 3), new Ref(nBas, 0), L);
         Ref alim;
@@ -129,7 +162,7 @@ public static class BriqueNh3
             var (h, _, yFin) = b.chaine(new Ref(nT, 0), x, yL, Dir.haut, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.electrovanne, $"EV{k2}.1"), new Org.o(SymbolKind.vanne, $"VR{k2}"), new Org.te($"drain{k2}")], L, pas: 44);
             foreach (var it in b.s.items.Skip(nb0)) { if (it.label == $"EV{k2}.1") it.info = "électrovanne d'alimentation en liquide"; if (it.label == $"VR{k2}") it.info = "vanne de réglage"; }
             var yEv = yFin + 44 + 30;
-            var ev = b.put(SymbolKind.evaporateurPlafonnier, x + 22, yEv, kW: e.kW ?? 0);
+            var ev = b.put(SymbolKind.evaporateurPlafonnier, x + 22, yEv, kW: (e.kW ?? 0) / Math.Max(1, e.evaporateurs));
             b.link(h, new Ref(ev, 0), L);
             var xr = x + 44;
             var nO = b.noeud(xr, yEv - 30 - 30); b.link(new Ref(ev, 1), new Ref(nO, 0), PipeRole.aspiration);
@@ -152,7 +185,7 @@ public static class BriqueNh3
             var sd = b.put(SymbolKind.sonde, x + 22 - 36, yEv + 6, rot: 90, label: $"SD{++nSd}", info: "sonde de dégivrage");
             var xc = x + 22; var yc = yEv + 34;
             var nomE = BriqueDx.nomEnceinte(e, k2) + (e.evaporateurs > 1 ? $" — évaporateur {j + 1}" : "");
-            b.s.items.Insert(0, new SchemaItem(SymbolKind.enceinte, xc, yc, label: nomE, info: e.kW is double kw ? $"{Fmt.n(kw, 1)} kW" : "puissance à calculer"));
+            b.s.items.Insert(0, new SchemaItem(SymbolKind.enceinte, xc, yc, label: nomE, info: e.kW is double kw ? $"{Fmt.n(kw / Math.Max(1, e.evaporateurs), 1)} kW" : "puissance à calculer"));
             var sa = b.put(SymbolKind.sonde, xc - 90, yc + 50, rot: 180, label: $"SA{k2}", info: "sonde d'ambiance");
             if (e.type is not (TypeEnceinte.meublePositif or TypeEnceinte.meubleNegatif)) b.put(SymbolKind.alarmePersonne, xc - 90, yc - 50, label: $"APE{k2}", info: "alarme personne enfermée");
             if (e.type is TypeEnceinte.negative or TypeEnceinte.tunnelSurgelation)
@@ -170,7 +203,7 @@ public static class BriqueNh3
         for (int i = 0; i + 1 < tri.Count; i++) b.link(new Ref(tri[i], 0), new Ref(tri[i + 1], 0), PipeRole.aspiration);
 
         // 4. Salle des machines : cadre, détection d'ammoniac, ventilation, deux arrêts d'urgence
-        var xm = (80 + xb) / 2; var wm = SymbolKind.salleMachines.half.width;
+        var xm = (80 + xSalle) / 2; var wm = SymbolKind.salleMachines.half.width;
         b.s.items.Insert(0, new SchemaItem(SymbolKind.salleMachines, xm, 360, label: "Salle des machines", info: "limite de la salle des machines"));
         b.put(SymbolKind.detecteurGaz, xm - 60, 470, label: "DG1", info: "détecteur d'ammoniac : alarme, ventilation additionnelle, mise en sécurité");
         b.put(SymbolKind.extracteur, xm + 60, 470, label: "EXT1", info: "extracteur de ventilation de la salle des machines");
@@ -183,6 +216,7 @@ public static class BriqueNh3
         c.lignes.Add($"Installation à l'ammoniac, {(pompe ? "noyée par pompes de recirculation" : "noyée par thermosiphon")}{(P > 0 ? $", {Fmt.n(P, 0)} kW" : ", puissance à calculer")} : {nCp} compresseurs en parallèle, séparateur d'huile et pot d'huile (purge à deux vannes dont une à contrepoids, captage), condenseur évaporatif, purgeur d'incondensables, réservoir HP avec double soupape, vanne de niveau, bouteille séparatrice BP");
         c.lignes.Add("Salle des machines : détection d'ammoniac, ventilation, deux arrêts d'urgence ; tuyauteries en acier");
         foreach (var (e, i) in ench.Select((e, i) => (e, i))) c.lignes.Add($"{BriqueDx.nomEnceinte(e, i + 1)} : évaporateur noyé, électrovanne de liquide, vanne de réglage, électrovanne d'aspiration humide{(gazChauds ? ", gaz chauds (électrovanne à ouverture douce) et évacuation des condensats par régulateur de pression de dégivrage" : "")}");
+        if (cascade) c.lignes.Add("Cascade : l'ammoniac reste dans la salle des machines et condense le CO2 dans l'échangeur cascade ; le CO2 est pompé vers les évaporateurs ; groupe de maintien de pression à l'arrêt, soupape CO2 côté vapeur, détecteur de CO2");
         c.hypotheses.Add("Compresseurs : technologie à préciser (vis, piston) ; économiseur non dessiné.");
         return (b.s, c);
     }

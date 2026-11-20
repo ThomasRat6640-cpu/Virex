@@ -491,7 +491,7 @@ public static partial class PidGen
                 if (c.froid?.Reconnu == true)
                 {
                     var ff = Froid.FicheFroid.depuisTexte(Assistant.norm(System.Text.RegularExpressions.Regex.Replace(texte, @"(?<![\w])-\s?(\d)", "moins$1")));
-                    b.s = ff.Fluide?.Famille == Froid.Famille.NH3 ? Froid.BriqueNh3.dessiner(ff, b.s.name, c).Item1 : Froid.BriqueDx.dessiner(ff, b.s.name, c).Item1;
+                    b.s = ff.architecture == Froid.Architecture.booster ? Froid.BriqueCo2.booster(ff, b.s.name, c).Item1 : ff.Fluide?.Famille == Froid.Famille.NH3 || ff.architecture == Froid.Architecture.cascade ? Froid.BriqueNh3.dessiner(ff, b.s.name, c).Item1 : Froid.BriqueDx.dessiner(ff, b.s.name, c).Item1;
                 }
             } else if (c.production == Production.groupeFroid) {
                 b.s.fluide = "mpg30";
