@@ -104,6 +104,10 @@ public static class ReglesFroid
             "Transcritique : gas cooler, vanne haute pression, réservoir flash ; la vapeur du réservoir repart par une vanne de gaz flash vers l'aspiration MT ou par un compresseur parallèle.",
             Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Fabricant, "r744", Froid.Architecture.booster, [Phase.Production],
             "Hussmann, système transcritique au CO2, 3182569_G (juin 2026) p. 8 ; Danfoss, AK-PC 782A, BC245386497365fr-000101 (2023.12), § 5.7.6 et 5.7.9", "FroidTests.TranscritiqueStructure"),
+        new("FR-AC-CELLULE", SousDomaine.ChambresFroides, "chambre à atmosphère contrôlée",
+            "Cellule étanche : soupape de surpression (le rinçage à l'azote chasse le CO2 par elle) et mesure régulière de l'oxygène et du CO2.",
+            Hydro.Nature.Controle, Niveau.Avertissement, NatureSource.Fabricant, null, null, [Phase.Production],
+            "Storex (Hundredrex b.v.), « Explanation of CA storage » V1, PDF p. 9 (page 8 sur 23)", "FroidTests.AtmosphereControleeCellule"),
     ];
 
     const string danfossFn = "Danfoss, Fitters Notes, DKRCC.PF.000.G1.02 (10-2006)";

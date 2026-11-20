@@ -401,4 +401,46 @@ public class FroidTests
         retirer(s, i => i.label == "VFG" || i.label == "CPP");
         Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-TC-STRUCTURE" && x.Message.Contains("gaz flash"));
     }
+
+    /// Froid indirect : le réseau d'eau glycolée est dessiné par les briques hydrauliques, une batterie par zone ou par chambre.
+    [Theory]
+    [InlineData("f07a-tunnel-chocolat-indirect")]
+    [InlineData("f13-groupe-glycol-r290")]
+    public void FichesIndirectes(string nom)
+    {
+        var (s, c) = generer(Fiche(nom));
+        Assert.Equal(SchemaKind.hydraulique, s.kind);
+        Assert.Single(s.items, i => i.kind == SymbolKind.groupeFroid);
+        Assert.Equal(3, s.items.Count(i => i.kind == SymbolKind.batterieFroide));
+        Assert.Equal(3, s.items.Count(i => i.kind == SymbolKind.vanne2VMot));
+        Assert.DoesNotContain(Virex.Core.Hydro.Verificateur.verifier(s), x => x.Gravite == Virex.Core.Hydro.Gravite.Bloquant);
+        var p = Virex.Core.Hydro.Dessin.mesurer(s);
+        Assert.Equal(0, p.diagonales); Assert.Equal(0, p.chevauchements); Assert.Equal(0, p.tuyauxSurOrgane);
+        Assert.StartsWith("Froid indirect", c.lignes[0]);
+        if (nom.StartsWith("f13")) Assert.Contains(c.hypotheses, h => h.Contains("inflammable"));
+    }
+
+    /// Atmosphère contrôlée et tunnel de refroidissement en détente directe : dessinés, sans erreur certaine.
+    [Theory]
+    [InlineData("f06-atmosphere-controlee")]
+    [InlineData("f07b-tunnel-chocolat-detente-directe")]
+    public void FichesTunnelEtAtmosphere(string nom)
+    {
+        var (s, f) = DxFiche(nom);
+        Assert.Single(s.items, i => i.kind == SymbolKind.enceinte);
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Niveau == Niveau.ErreurCertaine || x.Niveau == Niveau.Avertissement);
+        var p = Virex.Core.Hydro.Dessin.mesurer(s);
+        Assert.Equal(0, p.diagonales); Assert.Equal(0, p.chevauchements); Assert.Equal(0, p.tuyauxSurOrgane); Assert.Equal(0, p.textesChevauches);
+        if (nom.StartsWith("f07b")) Assert.Equal(3, s.items.Count(i => i.kind == SymbolKind.evaporateurPlafonnier));
+        else Assert.Equal(2, s.items.Count(i => i.kind == SymbolKind.equipementProcess));
+    }
+
+    [Fact]
+    public void AtmosphereControleeCellule()
+    {
+        var (s, f) = DxFiche("f06-atmosphere-controlee");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-AC-CELLULE");
+        retirer(s, i => i.kind == SymbolKind.analyseurGaz);
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-AC-CELLULE" && x.Message.Contains("analyseur"));
+    }
 }

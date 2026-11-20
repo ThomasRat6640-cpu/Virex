@@ -276,3 +276,10 @@ Résumé des séances, du plus ancien au plus récent.
 - Demande : cascade NH3/CO2 et transcritique booster reconnus ; CO2 seul, autres cascades et éjecteurs restent « non reconnus ».
 - 458 tests réussis, selftest 0 échec, référence P&ID inchangée, hydraulique identique à main.
 - À trancher par Thomas : nombre de compresseurs MT/BT (2 + 2 par défaut), pressions de calcul du CO2, côté eau de la récupération de chaleur à raccorder, groupe de maintien dessiné avec le symbole « groupe froid ».
+
+### 20/11/2026 — Froid B6 : indirect, tunnels, atmosphère contrôlée (PR thomas/froid-indirect-tunnels)
+- Froid indirect (f07a, f13) : quand le texte compte ses zones, chambres ou batteries, il devient une fiche hydraulique (`core/Froid/Indirect.cs`) dessinée par les briques d'eau glacée : groupe froid avec sa puissance, une batterie et une vanne 2 voies par zone ou chambre, eau glycolée. Le circuit interne du groupe n'est pas dessiné ; groupe au R290 : remarque « fluide inflammable ». Les autres textes d'eau glacée (« CTA bureaux 30 kW ») restent au générateur à mots-clés (référence P&ID inchangée).
+- Tunnel de refroidissement en détente directe (f07b) : une enceinte, un évaporateur par zone, pas d'alarme « personne enfermée » (convoyeur). Les deux variantes du tunnel chocolat restent « à valider par Thomas ».
+- Atmosphère contrôlée (f06) : cellule étanche (le « sas étanche » n'est plus une enceinte à part), soupape de surpression, analyseur O2/CO2, générateur d'azote et épurateur de CO2 raccordés sans détail. Règle FR-AC-CELLULE (Storex, CA storage V1, PDF p. 9). « épurateur de CO2 » ne fait plus croire à un circuit au CO2.
+- 3 symboles : equipementProcess, analyseurGaz, groupeMaintien (le groupe de maintien du CO2 n'utilise plus le symbole « groupe froid »).
+- 463 tests réussis, selftest 0 échec, pid-reference régénérée (symboles ajoutés seulement), hydraulique identique à main.

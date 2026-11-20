@@ -219,6 +219,9 @@ public static partial class PidCalc
           case "detecteurGaz":
           case "extracteur":
           case "arretUrgence":
+          case "equipementProcess":
+          case "analyseurGaz":
+          case "groupeMaintien":
           case "doubleSoupape":
           case "purgeurIncondensables":
             return [];

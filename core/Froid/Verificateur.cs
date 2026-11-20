@@ -201,7 +201,14 @@ public static class VerificateurFroid
                 if (se == null || !chauffee) C("FR-NEG-EQUILIBRAGE-SOL", Niveau.Avertissement, enc, $"{enc.label} : {(se == null ? "pas de soupape d'équilibrage de pression" : "soupape d'équilibrage non chauffée")}.");
                 if (!sol) C("FR-NEG-EQUILIBRAGE-SOL", Niveau.Avertissement, enc, $"{enc.label} : pas de réchauffage du sol.");
             }
-            if (!Assistant.norm(enc.label).StartsWith("meuble") && !s.items.Any(i => i.kind == SymbolKind.alarmePersonne && dans(i, enc)))
+            if (Assistant.norm(enc.label).StartsWith("atmosphere controlee"))
+            {
+                var manque = new List<string>();
+                if (!s.items.Any(i => i.kind == SymbolKind.soupapeEquilibrage && Math.Abs(i.x - enc.x) <= SchemaGeo.extent(enc).width + 12 && Math.Abs(i.y - enc.y) <= SchemaGeo.extent(enc).height + 12)) manque.Add("soupape de surpression");
+                if (!s.items.Any(i => i.kind == SymbolKind.analyseurGaz && dans(i, enc))) manque.Add("analyseur O2 et CO2");
+                if (manque.Count > 0) C("FR-AC-CELLULE", Niveau.Avertissement, enc, $"{enc.label} : cellule étanche sans {string.Join(" ni ", manque)}.");
+            }
+            if (!Assistant.norm(enc.label).StartsWith("meuble") && !Assistant.norm(enc.label).StartsWith("tunnel de refroidissement") && !s.items.Any(i => i.kind == SymbolKind.alarmePersonne && dans(i, enc)))
                 C("FR-ALARME-PERSONNE", Niveau.Avertissement, enc, $"{enc.label} : pas d'alarme « personne enfermée » (seuil de taille et de température à vérifier).");
         }
         // Huile : tout séparateur renvoie son huile ; séparateur obligatoire en noyé à flotteur, en biétagé et en cascade

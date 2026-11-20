@@ -27,16 +27,15 @@ public static class Demande
         if (indirect && !dx) return new(true, true, true, fluide, code, []);
         // Ce que le générateur de froid ne sait pas encore dessiner (briques à venir : DX multi-postes, NH3, CO2, tunnels…)
         var manque = new List<string>();
-        var co2 = fluide?.Famille == Famille.CO2 || a(t, "co2", "r744");
+        var co2 = fluide?.Famille == Famille.CO2 || a(t, "r744") || (a(t, "co2") && !a(t, "epurat", "extraction co2", "epuration"));
         var cascadeNh3Co2 = a(t, "cascade") && fluide?.Famille == Famille.NH3 && co2;
         var booster = co2 && a(t, "transcritique", "booster");
         if (co2 && !cascadeNh3Co2 && !booster) manque.Add("CO2 hors cascade NH3/CO2 et hors transcritique booster");
         if (a(t, "cascade") && !cascadeNh3Co2) manque.Add("cascade autre que NH3/CO2");
         if (a(t, "ejecteur")) manque.Add("éjecteurs");
-        if (fluide?.Famille != Famille.NH3 && a(t, "tunnel", "surgelation", "entrepot")) manque.Add("tunnel ou entrepôt");
+        if (fluide?.Famille != Famille.NH3 && (a(t, "surgelation", "entrepot") || (a(t, "tunnel") && !a(t, "tunnel de refroidissement")))) manque.Add("tunnel de surgélation ou entrepôt hors ammoniac");
         if (a(t, "spirale", "plaques")) manque.Add("congélateur à plaques ou spirale");
         if (fluide?.Famille != Famille.NH3 && a(t, "thermosiphon", "noye", "bouteille bp", "bouteille separatrice")) manque.Add("évaporateurs noyés ou pompés hors ammoniac");
-        if (a(t, "atmosphere controlee")) manque.Add("atmosphère contrôlée");
         if (fluide?.Famille != Famille.NH3 && a(t, "gaz chauds")) manque.Add("dégivrage par gaz chauds hors ammoniac");
         if (fluide?.Famille != Famille.NH3 && a(t, "trois evaporateurs", "3 evaporateurs", "quatre evaporateurs", "4 evaporateurs", "six evaporateurs", "6 evaporateurs")) manque.Add("plus de deux évaporateurs par enceinte");
         if (indirect) manque.Add("froid indirect et détente directe dans la même demande");
