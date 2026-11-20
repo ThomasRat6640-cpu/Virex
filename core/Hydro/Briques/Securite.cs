@@ -31,7 +31,9 @@ public static partial class Briques
         var x0 = nv.x - 5 * pas - 20;
         var ef = b.put(SymbolKind.eauFroide, x0, y, label: "EF");
         var (fr, _, _) = b.chaine(new Ref(ef, 0), x0 + 20, y, Dir.droite, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.filtre), new Org.o(SymbolKind.disconnecteur), new Org.o(SymbolKind.vanneNF, "Remplissage")], PipeRole.ef, pas: pas);
-        b.link(fr, new Ref(te, 0), PipeRole.ef);
+        // Arrivée verticale sous le té : la ligne de remplissage ne longe aucun autre tuyau
+        if (Math.Abs(y - nv.y) > 1) { var nc = b.noeud(nv.x, y); b.link(fr, new Ref(nc, 0), PipeRole.ef); b.link(new Ref(nc, 0), new Ref(te, 0), PipeRole.ef); }
+        else b.link(fr, new Ref(te, 0), PipeRole.ef);
     }
 
     /// Thermostat de sécurité du plancher : relié à la pompe de son circuit (ou à la pompe principale), qu'il coupe (règle PLANCHER-SECURITE-TEMPERATURE).
@@ -53,17 +55,31 @@ public static partial class Briques
 
     /// Vase commun d'une production en parallèle : une conduite d'expansion, qu'aucune vanne ne coupe, relie chaque générateur (côté générateur
     /// de ses vannes) au vase, posé à gauche sous le générateur le plus bas avec sa vanne condamnée et sa purge (décision Thomas, R1 p. 61).
-    public static UUID vaseCommun(B b, List<UUID> tes, string info, PipeRole role, UUID? retourInstallation = null)
+    public static UUID vaseCommun(B b, List<UUID> tes, string info, PipeRole role, UUID? retourInstallation = null, bool dessus = false)
     {
         var tri = tes.Select(id => b.s.item(id)!).OrderByDescending(i => i.y).ToList();
         for (int i = 0; i < tri.Count - 1; i++) expansion(b, tri[i].id, tri[i + 1].id, role);
-        var bas = tri[^1];
-        var y0 = bas.y - 60; var xe = bas.x;
-        var nv = b.noeud(xe, y0); expansion(b, bas.id, nv, role);
-        var vc = b.put(SymbolKind.vanne, xe - 30, y0, rot: 180, info: "condamnée (cadenas)"); b.link(new Ref(nv, 0), new Ref(vc, 0), role);
-        var m = b.noeud(xe - 54, y0); b.link(new Ref(vc, 1), new Ref(m, 0), role);
-        var pg = b.put(SymbolKind.vanneNF, xe - 54, y0 - 30, rot: 270, label: "Purge VE", info: "contrôle du gonflage"); b.link(new Ref(m, 0), new Ref(pg, 0), role);
-        var ve = b.put(SymbolKind.vase, xe - 88, y0, rot: 90, info: info); b.link(new Ref(m, 0), new Ref(ve, 0), role);
+        UUID nv;
+        if (dessus)
+        {
+            // Au-dessus du générateur le plus haut, vase vers le haut : rien ne passe sur les générateurs
+            var haut = tri[0]; var (xe, y0) = (haut.x, haut.y + 60);
+            nv = b.noeud(xe, y0); expansion(b, haut.id, nv, role);
+            var vc = b.put(SymbolKind.vanne, xe, y0 + 30, rot: 90, info: "condamnée (cadenas)"); b.link(new Ref(nv, 0), new Ref(vc, 0), role);
+            var m = b.noeud(xe, y0 + 54); b.link(new Ref(vc, 1), new Ref(m, 0), role);
+            var pg = b.put(SymbolKind.vanneNF, xe + 30, y0 + 54, label: "Purge VE", info: "contrôle du gonflage"); b.link(new Ref(m, 0), new Ref(pg, 0), role);
+            var ve = b.put(SymbolKind.vase, xe, y0 + 88, info: info); b.link(new Ref(m, 0), new Ref(ve, 0), role);
+        }
+        else
+        {
+            var bas = tri[^1];
+            var y0 = bas.y - 60; var xe = bas.x;
+            nv = b.noeud(xe, y0); expansion(b, bas.id, nv, role);
+            var vc = b.put(SymbolKind.vanne, xe - 30, y0, rot: 180, info: "condamnée (cadenas)"); b.link(new Ref(nv, 0), new Ref(vc, 0), role);
+            var m = b.noeud(xe - 54, y0); b.link(new Ref(vc, 1), new Ref(m, 0), role);
+            var pg = b.put(SymbolKind.vanneNF, xe - 54, y0 - 30, rot: 270, label: "Purge VE", info: "contrôle du gonflage"); b.link(new Ref(m, 0), new Ref(pg, 0), role);
+            var ve = b.put(SymbolKind.vase, xe - 88, y0, rot: 90, info: info); b.link(new Ref(m, 0), new Ref(ve, 0), role);
+        }
         // Le vase commun est aussi piqué sur le retour côté installation (De Dietrich MCA p. 28 §6.7)
         if (retourInstallation is { } ri) expansion(b, nv, ri, role);
         b.piquageVase = nv;

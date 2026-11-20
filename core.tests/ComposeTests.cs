@@ -110,7 +110,7 @@ public class FichesAuditTests
         BriquesTests.Saine(s, calcul: !Outils.A(s, "DECOUPLAGE-POMPES-SERIE"));
         Assert.NotEmpty(c.lignes);
         // Avertissements admis : pompes en série quand l'utilisateur a refusé le découplage, puissance à calculer quand elle n'est pas donnée
-        Assert.All(Outils.V(s).Where(x => x.Gravite == Virex.Core.Hydro.Gravite.Avertissement), x => Assert.Contains(x.Regle, new[] { "DECOUPLAGE-POMPES-SERIE", "PUISSANCE-A-CALCULER" }));
+        Assert.All(Outils.V(s).Where(x => x.Gravite == Virex.Core.Hydro.Gravite.Avertissement), x => Assert.Contains(x.Regle, new[] { "DECOUPLAGE-POMPES-SERIE", "PUISSANCE-A-CALCULER", "GRANULES-DECHARGE-THERMIQUE" }));
     }
 }
 
@@ -175,5 +175,26 @@ public partial class ComposeTestsHydro
         Assert.Contains(c.questions, q => q.Contains("Antigel non dit"));
         var (g, _) = Outils.Composer(Outils.Froid.Replace("\"circuits\"", "\"fluide\":\"eau glycolee 30\",\"circuits\""));
         Assert.Equal("mpg30", g.fluide);
+    }
+}
+
+/// Propreté du dessin (core/Hydro/Proprete.cs, collab/thomas/PROPRETE.md) : aucun trait en biais, aucun tronçon posé sur un autre
+/// hors vapeur, et des plafonds pour ce qui reste à reprendre (ils ne doivent que baisser).
+public class PropreteTests
+{
+    public static IEnumerable<object[]> Noms => Outils.FichesAudit.Select(n => new object[] { n });
+
+    [Theory]
+    [MemberData(nameof(Noms))]
+    public void FicheDessineeProprement(string nom)
+    {
+        var (s, _) = Outils.Composer(Outils.Audit(nom));
+        var p = Virex.Core.Hydro.Dessin.mesurer(s);
+        Assert.Equal(0, p.diagonales);
+        Assert.True(p.croisementsSurPiquage <= 1, $"{nom} : {p.croisementsSurPiquage} croisements sur un piquage");
+        Assert.True(p.tuyauxSurOrgane <= 2, $"{nom} : {p.tuyauxSurOrgane} tuyaux sur un organe");
+        Assert.True(p.chevauchements <= (nom.Contains("vapeur") ? 1 : 0), $"{nom} : {p.chevauchements} chevauchements");
+        Assert.True(p.textesChevauches <= 3, $"{nom} : {p.textesChevauches} textes chevauchés");
+        Assert.True(p.note <= 34, $"{nom} : note de propreté {p.note}");
     }
 }

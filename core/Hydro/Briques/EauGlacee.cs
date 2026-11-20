@@ -42,6 +42,8 @@ public static partial class Briques
             k.departs(xc);
             k.retour(cr, rd, xr, xcol);
             k.finir(xcol + 60);
+            c.lignes.Add($"Production : {(groupes.Count > 1 ? $"{groupes.Count} groupes froids en parallèle" : "groupe froid")}{(c.puissanceDonnee ? $", {Fmt.n(pTot, 0)} kW" : " (puissance à calculer)")}, eau glacée {Fmt.n(c.regimeDepart, 0)}/{Fmt.n(c.regimeRetour, 0)} °C");
+            c.lignes.Add("Découplage : bouteille commune, une pompe par départ");
             fluide(k.b.s, f, c);
             return (k.b.s, c);
         }
@@ -64,7 +66,7 @@ public static partial class Briques
             var gf = b.put(SymbolKind.groupeFroid, 40, ty, rot: 90, label: "Groupe froid" + (n > 1 ? $" {i + 1}" : "") + (groupes[i].kW > 0 ? $" {Fmt.n(groupes[i].kW, 0)} kW" : ""), kW: groupes[i].kW);
             b.s.items[^1].mirror = true;
             var pg = b.port(new Ref(gf, 1));
-            if (i == 0) { xCR = pg.x + 10 + 46 * 6 + 70; xCA = xCR + 40; }
+            if (i == 0) { xCR = pg.x + 10 + 46 * 7 + 89; xCA = xCR + 40; }   // la conduite d'expansion passe entre la soupape et la vanne
             var (d1, _, _) = b.chaine(new Ref(gf, 1), pg.x + 10, ty - 34, Dir.droite, [soupape("4 bar"), new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.thermometre)], A, pas: 46);
             var na = b.noeud(xCA, ty - 34); b.link(d1, new Ref(na, 0), A); colA.Add((ty - 34, na));
             var nr = b.noeud(xCR, ty + 34); colR.Add((ty + 34, nr));
@@ -77,7 +79,7 @@ public static partial class Briques
         }
         // Chaque groupe reste relié au vase commun par une conduite d'expansion qu'aucune vanne ne coupe (décision Thomas)
         if (f.vaseParGenerateur) foreach (var te in tesExp) b.vase(te, b.s.item(te)!.x, b.s.item(te)!.y, horiz: true, volumeVase(0, 0), R);
-        else vaseCommun(b, tesExp, volumeVase(f.volumeEauL, 40, 4), R, colR.OrderBy(p => p.y).First().id);
+        else vaseCommun(b, tesExp, volumeVase(f.volumeEauL, 40, 4), R, dessus: true);   // côté installation, chaque ballon a déjà son vase
 
         // 2. Distribution : un départ par ligne, du haut vers le bas, chacun derrière son ballon
         var bx = xCA + 200;
@@ -135,7 +137,7 @@ public static partial class Briques
         }
         collecteur(colA, A); collecteur(colR, R);
         var yBas = Math.Min(-(m - 1) * pasLigne, yMilieu - (n - 1) * pasGroupe / 2) - 220;
-        if (b.piquageVase is { } pv0) remplissage(b, pv0, b.s.item(pv0)!.y + 40);
+        if (b.piquageVase is { } pv0) remplissage(b, pv0, b.s.item(pv0)!.y);
         SchemaGenerator.cablerRegulation(b, x: xCA + 120, y: yBas);
         finirPompes(b);
 

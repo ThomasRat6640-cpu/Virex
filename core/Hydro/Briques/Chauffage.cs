@@ -182,7 +182,8 @@ public sealed class Chaud
     {
         var pv = b.put(SymbolKind.vanne, bx, ym + 82, rot: 90); b.link(new Ref(di, 4), new Ref(pv, 0), A);
         var pu = b.put(SymbolKind.purgeur, bx, ym + 122); b.link(new Ref(pv, 1), new Ref(pu, 0), A);
-        var vd = b.put(SymbolKind.vanneNF, bx, ym - 82, rot: 270, label: "Vidange"); b.link(new Ref(di, 5), new Ref(vd, 0), R);
+        // Vidange couchée sous le tampon : elle ne descend pas sur la ligne retour
+        var vd = b.put(SymbolKind.vanneNF, bx + 32, ym - 50, label: "Vidange"); b.link(new Ref(di, 5), new Ref(vd, 0), R);
     }
 
     // MARK: - Collecteurs et départs
