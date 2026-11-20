@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere gaz","kW":100},{"type":"chaudiere gaz","kW":100}],"decouplage":"bouteille","regime":"70/50","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":10,"kW":60},{"nom":"Plancher","emetteur":"plancher chauffant","kW":40,"vanne3V":true},{"nom":"CTA","emetteur":"CTA","nombre":1,"kW":60}]}

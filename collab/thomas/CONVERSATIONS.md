@@ -188,3 +188,17 @@ Résumé des séances, du plus ancien au plus récent.
 - Partie E : PR 33 ouverte puis fusionnée sur décision de Thomas (20/11). La vérification GitHub ne démarre pas (compte) : ce n'est pas un blocage,
   les résultats Mac font foi (336 tests, selftest 65/0, IA OK sur 5 descriptions). ci.yml vérifié : Linux seulement, dotnet test core.tests.
 - Toujours À trancher par Thomas : départ d'eau glacée (aller sous le retour) ; solaire autovidangeable (clapet ou pas).
+
+## 20/11/2026 — Refonte du dessin (branche thomas/dessin-propre)
+- Demande : schémas propres (tracé, batteries, vapeur, textes, symboles, régulation) sans changer l'hydraulique, plus le point 8
+  (secondaire d'échangeur vapeur fermé avec sa pompe).
+- Fait : galerie de 10 schémas avant/après (`collab/thomas/galerie/`) ; brique batterie par le dessous ; eau glacée aller au-dessus ;
+  vapeur entrée haute, condensats bas, secondaire fermé (règle ECH-SECONDAIRE-BOUCLE, bloquant) ; `core/Reperes.cs` (repères sans
+  collision, nomenclature) affiché par l'app Mac ; régulation locale ; symboles batterie (contre-courant, flèche d'air, signe centré) et
+  régulateur (« Rég ») redessinés ; mesure de propreté complétée et testée.
+- Vérifié : 397 tests ; selftest 65/0 ; vérificateur identique avant/après sur 48 schémas (seul s11 gagne « puissance à calculer » pour
+  l'utilisation process ajoutée) ; références P&ID régénérées depuis l'app Mac ; reference.json : seulement l'`aspect` des 43 figures
+  solaires (cadre de nomenclature).
+- Reste : branche ECS sous la ligne retour (PAC, priorité ECS), vidange du tampon sous la V3V ECS, repères des tronçons pas encore placés
+  par le cœur ; app Windows à mettre à jour pour afficher les repères et la nomenclature (Enzo/Ethan).
+- Note : 4 copies « … 2.json » identiques des fiches (doublons du Finder, jamais versionnées) mises de côté hors du dépôt.

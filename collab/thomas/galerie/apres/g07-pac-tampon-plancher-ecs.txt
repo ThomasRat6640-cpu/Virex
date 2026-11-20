@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"pompe a chaleur","kW":14}],"decouplage":"ballon tampon 4 piquages","regime":"35/30","circuits":[{"nom":"Plancher","emetteur":"plancher chauffant","kW":10}],"ecs":{"ballon_L":250,"kW":3}}

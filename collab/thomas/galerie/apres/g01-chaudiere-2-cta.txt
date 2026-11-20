@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere gaz","kW":120}],"decouplage":"bouteille","regime":"80/60","circuits":[{"nom":"CTA 1","emetteur":"CTA","nombre":1,"kW":50},{"nom":"CTA 2","emetteur":"CTA","nombre":1,"kW":40}]}
