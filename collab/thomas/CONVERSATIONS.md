@@ -185,3 +185,6 @@ Résumé des séances, du plus ancien au plus récent.
   reference.json inchangé.
 - Reste noté (À trancher par Thomas) : aller sous retour sur les départs d'eau glacée ; clapet en autovidangeable ;
   quelques croisements sur piquage (10, s05) et textes qui se touchent.
+- Partie E : PR 33 ouverte puis fusionnée sur décision de Thomas (20/11). La vérification GitHub ne démarre pas (compte) : ce n'est pas un blocage,
+  les résultats Mac font foi (336 tests, selftest 65/0, IA OK sur 5 descriptions). ci.yml vérifié : Linux seulement, dotnet test core.tests.
+- Toujours À trancher par Thomas : départ d'eau glacée (aller sous le retour) ; solaire autovidangeable (clapet ou pas).
