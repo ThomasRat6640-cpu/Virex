@@ -111,3 +111,10 @@
 - Vérifié : 267 tests, compilation avec l'IA, `Virex.exe --snapshot` complet (156 fichiers, aucun plantage).
 - Pas fait : installateur (Inno Setup n'est pas installé sur ce PC) ; « mise en commun des branches » : toutes les branches d'Ethan
   sont déjà dans main, restent les PR de Thomas (hydro-schematheque, ia-assistant) et la PR 20 d'Ethan (mât), à relire par d'autres.
+- Suite (20/11) : ce qui n'était pas fait.
+  - Inno Setup 6 installé (winget). `windows\make_installer.ps1` : tests passés, publication autonome avec l'IA,
+    `dist\Virex-Setup-1.0.0.exe` (2 Mo) + `dist\Virex-Setup-1.0.0-1.bin` (3,1 Go, à garder à côté). Vérifié : installation silencieuse
+    dans un dossier d'essai, Virex démarre, l'IA est copiée ; désinstallation. Remarque : l'installateur relance Virex à la fin.
+  - Version portable : `dist\Virex-portable-2026-11-20.zip` (3,2 Go, app + IA + LISEZMOI). Vérifié : extraite, Virex démarre,
+    modèle de l'IA identique à l'original.
+  - Rien de tout cela n'est dans le dépôt (trop lourd pour GitHub) : à partager par clé USB ou lien de partage.
