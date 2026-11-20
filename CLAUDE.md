@@ -61,6 +61,12 @@ Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `
   « Rég » près de chaque vanne motorisée, régulateur central en périphérie). Propreté mesurée par `Hydro/Proprete.cs` ; `PropreteTests`
   sur toutes les fiches et la galerie (`core.tests/galerie/`, images `collab/thomas/galerie/`) : 0 oblique, 0 faux piquage, 0 texte en
   collision, batteries par le dessous ; plafonds pour le reste (`collab/thomas/PROPRETE.md`).
+- Dessin, deuxième passe : un départ à une batterie monte en chandelles droites avec tous ses organes (pompe comprise), l'aller du côté
+  opposé à l'arrivée du retour (aucun croisement) ; bouteille et tampon ont leurs piquages à ±70, à la hauteur des rails ; CTA 4 tubes =
+  un caisson (`caissonCTA`) avec la batterie froide et la chaude, reconnues à leur nom (« CTA 1 froid » / « CTA 1 chaud ») ; repères uniques
+  (`Reperes.numeroter`), nomenclature regroupée (`Reperes.nomenclature`, champ `nomenclature` du schéma), étiquettes de tronçons posées
+  par le cœur (`etiquette`, `etiquetteX`, `etiquetteY`, affichées sur le plan PDF/DXF, option sur l'aperçu) ; chaque « Rég » relié à sa
+  sonde et à son actionneur ; condensats par le dessus de la bâche (Spirax Sarco, feedtank).
 - Doctrine de Thomas par défaut. Si une source dit autre chose : l'autre solution est codée en option, et notée dans `Regles.aTrancher`.
   Thomas tranche.
 - Vérificateur : `Hydro.Verificateur.verifier(schema)` rend des constats (règle, gravité, organe, message, source), bloquants d'abord.
@@ -74,7 +80,7 @@ Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `
 ## Construire et tester
 **Cœur (Mac et Windows)**
 ```
-dotnet test core.tests                     # 397 tests : calculateurs, catalogue, symboles, schémas P&ID, hydraulique (règles, vérificateur, briques, pièges, fiches), électricité, solaire, IA
+dotnet test core.tests                     # 403 tests : calculateurs, catalogue, symboles, schémas P&ID, hydraulique (règles, vérificateur, briques, pièges, fiches), électricité, solaire, IA
 ```
 **Windows (Enzo, Ethan ; PowerShell)**
 ```
@@ -121,7 +127,7 @@ Le dépôt et l'app ont changé de nom le 19/11/2026 ; tout le travail des trois
 2. Facultatif : renommer le dossier local du projet en `Virex` (fermer Visual Studio et Claude Code avant), puis rouvrir Claude Code dedans.
 3. Données de l'app Windows (profil, projets, cartouches) : dans `%AppData%`, renommer l'ancien dossier de l'appli (celui qui porte l'ancien nom)
    en `Virex`, l'app fermée. Sur Mac, même chose dans `~/Library/Application Support`.
-4. `powershell -ExecutionPolicy Bypass -File tools\telecharger_ia.ps1` (3,4 Go, une seule fois), puis `dotnet test core.tests` (397 réussis)
+4. `powershell -ExecutionPolicy Bypass -File tools\telecharger_ia.ps1` (3,4 Go, une seule fois), puis `dotnet test core.tests` (403 réussis)
    et `dotnet build windows/Virex.Windows/Virex.Windows.csproj -c Release -r win-x64`.
 5. Lancer `Virex.exe` : logo et slogan sur l'accueil ; « Composer avec l'IA » dans Schémas P&ID ; une demande que les mots-clés ne
    comprennent pas part à l'IA (touche Entrée). L'ancienne app peut être désinstallée.

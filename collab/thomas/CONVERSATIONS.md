@@ -202,3 +202,16 @@ Résumé des séances, du plus ancien au plus récent.
 - Reste : branche ECS sous la ligne retour (PAC, priorité ECS), vidange du tampon sous la V3V ECS, repères des tronçons pas encore placés
   par le cœur ; app Windows à mettre à jour pour afficher les repères et la nomenclature (Enzo/Ethan).
 - Note : 4 copies « … 2.json » identiques des fiches (doublons du Finder, jamais versionnées) mises de côté hors du dépôt.
+
+## 20/11/2026 — Dessin propre, deuxième passe (branche thomas/dessin-propre-2)
+- Demande : corriger les défauts vus par Thomas sur la galerie de la PR 39 et apprendre à la mesure à les voir.
+- Fait : CTA 4 tubes dans un seul caisson ; 0 croisement dans un départ (aller du côté opposé au retour, organes du secondaire froid sur
+  le tronc) ; chandelles droites avec tous leurs organes ; bouteille et tampon redessinés (piquages à ±70 = hauteur des rails) ; tampon en
+  série posé sur ses lignes ; étiquettes de tronçons posées par le cœur (option sur l'aperçu Mac, toujours sur le PDF) ; repères uniques
+  (PVE1…), nomenclature regroupée ; chaque « Rég » relié à sa sonde et à son actionneur (sinon commandé par le régulateur central) ;
+  condensats par le dessus de la bâche (Spirax Sarco « The feedtank and feedwater conditioning » : Condensate return, Feedpump take-off) ;
+  textes des générateurs dessous ; 9 nouveaux compteurs ; 2 fiches (c05 CTA 4 tubes une CTA, c06 eau glacée 3 CTA).
+- Vérifié : 403 tests ; selftest 65/0 ; vérificateur identique à main sur 50 schémas ; pid-reference régénérée depuis l'app Mac (symboles
+  bouteille, tampon, batterie, régulateur, caisson ; positions) ; reference.json : seulement l'`aspect` des 43 figures solaires.
+- Reste : voir la fin de PROPRETE.md (régulation sur un symbole par manque de place, tampons PAC/bois, branche ECS sous le retour).
+  Windows : afficher repères, étiquettes et nomenclature du cœur, et le symbole caissonCTA (Enzo/Ethan).
