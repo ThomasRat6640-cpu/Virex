@@ -364,30 +364,28 @@ public sealed class Chaud
         if (ci.pompe == true) o.AddRange([.. pompeEtClapet($"P {k}", ci.pompeDouble, false), new Org.o(SymbolKind.vanne)]);
         o.AddRange(plusA);
         var (tronc, _, yH) = b.chaine(dep, cx, yA, Dir.haut, o, A, pas: 40);
-        yH += 40;
-        var nT = b.noeud(cx, yH); b.link(tronc, new Ref(nT, 0), A);
+        // Rails du départ : aller au-dessus, retour juste en dessous ; la descente du retour longe le tronc aller (deux chandelles)
+        var yRA = yH + 70; var yRR = yRA - 30;
+        var nT = b.noeud(cx, yRA); b.link(tronc, new Ref(nT, 0), A);
         var prevA = new Ref(nT, 0);
-        // Collecteur retour du départ AU-DESSUS du collecteur aller : les retours ne croisent pas l'aller et les instruments restent dégagés
-        var yRet = yH + 30;
-        List<UUID> rN2 = [];
-        double xLast = cx;
+        var xD = cx + 44;
+        var nD = b.noeud(xD, yRR);
+        var prevR = nD;
+        double xb = cx + 110;
+        List<UUID> rails = [];
         for (int i = 0; i < ci.nombre; i++)
         {
-            var x = cx + 40 + i * 170;
-            var nA = b.noeud(x, yH); b.link(prevA, new Ref(nA, 0), A); prevA = new Ref(nA, 0);
-            var (h, _, yh) = b.chaine(new Ref(nA, 0), x, yH, Dir.haut, [new Org.espace(60), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanneTA)], A, pas: 40);
-            var bt = b.put(froid ? SymbolKind.batterieFroide : SymbolKind.batterieChaude, x + 40, yh + 70, label: ci.nombre > 1 ? $"{nom} {i + 1}" : nom, kW: kWun, dT: froid ? 5 : dT, info: kWun > 0 ? $"{Fmt.n(kWun, 1)} kW" : "puissance à calculer");
-            b.link(h, new Ref(bt, 0), A);
-            var (r, _, _) = b.chaine(new Ref(bt, 1), x + 80, yh + 30, Dir.bas, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanne2VMot), new Org.pique(SymbolKind.thermometre)], R, pas: 34);
-            var nR = b.noeud(x + 80, yRet); b.link(r, new Ref(nR, 0), R); rN2.Add(nR);
-            xLast = x + 80;
+            var (nA, nR) = Briques.batterie(b, froid, xb, yRA, yRR, A, R, ci.nombre > 1 ? $"{nom} {i + 1}" : nom, kWun, froid ? 5 : dT, kWun > 0 ? $"{Fmt.n(kWun, 1)} kW" : "puissance à calculer");
+            b.link(prevA, new Ref(nA, 0), A); prevA = new Ref(nA, 0);
+            rails.Add(nR);
+            xb += 150;
         }
-        for (int i = 0; i < rN2.Count - 1; i++) b.link(new Ref(rN2[i], 0), new Ref(rN2[i + 1], 0), R);
-        var xr = xLast + 30;
-        var nD = b.noeud(xr, yRet); b.link(new Ref(rN2[^1], 0), new Ref(nD, 0), R);
-        var (finR, _, _) = b.chaine(new Ref(nD, 0), xr, (yA + yR) / 2 + 40, Dir.bas, [.. plusR, new Org.o(SymbolKind.vanne)], R, pas: 30);
-        rendre(finR, xr);
-        return xr + 70;
+        // Retour : du dernier piquage vers la descente (les piquages se suivent de droite à gauche)
+        for (int i = rails.Count - 1; i > 0; i--) b.link(new Ref(rails[i], 0), new Ref(rails[i - 1], 0), R);
+        b.link(new Ref(rails[0], 0), new Ref(nD, 0), R);
+        var (finR, _, _) = b.chaine(new Ref(nD, 0), xD, (yA + yR) / 2 + 40, Dir.bas, [.. plusR, new Org.o(SymbolKind.vanne)], R, pas: 30);
+        rendre(finR, xD);
+        return xb + 20;
     }
 
     // MARK: - Eau chaude sanitaire
@@ -402,7 +400,7 @@ public sealed class Chaud
             // Branche du ballon sur la voie directionnelle de la vanne 3 voies, sous la ligne retour, puis vers le ballon
             v3e.info = "directionnelle : chauffage ou ECS (priorité ECS)";
             xf = xc + 120;
-            var y0 = yR - 22;
+            var y0 = yR - 70;   // sous la ligne retour et sous la vidange du tampon
             var p2 = b.port(new Ref(v3e.id, 2));
             var n1 = b.noeud(p2.x, y0); b.link(new Ref(v3e.id, 2), new Ref(n1, 0), A);
             var n2 = b.noeud(xf - 70, y0); b.link(new Ref(n1, 0), new Ref(n2, 0), A);
@@ -417,7 +415,7 @@ public sealed class Chaud
         {
             // Branche du ballon depuis la tête du collecteur, sous le retour, puis vanne de priorité
             xf = xc + 120;
-            var y0 = yR - 22;
+            var y0 = yR - 70;   // sous la ligne retour et sous la vidange du tampon
             var n1 = b.noeud(b.s.item(teEcs)!.x, y0); b.link(new Ref(teEcs, 0), new Ref(n1, 0), A);
             var n2 = b.noeud(xf - 70, y0); b.link(new Ref(n1, 0), new Ref(n2, 0), A);
             (fin, _, _) = b.chaine(new Ref(n2, 0), xf - 70, y0, Dir.haut, [new Org.espace(60), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanne2VMot, "Priorité ECS"), new Org.o(SymbolKind.clapet)], A, pas: 36);

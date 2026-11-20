@@ -63,7 +63,7 @@ public static partial class Briques
         if (dessus)
         {
             // Au-dessus du générateur le plus haut, vase vers le haut : rien ne passe sur les générateurs
-            var haut = tri[0]; var (xe, y0) = (haut.x, haut.y + 60);
+            var haut = tri[0]; var (xe, y0) = (haut.x, haut.y + 130);   // au-dessus de la ligne aller des générateurs
             nv = b.noeud(xe, y0); expansion(b, haut.id, nv, role);
             var vc = b.put(SymbolKind.vanne, xe, y0 + 30, rot: 90, info: "condamnée (cadenas)"); b.link(new Ref(nv, 0), new Ref(vc, 0), role);
             var m = b.noeud(xe, y0 + 54); b.link(new Ref(vc, 1), new Ref(m, 0), role);

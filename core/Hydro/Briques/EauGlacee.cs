@@ -62,18 +62,19 @@ public static partial class Briques
         // 1. Production : un groupe froid par ligne. Départ (bas) : soupape avant toute vanne, vanne, thermomètre. Retour (haut) : pompe avec filtre et clapet.
         for (int i = 0; i < n; i++)
         {
-            var ty = yMilieu + (n - 1) * pasGroupe / 2 - i * pasGroupe;
+            // Entre deux lignes de départ (jamais sur la ligne d'un départ : les lignes aller et retour se chevaucheraient)
+            var ty = yMilieu + (n - 1) * pasGroupe / 2 - i * pasGroupe - (m % 2 == 1 ? pasLigne / 2 : 0);
             var gf = b.put(SymbolKind.groupeFroid, 40, ty, rot: 90, label: "Groupe froid" + (n > 1 ? $" {i + 1}" : "") + (groupes[i].kW > 0 ? $" {Fmt.n(groupes[i].kW, 0)} kW" : ""), kW: groupes[i].kW);
-            b.s.items[^1].mirror = true;
+            b.s.items[^1].mirror = false;   // départ (raccord 1) en haut, côté ligne aller
             var pg = b.port(new Ref(gf, 1));
             if (i == 0) { xCR = pg.x + 10 + 46 * 7 + 89; xCA = xCR + 40; }   // la conduite d'expansion passe entre la soupape et la vanne
-            var (d1, _, _) = b.chaine(new Ref(gf, 1), pg.x + 10, ty - 34, Dir.droite, [soupape("4 bar"), new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.thermometre)], A, pas: 46);
-            var na = b.noeud(xCA, ty - 34); b.link(d1, new Ref(na, 0), A); colA.Add((ty - 34, na));
-            var nr = b.noeud(xCR, ty + 34); colR.Add((ty + 34, nr));
+            var (d1, _, _) = b.chaine(new Ref(gf, 1), pg.x + 10, ty + 34, Dir.droite, [soupape("4 bar"), new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.thermometre)], A, pas: 46);
+            var na = b.noeud(xCA, ty + 34); b.link(d1, new Ref(na, 0), A); colA.Add((ty + 34, na));
+            var nr = b.noeud(xCR, ty - 34); colR.Add((ty - 34, nr));
             List<Org> ret = [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre),
                 .. (groupes[i].pompeDouble && groupes[i].clapetIntegre ? [new Org.o(SymbolKind.pompeDouble, n > 1 ? $"P gf{i + 1}" : "P prim")] : new List<Org> { new Org.o(groupes[i].pompeDouble ? SymbolKind.pompeDouble : SymbolKind.pompe, n > 1 ? $"P gf{i + 1}" : "P prim"), new Org.o(SymbolKind.clapet) }),
                 new Org.o(SymbolKind.vanne), new Org.te($"exp{i}")];
-            var (r1, _, _) = b.chaine(new Ref(nr, 0), xCR - 20, ty + 34, Dir.gauche, ret, R, pas: 46);
+            var (r1, _, _) = b.chaine(new Ref(nr, 0), xCR - 20, ty - 34, Dir.gauche, ret, R, pas: 46);
             b.link(r1, new Ref(gf, 0), R);
             tesExp.Add(b.tes[$"exp{i}"]);
         }
@@ -112,17 +113,17 @@ public static partial class Briques
             List<Org> sec = [new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.manometre), new Org.o(SymbolKind.filtre),
                 new Org.o(ci.pompeDouble ? SymbolKind.pompeDouble : SymbolKind.pompe, $"P{k2}"), new Org.o(SymbolKind.clapet), soupape("4 bar"), .. plusA.Take(2), .. plusR.Take(2), new Org.o(SymbolKind.vanne)];
             var (s1, xs, _) = b.chaine(new Ref(tp, 3), bx + 24, ty - 34, Dir.droite, sec, A, pas: 46);
-            var prevA = s1; List<UUID> rN = [];
-            var x = xs + 60; var kWun = ci.kW / ci.nombre;
+            // Batteries : le tronc aller monte au-dessus du retour (rail aller en haut), le retour revient au ballon sur la ligne du haut
+            var yRA = ty + 64;
+            var nM = b.noeud(xs + 30, ty - 34); b.link(s1, new Ref(nM, 0), A);
+            var nH = b.noeud(xs + 30, yRA); b.link(new Ref(nM, 0), new Ref(nH, 0), A);
+            var prevA = new Ref(nH, 0); List<UUID> rN = [];
+            var x = xs + 110; var kWun = ci.kW / ci.nombre;
             for (int j = 0; j < ci.nombre; j++)
             {
-                var nA = b.noeud(x, ty - 34); b.link(prevA, new Ref(nA, 0), A); prevA = new Ref(nA, 0);
-                var (h, _, yh) = b.chaine(new Ref(nA, 0), x, ty - 34, Dir.haut, [new Org.espace(120), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanneTA)], A, pas: 40);
-                var bt = b.put(SymbolKind.batterieFroide, x + 40, yh + 70, label: ci.nombre > 1 ? $"{nomC} {j + 1}" : nomC, kW: kWun, dT: 5, info: kWun > 0 ? $"{Fmt.n(kWun, 0)} kW" : "puissance à calculer");
-                b.link(h, new Ref(bt, 0), A);
-                var (r, _, _) = b.chaine(new Ref(bt, 1), x + 80, yh + 30, Dir.bas, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanne2VMot), new Org.pique(SymbolKind.thermometre), new Org.o(SymbolKind.vanne)], R, pas: 34);
-                var nR = b.noeud(x + 80, ty + 34); b.link(r, new Ref(nR, 0), R); rN.Add(nR);
-                x += 190;
+                var (nA, nR) = batterie(b, true, x, yRA, ty + 34, A, R, ci.nombre > 1 ? $"{nomC} {j + 1}" : nomC, kWun, 5, kWun > 0 ? $"{Fmt.n(kWun, 0)} kW" : "puissance à calculer");
+                b.link(prevA, new Ref(nA, 0), A); prevA = new Ref(nA, 0); rN.Add(nR);
+                x += 150;
             }
             for (int i = rN.Count - 1; i > 0; i--) b.link(new Ref(rN[i], 0), new Ref(rN[i - 1], 0), R);
             var vr = b.put(SymbolKind.vanne, bx + 50, ty + 34, rot: 180);
