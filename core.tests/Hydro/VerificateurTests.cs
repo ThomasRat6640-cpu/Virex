@@ -80,6 +80,7 @@ public class VerificateurTests
     [Fact] public void SousStationRegulation() { Correct(FicheSousStation, "SST-REGULATION-PRIMAIRE"); Faux("sous-station sans régulation primaire", "SST-REGULATION-PRIMAIRE"); }
     [Fact] public void VapeurPurgeLigne() { Correct(FicheVapeur, "VAP-PURGE-LIGNE"); Faux("collecteur vapeur sans purgeur", "VAP-PURGE-LIGNE"); }
     [Fact] public void VapeurEchangeurPurgeur() { Correct(FicheVapeur, "VAP-ECHANGEUR-PURGEUR"); Faux("échangeur vapeur sans purgeur", "VAP-ECHANGEUR-PURGEUR"); }
+    [Fact] public void EchangeurSecondaireBoucle() { Correct(FicheVapeur, "ECH-SECONDAIRE-BOUCLE"); Correct(FicheSousStation, "ECH-SECONDAIRE-BOUCLE"); Faux("secondaire d'échangeur vapeur sans pompe", "ECH-SECONDAIRE-BOUCLE"); Faux("secondaire d'échangeur vapeur ouvert", "ECH-SECONDAIRE-BOUCLE"); }
     [Fact] public void VapeurCondensatsRetour() { Correct(FicheVapeur, "VAP-CONDENSATS-RETOUR"); Faux("condensats qui ne reviennent pas", "VAP-CONDENSATS-RETOUR"); }
 
     [Fact] public void VaseSupplementaire() { Correct(Simple, "SECU-VASE-ISOLEMENT"); Faux("générateur qui charge seul le ballon sans vase", "SECU-VASE-ISOLEMENT"); }

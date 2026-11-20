@@ -435,6 +435,13 @@ public static class Verificateur
             var purge = pots.Any(p => t.atteints(p, [1], x => estVanne(x) || x.kind == SymbolKind.filtre).Any(x => x.kind == SymbolKind.purgeurVapeur));
             if (!purge) C("VAP-PURGE-LIGNE", c, $"{nom(c)} : pas de poste de purge (pot de purge et purgeur) sur la ligne de vapeur.");
         }
+        // Secondaire d'un échangeur vapeur/eau : une pompe, et le circuit revient à l'échangeur (doctrine Thomas : toute boucle fermée)
+        foreach (var e in s.items.Where(i => i.kind == SymbolKind.echangeur && t.liaisons(i, 0).Concat(t.liaisons(i, 1)).Any(l => l.pipe.role == PipeRole.vapeur)))
+        {
+            var sec = t.atteints(e, [2], x => !Topologie.estGenerateur(x));
+            var ferme = t.liaisons(e, 2).Any() && t.liaisons(e, 3).Any() && sec.Any(x => x.id == e.id);
+            if (!ferme || !sec.Any(Topologie.estPompe)) C("ECH-SECONDAIRE-BOUCLE", e, $"{nom(e)} : le circuit d'eau du secondaire {(ferme ? "n'a pas de pompe" : "ne revient pas à l'échangeur (boucle ouverte)")}.");
+        }
         foreach (var e in s.items.Where(i => i.kind == SymbolKind.echangeur && t.liaisons(i, 0).Concat(t.liaisons(i, 1)).Any(l => l.pipe.role == PipeRole.vapeur)))
             if (!t.atteints(e, [1], x => estVanne(x) || x.kind == SymbolKind.filtre).Any(x => x.kind == SymbolKind.purgeurVapeur))
                 C("VAP-ECHANGEUR-PURGEUR", e, $"{nom(e)} : les condensats ne sortent pas par un purgeur.");

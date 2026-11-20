@@ -55,9 +55,12 @@ Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `
   (`core.tests/Hydro/VerificateurTests.cs`, et le piège dans `Outils.cs`). `ReglesTests` vérifie que chaque règle a sa source et son test.
 - Chaque brique a son test (`BriquesTests`) : aucun bloquant, rien de superposé, chaque tuyau relie deux organes, le calcul aboutit.
   Les 38 fiches (`core.tests/fiches/` : 22 de l'audit, 12 de la schémathèque s01-s12, 4 CTA c01-c04) doivent rester sans bloquant.
-- Propreté du dessin : `Hydro/Proprete.cs` mesure croisements, tuyaux sur un organe, diagonales, chevauchements, textes, allers sous retours.
-  `PropreteTests` : 0 diagonale et des plafonds qui ne doivent que baisser. Tableau : `collab/thomas/PROPRETE.md` ; montages et sources :
-  `collab/thomas/SCHEMATHEQUE.md`.
+- Dessin (refonte du 20/11) : batteries par `Briques.batterie` (deux chandelles sous les piquages, organes alignés, rails aller au-dessus
+  du retour) ; repères posés par le cœur (`core/Reperes.cs` : place libre, détails longs en nomenclature ; champs `repereX`, `repereY`,
+  `repere`, `nomenclature` de chaque organe, à afficher tels quels sous Windows aussi) ; régulation locale (`cablerRegulation` : un bloc
+  « Rég » près de chaque vanne motorisée, régulateur central en périphérie). Propreté mesurée par `Hydro/Proprete.cs` ; `PropreteTests`
+  sur toutes les fiches et la galerie (`core.tests/galerie/`, images `collab/thomas/galerie/`) : 0 oblique, 0 faux piquage, 0 texte en
+  collision, batteries par le dessous ; plafonds pour le reste (`collab/thomas/PROPRETE.md`).
 - Doctrine de Thomas par défaut. Si une source dit autre chose : l'autre solution est codée en option, et notée dans `Regles.aTrancher`.
   Thomas tranche.
 - Vérificateur : `Hydro.Verificateur.verifier(schema)` rend des constats (règle, gravité, organe, message, source), bloquants d'abord.
@@ -71,7 +74,7 @@ Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `
 ## Construire et tester
 **Cœur (Mac et Windows)**
 ```
-dotnet test core.tests                     # 336 tests : calculateurs, catalogue, symboles, schémas P&ID, hydraulique (règles, vérificateur, briques, pièges, fiches), électricité, solaire, IA
+dotnet test core.tests                     # 397 tests : calculateurs, catalogue, symboles, schémas P&ID, hydraulique (règles, vérificateur, briques, pièges, fiches), électricité, solaire, IA
 ```
 **Windows (Enzo, Ethan ; PowerShell)**
 ```
@@ -118,7 +121,7 @@ Le dépôt et l'app ont changé de nom le 19/11/2026 ; tout le travail des trois
 2. Facultatif : renommer le dossier local du projet en `Virex` (fermer Visual Studio et Claude Code avant), puis rouvrir Claude Code dedans.
 3. Données de l'app Windows (profil, projets, cartouches) : dans `%AppData%`, renommer l'ancien dossier de l'appli (celui qui porte l'ancien nom)
    en `Virex`, l'app fermée. Sur Mac, même chose dans `~/Library/Application Support`.
-4. `powershell -ExecutionPolicy Bypass -File tools\telecharger_ia.ps1` (3,4 Go, une seule fois), puis `dotnet test core.tests` (336 réussis)
+4. `powershell -ExecutionPolicy Bypass -File tools\telecharger_ia.ps1` (3,4 Go, une seule fois), puis `dotnet test core.tests` (397 réussis)
    et `dotnet build windows/Virex.Windows/Virex.Windows.csproj -c Release -r win-x64`.
 5. Lancer `Virex.exe` : logo et slogan sur l'accueil ; « Composer avec l'IA » dans Schémas P&ID ; une demande que les mots-clés ne
    comprennent pas part à l'IA (touche Entrée). L'ancienne app peut être désinstallée.

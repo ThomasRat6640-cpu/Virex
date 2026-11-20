@@ -147,6 +147,7 @@ public static class PidCompose
         }
         SchemaGenerator.autoKvs(s);
         c.questions.AddRange(SchemaGenerator.controler(s));
+        Reperes.placer(s);
         return (s, c);
     }
 
@@ -264,7 +265,7 @@ public static class PidCompose
         var b = new B(new Schema(name: nom));
         var bal = b.put(SymbolKind.ballon, 300, 268, label: $"ECS {Fmt.n(c.ballonL, 0)} L", info: $"{Fmt.n(c.ballonL, 0)} L, appoint électrique");
         Briques.sanitaire(b, bal, 300, c, f.bouclage);
-        if (c.solaire) SchemaGenerator.solaire(b, bal, c);
+        if (c.solaire) { SchemaGenerator.solaire(b, bal, c); SchemaGenerator.cablerRegulation(b, 0, 0); }
         Briques.finirPompes(b);
         c.lignes.Add($"Chauffe-eau seul : ballon de {Fmt.n(c.ballonL, 0)} L avec appoint électrique, groupe de sécurité, réducteur, mitigeur");
         if (c.solaire) c.lignes.Add($"Boucle solaire de {Fmt.n(c.surfaceSolaire, 1)} m² avec sa station et son régulateur");

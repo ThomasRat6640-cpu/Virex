@@ -108,6 +108,7 @@ public static class Regles
 
         // Vapeur et condensats (R18, R19, R20)
         R("VAP-PURGE-LIGNE", Domaine.Vapeur, "collecteur et ligne de vapeur", "Une ligne de vapeur a un poste de purge (pot de purge et purgeur) à son point bas et en bout de ligne.", Nature.Controle, Gravite.Bloquant, Origine.Source, "R20 p. 1-2 ; R18 (Steam distribution)", "VerificateurTests.VapeurPurgeLigne"),
+        R("ECH-SECONDAIRE-BOUCLE", Domaine.Vapeur, "échangeur vapeur/eau qui alimente un circuit d'eau", "Le secondaire d'un échangeur a sa pompe, son clapet et un retour complet jusqu'à l'échangeur : toute boucle est fermée.", Nature.Controle, Gravite.Bloquant, Origine.DoctrineThomas, doctrine, "VerificateurTests.EchangeurSecondaireBoucle"),
         R("VAP-ECHANGEUR-PURGEUR", Domaine.Vapeur, "échangeur vapeur/eau", "Un échangeur à vapeur évacue ses condensats par un purgeur.", Nature.Controle, Gravite.Bloquant, Origine.Source, "R18 (Condensate removal)", "VerificateurTests.VapeurEchangeurPurgeur"),
         R("VAP-CONDENSATS-RETOUR", Domaine.Vapeur, "condensats", "Les condensats reviennent à la bâche alimentaire, par gravité ou par une pompe de relevage.", Nature.Controle, Gravite.Bloquant, Origine.Source, "R19 p. 1 ; R18 (Condensate recovery)", "VerificateurTests.VapeurCondensatsRetour"),
         R("VAP-ALIMENTATION", Domaine.Vapeur, "chaudière vapeur", "La chaudière vapeur est alimentée depuis la bâche par une pompe alimentaire avec son clapet.", Nature.Dessin, Gravite.Conseil, Origine.Source, "R18 (The boiler house ; The feedtank)", "BriquesTests.Vapeur"),

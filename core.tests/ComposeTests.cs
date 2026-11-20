@@ -178,23 +178,36 @@ public partial class ComposeTestsHydro
     }
 }
 
-/// Propreté du dessin (core/Hydro/Proprete.cs, collab/thomas/PROPRETE.md) : aucun trait en biais, aucun tronçon posé sur un autre
-/// hors vapeur, et des plafonds pour ce qui reste à reprendre (ils ne doivent que baisser).
+/// Propreté du dessin (core/Hydro/Proprete.cs, collab/thomas/PROPRETE.md), sur toutes les fiches et les 10 schémas de la galerie :
+/// zéro pour ce qui est tenu, plafonds (qui ne doivent que baisser) pour les quelques défauts restants, listés dans PROPRETE.md.
 public class PropreteTests
 {
-    public static IEnumerable<object[]> Noms => Outils.FichesAudit.Select(n => new object[] { n });
+    public static IEnumerable<object[]> Noms => Outils.FichesEtGalerie.Select(n => new object[] { n });
 
     [Theory]
     [MemberData(nameof(Noms))]
     public void FicheDessineeProprement(string nom)
     {
-        var (s, _) = Outils.Composer(Outils.Audit(nom));
+        var (s, _) = Outils.Composer(Outils.Fiche(nom));
         var p = Virex.Core.Hydro.Dessin.mesurer(s);
         Assert.Equal(0, p.diagonales);
-        Assert.True(p.croisementsSurPiquage <= 1, $"{nom} : {p.croisementsSurPiquage} croisements sur un piquage");
-        Assert.True(p.tuyauxSurOrgane <= 2, $"{nom} : {p.tuyauxSurOrgane} tuyaux sur un organe");
-        Assert.True(p.chevauchements <= (nom.Contains("vapeur") ? 1 : 0), $"{nom} : {p.chevauchements} chevauchements");
-        Assert.True(p.textesChevauches <= 3, $"{nom} : {p.textesChevauches} textes chevauchés");
-        Assert.True(p.note <= 34, $"{nom} : note de propreté {p.note}");
+        Assert.True(p.croisementsSurPiquage == 0, $"{nom} : {p.croisementsSurPiquage} points posés sur un croisement");
+        Assert.True(p.chevauchements == 0, $"{nom} : {p.chevauchements} chevauchements");
+        Assert.True(p.textesChevauches == 0, $"{nom} : {p.textesChevauches} textes qui se chevauchent");
+        Assert.True(p.textesSurTrait == 0, $"{nom} : {p.textesSurTrait} textes sur un trait ou un symbole");
+        Assert.True(p.batteriesMalRaccordees == 0, $"{nom} : {p.batteriesMalRaccordees} batteries pas raccordées par le dessous");
+        Assert.True(p.tuyauxSurOrgane <= 1, $"{nom} : {p.tuyauxSurOrgane} tuyaux sur un organe");
+        Assert.True(p.regulationSurTuyau <= 1, $"{nom} : {p.regulationSurTuyau} liaisons de régulation sur un tuyau");
+        Assert.True(p.allersSousRetours <= 2, $"{nom} : {p.allersSousRetours} allers sous un retour");
+        Assert.True(p.note <= 12, $"{nom} : note de propreté {p.note}");
+    }
+
+    /// Les 10 schémas de la galerie restent sans bloquant hydraulique.
+    [Theory]
+    [MemberData(nameof(Noms))]
+    public void SansBloquant(string nom)
+    {
+        var (s, _) = Outils.Composer(Outils.Fiche(nom));
+        Assert.DoesNotContain(Outils.V(s), c => c.Gravite == Virex.Core.Hydro.Gravite.Bloquant);
     }
 }
