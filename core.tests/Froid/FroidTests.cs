@@ -239,4 +239,37 @@ public class FroidTests
         s.items.RemoveAll(i => i.kind == SymbolKind.alarmePersonne);
         Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-ALARME-PERSONNE" && x.Message.Contains("à vérifier"));
     }
+
+    [Fact]
+    public void CentraleDessinee()
+    {
+        var (s, f) = DxFiche("f04-centrale-positive-multi-compresseurs");
+        Assert.Equal(4, s.items.Count(i => i.kind == SymbolKind.compresseur));
+        Assert.Equal(5, s.items.Count(i => i.kind == SymbolKind.enceinte));
+        Assert.Contains(s.pipes, p => p.role == PipeRole.huile);
+        Assert.Equal(4, s.items.Count(i => i.kind == SymbolKind.clapet));   // un clapet au refoulement de chaque compresseur
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Niveau == Niveau.ErreurCertaine || x.Regle == "FR-ALARME-PERSONNE" && x.Organe.StartsWith("Meuble"));
+        var p = Virex.Core.Hydro.Dessin.mesurer(s);
+        Assert.Equal(0, p.tuyauxSurOrgane); Assert.Equal(0, p.textesChevauches); Assert.Equal(0, p.chevauchements); Assert.Equal(0, p.reperesDoubles);
+    }
+
+    [Fact]
+    public void HuileRetour()
+    {
+        var (s, f) = DxFiche("f04-centrale-positive-multi-compresseurs");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-HUILE-RETOUR");
+        s.pipes.RemoveAll(p => p.role == PipeRole.huile);
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-HUILE-RETOUR" && x.Niveau == Niveau.ErreurCertaine);
+    }
+
+    [Fact]
+    public void SeparateurObligatoire()
+    {
+        var (s, f) = DxFiche("f04-centrale-positive-multi-compresseurs");
+        f.architecture = Architecture.cascade;
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-HUILE-SEPARATEUR-OBLIGATOIRE");
+        var (s1, f1) = DxFiche("f01-chambre-positive-dx-pump-down");
+        f1.architecture = Architecture.cascade;
+        Assert.Contains(VerificateurFroid.verifier(s1, f1), x => x.Regle == "FR-HUILE-SEPARATEUR-OBLIGATOIRE");
+    }
 }

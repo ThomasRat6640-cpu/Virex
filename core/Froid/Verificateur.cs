@@ -119,9 +119,15 @@ public static class VerificateurFroid
                 if (se == null || !chauffee) C("FR-NEG-EQUILIBRAGE-SOL", Niveau.Avertissement, enc, $"{enc.label} : {(se == null ? "pas de soupape d'équilibrage de pression" : "soupape d'équilibrage non chauffée")}.");
                 if (!sol) C("FR-NEG-EQUILIBRAGE-SOL", Niveau.Avertissement, enc, $"{enc.label} : pas de réchauffage du sol.");
             }
-            if (!s.items.Any(i => i.kind == SymbolKind.alarmePersonne && dans(i, enc)))
+            if (!Assistant.norm(enc.label).StartsWith("meuble") && !s.items.Any(i => i.kind == SymbolKind.alarmePersonne && dans(i, enc)))
                 C("FR-ALARME-PERSONNE", Niveau.Avertissement, enc, $"{enc.label} : pas d'alarme « personne enfermée » (seuil de taille et de température à vérifier).");
         }
+        // Huile : tout séparateur renvoie son huile ; séparateur obligatoire en noyé à flotteur, en biétagé et en cascade
+        foreach (var sep in s.items.Where(i => i.kind == SymbolKind.separateurHuile))
+            if (!s.pipes.Any(p => p.role == PipeRole.huile && ((p.from == sep.id && p.fromPort == 2) || (p.to == sep.id && p.toPort == 2))))
+                C("FR-HUILE-RETOUR", Niveau.ErreurCertaine, sep, $"{sep.label} : l'huile séparée ne retourne pas aux compresseurs (pas de ligne d'huile).");
+        if (f?.architecture is Architecture.noyeThermosiphon or Architecture.cascade && !s.items.Any(i => i.kind == SymbolKind.separateurHuile))
+            C("FR-HUILE-SEPARATEUR-OBLIGATOIRE", Niveau.ErreurCertaine, null, $"Installation {(f.architecture == Architecture.cascade ? "en cascade" : "noyée")} sans séparateur d'huile.");
         return o.OrderBy(c => c.Niveau).ToList();
     }
 }

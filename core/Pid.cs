@@ -64,7 +64,7 @@ public sealed partial class PipeRole
     PipeRole(string name, string raw, int dxf, List<double> rgb) { this.name = name; rawValue = raw; dxfColor = dxf; this.rgb = rgb; }
     public override string ToString() => name;
     public static PipeRole? from(string raw) => allCases.FirstOrDefault(r => r.rawValue == raw);
-    public static List<PipeRole> pour(SchemaKind k) => k == SchemaKind.hydraulique ? [aller, retour, egAller, egRetour, ecs, ef, recup, vapeur, condensats, signal] : [aspiration, refoulement, liquide, signal];
+    public static List<PipeRole> pour(SchemaKind k) => k == SchemaKind.hydraulique ? [aller, retour, egAller, egRetour, ecs, ef, recup, vapeur, condensats, signal] : [aspiration, refoulement, liquide, huile, signal];
 }
 
 public enum SchemaKind { hydraulique, frigorifique }

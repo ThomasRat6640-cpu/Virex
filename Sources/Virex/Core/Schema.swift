@@ -54,6 +54,7 @@ enum PipeRole: String, Codable, CaseIterable {
     case aspiration = "Aspiration (BP vapeur)", refoulement = "Refoulement (HP vapeur)", liquide = "Ligne liquide"
     case signal = "Liaison électrique, sonde"
     case recup = "Récupération de chaleur", vapeur = "Vapeur", condensats = "Condensats"
+    case huile = "Huile"
 
     var color: NSColor {
         switch self {
@@ -70,10 +71,11 @@ enum PipeRole: String, Codable, CaseIterable {
         case .recup: return NSColor(calibratedRed: 0.18, green: 0.55, blue: 0.18, alpha: 1)
         case .vapeur: return NSColor(calibratedRed: 0.55, green: 0.06, blue: 0.06, alpha: 1)
         case .condensats: return NSColor(calibratedRed: 0.55, green: 0.36, blue: 0.16, alpha: 1)
+        case .huile: return NSColor(calibratedRed: 0.85, green: 0.72, blue: 0.05, alpha: 1)
         }
     }
     var dxfColor: Int {
-        switch self { case .aller, .refoulement: return 1; case .retour: return 30; case .aspiration: return 5; case .ecs: return 6; case .ef: return 3; case .egAller: return 202; case .egRetour: return 174; case .liquide: return 30; case .signal: return 8; case .recup: return 94; case .vapeur: return 14; case .condensats: return 34 }
+        switch self { case .aller, .refoulement: return 1; case .retour: return 30; case .aspiration: return 5; case .ecs: return 6; case .ef: return 3; case .egAller: return 202; case .egRetour: return 174; case .liquide: return 30; case .signal: return 8; case .recup: return 94; case .vapeur: return 14; case .condensats: return 34; case .huile: return 2 }
     }
     static func pour(_ k: SchemaKind) -> [PipeRole] {
         k == .hydraulique ? [.aller, .retour, .egAller, .egRetour, .ecs, .ef, .recup, .vapeur, .condensats, .signal] : [.aspiration, .refoulement, .liquide, .signal]
@@ -445,7 +447,7 @@ enum SchemaRenderer {
         let roles = Set(s.pipes.map(\.role))
         let couleurs = PipeRole.allCases.filter { roles.contains($0) }.map { r -> String in
             let n: String
-            switch r { case .aller, .refoulement: n = "rouge"; case .retour: n = "orange"; case .aspiration: n = "bleu"; case .ecs: n = "rose"; case .ef: n = "vert"; case .egAller: n = "violet"; case .egRetour: n = "bleu foncé"; case .liquide: n = "orange"; case .signal: n = "pointillé gris"; case .recup: n = "vert foncé"; case .vapeur: n = "rouge sombre"; case .condensats: n = "brun" }
+            switch r { case .aller, .refoulement: n = "rouge"; case .retour: n = "orange"; case .aspiration: n = "bleu"; case .ecs: n = "rose"; case .ef: n = "vert"; case .egAller: n = "violet"; case .egRetour: n = "bleu foncé"; case .liquide: n = "orange"; case .signal: n = "pointillé gris"; case .recup: n = "vert foncé"; case .vapeur: n = "rouge sombre"; case .condensats: n = "brun"; case .huile: n = "jaune" }
             return "\(n) : \(r.rawValue.lowercased())"
         }
         if !couleurs.isEmpty { legend.append("Traits — " + couleurs.joined(separator: " ; ") + ".") }

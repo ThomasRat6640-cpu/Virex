@@ -116,8 +116,8 @@ public sealed partial class SymbolKind
     public static readonly SymbolKind electrovanne = new("electrovanne", "Électrovanne", "EV", "Froid",
         new CGSize(20.0, 16.0), [new CGPoint(-20.0, 0.0), new CGPoint(20.0, 0.0)], 0.0, null,
         [Prim.poly([new CGPoint(-10.0, 8.0), new CGPoint(-10.0, -8.0), new CGPoint(0.0, 0.0)], true, false), Prim.poly([new CGPoint(10.0, 8.0), new CGPoint(10.0, -8.0), new CGPoint(0.0, 0.0)], true, false), Prim.line(new CGPoint(-20.0, 0.0), new CGPoint(-10.0, 0.0)), Prim.line(new CGPoint(10.0, 0.0), new CGPoint(20.0, 0.0)), Prim.line(new CGPoint(0.0, 0.0), new CGPoint(0.0, 8.0)), Prim.poly([new CGPoint(-5.0, 8.0), new CGPoint(5.0, 8.0), new CGPoint(5.0, 16.0), new CGPoint(-5.0, 16.0)], true, false), Prim.line(new CGPoint(-5.0, 8.0), new CGPoint(5.0, 16.0))]);
-    public static readonly SymbolKind separateurHuile = new("separateurHuile", "Séparateur d'huile", "SH", "Froid",
-        new CGSize(24.0, 12.0), [new CGPoint(-24.0, 0.0), new CGPoint(24.0, 0.0)], 0.0, null,
+    public static readonly SymbolKind separateurHuile = new("separateurHuile", "Séparateur d'huile", "SH", "Froid",   // raccord 2 : sortie d'huile (en bas)
+        new CGSize(24.0, 12.0), [new CGPoint(-24.0, 0.0), new CGPoint(24.0, 0.0), new CGPoint(0.0, -12.0)], 0.0, null,
         [Prim.poly([new CGPoint(-14.0, -12.0), new CGPoint(14.0, -12.0)], false, false), Prim.poly([new CGPoint(-14.0, 12.0), new CGPoint(14.0, 12.0)], false, false), Prim.arc(new CGPoint(-14.0, 0.0), 12.0, 90.0, 270.0), Prim.arc(new CGPoint(14.0, 0.0), 12.0, 270.0, 450.0), Prim.text("SH", new CGPoint(0.0, 0.0), 7.0)]);
     public static readonly SymbolKind regulateur = new("regulateur", "Régulateur", "RG", "Régulation",
         new CGSize(16.0, 10.0), [new CGPoint(0.0, -10.0), new CGPoint(-16.0, 0.0), new CGPoint(16.0, 0.0), new CGPoint(0.0, 10.0)], 0.0, null,
@@ -265,5 +265,7 @@ public sealed partial class PipeRole
     public static readonly PipeRole recup = new("recup", "Récupération de chaleur", 94, [0.21454036235809326, 0.60597825050354, 0.23541581630706787]);
     public static readonly PipeRole vapeur = new("vapeur", "Vapeur", 14, [0.6256954073905945, 0.11668939143419266, 0.06778404861688614]);
     public static readonly PipeRole condensats = new("condensats", "Condensats", 34, [0.6224269866943359, 0.4347437620162964, 0.20974400639533997]);
-    public static readonly List<PipeRole> allCases = [aller, retour, ecs, ef, egAller, egRetour, aspiration, refoulement, liquide, signal, recup, vapeur, condensats];
+    /// Retour d'huile (froid) : jaune, convention Virex proposée (à valider par Thomas).
+    public static readonly PipeRole huile = new("huile", "Huile", 2, [0.8810953497886658, 0.7607652544975281, 0.03173951432108879]);
+    public static readonly List<PipeRole> allCases = [aller, retour, ecs, ef, egAller, egRetour, aspiration, refoulement, liquide, signal, recup, vapeur, condensats, huile];
 }
