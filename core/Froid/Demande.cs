@@ -31,7 +31,6 @@ public static class Demande
         if (fluide?.Famille == Famille.CO2) manque.Add("CO2");
         if (a(t, "cascade")) manque.Add("cascade");
         if (a(t, "transcritique", "booster", "flash gas", "compression parallele", "ejecteur")) manque.Add("CO2 transcritique, booster");
-        if (a(t, "centrale", "meubles", "multi compresseurs", "quatre compresseurs", "4 compresseurs")) manque.Add("centrale multi-compresseurs");
         if (a(t, "tunnel", "surgelation", "entrepot", "spirale", "plaques")) manque.Add("tunnel ou entrepôt");
         if (a(t, "thermosiphon", "pompe", "noye", "bouteille bp", "bouteille separatrice")) manque.Add("évaporateurs noyés ou pompés");
         if (a(t, "atmosphere controlee")) manque.Add("atmosphère contrôlée");

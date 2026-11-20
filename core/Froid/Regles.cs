@@ -62,6 +62,14 @@ public static class ReglesFroid
             "Une alarme « personne enfermée » équipe la chambre ; seuil (taille, température) à vérifier : aucun texte relu ne le fixe.",
             Hydro.Nature.Controle, Niveau.Avertissement, NatureSource.Recommandation, null, null, [Phase.Production],
             "prompt de Thomas B6 (affirmation de fabricant, seuil non confirmé par un texte : à vérifier)", "FroidTests.AlarmePersonne"),
+        new("FR-HUILE-RETOUR", SousDomaine.Commun, "séparateur d'huile",
+            "L'huile recueillie par le séparateur retourne aux compresseurs (ligne d'huile vers l'aspiration ou les carters).",
+            Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Fabricant, null, null, [Phase.Production],
+            "Copeland, AE-104 System Design, section « Oil Separators », PDF p. 10 (© 2024)", "FroidTests.HuileRetour"),
+        new("FR-HUILE-SEPARATEUR-OBLIGATOIRE", SousDomaine.Commun, "évaporateurs noyés à flotteur, installations biétagées ou en cascade",
+            "Un séparateur d'huile est obligatoire sur les installations à évaporateurs noyés réglés par flotteur, biétagées ou en cascade.",
+            Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Fabricant, null, null, [Phase.Production],
+            "Copeland, AE-104 System Design, section « Oil Separators », PDF p. 10 (© 2024)", "FroidTests.SeparateurObligatoire"),
     ];
 
     const string danfossFn = "Danfoss, Fitters Notes, DKRCC.PF.000.G1.02 (10-2006)";

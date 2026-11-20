@@ -19,19 +19,50 @@ public static class BriqueDx
         var ench = f.enceintes.Count > 0 ? f.enceintes : [new Enceinte()];
         var P = f.kW ?? 0;
 
-        // 1. Groupe : compresseur, pressostat HP au refoulement, condenseur, réservoir, filtre déshydrateur et voyant
-        var cp = b.put(SymbolKind.compresseur, 80, 230, rot: 90, label: "CP");
-        var (r1, _, _) = b.chaine(new Ref(cp, 1), 80, 250, Dir.haut, [new Org.pique(SymbolKind.pressostat, "haute pression"), new Org.o(SymbolKind.vanne)], HP, pas: 44);
-        var nR = b.noeud(80, yHP); b.link(r1, new Ref(nR, 0), HP);
-        var cd = b.put(SymbolKind.condenseur, 400, yHP - 18, label: f.condensation == Condensation.evaporatif ? "Condenseur évaporatif" : f.condensation == Condensation.eau ? "Condenseur à eau" : "Condenseur à air");
-        b.link(new Ref(nR, 0), new Ref(cd, 0), HP);
+        // 1. Production : un ou plusieurs compresseurs en parallèle (centrale : collecteurs d'aspiration et de refoulement, clapet au
+        //    refoulement de chaque compresseur, séparateur d'huile et retour d'huile), condenseur, réservoir, filtre déshydrateur et voyant
+        var centrale = f.architecture == Architecture.centrale;
+        var nCp = Math.Max(1, f.compresseurs ?? (centrale ? 2 : 1));
+        if (centrale && f.compresseurs == null) c.hypotheses.Add("Nombre de compresseurs de la centrale non dit : 2 dessinés (à préciser).");
+        var cps = new List<UUID>(); var nRef = new List<UUID>(); var nAsp = new List<UUID>();
+        for (int i = 0; i < nCp; i++)
+        {
+            var x = 80 + i * 90;
+            var cpi = b.put(SymbolKind.compresseur, x, 230, rot: 90, label: nCp > 1 ? $"CP{i + 1}" : "CP");
+            List<Org> refo = [new Org.pique(SymbolKind.pressostat, "haute pression")];
+            if (nCp > 1) refo.Add(new Org.o(SymbolKind.clapet));
+            refo.Add(new Org.o(SymbolKind.vanne));
+            var (ri, _, _) = b.chaine(new Ref(cpi, 1), x, 250, Dir.haut, refo, HP, pas: 44);
+            var nr = b.noeud(x, yHP); b.link(ri, new Ref(nr, 0), HP);
+            var na = b.noeud(x, yA); b.link(new Ref(na, 0), new Ref(cpi, 0), BP);
+            cps.Add(cpi); nRef.Add(nr); nAsp.Add(na);
+        }
+        for (int i = 0; i + 1 < nCp; i++) { b.link(new Ref(nRef[i], 0), new Ref(nRef[i + 1], 0), HP); b.link(new Ref(nAsp[i + 1], 0), new Ref(nAsp[i], 0), BP); }
+        var cp = cps[0];
+        double xProd = 80 + (nCp - 1) * 90;
+        Ref sortieRef = new(nRef[^1], 0); UUID? nHuile = null;
+        if (centrale || nCp > 1)
+        {
+            var (sh, xs, _) = b.chaine(sortieRef, xProd, yHP, Dir.droite, [new Org.o(SymbolKind.separateurHuile, "Séparateur d'huile")], HP, pas: 70);
+            sortieRef = sh;
+            // Retour d'huile du séparateur vers l'aspiration des compresseurs (Copeland AE-104, Oil Separators)
+            var sep = b.s.items.Last(i => i.kind == SymbolKind.separateurHuile);
+            var po = b.port(new Ref(sep.id, 2));
+            var (fo, _, _) = b.chaine(new Ref(sep.id, 2), po.x, po.y, Dir.bas, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.voyant)], PipeRole.huile, pas: 40);
+            var nh = b.noeud(po.x, yA); b.link(fo, new Ref(nh, 0), PipeRole.huile); nHuile = nh;
+            b.link(new Ref(nh, 0), new Ref(nAsp[^1], 0), BP);
+            xProd = xs;
+        }
+        var xCd = xProd + 160;
+        var cd = b.put(SymbolKind.condenseur, xCd, yHP - 18, label: (f.condensation == Condensation.evaporatif ? "Condenseur évaporatif" : f.condensation == Condensation.eau ? "Condenseur à eau" : "Condenseur à air") + (f.hpFlottante == true ? " (HP flottante)" : ""));
+        b.link(sortieRef, new Ref(cd, 0), HP);
         var p1 = b.port(new Ref(cd, 1));
         var nC = b.noeud(p1.x - 40, p1.y); b.link(new Ref(cd, 1), new Ref(nC, 0), L);
         var (rl, _, _) = b.chaine(new Ref(nC, 0), p1.x - 40, p1.y, Dir.bas, [new Org.o(SymbolKind.reservoirLiquide, "Réservoir")], L, pas: 42);
         var nL0 = b.noeud(p1.x - 40, yL); b.link(rl, new Ref(nL0, 0), L);
         var (lg, xg, _) = b.chaine(new Ref(nL0, 0), p1.x - 40, yL, Dir.droite, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.deshydrateur), new Org.o(SymbolKind.voyant)], L, pas: 44);
-        // Aspiration vers le compresseur, avec son pressostat basse pression
-        var nA0 = b.noeud(80, yA); b.link(new Ref(nA0, 0), new Ref(cp, 0), BP);
+        // Aspiration vers les compresseurs (le rail arrive sur le retour d'huile s'il existe, sinon sur le dernier compresseur)
+        var nA0 = nHuile ?? nAsp[^1];
 
         // 2. Postes : un par évaporateur, enceintes de gauche à droite
         var prevL = lg; var xPoste = xg + 120; var aspi = new List<UUID>();
@@ -96,7 +127,7 @@ public static class BriqueDx
                 var rs = b.put(SymbolKind.resistance, xc + 90, yc + 58, label: $"RSE{k}", info: "résistance de la soupape d'équilibrage"); act.Add(rs);
                 b.put(SymbolKind.rechauffageSol, xc - 96, yc - 92, label: $"RS{k}", info: "réchauffage de sol");   // sous le sol, à gauche des chandelles
             }
-            if (e.type is TypeEnceinte.negative or TypeEnceinte.positive or TypeEnceinte.salleTravail or TypeEnceinte.sas or TypeEnceinte.nonDit)
+            if (e.type is TypeEnceinte.negative or TypeEnceinte.positive or TypeEnceinte.salleTravail or TypeEnceinte.sas or TypeEnceinte.nonDit)   // pas d'alarme dans un meuble : on n'y entre pas
                 b.put(SymbolKind.alarmePersonne, xc - 90, yc - 50, label: $"APE{k}", info: "alarme personne enfermée");
             regs.Add((enc, sondes, act));
         }
@@ -104,15 +135,15 @@ public static class BriqueDx
         for (int i = aspi.Count - 1; i > 0; i--) b.link(new Ref(aspi[i], 0), new Ref(aspi[i - 1], 0), BP);
         var (fa, _, _) = b.chaine(new Ref(aspi[0], 0), b.s.item(aspi[0])!.x, yA, Dir.gauche, [new Org.espace(40), new Org.o(SymbolKind.vanne), new Org.pique(SymbolKind.pressostat, "basse pression")], BP, pas: 44);
         b.link(fa, new Ref(nA0, 0), BP);
-        foreach (var (n, ps) in b.s.items.Where(i => i.kind == SymbolKind.pressostat).Select((p, i) => (i, p))) ps.label = ps.info.Contains("haute") ? "HP" : "BP";
+        foreach (var (n, ps) in b.s.items.Where(i => i.kind == SymbolKind.pressostat).Select((p, i) => (i, p))) ps.label = ps.info.Contains("haute") ? "HP" : "BP";   // numérotés ensuite s'il y en a plusieurs
         // Pump-down demandé : le pressostat BP arrête le compresseur
         if (f.pumpDown == true)
         {
             var bp = b.s.items.First(i => i.kind == SymbolKind.pressostat && i.label == "BP");
             b.link(new Ref(bp.id, 0), new Ref(cp, 2), PipeRole.signal, bend: b.s.item(bp.id)!.x);
         }
-        var hpP = b.s.items.First(i => i.kind == SymbolKind.pressostat && i.label == "HP");
-        b.link(new Ref(hpP.id, 0), new Ref(cp, 2), PipeRole.signal);   // sécurité haute pression
+        // Sécurité haute pression : chaque pressostat HP coupe son compresseur
+        foreach (var (hp, ci) in b.s.items.Where(i => i.kind == SymbolKind.pressostat && i.label == "HP").ToList().Zip(cps)) b.link(new Ref(hp.id, 0), new Ref(ci, 2), PipeRole.signal);
         // Régulateur de chaque enceinte : sondes et actionneurs
         foreach (var (enc, sondes, act) in regs)
         {
@@ -121,10 +152,12 @@ public static class BriqueDx
             foreach (var so in sondes) lier(b, rg, new Ref(so, 1));
             foreach (var a in act) lier(b, rg, new Ref(a, b.s.item(a)!.kind == SymbolKind.resistance ? 0 : 2));
         }
-        foreach (var p in b.s.pipes.Where(p => p.role != PipeRole.signal)) { p.puissance = P; p.indice = true; p.materiau = f.Fluide?.Famille == Famille.NH3 ? "acier" : "cuivre"; }
+        foreach (var p in b.s.pipes.Where(p => p.role != PipeRole.signal)) { p.puissance = p.role == PipeRole.huile ? 0 : P; p.indice = true; p.materiau = f.Fluide?.Famille == Famille.NH3 ? "acier" : "cuivre"; }
 
         // Compréhension
-        c.lignes.Add($"Groupe de condensation à détente directe{(P > 0 ? $", {Fmt.n(P, 1)} kW" : ", puissance à calculer")} : compresseur, pressostats HP et BP, condenseur, réservoir, filtre déshydrateur et voyant");
+        c.lignes.Add(centrale || nCp > 1
+            ? $"{(centrale ? "Centrale" : "Groupe")} à {nCp} compresseurs en parallèle{(P > 0 ? $", {Fmt.n(P, 1)} kW" : ", puissance à calculer")} : collecteurs d'aspiration et de refoulement, clapet et pressostat HP par compresseur, séparateur d'huile avec retour d'huile, condenseur{(f.hpFlottante == true ? " (HP flottante)" : "")}, réservoir, filtre déshydrateur et voyant{(f.bpFlottante == true ? " ; BP flottante" : "")}"
+            : $"Groupe de condensation à détente directe{(P > 0 ? $", {Fmt.n(P, 1)} kW" : ", puissance à calculer")} : compresseur, pressostats HP et BP, condenseur, réservoir, filtre déshydrateur et voyant");
         foreach (var (e, i) in ench.Select((e, i) => (e, i)))
             c.lignes.Add($"{nomEnceinte(e, i + 1)} : {Math.Max(1, e.evaporateurs)} évaporateur{(e.evaporateurs > 1 ? "s" : "")}, électrovanne, {(f.detente == Detente.electronique ? "détendeur électronique (filtre en amont, capteurs en sortie)" : "détendeur thermostatique (bulbe et égalisation après l'évaporateur)")}{(f.degivrage == Degivrage.electrique ? ", dégivrage électrique" : f.degivrage == Degivrage.naturel ? ", dégivrage naturel" : "")}{(e.type == TypeEnceinte.negative ? ", soupape d'équilibrage chauffée, réchauffage de sol" : "")}");
         if (f.pumpDown == true) c.lignes.Add("Pump-down : électrovanne liquide et pressostat BP qui arrête le compresseur");
@@ -176,7 +209,7 @@ public static class BriqueDx
 
     static string nomEnceinte(Enceinte e, int k)
     {
-        var ty = e.type switch { TypeEnceinte.positive => "Chambre positive", TypeEnceinte.negative => "Chambre négative", TypeEnceinte.sas => "Sas", TypeEnceinte.salleTravail => "Salle de travail", TypeEnceinte.atmosphereControlee => "Atmosphère contrôlée", _ => "Chambre froide" };
+        var ty = e.type switch { TypeEnceinte.positive => "Chambre positive", TypeEnceinte.negative => "Chambre négative", TypeEnceinte.meublePositif => $"Meuble positif {k}", TypeEnceinte.meubleNegatif => $"Meuble négatif {k}", TypeEnceinte.sas => "Sas", TypeEnceinte.salleTravail => "Salle de travail", TypeEnceinte.atmosphereControlee => "Atmosphère contrôlée", _ => "Chambre froide" };
         return e.temperature is double tc ? $"{ty} {(tc > 0 ? "+" : "")}{Fmt.n(tc, 0)} °C" : ty;
     }
 }

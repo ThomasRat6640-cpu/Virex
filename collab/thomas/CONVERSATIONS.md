@@ -253,3 +253,12 @@ Résumé des séances, du plus ancien au plus récent.
   PR), f06, f07b, f08 à f12 (PR NH3, CO2, tunnels).
 - Vérifié : 440 tests ; selftest 65/0 ; hydraulique identique à main ; pid-reference régénérée (77 symboles).
 - À trancher : porte chauffée des négatives (aucune source relue ne la confirme) ; seuil de l'alarme personne enfermée.
+
+## 20/11/2026 — Froid, centrale (branche thomas/froid-centrale)
+- Fait : production à plusieurs compresseurs en parallèle (collecteurs d'aspiration et de refoulement, clapet et pressostat HP par
+  compresseur, séparateur d'huile avec raccord d'huile et retour d'huile vers l'aspiration), condenseur HP flottante, BP flottante dans la
+  compréhension ; meubles positifs et négatifs (pas d'alarme personne enfermée dans un meuble) ; fiche : « trois meubles »,
+  « deux chambres », « quatre compresseurs » ; rôle de tuyau « Huile » (jaune, convention proposée) ; 2 règles d'huile (Copeland AE-104 PDF p. 10).
+- Dessinée : f04 (4 compresseurs, 5 enceintes). f03 passe à 2 compresseurs en parallèle. Le régulateur de pression d'évaporation de f03
+  n'est pas encore dessiné.
+- Vérifié : 443 tests ; selftest 65/0 ; hydraulique identique ; pid-reference régénérée.
