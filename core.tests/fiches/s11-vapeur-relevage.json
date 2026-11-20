@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere vapeur","kW":800}],"circuits":[{"nom":"Process 1","emetteur":"echangeur"},{"nom":"Process 2","emetteur":"echangeur"}],"vapeur":{"pression_bar":10,"condensats":"relevage"}}

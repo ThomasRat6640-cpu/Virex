@@ -28,7 +28,7 @@ public static class PidCompose
         - "regime" : températures départ/retour écrites, comme "70/50" ou "7/12". "regime_primaire" : celui du réseau d'une sous-station. Vide si ce n'est pas écrit.
         - "circuits" : UN objet PAR départ. "emetteur" : radiateur, plancher chauffant, CTA, aerotherme, ventilo-convecteur, batterie froide, batterie chaude, echangeur. "nombre" : émetteurs de CE départ. "kW" : puissance de CE départ.
           "vanne" : non dit, aucune, 3 voies melange, 3 voies repartition, 2 voies. "organes_en_plus" : filtre, compteur energie, desemboueur, vanne equilibrage, thermometre, manometre.
-        - "ecs" : "ballon_L" volume (0 s'il n'y en a pas), "bouclage" true si écrit, "solaire_m2" surface de capteurs, "kW" puissance d'échange si écrite.
+        - "ecs" : "ballon_L" volume (0 s'il n'y en a pas), "bouclage" true si écrit, "solaire_m2" surface de capteurs, "solaire_type" : autovidangeable si c'est écrit, "kW" puissance d'échange si écrite.
         - "fluide" : eau, eau glycolee 30, eau glycolee 40, ou non dit. "volume_eau_L" : volume d'eau de l'installation s'il est écrit.
         - "vapeur" : "pression_bar" si écrite ; "condensats" : gravitaire, relevage, ou non dit.
 
@@ -115,7 +115,7 @@ public static class PidCompose
         if (chauds.Count > 0 || cChaud.Count > 0 || (ecs && froids.Count == 0 && vapeurs.Count == 0) || (vapeurs.Count == 0 && froids.Count == 0))
         {
             var sc = new Fiche { generateurs = chauds, circuits = cChaud, decouplage = f.decouplage, cascade = f.cascade, depart = f.depart, retour = f.retour, departPrimaire = f.departPrimaire, retourPrimaire = f.retourPrimaire,
-                                 ballonL = f.ballonL, solaireM2 = f.solaireM2, ecsKW = f.ecsKW, bouclage = f.bouclage, vaseParGenerateur = f.vaseParGenerateur, volumeEauL = f.volumeEauL, fluide = f.fluide };
+                                 ballonL = f.ballonL, solaireM2 = f.solaireM2, ecsKW = f.ecsKW, bouclage = f.bouclage, chargeEcs = f.chargeEcs, solaireAutovidangeable = f.solaireAutovidangeable, vaseParGenerateur = f.vaseParGenerateur, volumeEauL = f.volumeEauL, fluide = f.fluide };
             if (froids.Count > 0) { sc.depart = 0; sc.retour = 0; sc.decouplage = f.decouplage == Decouplage.ballonParDepart ? Decouplage.nonDit : f.decouplage; }
             parts.Add(composerChaud(sc, nom, new Comprehension()));
         }
@@ -136,6 +136,15 @@ public static class PidCompose
         SchemaGenerator.autoTes(s);
         SchemaGenerator.autoDN(s);
         foreach (var p in s.pipes.Where(p => p.role == PipeRole.vapeur || p.role == PipeRole.condensats)) { p.materiau = "acier"; p.dn = "à calculer"; }
+        // Pas de débit (puissance à calculer) : pas de diamètre inventé sur les conduites du circuit (les branches mortes gardent le leur)
+        var topo = new Topologie(s); var res = PidCalc.SchemaCalc.compute(s);
+        foreach (var p in s.pipes.Where(p => p.role != PipeRole.signal && !Topologie.estExpansion(p) && p.dn != "à calculer"))
+        {
+            if (res.pipes.TryGetValue(p.id, out var x) && x.debit > 0) continue;
+            if ((s.item(p.from) is { } a && a.kind == SymbolKind.noeud && topo.brancheMorte(a, p)) || (s.item(p.to) is { } z && z.kind == SymbolKind.noeud && topo.brancheMorte(z, p))) continue;
+            if (p.role == PipeRole.ef || p.role == PipeRole.ecs) continue;   // sanitaire : non calculé par le moteur hydraulique, diamètre courant gardé
+            p.dn = "à calculer";
+        }
         SchemaGenerator.autoKvs(s);
         c.questions.AddRange(SchemaGenerator.controler(s));
         return (s, c);
@@ -146,6 +155,7 @@ public static class PidCompose
     {
         var ecs = f.ballonL > 0 || f.solaireM2 > 0 || f.bouclage;
         c.ecs = ecs; c.ballonL = f.ballonL > 0 ? f.ballonL : 200; c.bouclageECS = f.bouclage; c.solaire = f.solaireM2 > 0; if (c.solaire) c.surfaceSolaire = f.solaireM2;
+        c.solaireAutovidangeable = f.solaireAutovidangeable;
         var gens = f.generateurs;
         if (gens.Count == 0 && f.circuits.Count == 0 && ecs) return chauffeEau(f, nom, c);
         if (gens.Count == 0) { gens = [new Generateur()]; c.questions.Add("Production non dite : une chaudière est dessinée, à préciser."); }
@@ -193,28 +203,32 @@ public static class PidCompose
         foreach (var ci in circuits) ci.pompe = decouple || ci.pompe == true || (Chaud.estPlancher(ci) && ci.v3v) || (Chaud.estRadiateur(ci) && ci.v3v);
         if (!decouple && circuits.Any(ci => ci.pompe == true)) c.questions.Add("Pompes de départ sans découplage : elles se mettent en série avec la pompe de production (à vérifier, ou dire « bouteille »).");
 
-        // Puissances : celles de la fiche, sinon des valeurs provisoires annoncées comme telles
-        var provisoire = false;
+        // Puissances : celles de la fiche seulement. Sans puissance, le départ est « à calculer » : ni débit ni HMT (décision Thomas, 20/11/2026)
+        var sansPuissance = 0;
         foreach (var ci in circuits)
         {
             var max = Chaud.estRadiateur(ci) ? 16 : 4;
             if (ci.nombre > max) c.questions.Add($"Départ « {(ci.nom == "" ? "sans nom" : ci.nom)} » : {ci.nombre} émetteurs demandés, {max} sont dessinés (les autres sont identiques).");
             ci.nombre = Math.Max(1, Math.Min(ci.nombre, max));
-            if (ci.kW <= 0) { ci.kW = Chaud.estRadiateur(ci) ? 1.5 * ci.nombre : (Chaud.estPlancher(ci) ? 4 : 10 * ci.nombre); provisoire = true; }
+            if (ci.kW <= 0) { ci.kW = 0; sansPuissance++; }
         }
-        if (provisoire) c.hypotheses.Add("Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).");
+        if (sansPuissance > 0) c.hypotheses.Add($"Puissance non donnée sur {sansPuissance} départ{(sansPuissance > 1 ? "s" : "")} : « puissance à calculer » (déperditions) ; ni débit ni HMT pour ce{(sansPuissance > 1 ? "s" : "")} départ{(sansPuissance > 1 ? "s" : "")}.");
         var pDonnee = gens.Sum(g => g.kW);
-        var pTot = pDonnee > 0 ? pDonnee : Math.Max(circuits.Sum(x => x.kW) + (ecs ? 6 : 0), 10);
+        var pTot = pDonnee > 0 ? pDonnee : circuits.Sum(x => x.kW) + f.ecsKW;
         c.puissance = pTot; c.puissanceDonnee = pDonnee > 0;
-        if (pDonnee <= 0) c.hypotheses.Add($"Puissance de production non donnée : elle se calcule (déperditions, besoins d'eau chaude). Débits provisoires établis avec {Fmt.n(pTot, 0)} kW.");
+        if (pDonnee <= 0) c.hypotheses.Add(pTot > 0 ? $"Puissance de production non donnée : somme des puissances données, {Fmt.n(pTot, 0)} kW (à vérifier)." : "Puissance de production à calculer (déperditions, besoins d'eau chaude).");
 
         var b = new B(new Schema(name: nom));
         b.s.temperature = (c.regimeDepart + c.regimeRetour) / 2;
-        var k = new Chaud(b, c, f) { gens = gens, circuits = circuits, ecs = ecs, reseau = reseau, dT = dT, pTot = pTot, dec = dec, decouple = decouple, serieRetour = serieRetour, commune = commune };
+        // ECS d'une PAC : vanne 3 voies directionnelle en sortie de PAC, avant le tampon (RAGE PAC 2013 p. 20 et p. 27) ; options : circulateur dédié, charge depuis le tampon
+        var ecsV3V = ecs && pac && f.chargeEcs is ChargeEcs.nonDit or ChargeEcs.vanne3V;
+        if (ecs && pac) c.hypotheses.Add(ecsV3V ? "ECS de la PAC : vanne 3 voies directionnelle en sortie de PAC, avant le tampon (priorité ECS, R12 p. 20 et 27). Options : circulateur dédié, charge depuis le tampon."
+                                                 : "ECS de la PAC : charge par circulateur depuis le réseau (option demandée).");
+        var k = new Chaud(b, c, f) { gens = gens, circuits = circuits, ecs = ecs, reseau = reseau, dT = dT, pTot = pTot, dec = dec, decouple = decouple, serieRetour = serieRetour, commune = commune, ecsV3V = ecsV3V };
         var (fd, xd) = k.production();
         var (ca, cr, rd, xr, xcol) = k.decouplage(fd, xd);
         var sd = !decouple && circuits.Any(Chaud.aDebitVariable);
-        var x = k.collecteurs(ca, xcol, sd, prioriteEcs: ecs && !decouple);
+        var x = k.collecteurs(ca, xcol, sd, prioriteEcs: ecs && !decouple && !ecsV3V);
         x = k.departs(x);
         if (ecs) k.ecsBallon(x);
         k.retour(cr, rd, xr, xcol);

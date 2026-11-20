@@ -13,7 +13,7 @@ public static partial class Briques
         var pEF = b.port(new Ref(bal, 3));
         var pECS = b.port(new Ref(bal, 2));
         var ef = b.put(SymbolKind.eauFroide, bx + 290, pEF.y, rot: 180, label: "EF réseau");
-        var (fin, _, _) = b.chaine(new Ref(ef, 0), bx + 270, pEF.y, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.detendeurPression, "RP 3 bar"), new Org.pique(SymbolKind.manometre), new Org.espace(4)], PipeRole.ef, pas: 38);
+        var (fin, _, _) = b.chaine(new Ref(ef, 0), bx + 270, pEF.y, Dir.gauche, bouclage ? [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.detendeurPression, "RP 3 bar")] : [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.detendeurPression, "RP 3 bar"), new Org.pique(SymbolKind.manometre)], PipeRole.ef, pas: 30);
         foreach (var rp in b.s.items.Where(i => i.label == "RP 3 bar")) rp.info = defaut;
         var nMit = b.noeud(bx + 140, pEF.y);
         b.link(fin, new Ref(nMit, 0), PipeRole.ef);

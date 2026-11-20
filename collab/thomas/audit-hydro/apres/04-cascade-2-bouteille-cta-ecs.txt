@@ -1,15 +1,15 @@
 ! Logique ECS dessinée selon la pratique courante : à valider avant chantier.
+! 8 émetteurs sans puissance : débits, diamètres et HMT de leurs départs à calculer.
+! Ballon ECS 500 L : puissance d'échange à calculer (besoins d'ECS) ; pas de débit de charge sans elle.
 · Production : 2 générateurs en cascade (chaudière gaz), une pompe de charge, un clapet et une vanne d'équilibrage par générateur, 160 kW, régime 80/60 °C
 · Vase commun relié à chaque générateur par une conduite d'expansion qu'aucune vanne ne coupe
 · Découplage : bouteille de découplage
 · Départ « Radiateurs bureaux » : 8 radiateurs, pompe à vitesse variable et clapet
 · Départ « CTA salle » : 1 batterie (cta), pompe à vitesse variable et clapet
 · Ballon ECS de 500 L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique, charge par pompe
-? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
-? Puissance d'échange du ballon non donnée : 16 kW provisoires pour le débit de charge, à reprendre avec le calcul des besoins d'ECS.
-POMPE P ch1 : 1,85 m³/h, HMT 2,44 mCE, indice Bouteille
-POMPE P ch2 : 1,85 m³/h, HMT 2,49 mCE, indice Bouteille
-POMPE P 1 : 0,53 m³/h, HMT 1,33 mCE, indice R1.8
-POMPE P 2 : 1,76 m³/h, HMT 5,48 mCE, indice CTA salle
-POMPE P ECS : 0,94 m³/h, HMT 1,81 mCE, indice ECS 500 L
-HMT 5,48 mCE, débit pompe 1757 L/h, 145 symboles, 162 liaisons
+? Puissance non donnée sur 1 départ : « puissance à calculer » (déperditions) ; ni débit ni HMT pour ce départ.
+? Puissance d'échange du ballon : à calculer (besoins d'ECS) ; pas de débit de charge sans elle.
+POMPE P ch1 : 1,01 m³/h, HMT 2,97 mCE, indice Bouteille
+POMPE P ch2 : 1,01 m³/h, HMT 3,03 mCE, indice Bouteille
+POMPE P 2 : 1,76 m³/h, HMT 5,43 mCE, indice CTA salle
+HMT 5,43 mCE, débit pompe 1757 L/h, 145 symboles, 163 liaisons

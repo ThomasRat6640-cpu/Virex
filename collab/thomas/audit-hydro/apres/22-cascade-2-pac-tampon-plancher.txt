@@ -3,7 +3,7 @@
 · Découplage : ballon tampon 4 piquages
 · Départ « Plancher logements » : plancher chauffant, pompe et clapet, thermostat de sécurité qui coupe la pompe
 ? Plancher « Plancher logements » sans vanne 3 voies : la production sort à 40 °C au plus.
-POMPE P ch1 : 2,99 m³/h, HMT 4,19 mCE, indice Tampon
-POMPE P ch2 : 2,99 m³/h, HMT 4,25 mCE, indice Tampon
+POMPE P ch1 : 2,99 m³/h, HMT 4,23 mCE, indice Tampon
+POMPE P ch2 : 2,99 m³/h, HMT 4,29 mCE, indice Tampon
 POMPE P 1 : 5,19 m³/h, HMT 3,19 mCE, indice Plancher logements
-HMT 4,25 mCE, débit pompe 2987 L/h, 74 symboles, 81 liaisons
+HMT 4,29 mCE, débit pompe 2987 L/h, 74 symboles, 82 liaisons

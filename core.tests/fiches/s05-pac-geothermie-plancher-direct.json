@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"pompe a chaleur eau eau geothermie","kW":9}],"decouplage":"aucun","regime":"35/30","circuits":[{"nom":"Plancher","emetteur":"plancher chauffant","kW":8}],"ecs":{"ballon_L":200,"kW":6}}

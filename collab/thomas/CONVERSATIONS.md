@@ -167,3 +167,24 @@ Résumé des séances, du plus ancien au plus récent.
 - Vérifié : dotnet test 267/0, build_native, swift build, selftest 65/0, --ia, --snapshot --fiche (texte et json), --pid, --reference et
   --pid-reference (vers un dossier de travail), telecharger_ia.sh, build_app.sh (app installée), make_dmg.sh 1.2 (dist/Virex-1.2.dmg, 3,3 Go).
 - À noter : `--ia` sur la bouteille de découplage répond faux (« chocs thermiques et vibrations ») : l'assistant de l'accueil est à revoir.
+
+## 20/11/2026 — Corrections, schémathèque, propreté (branche thomas/hydro-schematheque)
+- Partie A faite : ci.yml = dotnet test sur Linux seulement (commit 43de7da) ; CLAUDE.md (PR 30) : Thomas = cœur + Mac, Enzo/Ethan = Windows.
+- Partie B en cours : sources lues (RAGE PAC p. 20 et 27 ; De Dietrich MCA p. 25 et 28 ; Cegibat N°118 et dossier bouteilles).
+- Partie B faite (20/11) : B1 plus de puissance par défaut (émetteurs, batteries, ballon ECS : « puissance à calculer », diamètres « à calculer »,
+  avertissement PUISSANCE-A-CALCULER) ; B2 ECS de PAC par vanne 3 voies directionnelle avant le tampon (R12 p. 20 et 27), options circulateur/tampon ;
+  B3 cascade : source De Dietrich MCA p. 25 et 28, vase commun aussi piqué sur le retour côté installation, contrôle des états (arrêté / isolé),
+  vase derrière un échangeur (SECU-VASE-ECHANGEUR), DTU 65.11 non vérifié ; B4 conseil condensation selon Cegibat N°118 et dossier bouteilles.
+  Vérifié : 275 tests, selftest 65/0, 22 fiches sans bloquant, IA OK. Reste : C, C bis, D, E.
+- Partie C faite : 12 montages types (s01 à s12) comparés aux sources, `collab/thomas/SCHEMATHEQUE.md` ; solaire autovidangeable ;
+  4 montages proscrits SOCOL 2016 (p. 35, 37, 39, 41) en contrôles et en pièges ; granulés : décharge thermique en avertissement.
+- Partie C bis faite : `core/Hydro/Proprete.cs` (mesure), briques reprises (CTA, eau glacée, vapeur, ECS, sécurité), 4 fiches CTA (c01 à c04),
+  `PropreteTests` (0 diagonale ; plafonds), `collab/thomas/PROPRETE.md` (avant/après : 17 eau glacée 92 → 34, CTA 4 tubes 76 → 15, vapeur 58 → 13),
+  images de toutes les fiches dans `collab/thomas/schematheque/`.
+- Partie D : 336 tests, build_native, swift build, selftest 65/0, référence P&ID régénérée depuis l'app Mac (dessins changés, voulu) ;
+  reference.json inchangé.
+- Reste noté (À trancher par Thomas) : aller sous retour sur les départs d'eau glacée ; clapet en autovidangeable ;
+  quelques croisements sur piquage (10, s05) et textes qui se touchent.
+- Partie E : PR 33 ouverte puis fusionnée sur décision de Thomas (20/11). La vérification GitHub ne démarre pas (compte) : ce n'est pas un blocage,
+  les résultats Mac font foi (336 tests, selftest 65/0, IA OK sur 5 descriptions). ci.yml vérifié : Linux seulement, dotnet test core.tests.
+- Toujours À trancher par Thomas : départ d'eau glacée (aller sous le retour) ; solaire autovidangeable (clapet ou pas).

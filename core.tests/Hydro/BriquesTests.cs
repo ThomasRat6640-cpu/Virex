@@ -56,7 +56,8 @@ public class BriquesTests
     [Fact] public void CascadeVaseRelie()
     {
         var s = S(FicheCascade); Saine(s);
-        Assert.Equal(2, s.pipes.Count(p => p.label == "Expansion" && s.item(p.from)!.kind == SymbolKind.noeud && s.item(p.to)!.kind == SymbolKind.noeud));
+        // Deux conduites d'expansion vers les générateurs, une vers le retour côté installation (De Dietrich MCA p. 28)
+        Assert.Equal(3, s.pipes.Count(p => p.label == "Expansion" && s.item(p.from)!.kind == SymbolKind.noeud && s.item(p.to)!.kind == SymbolKind.noeud));
         Assert.Single(s.items, i => i.kind == SymbolKind.vase);
         // Option : un vase par générateur
         var o = S(FicheCascade.Replace("\"circuits\"", "\"vase_par_generateur\":true,\"circuits\""));
@@ -170,6 +171,15 @@ public class BriquesTests
         var s = S("""{"generateurs":[],"circuits":[],"ecs":{"ballon_L":300,"solaire_m2":5}}""");
         Assert.Contains(s.items, i => i.kind == SymbolKind.purgeur);
         Assert.False(A(s, "ISOLEMENT-EQUIPEMENT"));
+    }
+    [Fact] public void SolaireAutovidangeable()
+    {
+        var s = S("""{"ecs":{"ballon_L":300,"solaire_m2":5,"solaire_type":"autovidangeable"}}"""); Saine(s);
+        var t = new Topologie(s); var cs = s.items.First(i => i.kind == SymbolKind.capteurSolaire);
+        var boucle = t.circuits().First(c => c.Contains(cs.id)).Select(t.item).OfType<SchemaItem>().ToList();
+        Assert.DoesNotContain(boucle, i => i.kind is var k && (k == SymbolKind.vase || k == SymbolKind.purgeur || k == SymbolKind.clapet || k == SymbolKind.manometre));
+        Assert.Contains(boucle, i => i.kind == SymbolKind.reservoirLiquide);
+        Assert.Empty(V(s).Where(c => c.Gravite != Gravite.Conseil && c.Regle != "PUISSANCE-A-CALCULER"));
     }
     [Fact] public void SousStation()
     {

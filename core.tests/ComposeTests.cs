@@ -28,8 +28,8 @@ public class ComposeTests
     {
         var (s, c) = Composer(fiche);
         Assert.NotEmpty(s.items);
-        // Aucune remarque du contrôle : clapet au refoulement de chaque pompe, boucles fermées, vase et soupape
-        Assert.Empty(SchemaGenerator.controler(s));
+        // Aucun bloquant ni avertissement, sauf « puissance à calculer » (fiches sans puissance : décision Thomas du 20/11)
+        Assert.Empty(Virex.Core.Hydro.Verificateur.verifier(s).Where(x => x.Gravite != Virex.Core.Hydro.Gravite.Conseil && x.Regle != "PUISSANCE-A-CALCULER").Select(x => x.Message));
         // Chaque tuyau relie deux organes qui existent
         Assert.All(s.pipes, p => { Assert.NotNull(s.item(p.from)); Assert.NotNull(s.item(p.to)); });
         // Aucun organe posé sur un autre
@@ -37,16 +37,16 @@ public class ComposeTests
         for (int a = 0; a < poses.Count; a++)
             for (int b = a + 1; b < poses.Count; b++)
                 Assert.False(Math.Abs(poses[a].x - poses[b].x) < 12 && Math.Abs(poses[a].y - poses[b].y) < 12, $"{poses[a].label} et {poses[b].label} sont superposés");
-        // Le calcul hydraulique aboutit : chaque émetteur a un chemin jusqu'à une pompe
+        // Le calcul hydraulique aboutit quand des puissances sont données : chaque émetteur a un chemin jusqu'à une pompe
         var r = SchemaCalc.compute(s);
-        Assert.NotEmpty(r.pompes);
+        if (s.items.Any(i => i.estTerminal)) Assert.NotEmpty(r.pompes);
         Assert.NotEmpty(c.lignes);
     }
 
     [Fact]
     public void CascadeUnePompeEtUnClapetParGenerateur()
     {
-        var (s, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz","kW":60},{"type":"chaudiere gaz","kW":60}],"circuits":[{"emetteur":"radiateur","nombre":6}]}""");
+        var (s, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz","kW":60},{"type":"chaudiere gaz","kW":60}],"circuits":[{"emetteur":"radiateur","nombre":6,"kW":9}]}""");
         Assert.Equal(2, s.items.Count(i => i.kind == SymbolKind.chaudiere));
         Assert.Equal(2, s.items.Count(i => i.label.StartsWith("P ch")));
         Assert.Contains(s.items, i => i.kind == SymbolKind.bouteilleMelange);
@@ -57,12 +57,12 @@ public class ComposeTests
     public void CascadeDebitAuProrataDesPuissances()
     {
         // 80 kW + 40 kW : la pompe de la grosse chaudière porte deux fois plus de débit
-        var (s, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz","kW":80},{"type":"chaudiere gaz","kW":40}],"circuits":[{"emetteur":"radiateur","nombre":6}]}""");
+        var (s, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz","kW":80},{"type":"chaudiere gaz","kW":40}],"circuits":[{"emetteur":"radiateur","nombre":6,"kW":9}]}""");
         var p = SchemaCalc.compute(s).pompes.Where(x => x.pompe.label.StartsWith("P ch")).OrderBy(x => x.pompe.label).ToList();
         Assert.Equal(2, p.Count);
         Assert.Equal(2.0, p[0].debit / p[1].debit, 2);
         // Puissances inconnues : parts égales
-        var (s2, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz"},{"type":"chaudiere gaz"}],"circuits":[{"emetteur":"radiateur","nombre":6}]}""");
+        var (s2, _) = Composer("""{"generateurs":[{"type":"chaudiere gaz"},{"type":"chaudiere gaz"}],"circuits":[{"emetteur":"radiateur","nombre":6,"kW":9}]}""");
         var p2 = SchemaCalc.compute(s2).pompes.Where(x => x.pompe.label.StartsWith("P ch")).ToList();
         Assert.Equal(p2[0].debit, p2[1].debit, 3);
     }
@@ -81,7 +81,7 @@ public class ComposeTests
     {
         var (vide, c) = Composer("{}");
         Assert.Empty(vide.items); Assert.NotEmpty(c.lignes);
-        var (froid, _) = Composer("""{"generateurs":[{"type":"groupe froid","kW":50},{"type":"groupe froid","kW":50}],"circuits":[{"emetteur":"batterie froide","nombre":3},{"emetteur":"CTA","nombre":2}]}""");
+        var (froid, _) = Composer("""{"generateurs":[{"type":"groupe froid","kW":50},{"type":"groupe froid","kW":50}],"circuits":[{"emetteur":"batterie froide","nombre":3,"kW":30},{"emetteur":"CTA","nombre":2,"kW":40}]}""");
         Assert.Equal(2, froid.items.Count(i => i.kind == SymbolKind.groupeFroid));
         Assert.Equal(2, froid.items.Count(i => i.kind == SymbolKind.ballonTampon));
         Assert.Equal(5, froid.items.Count(i => i.kind == SymbolKind.batterieFroide));
@@ -109,8 +109,8 @@ public class FichesAuditTests
         // Pompes en série refusées au découplage : le calcul des chemins ne sait pas les traiter (il le dit), le dessin reste vérifié
         BriquesTests.Saine(s, calcul: !Outils.A(s, "DECOUPLAGE-POMPES-SERIE"));
         Assert.NotEmpty(c.lignes);
-        // Seul avertissement admis : des pompes en série quand l'utilisateur a refusé le découplage
-        Assert.All(Outils.V(s).Where(x => x.Gravite == Virex.Core.Hydro.Gravite.Avertissement), x => Assert.Equal("DECOUPLAGE-POMPES-SERIE", x.Regle));
+        // Avertissements admis : pompes en série quand l'utilisateur a refusé le découplage, puissance à calculer quand elle n'est pas donnée
+        Assert.All(Outils.V(s).Where(x => x.Gravite == Virex.Core.Hydro.Gravite.Avertissement), x => Assert.Contains(x.Regle, new[] { "DECOUPLAGE-POMPES-SERIE", "PUISSANCE-A-CALCULER", "GRANULES-DECHARGE-THERMIQUE" }));
     }
 }
 
@@ -175,5 +175,26 @@ public partial class ComposeTestsHydro
         Assert.Contains(c.questions, q => q.Contains("Antigel non dit"));
         var (g, _) = Outils.Composer(Outils.Froid.Replace("\"circuits\"", "\"fluide\":\"eau glycolee 30\",\"circuits\""));
         Assert.Equal("mpg30", g.fluide);
+    }
+}
+
+/// Propreté du dessin (core/Hydro/Proprete.cs, collab/thomas/PROPRETE.md) : aucun trait en biais, aucun tronçon posé sur un autre
+/// hors vapeur, et des plafonds pour ce qui reste à reprendre (ils ne doivent que baisser).
+public class PropreteTests
+{
+    public static IEnumerable<object[]> Noms => Outils.FichesAudit.Select(n => new object[] { n });
+
+    [Theory]
+    [MemberData(nameof(Noms))]
+    public void FicheDessineeProprement(string nom)
+    {
+        var (s, _) = Outils.Composer(Outils.Audit(nom));
+        var p = Virex.Core.Hydro.Dessin.mesurer(s);
+        Assert.Equal(0, p.diagonales);
+        Assert.True(p.croisementsSurPiquage <= 1, $"{nom} : {p.croisementsSurPiquage} croisements sur un piquage");
+        Assert.True(p.tuyauxSurOrgane <= 2, $"{nom} : {p.tuyauxSurOrgane} tuyaux sur un organe");
+        Assert.True(p.chevauchements <= (nom.Contains("vapeur") ? 1 : 0), $"{nom} : {p.chevauchements} chevauchements");
+        Assert.True(p.textesChevauches <= 3, $"{nom} : {p.textesChevauches} textes chevauchés");
+        Assert.True(p.note <= 34, $"{nom} : note de propreté {p.note}");
     }
 }

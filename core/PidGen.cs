@@ -36,6 +36,8 @@ public static partial class PidGen
             public bool bouclageECS = false;
             public bool solaire = false;
             public double surfaceSolaire = 4.6;
+            /// Solaire autovidangeable : sans vase, purgeur, manomètre ni clapet ; réservoir de vidange (R14 p. 15-18).
+            public bool solaireAutovidangeable = false;
             public double regimeDepart = 70.0, regimeRetour = 55.0;
             public List<string> lignes = [];
             public List<string> hypotheses = [];
@@ -756,18 +758,27 @@ public static partial class PidGen
             b.link(new Ref(id: bal, port: 5), new Ref(id: n0, port: 0), PipeRole.retour);
             var n1 = b.noeud(xa, yS);
             b.link(new Ref(id: n0, port: 0), new Ref(id: n1, port: 0), PipeRole.retour);
-            var (fin, xf, _) = b.chaine(new Ref(id: n1, port: 0), xa, yS, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P sol"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.debitmetre), new Org.te("vidsol"), new Org.pique(SymbolKind.vase, Hydro.Briques.volumeVase(0, 0)), Hydro.Briques.soupape("6 bar"), new Org.pique(SymbolKind.manometre)], PipeRole.retour, pas: 36);
+            List<Org> sta = c.solaireAutovidangeable
+                ? [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P sol"), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.reservoirLiquide, "Réservoir de vidange"), new Org.o(SymbolKind.debitmetre), new Org.te("vidsol"), Hydro.Briques.soupape("6 bar")]
+                : null!;
+            var (fin, xf, _) = sta != null ? b.chaine(new Ref(id: n1, port: 0), xa, yS, Dir.gauche, sta, PipeRole.retour, pas: 36) : b.chaine(new Ref(id: n1, port: 0), xa, yS, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P sol"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.debitmetre), new Org.te("vidsol"), new Org.pique(SymbolKind.vase, Hydro.Briques.volumeVase(0, 0)), Hydro.Briques.soupape("6 bar"), new Org.pique(SymbolKind.manometre)], PipeRole.retour, pas: 36);
             if (b.tes.TryGetValue("vidsol", out var tvs) && b.s.item(tvs) is { } nvs) {
                 var vds = b.put(SymbolKind.vanneNF, nvs.x, nvs.y - 32, rot: 270, label: "Vidange solaire");
                 b.link(new Ref(id: tvs, port: 0), new Ref(id: vds, port: 0), PipeRole.retour);
             }
             var cs = b.put(SymbolKind.capteurSolaire, xf - 80, yS + 170, label: $"Capteurs {(Fmt.n(c.surfaceSolaire, 1))} m²", kW: ps, dT: 10);
+            if (c.solaireAutovidangeable) {
+                b.s.item(cs)!.info = "autovidangeable";
+                foreach (var ps2 in b.s.items.Where(i => i.label == "P sol")) ps2.info = "autovidangeable : sans clapet (la boucle se vide dans le réservoir)";
+            }
             b.link(fin, new Ref(id: cs, port: 0), PipeRole.retour);
             var top = b.port(new Ref(id: cs, port: 1));
             var np = b.noeud(top.x + 40, top.y);
             b.link(new Ref(id: cs, port: 1), new Ref(id: np, port: 0), PipeRole.aller);
-            var pu = b.put(SymbolKind.purgeur, top.x + 40, top.y + 22);
-            b.link(new Ref(id: np, port: 0), new Ref(id: pu, port: 0), PipeRole.aller);
+            if (!c.solaireAutovidangeable) {
+                var pu = b.put(SymbolKind.purgeur, top.x + 40, top.y + 22);
+                b.link(new Ref(id: np, port: 0), new Ref(id: pu, port: 0), PipeRole.aller);
+            }
             // Vanne au raccord du ballon (R14 p. 13), sur une descente qui ne croise pas le retour du serpentin
             var vb = b.put(SymbolKind.vanne, pIn.x - 36, pIn.y - 32, rot: 90);
             b.link(new Ref(id: np, port: 0), new Ref(id: vb, port: 0), PipeRole.aller, bend: Double(pIn.x - 36));

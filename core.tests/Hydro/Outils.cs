@@ -15,17 +15,19 @@ static class Outils
     public static IEnumerable<Constat> Bloquants(Schema s) => V(s).Where(c => c.Gravite == Gravite.Bloquant);
 
     // Fiches types
-    public const string Simple = """{"generateurs":[{"type":"chaudiere gaz","kW":24}],"decouplage":"aucun","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":4}],"ecs":{"ballon_L":150}}""";
-    public const string Bouteille = """{"generateurs":[{"type":"chaudiere gaz","kW":35}],"decouplage":"bouteille","circuits":[{"nom":"RDC","emetteur":"radiateur","nombre":4},{"nom":"Étage","emetteur":"radiateur","nombre":3}],"ecs":{"ballon_L":200}}""";
-    public const string FicheCascade = """{"generateurs":[{"type":"chaudiere gaz","kW":60},{"type":"chaudiere gaz","kW":60}],"circuits":[{"emetteur":"radiateur","nombre":6}]}""";
-    public const string Plancher = """{"generateurs":[{"type":"chaudiere gaz","kW":30}],"decouplage":"bouteille","circuits":[{"nom":"Plancher","emetteur":"plancher chauffant"}]}""";
-    public const string Tampon = """{"generateurs":[{"type":"chaudiere fioul","kW":45}],"decouplage":"tampon 4 piquages","circuits":[{"emetteur":"radiateur","nombre":6}]}""";
-    public const string PacDirect = """{"generateurs":[{"type":"pompe a chaleur air eau","kW":12}],"decouplage":"aucun","circuits":[{"emetteur":"radiateur","nombre":5}]}""";
-    public const string Condensation = """{"generateurs":[{"type":"chaudiere condensation","kW":20}],"circuits":[{"emetteur":"radiateur","nombre":3},{"emetteur":"radiateur","nombre":3}]}""";
-    public const string Buches = """{"generateurs":[{"type":"chaudiere buches","kW":30}],"circuits":[{"emetteur":"radiateur","nombre":8}]}""";
-    public const string Granules = """{"generateurs":[{"type":"chaudiere granules","kW":25}],"circuits":[{"emetteur":"radiateur","nombre":6}]}""";
-    public const string FicheSousStation = """{"generateurs":[{"type":"sous-station","kW":80}],"regime_primaire":"90/60","circuits":[{"emetteur":"radiateur","nombre":4}]}""";
-    public const string Froid = """{"generateurs":[{"type":"groupe froid","kW":200},{"type":"groupe froid","kW":200}],"circuits":[{"nom":"CTA","emetteur":"CTA","nombre":1,"kW":150},{"nom":"Ventilos","emetteur":"ventilo-convecteur","nombre":3}]}""";
+    public const string Simple = """{"generateurs":[{"type":"chaudiere gaz","kW":24}],"decouplage":"aucun","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":4,"kW":6}],"ecs":{"ballon_L":150,"kW":12}}""";
+    public const string Bouteille = """{"generateurs":[{"type":"chaudiere gaz","kW":35}],"decouplage":"bouteille","circuits":[{"nom":"RDC","emetteur":"radiateur","nombre":4,"kW":6},{"nom":"Étage","emetteur":"radiateur","nombre":3,"kW":4.5}],"ecs":{"ballon_L":200,"kW":15}}""";
+    public const string FicheCascade = """{"generateurs":[{"type":"chaudiere gaz","kW":60},{"type":"chaudiere gaz","kW":60}],"circuits":[{"emetteur":"radiateur","nombre":6,"kW":9}]}""";
+    public const string Plancher = """{"generateurs":[{"type":"chaudiere gaz","kW":30}],"decouplage":"bouteille","circuits":[{"nom":"Plancher","emetteur":"plancher chauffant","kW":6}]}""";
+    public const string Tampon = """{"generateurs":[{"type":"chaudiere fioul","kW":45}],"decouplage":"tampon 4 piquages","circuits":[{"emetteur":"radiateur","nombre":6,"kW":9}]}""";
+    public const string PacDirect = """{"generateurs":[{"type":"pompe a chaleur air eau","kW":12}],"decouplage":"aucun","circuits":[{"emetteur":"radiateur","nombre":5,"kW":7.5}]}""";
+    public const string Condensation = """{"generateurs":[{"type":"chaudiere condensation","kW":20}],"circuits":[{"emetteur":"radiateur","nombre":3,"kW":4.5},{"emetteur":"radiateur","nombre":3,"kW":4.5}]}""";
+    public const string Buches = """{"generateurs":[{"type":"chaudiere buches","kW":30}],"circuits":[{"emetteur":"radiateur","nombre":8,"kW":12}]}""";
+    public const string Granules = """{"generateurs":[{"type":"chaudiere granules","kW":25}],"circuits":[{"emetteur":"radiateur","nombre":6,"kW":9}]}""";
+    public const string FicheSousStation = """{"generateurs":[{"type":"sous-station","kW":80}],"regime_primaire":"90/60","circuits":[{"emetteur":"radiateur","nombre":4,"kW":6}]}""";
+    public const string Froid = """{"generateurs":[{"type":"groupe froid","kW":200},{"type":"groupe froid","kW":200}],"circuits":[{"nom":"CTA","emetteur":"CTA","nombre":1,"kW":150},{"nom":"Ventilos","emetteur":"ventilo-convecteur","nombre":3,"kW":60}]}""";
+    public const string SolaireChaudiere = """{"generateurs":[{"type":"chaudiere gaz","kW":24}],"decouplage":"bouteille","circuits":[{"emetteur":"radiateur","nombre":4,"kW":6}],"ecs":{"ballon_L":300,"solaire_m2":4,"kW":10}}""";
+    public const string ChauffeEauBouclage = """{"ecs":{"ballon_L":500,"solaire_m2":8,"bouclage":true}}""";
     public const string FicheVapeur = """{"generateurs":[{"type":"chaudiere vapeur","kW":500}],"circuits":[{"nom":"Process","emetteur":"echangeur","nombre":1}],"vapeur":{"pression_bar":8,"condensats":"relevage"}}""";
 
     // Mutations
@@ -105,6 +107,23 @@ static class Outils
         ("sous-station sans régulation primaire", FicheSousStation, s => Retirer(s, s.items.First(i => i.label == "V2V primaire")), "SST-REGULATION-PRIMAIRE"),
         ("collecteur vapeur sans purgeur", FicheVapeur, s => Retirer(s, s.items.Where(i => i.kind == SymbolKind.purgeurVapeur).OrderBy(i => Math.Abs(i.y - s.items.First(p => p.kind == SymbolKind.potPurge).y)).First()), "VAP-PURGE-LIGNE"),
         ("échangeur vapeur sans purgeur", FicheVapeur, s => Retirer(s, s.items.Where(i => i.kind == SymbolKind.purgeurVapeur).OrderByDescending(i => i.y).First()), "VAP-ECHANGEUR-PURGEUR"),
+        ("échangeur vapeur sans vase au secondaire", FicheVapeur, s => Supprimer(s, s.items.Where(i => i.kind == SymbolKind.vase).OrderByDescending(i => i.y).First()), "SECU-VASE-ECHANGEUR"),
+        ("clapet inversé entre la chaudière et son vase", Simple, s => Inserer(s, s.pipes.First(p => s.item(p.to)?.kind == SymbolKind.chaudiere && p.toPort == 0), SymbolKind.clapet), "SECU-ETATS-VANNES"),
+        ("générateur qui charge seul le ballon sans vase", Simple, s =>
+        {
+            // Le vase est déplacé sur le collecteur chauffage, après la vanne 2 voies coupée pendant la charge du ballon
+            Supprimer(s, s.items.First(i => i.kind == SymbolKind.vase));
+            var v2 = s.items.First(i => i.label == "V2V chauffage");
+            var n = s.item(s.pipes.First(p => p.from == v2.id && p.fromPort == 1).to)!;
+            var vc = new SchemaItem(SymbolKind.vanne, n.x + 5, n.y + 40, rotation: 90, label: "V+", info: "condamnée (cadenas)"); s.items.Add(vc);
+            var ve = new SchemaItem(SymbolKind.vase, n.x + 5, n.y + 90, label: "VE+"); s.items.Add(ve);
+            s.pipes.Add(new SchemaPipe(n.id, 0, vc.id, 0, "Ta", PipeRole.aller)); s.pipes.Add(new SchemaPipe(vc.id, 1, ve.id, 0, "Tb", PipeRole.aller));
+        }, "SECU-VASE-ISOLEMENT"),
+        ("émetteurs sans puissance", Simple, s => { foreach (var r in s.items.Where(i => i.kind == SymbolKind.radiateur)) r.puissance = 0; }, "PUISSANCE-A-CALCULER"),
+        ("eau froide arrivant hors du piquage bas", """{"ecs":{"ballon_L":300,"solaire_m2":5}}""", s => { var b = s.items.First(i => i.kind == SymbolKind.ballon); foreach (var p in s.pipes.Where(p => p.role == PipeRole.ef && ((p.to == b.id && p.toPort == 3) || (p.from == b.id && p.fromPort == 3)))) { if (p.to == b.id) p.toPort = 7; else p.fromPort = 7; } }, "SOL-EF-ENTREE"),
+        ("bouclage revenant dans le stockage solaire", ChauffeEauBouclage, s => s.items.First(i => i.kind == SymbolKind.ballon).info = "", "SOL-BOUCLAGE-BALLON-SOLAIRE"),
+        ("solaire en haut du ballon, appoint en bas", SolaireChaudiere, s => { var b = s.items.First(i => i.kind == SymbolKind.ballon); int sw(int p) => p switch { 0 => 4, 1 => 5, 4 => 0, 5 => 1, _ => p }; foreach (var p in s.pipes) { if (p.from == b.id) p.fromPort = sw(p.fromPort); if (p.to == b.id) p.toPort = sw(p.toPort); } }, "SOL-APPOINT-AU-DESSUS"),
+        ("solaire et appoint sur le même circuit", SolaireChaudiere, s => { var cs = s.items.First(i => i.kind == SymbolKind.capteurSolaire); var nSol = s.item(s.pipes.First(p => p.to == cs.id || p.from == cs.id && p.role != PipeRole.signal).from == cs.id ? s.pipes.First(p => p.from == cs.id && p.role != PipeRole.signal).to : s.pipes.First(p => p.to == cs.id && p.role != PipeRole.signal).from)!; var bt = s.items.First(i => i.kind == SymbolKind.bouteilleMelange); s.pipes.Add(new SchemaPipe(nSol.id, 0, bt.id, 1, "T+", PipeRole.retour)); }, "SOL-APPOINT-EAU-MORTE"),
         ("condensats qui ne reviennent pas", FicheVapeur, s => s.pipes.RemoveAll(p => (s.item(p.to)?.kind == SymbolKind.bache && p.toPort == 0) || (s.item(p.from)?.kind == SymbolKind.bache && p.fromPort == 0)), "VAP-CONDENSATS-RETOUR"),
     ];
     public static Schema Piege(string nom)

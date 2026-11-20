@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere condensation","kW":90},{"type":"chaudiere condensation","kW":90}],"decouplage":"bouteille","regime":"60/40","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":12,"kW":90},{"nom":"Plancher","emetteur":"plancher chauffant","kW":30}],"volume_eau_L":1200}

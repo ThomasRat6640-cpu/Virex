@@ -25,6 +25,8 @@ public static class Verificateur
         Regulation(s, t, C);
         Isolement(s, t, C);
         Domaines(s, t, C);
+        EtatsVannes(s, t, C);
+        Puissances(s, C);
         return o.OrderBy(c => c.Gravite).ToList();
     }
 
@@ -55,6 +57,7 @@ public static class Verificateur
         foreach (var p in s.items.Where(Topologie.estPompe))
         {
             if (p.kind == SymbolKind.pompeDouble && Assistant.norm(p.info).Contains("clapet integre")) continue;
+            if (Assistant.norm(p.info).Contains("autovidang")) continue;   // solaire autovidangeable : pas de clapet, voulu (R14 p. 15-18)
             if (!t.liaisons(p, 1).Any(l => l.vers.kind == SymbolKind.clapet))
                 C("POMPE-CLAPET-REFOULEMENT", p, $"Pompe {p.label} : pas de clapet anti-retour collé à son refoulement.");
         }
@@ -77,7 +80,7 @@ public static class Verificateur
                 if (loin) C("SECU-SOUPAPE-SANS-ISOLEMENT", g, $"{nom(g)} : un organe sépare le générateur de sa soupape (aucun organe n'est admis).");
                 else C("SECU-SOUPAPE-PRESENTE", g, $"{nom(g)} : générateur sans soupape de sécurité.");
             }
-            if (g.kind == SymbolKind.chaudiereVapeur) continue;   // vapeur : bâche à l'air libre, pas de vase
+            if (g.kind == SymbolKind.chaudiereVapeur || autovidangeable(g)) continue;   // vapeur : bâche à l'air libre ; solaire autovidangeable : pas de vase (R14 p. 15-18)
             // Vase : rien de fermable entre le générateur et lui, sauf une vanne condamnée
             var relie = t.atteints(g, ports, passeExpansion).Any(x => x.kind == SymbolKind.vase);
             if (!relie)
@@ -100,6 +103,8 @@ public static class Verificateur
                 C("PURGEUR-ET-VIDANGE", g, $"Circuit de {nom(g)} : prévoir un purgeur au point haut et une vidange au point bas.");
         }
     }
+
+    static bool autovidangeable(SchemaItem g) => g.kind == SymbolKind.capteurSolaire && Assistant.norm(g.info).Contains("autovidang");
 
     /// Traversée admise entre un générateur et son vase.
     static bool passeExpansion(SchemaItem x)
@@ -169,7 +174,7 @@ public static class Verificateur
         }
         foreach (var ch in s.items.Where(i => i.kind == SymbolKind.chaudiere && Assistant.norm(i.label + " " + i.info).Contains("condens")))
             if (t.atteints(ch, [0, 1], x => !t.estDecouplage(x)).Any(t.estDecouplage))
-                C("DECOUPLAGE-CONDENSATION", ch, $"{nom(ch)} : un découplage remonte le retour d'une chaudière à condensation.");
+                C("DECOUPLAGE-CONDENSATION", ch, $"{nom(ch)} : bouteille inutile si la chaudière n'a pas de débit minimal ; sinon loi d'eau basse, sondes sur la bouteille, pompe primaire à débit variable.");
         if (decs.Count == 0) return;
         var r = SchemaCalc.compute(s);
         var debit = r.pompes.GroupBy(p => p.pompe.id).ToDictionary(g => g.Key, g => g.Sum(x => x.debit));
@@ -219,6 +224,7 @@ public static class Verificateur
         {
             PipeRole? a = t.role(v, 0), b = t.role(v, 1), m = t.role(v, 2);
             if (a == null || b == null || m == null) continue;
+            if (Assistant.norm(v.info).Contains("directionnelle")) continue;   // vanne d'inversion prévue pour (ECS de PAC, bascule de générateurs)
             var repartition = Assistant.norm(v.info).Contains("repartition");
             var coherent = (Topologie.estFamilleAller(a) && Topologie.estFamilleAller(b) && Topologie.estFamilleRetour(m)) || (Topologie.estFamilleRetour(a) && Topologie.estFamilleRetour(b) && Topologie.estFamilleAller(m));
             if (repartition && !Assistant.norm(v.info).Contains("prevue en repartition"))
@@ -297,6 +303,76 @@ public static class Verificateur
         return false;
     }
 
+    // MARK: - États des vannes : générateur arrêté, générateur isolé
+
+    /// Pour chaque générateur, deux états fictifs : arrêté (sa pompe à l'arrêt, les clapets ne laissent passer que dans leur sens) et isolé
+    /// (en plus, ses propres organes d'isolement fermés). Dans les deux, il garde un chemin vers une soupape ET un chemin vers une expansion.
+    /// Une soupape ne prouve jamais que l'expansion est assurée (décision Thomas ; De Dietrich MCA p. 28 ; R1 p. 60-61).
+    static void EtatsVannes(Schema s, Topologie t, Action<string, SchemaItem?, string> C)
+    {
+        foreach (var g in s.items.Where(i => Topologie.estGenerateur(i) && i.kind != SymbolKind.chaudiereVapeur))
+        {
+            var ports = Topologie.portsGenerateur(g).Where(p => t.liaisons(g, p).Count > 0).ToList();
+            if (ports.Count == 0) continue;
+            var propres = ports.SelectMany(p => t.liaisons(g, p).Select(l => premiereVanne(t, g, l.pipe, l.vers, l.port))).OfType<SchemaItem>().Select(x => x.id).ToHashSet();
+            foreach (var (etat, fermees) in new[] { ("arrêté", new HashSet<string>()), ("isolé", propres) })
+            {
+                var arr = parcoursSens(t, g, ports, x => !fermees.Contains(x.id) && x.kind != SymbolKind.vanneNF && !Topologie.estGenerateur(x));
+                var soupape = arr.Any(x => x.kind == SymbolKind.soupape);
+                var vase = autovidangeable(g) || arr.Any(x => x.kind == SymbolKind.vase);
+                if (!soupape || !vase)
+                    C("SECU-ETATS-VANNES", g, $"{nom(g)} {etat}{(etat == "isolé" ? " (ses vannes fermées)" : " (pompe arrêtée, clapets fermés)")} : plus de chemin vers {(!soupape && !vase ? "une soupape ni vers une expansion" : !soupape ? "une soupape" : "une expansion")}.");
+            }
+        }
+    }
+    /// Parcours où un clapet ne laisse passer que de son entrée (raccord 0) vers sa sortie (raccord 1).
+    static List<SchemaItem> parcoursSens(Topologie t, SchemaItem g, List<int> ports, Func<SchemaItem, bool> ouvert)
+    {
+        var vus = new HashSet<(string, int)>(); var atteints = new Dictionary<string, SchemaItem>();
+        var file = new Queue<(SchemaItem it, int port)>();
+        foreach (var p in ports) foreach (var (_, v, q) in t.liaisons(g, p)) file.Enqueue((v, q));
+        while (file.Count > 0)
+        {
+            var (x, q) = file.Dequeue();
+            if (!vus.Add((x.id, q))) continue;
+            atteints[x.id] = x;
+            if (x.id == g.id || !ouvert(x)) continue;
+            IEnumerable<int> sorties = x.kind == SymbolKind.noeud ? [0]
+                : x.kind == SymbolKind.clapet ? (q == 0 ? [1] : [])
+                : Topologie.groupes(x.kind).Where(gr => gr.Contains(q)).SelectMany(gr => gr).Where(o => o != q);
+            if (x.kind == SymbolKind.vanne || x.kind == SymbolKind.vannePapillon) { /* vanne ouverte dans les deux états, sauf les siennes */ }
+            foreach (var o in sorties) foreach (var (_, v, r) in t.liaisons(x, o)) file.Enqueue((v, r));
+        }
+        return atteints.Values.ToList();
+    }
+    /// Premier organe d'isolement en suivant une conduite depuis le générateur (en passant les tés, les instruments et les organes en ligne).
+    static SchemaItem? premiereVanne(Topologie t, SchemaItem g, SchemaPipe pipe, SchemaItem x, int port)
+    {
+        for (int pas = 0; pas < 12; pas++)
+        {
+            if ((x.kind == SymbolKind.vanne || x.kind == SymbolKind.vannePapillon) && !Topologie.condamnee(x)) return x;
+            List<(SchemaPipe pipe, SchemaItem vers, int port)> l;
+            if (x.kind == SymbolKind.noeud) l = t.liaisons(x).Where(z => z.pipe.id != pipe.id && !t.brancheMorte(x, z.pipe)).Select(z => (z.pipe, z.vers, z.port)).ToList();
+            else if (passants.Contains(x.kind) || x.kind == SymbolKind.pompe || x.kind == SymbolKind.pompeDouble)
+                l = (x.kind == SymbolKind.vanne3V ? (port == 2 ? new List<int>() : [port == 0 ? 1 : 0]) : Topologie.groupes(x.kind).Where(gr => gr.Contains(port)).SelectMany(gr => gr).Where(o => o != port).ToList())
+                    .SelectMany(o => t.liaisons(x, o)).ToList();
+            else return null;
+            if (l.Count != 1) return null;
+            (pipe, x, port) = (l[0].pipe, l[0].vers, l[0].port);
+        }
+        return null;
+    }
+
+    // MARK: - Puissances
+
+    static void Puissances(Schema s, Action<string, SchemaItem?, string> C)
+    {
+        var sans = s.items.Where(i => (i.kind == SymbolKind.radiateur || i.kind == SymbolKind.plancher || i.kind == SymbolKind.batterieChaude || i.kind == SymbolKind.batterieFroide) && i.puissance <= 0).ToList();
+        if (sans.Count > 0) C("PUISSANCE-A-CALCULER", sans[0], $"{sans.Count} émetteur{(sans.Count > 1 ? "s" : "")} sans puissance : débits, diamètres et HMT de leur{(sans.Count > 1 ? "s" : "")} départ{(sans.Count > 1 ? "s" : "")} à calculer.");
+        foreach (var b in s.items.Where(i => i.kind == SymbolKind.ballon && i.puissance <= 0 && s.pipes.Any(p => (p.from == i.id && p.fromPort == 0) || (p.to == i.id && p.toPort == 0))))
+            C("PUISSANCE-A-CALCULER", b, $"Ballon {b.label} : puissance d'échange à calculer (besoins d'ECS) ; pas de débit de charge sans elle.");
+    }
+
     // MARK: - Domaines : ECS, bois, sous-station, vapeur
 
     static void Domaines(Schema s, Topologie t, Action<string, SchemaItem?, string> C)
@@ -312,13 +388,44 @@ public static class Verificateur
             var primaire = t.atteints(cb, [0, 1], x => Topologie.fonction(x) != Fonction.Decouplage && Topologie.fonction(x) != Fonction.Emission && Topologie.fonction(x) != Fonction.Stockage);
             if (!primaire.Any(x => x.kind == SymbolKind.vanne3V))
                 C(granules ? "GRANULES-PROTECTION-RETOUR" : "BOIS-PROTECTION-RETOUR", cb, granules ? $"{nom(cb)} : pas d'anti-retour froid (à prévoir si la chaudière ne l'intègre pas)." : $"{nom(cb)} : pas de vanne 3 voies anti-retour froid (retour au-dessus de 60 °C).");
-            if (!granules && !t.atteints(cb, [3, 4], x => !Topologie.estGenerateur(x)).Any(x => x.kind == SymbolKind.soupapeThermique))
-                C("BOIS-DECHARGE-THERMIQUE", cb, $"{nom(cb)} : serpentin de décharge thermique non raccordé (eau froide, vanne thermique, égout).");
+            if (!t.atteints(cb, [3, 4], x => !Topologie.estGenerateur(x)).Any(x => x.kind == SymbolKind.soupapeThermique))
+                C(granules ? "GRANULES-DECHARGE-THERMIQUE" : "BOIS-DECHARGE-THERMIQUE", cb, granules ? $"{nom(cb)} : décharge thermique non raccordée ; à prévoir si le fabricant la demande (l'appareil coupe vite sa combustion)." : $"{nom(cb)} : serpentin de décharge thermique non raccordé (eau froide, vanne thermique, égout).");
         }
 
+        // Toute partie séparée par un échangeur a son vase (De Dietrich MCA p. 28) : côté secondaire fermé (sans eau froide ni puisage)
+        var circs = t.circuits();
+        foreach (var e in s.items.Where(i => i.kind == SymbolKind.echangeur && t.liaisons(i, 2).Count > 0))
+        {
+            var voisins = t.liaisons(e, 2).Concat(t.liaisons(e, 3)).Select(l => l.vers.id).ToHashSet();
+            var sec = circs.Where(c => c.Contains(e.id) && c.Overlaps(voisins)).Select(c => c.Select(t.item).OfType<SchemaItem>().ToList()).FirstOrDefault();
+            if (sec == null || sec.Any(x => x.kind is var k && (k == SymbolKind.eauFroide || k == SymbolKind.puisage))) continue;
+            if (!sec.Any(x => x.kind == SymbolKind.vase)) C("SECU-VASE-ECHANGEUR", e, $"{nom(e)} : le circuit derrière l'échangeur n'a pas de vase d'expansion.");
+        }
         foreach (var e in s.items.Where(Topologie.estSousStation))
             if (!t.atteints(e, [0, 1], x => x.kind != SymbolKind.echangeur).Any(x => x.kind == SymbolKind.vanne2VMot))
                 C("SST-REGULATION-PRIMAIRE", e, $"{nom(e)} : pas de vanne 2 voies de régulation au primaire.");
+
+        // Solaire collectif : les quatre montages à proscrire de SOCOL 2016 (p. 35, 37, 39, 41)
+        foreach (var bl in s.items.Where(i => i.kind == SymbolKind.ballon))
+        {
+            bool solaireSur(params int[] ports) => t.atteints(bl, ports, x => !Topologie.estGenerateur(x)).Any(x => x.kind == SymbolKind.capteurSolaire);
+            if (Enumerable.Range(0, 8).Where(p => p != 3).Any(p => t.liaisons(bl, p).Any(l => l.pipe.role == PipeRole.ef)))
+                C("SOL-EF-ENTREE", bl, $"Ballon {bl.label} : l'eau froide n'arrive pas par son piquage bas prévu (arrivée sans précaution).");
+            var solaireBas = solaireSur(4, 5); var solaireHaut = solaireSur(0, 1);
+            if (solaireHaut && !solaireBas)
+                C("SOL-APPOINT-AU-DESSUS", bl, $"Ballon {bl.label} : l'échangeur solaire doit être en bas, l'appoint au-dessus et loin de lui.");
+            var appointDansBallon = t.liaisons(bl, 0).Count > 0 || Assistant.norm(bl.info).Contains("appoint");
+            if (solaireBas && !appointDansBallon && t.liaisons(bl, 7).Count > 0)
+                C("SOL-BOUCLAGE-BALLON-SOLAIRE", bl, $"Ballon {bl.label} : le retour de bouclage revient dans le stockage solaire (il doit aller vers l'appoint).");
+        }
+        foreach (var c in t.circuits())
+        {
+            var its = c.Select(t.item).OfType<SchemaItem>().ToList();
+            var cs = its.FirstOrDefault(i => i.kind == SymbolKind.capteurSolaire);
+            var autre = its.FirstOrDefault(i => Topologie.estGenerateur(i) && i.kind != SymbolKind.capteurSolaire);
+            if (cs != null && autre != null)
+                C("SOL-APPOINT-EAU-MORTE", cs, $"{nom(cs)} et {nom(autre)} sur le même circuit d'eau : l'appoint casse la stratification du stockage solaire.");
+        }
 
         // Vapeur
         foreach (var c in s.items.Where(i => i.kind == SymbolKind.nourrice && t.liaisons(i).Any(l => l.pipe.role == PipeRole.vapeur)))

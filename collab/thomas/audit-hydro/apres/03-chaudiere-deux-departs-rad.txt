@@ -1,4 +1,6 @@
 ! Logique ECS dessinée selon la pratique courante : à valider avant chantier.
+! 9 émetteurs sans puissance : débits, diamètres et HMT de leurs départs à calculer.
+! Ballon ECS 200 L : puissance d'échange à calculer (besoins d'ECS) ; pas de débit de charge sans elle.
 · Production : chaudière gaz, 35 kW, régime 70/55 °C
 · Découplage : bouteille de découplage
 · Départ « Radiateurs RDC » : 5 radiateurs, pompe à vitesse variable et clapet
@@ -6,10 +8,6 @@
 · Ballon ECS de 200 L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique, charge par pompe
 ? Régime non dit : 70/55 °C (défaut, à vérifier).
 ? Découplage non dit, circuits à températures ou à pompes différentes : bouteille de découplage, une pompe par circuit.
-? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
-? Puissance d'échange du ballon non donnée : 16 kW provisoires pour le débit de charge, à reprendre avec le calcul des besoins d'ECS.
-POMPE P prim : 1,98 m³/h, HMT 2,09 mCE, indice Bouteille
-POMPE P 1 : 0,44 m³/h, HMT 1,13 mCE, indice R1.5
-POMPE P 2 : 0,35 m³/h, HMT 1,21 mCE, indice R2.4
-POMPE P ECS : 0,93 m³/h, HMT 1,67 mCE, indice ECS 200 L
-HMT 2,09 mCE, débit pompe 1979 L/h, 118 symboles, 130 liaisons
+? Puissance non donnée sur 2 départs : « puissance à calculer » (déperditions) ; ni débit ni HMT pour ces départs.
+? Puissance d'échange du ballon : à calculer (besoins d'ECS) ; pas de débit de charge sans elle.
+HMT 0 mCE, débit pompe 0 L/h, 118 symboles, 130 liaisons
