@@ -142,6 +142,7 @@ sealed class CalculatorView : UserControl
         if (carte != null && vue3D != null && blocCartePV is { } avecCarte)
         {
             avecCarte.Children.Remove(carte); avecCarte.Children.Remove(vue3D);
+            if (resumeTarifs != null) avecCarte.Children.Remove(resumeTarifs);
             vue3D.Margin = new Thickness(0);
             Border Carte(UIElement contenu) => new()
             {
@@ -154,7 +155,9 @@ sealed class CalculatorView : UserControl
             bandePV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             bandePV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             bandePV.Children.Add(Carte(carte));
-            bandePV.Children.Add(Carte(vue3D));
+            // Vue 3D puis, juste dessous, l'encadré prix et matériel
+            var colonne3D = new StackPanel { Spacing = 0 }; colonne3D.Children.Add(vue3D); if (resumeTarifs != null) colonne3D.Children.Add(resumeTarifs);
+            bandePV.Children.Add(Carte(colonne3D));
             zoneFormulaire.Content = null; zoneResultats.Content = null;
             basPV = new Grid { ColumnSpacing = 0 };
             basPV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
