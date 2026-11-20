@@ -217,7 +217,7 @@ public static class Cablage
     {
         var inst = new CablageInstallation { name = s.name };
         // Les blocs « Rég n » posés à côté des vannes motorisées sont des modules de la même régulation : un seul régulateur au tableau
-        var regs = s.items.Where(i => i.kind == SymbolKind.regulateur).ToDictionary(i => i.id, i => i.label == "Rég sol" ? "Régulation solaire" : i.label.Length > 0 && !i.label.StartsWith("Rég ") ? i.label : "Régulation");
+        var regs = s.items.Where(i => i.kind == SymbolKind.regulateur).ToDictionary(i => i.id, i => i.label.StartsWith("Rég sol") ? "Régulation solaire" : i.label.Length > 0 && !i.label.StartsWith("Rég ") ? i.label : "Régulation");
         string defaut = regs.Values.Contains("Régulation") || regs.Count == 0 ? "Régulation" : regs.Values.First();
         foreach (var it in s.items)
         {
