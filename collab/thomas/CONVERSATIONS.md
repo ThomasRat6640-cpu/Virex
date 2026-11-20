@@ -223,3 +223,9 @@ Résumé des séances, du plus ancien au plus récent.
 - Vérifié : 403 tests ; selftest 65/0 ; vérificateur identique à main ; pid-reference régénérée (caisson, positions).
 - À trancher : branche ECS sous le retour, vidange du point bas (voir PROPRETE.md).
 - Suite : partie B (froid), B0 état des lieux puis STOP.
+
+## 20/11/2026 — Froid, B0 : état des lieux (branche thomas/froid-audit)
+- Fait : lecture du froid (PidGen.frigo, PidCalc.Fluides, symboles, Froid.cs) ; 15 fiches (f01 à f14, f07 en deux variantes) dans
+  `core.tests/fiches-froid/`, dessinées par Virex tel qu'il est dans `collab/thomas/galerie-froid/avant/` ; `collab/thomas/AUDIT-FROID.md`
+  (0 fiche juste : 7 circuits DX identiques, 6 partis en hydraulique) et proposition d'architecture B1.
+- STOP : attente de la réponse de Thomas sur l'audit et l'architecture avant B1. Sources de froid pas encore téléchargées.
