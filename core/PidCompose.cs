@@ -28,7 +28,7 @@ public static class PidCompose
         - "regime" : températures départ/retour écrites, comme "70/50" ou "7/12". "regime_primaire" : celui du réseau d'une sous-station. Vide si ce n'est pas écrit.
         - "circuits" : UN objet PAR départ. "emetteur" : radiateur, plancher chauffant, CTA, aerotherme, ventilo-convecteur, batterie froide, batterie chaude, echangeur. "nombre" : émetteurs de CE départ. "kW" : puissance de CE départ.
           "vanne" : non dit, aucune, 3 voies melange, 3 voies repartition, 2 voies. "organes_en_plus" : filtre, compteur energie, desemboueur, vanne equilibrage, thermometre, manometre.
-        - "ecs" : "ballon_L" volume (0 s'il n'y en a pas), "bouclage" true si écrit, "solaire_m2" surface de capteurs, "kW" puissance d'échange si écrite.
+        - "ecs" : "ballon_L" volume (0 s'il n'y en a pas), "bouclage" true si écrit, "solaire_m2" surface de capteurs, "solaire_type" : autovidangeable si c'est écrit, "kW" puissance d'échange si écrite.
         - "fluide" : eau, eau glycolee 30, eau glycolee 40, ou non dit. "volume_eau_L" : volume d'eau de l'installation s'il est écrit.
         - "vapeur" : "pression_bar" si écrite ; "condensats" : gravitaire, relevage, ou non dit.
 
@@ -115,7 +115,7 @@ public static class PidCompose
         if (chauds.Count > 0 || cChaud.Count > 0 || (ecs && froids.Count == 0 && vapeurs.Count == 0) || (vapeurs.Count == 0 && froids.Count == 0))
         {
             var sc = new Fiche { generateurs = chauds, circuits = cChaud, decouplage = f.decouplage, cascade = f.cascade, depart = f.depart, retour = f.retour, departPrimaire = f.departPrimaire, retourPrimaire = f.retourPrimaire,
-                                 ballonL = f.ballonL, solaireM2 = f.solaireM2, ecsKW = f.ecsKW, bouclage = f.bouclage, chargeEcs = f.chargeEcs, vaseParGenerateur = f.vaseParGenerateur, volumeEauL = f.volumeEauL, fluide = f.fluide };
+                                 ballonL = f.ballonL, solaireM2 = f.solaireM2, ecsKW = f.ecsKW, bouclage = f.bouclage, chargeEcs = f.chargeEcs, solaireAutovidangeable = f.solaireAutovidangeable, vaseParGenerateur = f.vaseParGenerateur, volumeEauL = f.volumeEauL, fluide = f.fluide };
             if (froids.Count > 0) { sc.depart = 0; sc.retour = 0; sc.decouplage = f.decouplage == Decouplage.ballonParDepart ? Decouplage.nonDit : f.decouplage; }
             parts.Add(composerChaud(sc, nom, new Comprehension()));
         }
@@ -155,6 +155,7 @@ public static class PidCompose
     {
         var ecs = f.ballonL > 0 || f.solaireM2 > 0 || f.bouclage;
         c.ecs = ecs; c.ballonL = f.ballonL > 0 ? f.ballonL : 200; c.bouclageECS = f.bouclage; c.solaire = f.solaireM2 > 0; if (c.solaire) c.surfaceSolaire = f.solaireM2;
+        c.solaireAutovidangeable = f.solaireAutovidangeable;
         var gens = f.generateurs;
         if (gens.Count == 0 && f.circuits.Count == 0 && ecs) return chauffeEau(f, nom, c);
         if (gens.Count == 0) { gens = [new Generateur()]; c.questions.Add("Production non dite : une chaudière est dessinée, à préciser."); }

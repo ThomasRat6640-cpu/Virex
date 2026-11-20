@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere buches","kW":25}],"decouplage":"tampon 4 piquages","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":8,"kW":14}],"ecs":{"ballon_L":300,"solaire_m2":5,"kW":10}}

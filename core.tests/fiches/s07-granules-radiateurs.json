@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"chaudiere granules","kW":18}],"circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":7,"kW":12}],"ecs":{"ballon_L":200,"kW":8}}

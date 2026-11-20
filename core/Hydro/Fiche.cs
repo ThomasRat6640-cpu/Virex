@@ -41,6 +41,7 @@ public sealed class Fiche
     public List<Circuit> circuits = [];
     public double ballonL, solaireM2, ecsKW; public bool bouclage;
     public ChargeEcs chargeEcs = ChargeEcs.nonDit;
+    public bool solaireAutovidangeable;
     public bool freeCooling, vaseParGenerateur;
     public double volumeEauL;
     public string fluide = "";
@@ -132,6 +133,7 @@ public sealed class Fiche
         if (j["ecs"] is JsonObject ecs)
         {
             f.ballonL = num(ecs["ballon_L"]); f.bouclage = vrai(ecs["bouclage"]); f.solaireM2 = num(ecs["solaire_m2"]); f.ecsKW = num(ecs["kW"]);
+            f.solaireAutovidangeable = Assistant.norm(txt(ecs["solaire_type"])).Contains("autovidang");
             var ch = Assistant.norm(txt(ecs["charge"]));
             f.chargeEcs = ch.Contains("tampon") ? ChargeEcs.tampon : ch.Contains("circulateur") || ch.Contains("pompe") ? ChargeEcs.circulateur : ch.Contains("3 voies") || ch.Contains("inversion") || ch.Contains("direction") ? ChargeEcs.vanne3V : ChargeEcs.nonDit;
         }

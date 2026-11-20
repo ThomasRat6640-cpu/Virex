@@ -27,7 +27,7 @@ public class ReglesTests
     {
         // Chaque contrôle se déclenche au moins sur un piège (sauf ceux prouvés autrement : conseils, débit primaire, fiche)
         var testes = Pieges.Select(p => p.regle).ToHashSet();
-        foreach (var r in Regles.controles.Where(r => r.Gravite != Gravite.Conseil && r.Id is not ("DECOUPLAGE-DEBIT-PRIMAIRE" or "FICHE-GENERATEUR-DESSINE")))
+        foreach (var r in Regles.controles.Where(r => r.Gravite != Gravite.Conseil && r.Id is not ("DECOUPLAGE-DEBIT-PRIMAIRE" or "FICHE-GENERATEUR-DESSINE" or "GRANULES-DECHARGE-THERMIQUE")))
             Assert.Contains(r.Id, testes);
     }
 

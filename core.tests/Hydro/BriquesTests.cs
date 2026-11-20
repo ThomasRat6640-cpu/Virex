@@ -172,6 +172,15 @@ public class BriquesTests
         Assert.Contains(s.items, i => i.kind == SymbolKind.purgeur);
         Assert.False(A(s, "ISOLEMENT-EQUIPEMENT"));
     }
+    [Fact] public void SolaireAutovidangeable()
+    {
+        var s = S("""{"ecs":{"ballon_L":300,"solaire_m2":5,"solaire_type":"autovidangeable"}}"""); Saine(s);
+        var t = new Topologie(s); var cs = s.items.First(i => i.kind == SymbolKind.capteurSolaire);
+        var boucle = t.circuits().First(c => c.Contains(cs.id)).Select(t.item).OfType<SchemaItem>().ToList();
+        Assert.DoesNotContain(boucle, i => i.kind is var k && (k == SymbolKind.vase || k == SymbolKind.purgeur || k == SymbolKind.clapet || k == SymbolKind.manometre));
+        Assert.Contains(boucle, i => i.kind == SymbolKind.reservoirLiquide);
+        Assert.Empty(V(s).Where(c => c.Gravite != Gravite.Conseil && c.Regle != "PUISSANCE-A-CALCULER"));
+    }
     [Fact] public void SousStation()
     {
         var s = S(FicheSousStation); Saine(s);

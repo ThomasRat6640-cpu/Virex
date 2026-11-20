@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"pompe a chaleur air eau","kW":12},{"type":"chaudiere condensation","kW":24}],"regime":"50/40","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":6,"kW":10}],"ecs":{"ballon_L":200,"kW":8}}

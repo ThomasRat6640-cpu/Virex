@@ -95,6 +95,19 @@ public class VerificateurTests
     }
     [Fact] public void PuissanceACalculer() { Correct(Simple, "PUISSANCE-A-CALCULER"); Faux("émetteurs sans puissance", "PUISSANCE-A-CALCULER"); }
 
+    [Fact] public void GranulesDecharge()
+    {
+        // Granulés : avertissement (l'appareil coupe vite sa combustion) ; bûches : la décharge est dessinée, rien à dire
+        Assert.Contains(V(S(Granules)), c => c.Regle == "GRANULES-DECHARGE-THERMIQUE" && c.Gravite == Gravite.Avertissement);
+        Correct(Buches, "GRANULES-DECHARGE-THERMIQUE"); Correct(Buches, "BOIS-DECHARGE-THERMIQUE");
+    }
+    [Fact] public void SocolProscrits()
+    {
+        foreach (var (piege, regle) in new[] { ("eau froide arrivant hors du piquage bas", "SOL-EF-ENTREE"), ("bouclage revenant dans le stockage solaire", "SOL-BOUCLAGE-BALLON-SOLAIRE"),
+                                               ("solaire en haut du ballon, appoint en bas", "SOL-APPOINT-AU-DESSUS"), ("solaire et appoint sur le même circuit", "SOL-APPOINT-EAU-MORTE") })
+        { Correct(SolaireChaudiere, regle); Correct(ChauffeEauBouclage, regle); Faux(piege, regle); }
+    }
+
     /// L'ancienne signature reste : liste de textes, vide sur un schéma juste.
     [Fact]
     public void AncienneSignatureGardee()
