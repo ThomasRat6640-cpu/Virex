@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"sous-station","kW":200}],"regime":"80/60","circuits":[{"nom":"Radiateurs","emetteur":"radiateur","nombre":10,"kW":120},{"nom":"CTA","emetteur":"CTA","nombre":1,"kW":60}],"ecs":{"ballon_L":800,"kW":20}}

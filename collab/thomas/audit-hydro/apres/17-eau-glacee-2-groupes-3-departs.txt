@@ -10,4 +10,4 @@ POMPE P gf2 : 44,52 m³/h, HMT 5,96 mCE, indice Ballon Tunnel
 POMPE P1 : 25,81 m³/h, HMT 5,17 mCE, indice CTA 1
 POMPE P2 : 41,29 m³/h, HMT 4,65 mCE, indice Tunnel 3
 POMPE P3 : 10,32 m³/h, HMT 5,48 mCE, indice Ventilos bureaux 4
-HMT 5,96 mCE, débit pompe 44 521 L/h, 202 symboles, 221 liaisons
+HMT 5,96 mCE, débit pompe 44 521 L/h, 202 symboles, 222 liaisons

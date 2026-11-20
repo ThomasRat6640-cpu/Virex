@@ -183,13 +183,26 @@ public static class Ia
     public static Reponse discuter(IEnumerable<(string role, string texte)> historique, string question, string? dossier = null)
     {
         var h = historique.TakeLast(12).ToList();
-        var brut = MoteurIA.demander(consigneConversation, question, json: true, jetons: 900, propose: dossier, historique: h, temperature: 0.3);
+        var brut = MoteurIA.demander(consignePourQuestion(question), question, json: true, jetons: 900, propose: dossier, historique: h, temperature: 0.3);
         try { return lireReponse(brut); }
         catch (Exception) when (brut.Length > 0 && !brut.TrimStart().StartsWith("{")) { return new Reponse(brut, [], ""); }   // réponse en texte simple : gardée telle quelle
     }
 
+    /// Consigne de la conversation, avec le savoir de lecture du froid quand la question parle de froid (sous-domaines de la question seulement).
+    public static string consignePourQuestion(string question) =>
+        Froid.SavoirFroid.domaines(question) is { Count: > 0 } d ? consigneConversation + "\n" + Froid.SavoirFroid.pour(d) : consigneConversation;
+
+    /// Une demande de froid écrite se dessine sans l'IA : les briques de froid la lisent directement (core/Froid). L'IA n'y ajouterait
+    /// que du risque (fiche hydraulique, fluide inventé). Renvoie null si la demande n'est pas du froid.
+    public static (Schema, SchemaGenerator.Comprehension)? froidSansIa(string description, string? nom = null)
+    {
+        var lf = Froid.Demande.lire(Assistant.norm(description));
+        if (!lf.Froid) return null;
+        return SchemaGenerator.generer(description, nom);
+    }
+
     public static Reponse assistant(string question, string? dossier = null) =>
-        lireReponse(MoteurIA.demander(consigneAssistant, question, json: true, jetons: 400, propose: dossier));
+        lireReponse(MoteurIA.demander(Froid.SavoirFroid.domaines(question) is { Count: > 0 } d ? consigneAssistant + "\n" + Froid.SavoirFroid.pour(d) : consigneAssistant, question, json: true, jetons: 400, propose: dossier));
 
     // MARK: Lecture d'un plan en mots (pour le générateur par mots)
 
@@ -226,6 +239,11 @@ public static class Ia
     /// L'IA range la description (ou le plan) dans une fiche ; le cœur compose et trace le schéma.
     public static (Schema, SchemaGenerator.Comprehension) composer(string? description, byte[]? image = null, string? nom = null, string? dossier = null)
     {
+        if (image == null && description is { } dfr && froidSansIa(dfr, nom) is { } rf)
+        {
+            if (rf.Item1.items.Count == 0) throw new MoteurIA.Erreur(rf.Item2.questions.FirstOrDefault(q => q.StartsWith("Montage de froid")) ?? "Montage de froid non reconnu.");
+            return rf;
+        }
         var consigne = PidCompose.consignePour(description, plan: image != null);
         var question = image != null ? demandePlan : description ?? "";
         var aide = image != null ? "Essayez avec une photo plus nette, ou décrivez l'installation par écrit." : "Reformulez la description.";

@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"groupe froid","kW":250},{"type":"groupe froid","kW":250}],"decouplage":"bouteille","regime":"7/12","circuits":[{"nom":"CTA","emetteur":"CTA","nombre":2,"kW":300},{"nom":"Ventilos","emetteur":"ventilo-convecteur","nombre":4,"kW":120}],"fluide":"eau glycolee 30"}

@@ -198,6 +198,8 @@ struct SchemaEditorView: View {
     @State private var tool: EditTool = .selection
     @State private var role: PipeRole = .aller
     @State private var pipeStart: (UUID, Int)?
+    /// Numéros de tronçons sur le plan de travail (non par défaut ; toujours sur le plan PDF et DXF).
+    @AppStorage("afficherTroncons") private var afficherTroncons = false
     @State private var zoom: CGFloat = 0.9
     @State private var drag: (id: UUID, dx: Double, dy: Double, isBend: Bool)?
     @State private var showNote = false
@@ -303,6 +305,7 @@ struct SchemaEditorView: View {
             Picker("", selection: $tool) { ForEach(EditTool.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                 .pickerStyle(.segmented).frame(width: 190).labelsHidden()
                 .onChange(of: tool) { pipeStart = nil; if tool == .tuyau { placing = nil } }
+            Toggle("Numéros de tronçons", isOn: $afficherTroncons).toggleStyle(.checkbox)
             if tool == .tuyau {
                 Picker("Type", selection: $role) { ForEach(PipeRole.pour(store.schemas[i].kind), id: \.self) { Text($0.rawValue).tag($0) } }.frame(width: 230)
                 Text(pipeStart == nil ? "Cliquez sur le premier élément" : "Cliquez sur le second élément").font(.callout).foregroundStyle(.secondary)
@@ -345,7 +348,7 @@ struct SchemaEditorView: View {
     private func canvas(_ i: Int, _ s: Schema, _ res: SchemaResults) -> some View {
         let size = CGSize(width: world.width * zoom, height: world.height * zoom)
         let img = NSImage(size: size, flipped: false) { r in
-            SchemaRenderer.draw(s, in: r, origin: world.origin, scale: zoom, selected: selected, grid: true, results: res.pipes)
+            SchemaRenderer.draw(s, in: r, origin: world.origin, scale: zoom, selected: selected, grid: true, results: res.pipes, troncons: afficherTroncons)
             if let (id, port) = pipeStart, let it = s.item(id) {
                 let q = SchemaGeo.port(it, port)
                 Sk.circle(CGPoint(x: (q.x - world.minX) * zoom, y: (q.y - world.minY) * zoom), r: 6, fill: NSColor.systemGreen.withAlphaComponent(0.5), stroke: .systemGreen)
@@ -593,13 +596,17 @@ struct ControleHydro: View {
     let schema: Schema
     var body: some View {
         let v = Verificateur.verifier(schema)
-        let nb = v.filter { $0.gravite == "bloquant" }.count, na = v.filter { $0.gravite == "avertissement" }.count, nc = v.count - nb - na
+        let nb = v.filter { $0.gravite == "bloquant" }.count, na = v.filter { $0.gravite == "avertissement" }.count
+        let ni = v.filter { $0.gravite == "impossible" }.count, nc = v.count - nb - na - ni
+        let titre = schema.kind == .frigorifique ? "Contrôle frigorifique" : "Contrôle hydraulique"
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Image(systemName: nb > 0 ? "xmark.octagon.fill" : (na > 0 ? "exclamationmark.triangle.fill" : "checkmark.seal.fill"))
                     .foregroundStyle(nb > 0 ? Color.red : (na > 0 ? Theme.warn : Color.green))
-                Text(nb + na == 0 ? "Contrôle hydraulique : rien à corriger" : "Contrôle hydraulique : \(nb) bloquant\(nb > 1 ? "s" : ""), \(na) avertissement\(na > 1 ? "s" : "")")
+                Text(nb + na == 0 ? "\(titre) : rien à corriger" : "\(titre) : \(nb) bloquant\(nb > 1 ? "s" : ""), \(na) avertissement\(na > 1 ? "s" : "")")
                     .font(.callout.weight(.semibold))
+                // Froid : un contrôle impossible n'est pas « rien à corriger » ; la donnée qui manque est dans le message
+                if ni > 0 { Text("\(ni) contrôle\(ni > 1 ? "s" : "") impossible\(ni > 1 ? "s" : "") (donnée manquante)").font(.callout).foregroundStyle(Color.blue) }
                 if nc > 0 { Text("\(nc) conseil\(nc > 1 ? "s" : "")").font(.callout).foregroundStyle(.secondary) }
                 Spacer()
                 Text("Schéma de principe proposé, à valider avant exécution").font(.caption).foregroundStyle(.secondary)
@@ -609,7 +616,7 @@ struct ControleHydro: View {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(v, id: \.self) { c in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Circle().fill(c.gravite == "bloquant" ? Color.red : (c.gravite == "avertissement" ? Theme.warn : Color.secondary)).frame(width: 7, height: 7)
+                                Circle().fill(c.gravite == "bloquant" ? Color.red : (c.gravite == "avertissement" ? Theme.warn : (c.gravite == "impossible" ? Color.blue : Color.secondary))).frame(width: 7, height: 7)
                                 Text(c.message).font(.caption)
                                 Text(c.source).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                             }.help("\(c.regle) — \(c.source)")

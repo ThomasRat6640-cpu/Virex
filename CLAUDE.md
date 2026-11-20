@@ -11,6 +11,7 @@ Dépôt privé : https://github.com/ThomasRat6640-cpu/Virex — logo : `Resource
 core/            Cœur commun C# .NET 8, sans interface : les 65 calculateurs, les schémas P&ID (Pid*.cs), les schémas
                  électriques (Elec*.cs, TableauRealise.cs), les catalogues (catalogue/, catalogue-elec/), le solaire
                  (CarteSolaire.cs, AdresseSolaire.cs) et l'IA embarquée (Ia.cs, IaSavoir.cs).
+core/Froid/      Froid : demande, fluides, fiche, règles, topologie, états, vérificateur, briques (DX, NH3, CO2), indirect, savoir de l'IA.
 core/Hydro/      Hydraulique : règles sourcées (Regles.cs), topologie (Topologie.cs), vérificateur (Verificateur.cs),
                  fiche (Fiche.cs) et briques de montages (Briques/ : chauffage, sécurité, ECS, eau glacée, vapeur).
 core.tests/      Tests du cœur : il doit donner exactement les résultats de référence (reference/*.json).
@@ -54,7 +55,19 @@ Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `
 - Chaque règle de contrôle a deux tests : un schéma correct où elle ne dit rien, un schéma faux où elle se déclenche
   (`core.tests/Hydro/VerificateurTests.cs`, et le piège dans `Outils.cs`). `ReglesTests` vérifie que chaque règle a sa source et son test.
 - Chaque brique a son test (`BriquesTests`) : aucun bloquant, rien de superposé, chaque tuyau relie deux organes, le calcul aboutit.
-  Les 22 fiches de l'audit (`core.tests/fiches/`) doivent rester sans bloquant.
+  Les 38 fiches (`core.tests/fiches/` : 22 de l'audit, 12 de la schémathèque s01-s12, 4 CTA c01-c04) doivent rester sans bloquant.
+- Dessin (refonte du 20/11) : batteries par `Briques.batterie` (deux chandelles sous les piquages, organes alignés, rails aller au-dessus
+  du retour) ; repères posés par le cœur (`core/Reperes.cs` : place libre, détails longs en nomenclature ; champs `repereX`, `repereY`,
+  `repere`, `nomenclature` de chaque organe, à afficher tels quels sous Windows aussi) ; régulation locale (`cablerRegulation` : un bloc
+  « Rég » près de chaque vanne motorisée, régulateur central en périphérie). Propreté mesurée par `Hydro/Proprete.cs` ; `PropreteTests`
+  sur toutes les fiches et la galerie (`core.tests/galerie/`, images `collab/thomas/galerie/`) : 0 oblique, 0 faux piquage, 0 texte en
+  collision, batteries par le dessous ; plafonds pour le reste (`collab/thomas/PROPRETE.md`).
+- Dessin, deuxième passe : un départ à une batterie monte en chandelles droites avec tous ses organes (pompe comprise), l'aller du côté
+  opposé à l'arrivée du retour (aucun croisement) ; bouteille et tampon ont leurs piquages à ±70, à la hauteur des rails ; CTA 4 tubes =
+  un caisson (`caissonCTA`) avec la batterie froide et la chaude, reconnues à leur nom (« CTA 1 froid » / « CTA 1 chaud ») ; repères uniques
+  (`Reperes.numeroter`), nomenclature regroupée (`Reperes.nomenclature`, champ `nomenclature` du schéma), étiquettes de tronçons posées
+  par le cœur (`etiquette`, `etiquetteX`, `etiquetteY`, affichées sur le plan PDF/DXF, option sur l'aperçu) ; chaque « Rég » relié à sa
+  sonde et à son actionneur ; condensats par le dessus de la bâche (Spirax Sarco, feedtank).
 - Doctrine de Thomas par défaut. Si une source dit autre chose : l'autre solution est codée en option, et notée dans `Regles.aTrancher`.
   Thomas tranche.
 - Vérificateur : `Hydro.Verificateur.verifier(schema)` rend des constats (règle, gravité, organe, message, source), bloquants d'abord.
@@ -65,10 +78,30 @@ Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `
 - Sources des règles : dans `~/Virex-sources/` sur le Mac de Thomas, jamais dans le dépôt. On apprend les règles, on ne recopie rien
   (ni texte, ni tableau, ni schéma). La liste des sources est dans `collab/thomas/AUDIT-HYDRO.md`.
 
+## Froid : règles, états et vérificateur
+- Tout est dans `core/Froid/`. Une demande de froid ne part jamais dans l'hydraulique (`Demande.lire`) ; un montage que les briques ne savent
+  pas dessiner donne « montage de froid non reconnu », sans calcul. Aucun fluide par défaut : « fluide à préciser », et les contrôles qui
+  en dépendent répondent « contrôle impossible : fluide non dit ».
+- `Fluides.cs` (classes et PRG, Bitzer 2023), `Fiche.cs` (`FicheFroid.depuisTexte` : enceintes, zones, compresseurs, architecture),
+  `Regles.cs` (une règle = une ligne : sous-domaine, contexte, énoncé, nature, niveau, état, source avec édition et page, test),
+  `Topologie.cs` (phase du fluide par tronçon), `Etats.cs` (production, pump-down, arrêt, dégivrage), `Verificateur.cs`.
+- Trois niveaux de réponse : erreur certaine, avertissement, contrôle impossible (la donnée qui manque est dite). Chaque contrôle tourne
+  dans les phases où il a un sens. API `pid.verifier` (froid et hydraulique réunis), `pid.reglesFroid`.
+- Briques (`core/Froid/Briques/`) : `Dx.cs` (groupe ou centrale, postes à détente directe, enceintes, atmosphère contrôlée, tunnel de
+  refroidissement), `Nh3.cs` (ammoniac noyé pompé ou thermosiphon, gaz chauds, salle des machines ; mode cascade NH3/CO2), `Co2.cs`
+  (transcritique booster). Froid indirect : `Indirect.cs` traduit la demande en fiche d'eau glacée, dessinée par les briques hydrauliques.
+- Rôle de tuyau `huile` (jaune). Repères : EVAP pour l'évaporateur, EV pour l'électrovanne. Cadres (enceinte, salle des machines,
+  caisson CTA) exclus des obstacles. Les 15 fiches `core.tests/fiches-froid/` sont dessinées sans erreur certaine (`FroidTests`) ;
+  chaque règle de contrôle a son schéma correct et son piège. Images : `collab/thomas/galerie-froid/`, audit : `collab/thomas/AUDIT-FROID.md`.
+- IA : savoir de lecture du froid (règles de nature « lecture » de `Regles.cs`, par sous-domaine, `Froid/Savoir.cs`) ajouté à la
+  conversation quand la question parle de froid ; une demande de froid écrite se dessine sans l'IA (`Ia.froidSansIa`).
+- Sources du froid : `~/Virex-sources/froid/` sur le Mac de Thomas (liste `liste.tsv`), jamais dans le dépôt. Points à trancher par
+  Thomas : `collab/thomas/AUDIT-FROID.md` et `collab/thomas/PROPRETE.md`.
+
 ## Construire et tester
 **Cœur (Mac et Windows)**
 ```
-dotnet test core.tests                     # 267 tests : calculateurs, catalogue, symboles, schémas P&ID, hydraulique (règles, vérificateur, briques, pièges, fiches), électricité, solaire, IA
+dotnet test core.tests                     # 479 tests : calculateurs, catalogue, symboles, schémas P&ID, hydraulique, froid (règles, vérificateur, briques, pièges, fiches), électricité, solaire, IA
 ```
 **Windows (Enzo, Ethan ; PowerShell)**
 ```
@@ -115,7 +148,7 @@ Le dépôt et l'app ont changé de nom le 19/11/2026 ; tout le travail des trois
 2. Facultatif : renommer le dossier local du projet en `Virex` (fermer Visual Studio et Claude Code avant), puis rouvrir Claude Code dedans.
 3. Données de l'app Windows (profil, projets, cartouches) : dans `%AppData%`, renommer l'ancien dossier de l'appli (celui qui porte l'ancien nom)
    en `Virex`, l'app fermée. Sur Mac, même chose dans `~/Library/Application Support`.
-4. `powershell -ExecutionPolicy Bypass -File tools\telecharger_ia.ps1` (3,4 Go, une seule fois), puis `dotnet test core.tests` (267 réussis)
+4. `powershell -ExecutionPolicy Bypass -File tools\telecharger_ia.ps1` (3,4 Go, une seule fois), puis `dotnet test core.tests` (479 réussis)
    et `dotnet build windows/Virex.Windows/Virex.Windows.csproj -c Release -r win-x64`.
 5. Lancer `Virex.exe` : logo et slogan sur l'accueil ; « Composer avec l'IA » dans Schémas P&ID ; une demande que les mots-clés ne
    comprennent pas part à l'IA (touche Entrée). L'ancienne app peut être désinstallée.
@@ -148,9 +181,15 @@ Le dépôt et l'app ont changé de nom le 19/11/2026 ; tout le travail des trois
   ECS rose ; récupération vert).
 - Sécurité (validé par Thomas) : aucun organe entre un générateur et sa soupape ; vers le vase, seulement une vanne condamnée avec un robinet
   de vidange ; en cascade, une soupape par générateur, et chaque générateur reste relié à un vase (le sien, ou une conduite d'expansion
-  qu'aucune vanne ne coupe vers le vase commun).
+  qu'aucune vanne ne coupe vers le vase commun). Cascade (De Dietrich MCA p. 25 et 28) : le vase commun est aussi piqué sur le retour
+  côté installation ; un vase en plus pour un générateur qui charge seul l'ECS ou pour la partie derrière un échangeur ; le vérificateur
+  regarde chaque état (générateur arrêté, générateur isolé). Le DTU 65.11 n'a pas été vérifié.
+- Solaire autovidangeable : réservoir de vidange, ni vase, ni clapet, ni purgeur. Les 4 montages proscrits par SOCOL 2016 sont des contrôles.
+- Granulés : l'absence de décharge thermique est un avertissement (bloquant pour les bûches).
 - Chiffres par défaut : un tarage ou un réglage usuel s'écrit « valeur par défaut, à vérifier ». Le volume du vase vient du calculateur
   « Vase d'expansion » si le volume d'eau est connu, sinon « à calculer ».
 - Ce que Virex dessine est un schéma de principe proposé, à valider avant exécution (écrit sur le plan et dans la note).
 - Une puissance se calcule (déperditions, bilan frigorifique) ; une HMT sort du tableau des pertes de charge ou d'un relevé. Jamais inventées.
+  Sans puissance donnée, le schéma écrit « puissance à calculer » : pas de débit, pas de HMT, diamètres « à calculer » (avertissement
+  PUISSANCE-A-CALCULER). PAC avec ECS : vanne 3 voies directionnelle avant le tampon par défaut.
 - Normes dans les références, jamais dans les titres. Aucun nom de client réel dans le code, les tests ou les exemples. Tout en français.

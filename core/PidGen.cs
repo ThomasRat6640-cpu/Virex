@@ -19,6 +19,8 @@ public static partial class PidGen
         }
         public sealed class Comprehension {
             public bool frigo = false;
+            /// Lecture de la demande de froid (Froid/Demande.cs) : fluide, montage reconnu ou non.
+            public Froid.Lecture? froid = null;
             public Production? production = null;
             public string combustible = "";
             public double? puissance = null;
@@ -36,6 +38,8 @@ public static partial class PidGen
             public bool bouclageECS = false;
             public bool solaire = false;
             public double surfaceSolaire = 4.6;
+            /// Solaire autovidangeable : sans vase, purgeur, manomètre ni clapet ; réservoir de vidange (R14 p. 15-18).
+            public bool solaireAutovidangeable = false;
             public double regimeDepart = 70.0, regimeRetour = 55.0;
             public List<string> lignes = [];
             public List<string> hypotheses = [];
@@ -120,13 +124,23 @@ public static partial class PidGen
                 }
                 return null;
             }
-            if (has("chambre froide", "frigorifique", "detente directe", "compresseur", "r32", "r410", "r134", "r290", "r744") && !has("eau glacee")) {
-                c.frigo = true;
-                c.puissance = valeur(["kw"]) ?? 5;
-                c.lignes = [$"Circuit frigorifique de {(Fmt.n(c.puissance ?? 5, 1))} kW : compresseur, pressostat HP, séparateur d'huile, condenseur, réservoir, déshydrateur, voyant, électrovanne, détendeur, évaporateur, pressostat BP, sonde de surchauffe"];
+            // Froid (décision Thomas) : une demande de froid ne part jamais dans l'hydraulique ; aucun fluide ni puissance par défaut
+            var lf = Froid.Demande.lire(t);
+            if (lf.Froid && !lf.Indirect) {
+                c.frigo = true; c.froid = lf;
+                c.puissance = valeur(["kw"]); c.puissanceDonnee = c.puissance != null;
+                var pTxt = c.puissance is double pk ? $"{Fmt.n(pk, 1)} kW" : "puissance à calculer (bilan frigorifique)";
+                c.lignes = [Froid.Demande.ligneFluide(lf)];
+                if (!lf.Reconnu) c.questions.Add(Froid.Demande.nonReconnu(lf));
+                if (lf.Fluide is { } ff && Froid.Fluides.remarque(ff) is { } rq) c.hypotheses.Add(rq);
+                if (c.puissance == null) c.hypotheses.Add("Puissance frigorifique non donnée : à calculer avec le bilan de la chambre (calculateur « Chambre froide ») ; ni débit ni diamètre sans elle.");
                 return c;
             }
-            if (has("groupe froid", "eau glacee", "refroidisseur", "batterie froide", "chiller", "groupe d eau", "production de froid")) {
+            if (lf.Froid && lf.Indirect) {
+                c.froid = lf;
+                if (lf.Fluide != null || lf.CodeInconnu != null) c.hypotheses.Add($"Froid indirect : seul le réseau d'eau glacée ou glycolée est dessiné ; le circuit frigorifique interne du groupe ({Froid.Demande.ligneFluide(lf)}) ne l'est pas.");
+            }
+            if (has("groupe froid", "eau glacee", "eau glycolee", "glycol", "frigoporteur", "refroidisseur", "batterie froide", "chiller", "groupe d eau", "production de froid")) {
                 c.production = Production.groupeFroid;
                 c.regimeDepart = 7;
                 c.regimeRetour = 12;
@@ -468,12 +482,29 @@ public static partial class PidGen
         }
         public static (Schema, Comprehension) generer(string texte, string? nom = null) {
             var c = analyser(texte);
+            // Froid indirect : fiche hydraulique dessinée par les briques d'eau glacée (core/Froid/Indirect.cs)
+            if (c.froid is { Indirect: true } li && Froid.Indirect.compte(Assistant.norm(texte))) {
+                var (si, ci) = PidCompose.composer(PidCompose.lire(Froid.Indirect.fiche(Assistant.norm(texte))), nom ?? Str(texte.prefix(60)));
+                ci.lignes.Insert(0, "Froid indirect : réseau d'eau " + (Assistant.norm(texte).Contains("glycol") ? "glycolée" : "glacée") + " dessiné par les briques hydrauliques ; le circuit frigorifique interne du groupe n'est pas dessiné");
+                if (li.Fluide is { } fl) {
+                    ci.lignes.Insert(1, "Groupe : " + Froid.Demande.ligneFluide(li));
+                    if (fl.Inflammable) ci.hypotheses.Add($"Groupe au {fl.Nom} ({fl.Classe}) : fluide inflammable, implantation du groupe et charge à vérifier selon les règles des fluides inflammables.");
+                    if (Froid.Fluides.remarque(fl) is { } rq) ci.hypotheses.Add(rq);
+                }
+                if (Assistant.norm(texte).Contains("convoyeur")) ci.hypotheses.Add("Convoyeur : hors du réseau d'eau, non dessiné.");
+                return (si, ci);
+            }
             var b = new B(new Schema(name: nom ?? Str(texte.prefix(60))));
             if (c.frigo) {
                 b.s.kind = SchemaKind.frigorifique;
-                var tt = Assistant.norm(texte);
-                b.s.fluide = tt.contains("r410") ? "r410a" : (tt.contains("r134") ? "r134a" : (tt.contains("r290") ? "r290" : (tt.contains("r744") ? "r744" : "r32")));
-                frigo(b, c);
+                // Plus aucun fluide par défaut : fluide reconnu, sinon chaîne vide (« fluide à préciser »)
+                b.s.fluide = c.froid?.Fluide?.Id ?? "";
+                // Groupe de condensation et postes à détente directe (core/Froid/Briques/Dx.cs)
+                if (c.froid?.Reconnu == true)
+                {
+                    var ff = Froid.FicheFroid.depuisTexte(Assistant.norm(System.Text.RegularExpressions.Regex.Replace(texte, @"(?<![\w])-\s?(\d)", "moins$1")));
+                    b.s = ff.architecture == Froid.Architecture.booster ? Froid.BriqueCo2.booster(ff, b.s.name, c).Item1 : ff.Fluide?.Famille == Froid.Famille.NH3 || ff.architecture == Froid.Architecture.cascade ? Froid.BriqueNh3.dessiner(ff, b.s.name, c).Item1 : Froid.BriqueDx.dessiner(ff, b.s.name, c).Item1;
+                }
             } else if (c.production == Production.groupeFroid) {
                 b.s.fluide = "mpg30";
                 b.s.temperature = 9;
@@ -486,7 +517,10 @@ public static partial class PidGen
             autoTes(b.s);
             autoDN(b.s);
             autoKvs(b.s);
+            // Ammoniac : tuyauteries en acier (le dimensionnement automatique propose du cuivre par défaut)
+            if (b.s.kind == SchemaKind.frigorifique && b.s.fluide == "r717") foreach (var p in b.s.pipes.Where(p => p.role != PipeRole.signal)) p.materiau = "acier";
             c.questions.AddRange(controler(b.s));
+            Reperes.numeroter(b.s); Reperes.placer(b.s); Reperes.placerTroncons(b.s);
             return (b.s, c);
         }
         /// Contrôle d'un schéma selon la doctrine hydraulique : renvoie les points à corriger (liste vide = rien à signaler).
@@ -509,6 +543,7 @@ public static partial class PidGen
                 sanitaire(b, seul, 300, c);
                 if (c.solaire) {
                     solaire(b, seul, c);
+                    cablerRegulation(b, 0, 0);
                 }
                 return;
             }
@@ -715,34 +750,168 @@ public static partial class PidGen
             cablerRegulation(b, x: xCollecteur + 60, y: yR - 120);
             Hydro.Briques.finirPompes(b);
         }
+        /// Régulation locale (doctrine Thomas ; Siemens Hydronics p. 12) : un petit bloc « Rég » à côté de chaque vanne motorisée, relié en ligne
+        /// droite à son servomoteur et à la sonde la plus proche. Les générateurs et la sonde extérieure vont à un régulateur central posé
+        /// en périphérie (en haut), en faisceau vertical : aucune grande boucle ne traverse la planche. x et y sont gardés pour l'appel (inutilisés).
         public static void cablerRegulation(B b, double x, double y) {
-            var dejaCables = new HashSet<string>(b.s.pipes.filter(a0 => a0.role == PipeRole.signal).flatMap(a0 => new[] { a0.from, a0.to }.ToList()));
-            var cibles = b.s.items.filter(a0 => !dejaCables.contains(a0.id)).compactMap(it => {
-                if (it.kind == SymbolKind.chaudiere || it.kind == SymbolKind.pac || it.kind == SymbolKind.groupeFroid) return it.kind.ports.count() > 2 ? new Ref(id: it.id, port: 2) : null;
-                if (it.kind == SymbolKind.sonde) return new Ref(id: it.id, port: 1);
-                if (it.kind == SymbolKind.vanne3V) return new Ref(id: it.id, port: 3);
-                if (it.kind == SymbolKind.vanne2VMot) return new Ref(id: it.id, port: 2);
-                return (Ref?)null;
-            });
-            if (!(!cibles.isEmpty())) {
-                return;
+            var dejaCables = new HashSet<string>(b.s.pipes.Where(p => p.role == PipeRole.signal).SelectMany(p => new[] { p.from, p.to }));
+            var libres = b.s.items.Where(it => !dejaCables.Contains(it.id)).ToList();
+            var sondes = libres.Where(it => it.kind == SymbolKind.sonde).ToList();
+            // Obstacles : segments des tuyaux et boîtes des symboles (mis à jour à chaque pose)
+            List<(CGPoint a, CGPoint z)> traits() => b.s.pipes.SelectMany(p => { var pts = SchemaGeo.route(b.s, p); return Enumerable.Range(0, Math.Max(0, pts.Count - 1)).Select(k => (pts[k], pts[k + 1])); }).ToList();
+            bool coupeRect(double x0, double x1, double y0, double y1, IEnumerable<(CGPoint a, CGPoint z)> segs) => segs.Any(g =>
+                Math.Abs(g.a.y - g.z.y) < 0.5 ? g.a.y > y0 && g.a.y < y1 && Math.Max(g.a.x, g.z.x) > x0 && Math.Min(g.a.x, g.z.x) < x1
+                : Math.Abs(g.a.x - g.z.x) < 0.5 && g.a.x > x0 && g.a.x < x1 && Math.Max(g.a.y, g.z.y) > y0 && Math.Min(g.a.y, g.z.y) < y1);
+            bool placeLibre(double cx, double cy) {
+                var h = SymbolKind.regulateur.half;
+                if (coupeRect(cx - h.width - 4, cx + h.width + 4, cy - h.height - 4, cy + h.height + 4, traits())) return false;
+                return !b.s.items.Any(o => o.kind != SymbolKind.noeud && Math.Abs(o.x - cx) < SchemaGeo.extent(o).width + h.width + 4 && Math.Abs(o.y - cy) < SchemaGeo.extent(o).height + h.height + 4);
             }
-            var rg = b.put(SymbolKind.regulateur, x, y, label: "Régulation");
-            var se = b.put(SymbolKind.sonde, x - 80, y + 60, rot: 180, label: "S ext", info: "façade nord");
-            b.link(new Ref(id: rg, port: 3), new Ref(id: se, port: 1), PipeRole.signal, bend: x);
-            // Descentes des liaisons : du côté où regarde le raccord, et jamais posées sur une conduite verticale
-            var verticales = b.s.pipes.filter(a0 => a0.role != PipeRole.signal).flatMap(a0 => { var pts = SchemaGeo.route(b.s, a0); return toList(range(0, max(0, pts.count() - 1))).filter(k => abs(pts [k].x - pts [k + 1].x) < 0.5).map(k => pts [k].x); });
-            foreach (var c in cibles) {
-                var q = b.port(c);
-                var aGauche = q.x < x;
-                var dx = q.x - b.s.item(c.id)!.x;
-                var cote = abs(dx) > 1 ? (dx > 0 ? 1.0 : - 1.0) : (aGauche ? - 1.0 : 1.0);
-                var bend = q.x + cote * (abs(dx) > 1 ? 44 : 16);
-                while (verticales.contains(a0 => abs(a0 - bend) < 8)) {
-                    bend += cote * 10;
+            // Une liaison n'est tracée que si elle ne passe sur aucun tuyau ni symbole
+            bool liaisonLibre(Ref a, Ref z, double? bend) {
+                var pa = b.port(a); var pz = b.port(z);
+                var pts = Math.Abs(pa.x - pz.x) < 1 || Math.Abs(pa.y - pz.y) < 1 ? new List<CGPoint> { pa, pz } : new List<CGPoint> { pa, new(bend ?? (pa.x + pz.x) / 2, pa.y), new(bend ?? (pa.x + pz.x) / 2, pz.y), pz };
+                var segs = Enumerable.Range(0, pts.Count - 1).Select(k => (pts[k], pts[k + 1])).ToList();
+                foreach (var g in segs) {
+                    // posé le long d'un tuyau (même ligne) : refusé aussi
+                    if (traits().Any(w => (Math.Abs(g.Item1.y - g.Item2.y) < 0.5 && Math.Abs(w.a.y - w.z.y) < 0.5 && Math.Abs(g.Item1.y - w.a.y) < 2 && Math.Min(Math.Max(g.Item1.x, g.Item2.x), Math.Max(w.a.x, w.z.x)) - Math.Max(Math.Min(g.Item1.x, g.Item2.x), Math.Min(w.a.x, w.z.x)) > 4)
+                        || (Math.Abs(g.Item1.x - g.Item2.x) < 0.5 && Math.Abs(w.a.x - w.z.x) < 0.5 && Math.Abs(g.Item1.x - w.a.x) < 2 && Math.Min(Math.Max(g.Item1.y, g.Item2.y), Math.Max(w.a.y, w.z.y)) - Math.Max(Math.Min(g.Item1.y, g.Item2.y), Math.Min(w.a.y, w.z.y)) > 4))) return false;
+                    if (traits().Any(w => (Math.Abs(g.Item1.y - g.Item2.y) < 0.5 && Math.Abs(w.a.x - w.z.x) < 0.5 && w.a.x > Math.Min(g.Item1.x, g.Item2.x) + 1 && w.a.x < Math.Max(g.Item1.x, g.Item2.x) - 1 && g.Item1.y > Math.Min(w.a.y, w.z.y) + 1 && g.Item1.y < Math.Max(w.a.y, w.z.y) - 1)
+                        || (Math.Abs(g.Item1.x - g.Item2.x) < 0.5 && Math.Abs(w.a.y - w.z.y) < 0.5 && w.a.y > Math.Min(g.Item1.y, g.Item2.y) + 1 && w.a.y < Math.Max(g.Item1.y, g.Item2.y) - 1 && g.Item1.x > Math.Min(w.a.x, w.z.x) + 1 && g.Item1.x < Math.Max(w.a.x, w.z.x) - 1))) return false;
+                    foreach (var o in b.s.items.Where(o => o.kind != SymbolKind.noeud && o.id != a.id && o.id != z.id)) {
+                        var e = SchemaGeo.extent(o);
+                        if (coupeRect(o.x - e.width + 2, o.x + e.width - 2, o.y - e.height + 2, o.y + e.height - 2, [g])) return false;
+                    }
                 }
-                b.link(new Ref(id: rg, port: aGauche ? 1 : 2), c, PipeRole.signal, bend: bend);
+                return true;
             }
+            // Gêne d'une liaison : symbole traversé ou tuyau longé (10 chacun), croisement à angle droit (1)
+            int gene(Ref a, Ref z, double? bend) {
+                var pa = b.port(a); var pz = b.port(z);
+                var pts = Math.Abs(pa.x - pz.x) < 1 || Math.Abs(pa.y - pz.y) < 1 ? new List<CGPoint> { pa, pz } : new List<CGPoint> { pa, new(bend ?? (pa.x + pz.x) / 2, pa.y), new(bend ?? (pa.x + pz.x) / 2, pz.y), pz };
+                int g = 0; var tr = traits();
+                for (int k = 0; k + 1 < pts.Count; k++) {
+                    var (u, v) = (pts[k], pts[k + 1]); bool h = Math.Abs(u.y - v.y) < 0.5;
+                    foreach (var w in tr) {
+                        bool wh = Math.Abs(w.a.y - w.z.y) < 0.5, wv = Math.Abs(w.a.x - w.z.x) < 0.5;
+                        if (h && wh && Math.Abs(u.y - w.a.y) < 2 && Math.Min(Math.Max(u.x, v.x), Math.Max(w.a.x, w.z.x)) - Math.Max(Math.Min(u.x, v.x), Math.Min(w.a.x, w.z.x)) > 4) g += 10;
+                        else if (!h && wv && Math.Abs(u.x - w.a.x) < 2 && Math.Min(Math.Max(u.y, v.y), Math.Max(w.a.y, w.z.y)) - Math.Max(Math.Min(u.y, v.y), Math.Min(w.a.y, w.z.y)) > 4) g += 10;
+                        else if (h && wv && w.a.x > Math.Min(u.x, v.x) + 1 && w.a.x < Math.Max(u.x, v.x) - 1 && u.y > Math.Min(w.a.y, w.z.y) + 1 && u.y < Math.Max(w.a.y, w.z.y) - 1) g += 1;
+                        else if (!h && wh && w.a.y > Math.Min(u.y, v.y) + 1 && w.a.y < Math.Max(u.y, v.y) - 1 && u.x > Math.Min(w.a.x, w.z.x) + 1 && u.x < Math.Max(w.a.x, w.z.x) - 1) g += 1;
+                    }
+                    foreach (var o in b.s.items.Where(o => o.kind != SymbolKind.noeud && o.kind != SymbolKind.caissonCTA && o.kind != SymbolKind.enceinte && o.kind != SymbolKind.salleMachines && o.id != a.id && o.id != z.id)) {
+                        var e = SchemaGeo.extent(o);
+                        if (coupeRect(o.x - e.width + 2, o.x + e.width - 2, o.y - e.height + 2, o.y + e.height - 2, [(u, v)])) g += 10;
+                    }
+                }
+                return g;
+            }
+            // Pose un bloc « Rég » à côté d'un raccord (direction du raccord, puis de côté), relié en ligne droite
+            UUID? poserRegPres(Ref cible, string label) {
+                var it = b.s.item(cible.id)!; var q = b.port(cible);
+                var (dx, dy) = (q.x - it.x, q.y - it.y); var l = Math.Max(1, Math.Sqrt(dx * dx + dy * dy));
+                var (ux, uy) = (Math.Round(dx / l), Math.Round(dy / l));
+                foreach (var d in new[] { 30.0, 50.0, 75.0, 100.0 }) {
+                    var (cx, cy) = (q.x + ux * (d + (ux != 0 ? 16 : 0)), q.y + uy * (d + (uy != 0 ? 10 : 0)));
+                    if (!placeLibre(cx, cy)) continue;
+                    var rg = b.put(SymbolKind.regulateur, cx, cy, label: label);
+                    var pr = Enumerable.Range(0, 4).OrderBy(k => { var pp = b.port(new Ref(rg, k)); return Math.Abs(pp.x - q.x) + Math.Abs(pp.y - q.y); }).First();
+                    if (!liaisonLibre(new Ref(rg, pr), cible, null)) { b.s.items.RemoveAll(o => o.id == rg); continue; }
+                    b.link(new Ref(rg, pr), cible, PipeRole.signal);
+                    return rg;
+                }
+                return null;
+            }
+            // Un bloc « Rég » qui ne commande qu'un organe (pas de sonde à côté) est un module : relié au régulateur le plus proche
+            // (« Rég sol » entre eux, les autres au régulateur central), par le chemin libre trouvé parmi plusieurs coudes possibles
+            void relier() {
+                int liaisons(SchemaItem r) => b.s.pipes.Count(p => p.role == PipeRole.signal && (p.from == r.id || p.to == r.id));
+                var regs = b.s.items.Where(i => i.kind == SymbolKind.regulateur).ToList();
+                foreach (var r in regs.Where(r => liaisons(r) < 2).ToList()) {
+                    var autres = regs.Where(o => o.id != r.id && (r.label.StartsWith("Rég sol") ? o.label.StartsWith("Rég sol") : o.label == "Régulation")).ToList();
+                    if (autres.Count == 0) autres = regs.Where(o => o.id != r.id).ToList();
+                    var libresR = Enumerable.Range(0, 4).Where(k => !b.s.pipes.Any(p => (p.from == r.id && p.fromPort == k) || (p.to == r.id && p.toPort == k))).ToList();
+                    (Ref a, Ref z, double? bend)? l = null; int best = int.MaxValue;
+                    foreach (var o in autres.OrderBy(o => Math.Abs(o.x - r.x) + Math.Abs(o.y - r.y)).Take(3))
+                        foreach (var pr in libresR) foreach (var po in Enumerable.Range(0, 4)) {
+                            var pa = b.port(new Ref(r.id, pr)); var pz = b.port(new Ref(o.id, po));
+                            foreach (var bend in new double?[] { null, pa.x, pz.x, pa.x - 30, pa.x + 30, pz.x - 30, pz.x + 30, pa.x - 70, pa.x + 70 }) {
+                                var g = gene(new Ref(r.id, pr), new Ref(o.id, po), bend);
+                                if (g < best) { best = g; l = (new Ref(r.id, pr), new Ref(o.id, po), bend); }
+                            }
+                        }
+                    if (l is { } ll) b.link(ll.a, ll.z, PipeRole.signal, bend: ll.bend);
+                }
+            }
+            int n = 0; var aCentral = new List<Ref>();
+            // Solaire : la pompe et les sondes capteur et ballon vont au même régulateur différentiel, un bloc local chacune
+            foreach (var ps in libres.Where(it => it.label == "P sol").ToList()) poserRegPres(new Ref(ps.id, 2), "Rég sol");
+            foreach (var so in sondes.Where(s => s.label == "S1 capteur" || (s.label == "S ballon" && libres.Any(p => p.label == "P sol"))).ToList()) if (poserRegPres(new Ref(so.id, 1), "Rég sol") != null) sondes.Remove(so);
+            foreach (var v in libres.Where(it => it.kind == SymbolKind.vanne2VMot || it.kind == SymbolKind.vanne3V).ToList()) {
+                var lab = $"Rég {++n}";
+                var cible = new Ref(v.id, v.kind == SymbolKind.vanne3V ? 3 : 2);
+                var q = b.port(cible);
+                // Sa sonde (la plus proche) : le bloc se pose entre la sonde et le servomoteur, relié aux deux par des pointillés courts
+                var so = sondes.OrderBy(s => Math.Abs(b.port(new Ref(s.id, 1)).x - q.x) + Math.Abs(b.port(new Ref(s.id, 1)).y - q.y)).FirstOrDefault(s => Math.Abs(b.port(new Ref(s.id, 1)).x - q.x) + Math.Abs(b.port(new Ref(s.id, 1)).y - q.y) < 320);
+                if (so != null) {
+                    var ps = b.port(new Ref(so.id, 1)); var cs = b.s.item(so.id)!;
+                    var (ox, oy) = (Math.Round((ps.x - cs.x) / 16), Math.Round((ps.y - cs.y) / 16));
+                    var mx = (ps.x + q.x) / 2; var my = (ps.y + q.y) / 2;
+                    var places = new List<CGPoint>();
+                    foreach (var k in new[] { 38.0, 22, 26, 30, 34, 46, 54, 70 }) foreach (var dyy in new[] { 0.0, -11, -22 }) places.Add(new(ps.x + ox * k, ps.y + oy * k * 0.8 + dyy));
+                    places.Add(new(mx, my));
+                    foreach (var dx in new[] { 0.0, 40, -40, 80, -80, 120, -120 }) foreach (var dy in new[] { 0.0, 30, -30, 60, -60, 90, -90 }) places.Add(new(mx + dx, my + dy));
+                    // Première place libre où les deux liaisons (sonde, servomoteur) ne passent sur rien ; sinon la première place libre
+                    (UUID rg, int pS, int pV)? choix = null; CGPoint? repli = null;
+                    foreach (var c in places.Where(c => placeLibre(c.x, c.y))) {
+                        repli ??= c;
+                        var rgT = b.put(SymbolKind.regulateur, c.x, c.y, label: lab);
+                        int pvT(CGPoint z, int sauf) => Enumerable.Range(0, 4).Where(k => k != sauf).OrderBy(k => { var pp = b.port(new Ref(rgT, k)); return Math.Abs(pp.x - z.x) + Math.Abs(pp.y - z.y); }).First();
+                        var s1 = pvT(ps, -1); var v1 = pvT(q, s1);
+                        if (liaisonLibre(new Ref(rgT, s1), new Ref(so.id, 1), null) && liaisonLibre(new Ref(rgT, v1), cible, null)) { choix = (rgT, s1, v1); break; }
+                        b.s.items.RemoveAll(o => o.id == rgT);
+                    }
+                    if (choix == null) {
+                        var c = repli ?? places[0];
+                        var rgT = b.put(SymbolKind.regulateur, c.x, c.y, label: lab);
+                        int pvT(CGPoint z, int sauf) => Enumerable.Range(0, 4).Where(k => k != sauf).OrderBy(k => { var pp = b.port(new Ref(rgT, k)); return Math.Abs(pp.x - z.x) + Math.Abs(pp.y - z.y); }).First();
+                        var s1 = pvT(ps, -1); choix = (rgT, s1, pvT(q, s1));
+                    }
+                    b.link(new Ref(choix.Value.rg, choix.Value.pS), new Ref(so.id, 1), PipeRole.signal);
+                    b.link(new Ref(choix.Value.rg, choix.Value.pV), cible, PipeRole.signal);
+                    sondes.Remove(so);
+                } else { aCentral.Add(cible); n--; }   // pas de sonde à côté : commandé par le régulateur central
+            }
+            // Sondes restantes (ballon, départ) : leur bloc local
+            var gens = libres.Where(it => (it.kind == SymbolKind.chaudiere || it.kind == SymbolKind.pac || it.kind == SymbolKind.groupeFroid) && it.kind.ports.Count > 2).ToList();
+            if (gens.Count == 0 && sondes.Count == 0 && aCentral.Count == 0) { relier(); return; }
+            // Régulateur central en périphérie, au-dessus de tout ; la sonde extérieure à sa droite ; faisceau par la gauche des générateurs
+            var tous = gens.Concat(sondes).Concat(aCentral.Select(r => b.s.item(r.id)!)).ToList();
+            // Régulateur central en périphérie gauche, à la hauteur du générateur le plus haut (il n'allonge pas le schéma vers le haut)
+            var gauche = b.s.items.Min(i => i.x - SchemaGeo.extent(i).width);
+            var xg = Math.Min(tous.Min(g => g.x - SchemaGeo.extent(g).width), gauche) - 30;
+            var haut = (gens.Count > 0 ? gens.Max(g => g.y + SchemaGeo.extent(g).height) : tous.Max(g => g.y)) + 20;
+            var rc = b.put(SymbolKind.regulateur, xg - 40, haut, label: "Régulation");
+            // Sonde extérieure au-dessus du régulateur : les liaisons vers le schéma partent par les autres côtés sans la croiser
+            var se = b.put(SymbolKind.sonde, xg - 40, haut + 60, rot: 180, label: "S ext");
+            b.link(new Ref(rc, 3), new Ref(se, 1), PipeRole.signal);
+            int k2 = 0;
+            foreach (var g in tous.OrderBy(g => g.y)) {
+                var port = g.kind == SymbolKind.sonde ? 1 : g.kind == SymbolKind.vanne3V ? 3 : 2;
+                var cib = new Ref(g.id, port); var q = b.port(cib);
+                // Le premier chemin libre parmi plusieurs coudes, sinon un couloir à gauche des générateurs
+                double bd = xg - 10 * k2; var porte = 1; int best = int.MaxValue;
+                foreach (var pr in new[] { 0, 1, 2 }) {
+                    var pa = b.port(new Ref(rc, pr));
+                    foreach (var bend in new double[] { q.x, pa.x, q.x - 40, q.x + 40, q.x - 90, q.x + 90, xg - 10 * k2, pa.x - 60, pa.x + 60 }) {
+                        var gg = gene(new Ref(rc, pr), cib, bend);
+                        if (gg < best) { best = gg; bd = bend; porte = pr; }
+                    }
+                }
+                if (Math.Abs(bd - (xg - 10 * k2)) < 0.5) k2++;
+                b.link(new Ref(rc, porte), cib, PipeRole.signal, bend: bd);
+            }
+            relier();
         }
         public static void sanitaire(B b, UUID bal, double bx, Comprehension c) => Hydro.Briques.sanitaire(b, bal, bx, c, c.bouclageECS);
         public static void solaire(B b, UUID bal, Comprehension c) {
@@ -756,31 +925,33 @@ public static partial class PidGen
             b.link(new Ref(id: bal, port: 5), new Ref(id: n0, port: 0), PipeRole.retour);
             var n1 = b.noeud(xa, yS);
             b.link(new Ref(id: n0, port: 0), new Ref(id: n1, port: 0), PipeRole.retour);
-            var (fin, xf, _) = b.chaine(new Ref(id: n1, port: 0), xa, yS, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P sol"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.debitmetre), new Org.te("vidsol"), new Org.pique(SymbolKind.vase, Hydro.Briques.volumeVase(0, 0)), Hydro.Briques.soupape("6 bar"), new Org.pique(SymbolKind.manometre)], PipeRole.retour, pas: 36);
+            List<Org> sta = c.solaireAutovidangeable
+                ? [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P sol"), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.reservoirLiquide, "Réservoir de vidange"), new Org.o(SymbolKind.debitmetre), new Org.te("vidsol"), Hydro.Briques.soupape("6 bar")]
+                : null!;
+            var (fin, xf, _) = sta != null ? b.chaine(new Ref(id: n1, port: 0), xa, yS, Dir.gauche, sta, PipeRole.retour, pas: 36) : b.chaine(new Ref(id: n1, port: 0), xa, yS, Dir.gauche, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.pompe, "P sol"), new Org.o(SymbolKind.clapet), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.debitmetre), new Org.te("vidsol"), new Org.pique(SymbolKind.vase, Hydro.Briques.volumeVase(0, 0)), Hydro.Briques.soupape("6 bar"), new Org.pique(SymbolKind.manometre)], PipeRole.retour, pas: 36);
             if (b.tes.TryGetValue("vidsol", out var tvs) && b.s.item(tvs) is { } nvs) {
                 var vds = b.put(SymbolKind.vanneNF, nvs.x, nvs.y - 32, rot: 270, label: "Vidange solaire");
                 b.link(new Ref(id: tvs, port: 0), new Ref(id: vds, port: 0), PipeRole.retour);
             }
             var cs = b.put(SymbolKind.capteurSolaire, xf - 80, yS + 170, label: $"Capteurs {(Fmt.n(c.surfaceSolaire, 1))} m²", kW: ps, dT: 10);
+            if (c.solaireAutovidangeable) {
+                b.s.item(cs)!.info = "autovidangeable";
+                foreach (var ps2 in b.s.items.Where(i => i.label == "P sol")) ps2.info = "autovidangeable : sans clapet (la boucle se vide dans le réservoir)";
+            }
             b.link(fin, new Ref(id: cs, port: 0), PipeRole.retour);
             var top = b.port(new Ref(id: cs, port: 1));
             var np = b.noeud(top.x + 40, top.y);
             b.link(new Ref(id: cs, port: 1), new Ref(id: np, port: 0), PipeRole.aller);
-            var pu = b.put(SymbolKind.purgeur, top.x + 40, top.y + 22);
-            b.link(new Ref(id: np, port: 0), new Ref(id: pu, port: 0), PipeRole.aller);
+            if (!c.solaireAutovidangeable) {
+                var pu = b.put(SymbolKind.purgeur, top.x + 40, top.y + 22);
+                b.link(new Ref(id: np, port: 0), new Ref(id: pu, port: 0), PipeRole.aller);
+            }
             // Vanne au raccord du ballon (R14 p. 13), sur une descente qui ne croise pas le retour du serpentin
             var vb = b.put(SymbolKind.vanne, pIn.x - 36, pIn.y - 32, rot: 90);
             b.link(new Ref(id: np, port: 0), new Ref(id: vb, port: 0), PipeRole.aller, bend: Double(pIn.x - 36));
             b.link(new Ref(id: vb, port: 1), new Ref(id: bal, port: 4), PipeRole.aller, bend: Double(pIn.x - 12));
             var s1 = b.put(SymbolKind.sonde, top.x + 10, top.y + 30, label: "S1 capteur");
-            var rs = b.put(SymbolKind.regulateur, xf - 200, yS + 60, label: "Régul. solaire");
-            b.link(new Ref(id: rs, port: 2), new Ref(id: s1, port: 1), PipeRole.signal, bend: Double(b.port(new Ref(id: s1, port: 1)).x) + 16);
-            if ((b.s.items.first(a0 => a0.label == "S ballon")) is {} sb) {
-                b.link(new Ref(id: rs, port: 2), new Ref(id: sb.id, port: 1), PipeRole.signal, bend: Double(b.port(new Ref(id: sb.id, port: 1)).x) + 16);
-            }
-            if ((b.s.items.first(a0 => a0.label == "P sol")) is {} p) {
-                b.link(new Ref(id: rs, port: 1), new Ref(id: p.id, port: 2), PipeRole.signal, bend: Double(b.port(new Ref(id: p.id, port: 2)).x));
-            }
+            // Régulation solaire différentielle : sonde capteur, sonde ballon et pompe ont chacune leur bloc local « Rég sol » (cablerRegulation)
         }
         public static void eauGlacee(B b, Comprehension c) {
             var yBas = 160.0;
@@ -835,7 +1006,7 @@ public static partial class PidGen
             Hydro.Briques.finirPompes(b);
         }
         public static void frigo(B b, Comprehension c) {
-            var P = c.puissance ?? 5;
+            var P = c.puissance ?? 0;   // pas de puissance inventée : sans elle, ni débit ni diamètre
             var cp = b.put(SymbolKind.compresseur, 120, 300);
             var (r1, _, _) = b.chaine(new Ref(id: cp, port: 1), 140, 300, Dir.droite, [new Org.pique(SymbolKind.pressostat, "haute pression"), new Org.o(SymbolKind.separateurHuile)], PipeRole.refoulement, pas: 50);
             var cd = b.put(SymbolKind.condenseur, 360, 262);

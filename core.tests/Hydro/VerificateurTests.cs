@@ -80,7 +80,34 @@ public class VerificateurTests
     [Fact] public void SousStationRegulation() { Correct(FicheSousStation, "SST-REGULATION-PRIMAIRE"); Faux("sous-station sans régulation primaire", "SST-REGULATION-PRIMAIRE"); }
     [Fact] public void VapeurPurgeLigne() { Correct(FicheVapeur, "VAP-PURGE-LIGNE"); Faux("collecteur vapeur sans purgeur", "VAP-PURGE-LIGNE"); }
     [Fact] public void VapeurEchangeurPurgeur() { Correct(FicheVapeur, "VAP-ECHANGEUR-PURGEUR"); Faux("échangeur vapeur sans purgeur", "VAP-ECHANGEUR-PURGEUR"); }
+    [Fact] public void EchangeurSecondaireBoucle() { Correct(FicheVapeur, "ECH-SECONDAIRE-BOUCLE"); Correct(FicheSousStation, "ECH-SECONDAIRE-BOUCLE"); Faux("secondaire d'échangeur vapeur sans pompe", "ECH-SECONDAIRE-BOUCLE"); Faux("secondaire d'échangeur vapeur ouvert", "ECH-SECONDAIRE-BOUCLE"); }
     [Fact] public void VapeurCondensatsRetour() { Correct(FicheVapeur, "VAP-CONDENSATS-RETOUR"); Faux("condensats qui ne reviennent pas", "VAP-CONDENSATS-RETOUR"); }
+
+    [Fact] public void VaseSupplementaire() { Correct(Simple, "SECU-VASE-ISOLEMENT"); Faux("générateur qui charge seul le ballon sans vase", "SECU-VASE-ISOLEMENT"); }
+    [Fact] public void VaseEchangeur() { Correct(FicheVapeur, "SECU-VASE-ECHANGEUR"); Correct(FicheSousStation, "SECU-VASE-ECHANGEUR"); Faux("échangeur vapeur sans vase au secondaire", "SECU-VASE-ECHANGEUR"); }
+    [Fact] public void EtatsVannes()
+    {
+        Correct(Simple, "SECU-ETATS-VANNES"); Correct(FicheCascade, "SECU-ETATS-VANNES"); Correct(Froid, "SECU-ETATS-VANNES");
+        var v = V(Piege("clapet inversé entre la chaudière et son vase")).Where(c => c.Regle == "SECU-ETATS-VANNES").ToList();
+        // Arrêté, ses vannes ouvertes : l'expansion passe par le reste de la boucle. Isolé : le clapet inversé le coupe de son vase.
+        Assert.DoesNotContain(v, c => c.Message.Contains("arrêté")); Assert.Contains(v, c => c.Message.Contains("isolé"));
+        // Une cascade sans conduite d'expansion : chaque générateur isolé perd son expansion
+        Assert.Contains(V(Piege("cascade sans conduite d'expansion")), c => c.Regle == "SECU-ETATS-VANNES" && c.Message.Contains("isolé"));
+    }
+    [Fact] public void PuissanceACalculer() { Correct(Simple, "PUISSANCE-A-CALCULER"); Faux("émetteurs sans puissance", "PUISSANCE-A-CALCULER"); }
+
+    [Fact] public void GranulesDecharge()
+    {
+        // Granulés : avertissement (l'appareil coupe vite sa combustion) ; bûches : la décharge est dessinée, rien à dire
+        Assert.Contains(V(S(Granules)), c => c.Regle == "GRANULES-DECHARGE-THERMIQUE" && c.Gravite == Gravite.Avertissement);
+        Correct(Buches, "GRANULES-DECHARGE-THERMIQUE"); Correct(Buches, "BOIS-DECHARGE-THERMIQUE");
+    }
+    [Fact] public void SocolProscrits()
+    {
+        foreach (var (piege, regle) in new[] { ("eau froide arrivant hors du piquage bas", "SOL-EF-ENTREE"), ("bouclage revenant dans le stockage solaire", "SOL-BOUCLAGE-BALLON-SOLAIRE"),
+                                               ("solaire en haut du ballon, appoint en bas", "SOL-APPOINT-AU-DESSUS"), ("solaire et appoint sur le même circuit", "SOL-APPOINT-EAU-MORTE") })
+        { Correct(SolaireChaudiere, regle); Correct(ChauffeEauBouclage, regle); Faux(piege, regle); }
+    }
 
     /// L'ancienne signature reste : liste de textes, vide sur un schéma juste.
     [Fact]

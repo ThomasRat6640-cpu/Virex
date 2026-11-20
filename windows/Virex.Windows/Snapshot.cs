@@ -157,6 +157,30 @@ static class Snapshot
                 "Chauffe-eau solaire 4 m2 avec ballon et appoint électrique",
                 "Chambre froide positive 6 kW au R32",
             ];
+            // Froid (annonce du 20/11) : deux fiches de core.tests/fiches-froid (f08 ammoniac pompé, f12 CO2 transcritique),
+            // plan avec repères et nomenclature du cœur, puis le bloc « Contrôle frigorifique » (thème clair pour l'image)
+            string[] froids =
+            [
+                "Tunnel de surgélation -35 °C, 120 kW, ammoniac pompé : bouteille BP, pompes de recirculation, deux évaporateurs, dégivrage par gaz chauds avec vidange du liquide et ouverture lente de l'aspiration.",
+                "Supermarché au CO2 transcritique booster : étage MT 80 kW (meubles positifs), étage BT 25 kW (meubles négatifs), gas cooler, vanne HP, réservoir flash avec vanne flash gas, compression parallèle, récupération de chaleur sur l'eau chaude.",
+            ];
+            for (int k = 0; k < froids.Length && "froid".StartsWith(prefixe.Length > 5 ? prefixe[..5] : prefixe); k++)
+            {
+                try
+                {
+                    var (s, _) = PidGen.SchemaGenerator.generer(froids[k]);
+                    await Enregistrer(PidDraw.Vue(PidDraw.Plan(s, PidCalc.SchemaCalc.compute(s), Cartouche.Standard, format: "A3", designWidth: 1150, hauteur: 800)), hote, Path.Combine(dossier, $"froid-plan{k + 1}.png"), journal);
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Width = 760,
+                                                   RequestedTheme = ElementTheme.Light, Child = PidView.ControleHydro(s) },
+                                      hote, Path.Combine(dossier, $"froid-controle{k + 1}.png"), journal);
+                    var v = Virex.Core.Froid.VerificateurFroid.verifier(s);
+                    journal.Add($"froid {k + 1} : {s.kind.rawValue()}, {s.items.Count} organes, {s.pipes.Count} tuyaux, rôles {string.Join("/", s.pipes.Select(p => p.role.rawValue).Distinct())}, "
+                              + $"constats {v.Count} (erreurs {v.Count(c => c.Niveau == Virex.Core.Froid.Niveau.ErreurCertaine)}, impossibles {v.Count(c => c.Niveau == Virex.Core.Froid.Niveau.ControleImpossible)}), "
+                              + $"repères posés {s.items.Count(i => i.repereX != null)}, nomenclature {Reperes.nomenclature(s).Count}");
+                }
+                catch (Exception e) { journal.Add($"PLANTAGE froid {k + 1} : {e.Message}"); }
+            }
+
             for (int k = 0; k < textes.Length && "pid".StartsWith(prefixe.Length > 3 ? prefixe[..3] : prefixe); k++)
             {
                 try

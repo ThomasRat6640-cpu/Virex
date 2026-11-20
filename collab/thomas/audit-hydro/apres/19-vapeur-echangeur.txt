@@ -1,9 +1,9 @@
 ! Retour des condensats non dit : dessiné par gravité ; une pompe de relevage est nécessaire si la bâche est plus haute ou la contre-pression trop forte (R19 p. 1).
-! Circuits secondaires des échangeurs : soupape et vase à prévoir côté circuit d'eau (non dessinés ici).
+! Circuits secondaires des échangeurs : soupape et vase dessinés à la sortie ; le reste du circuit d'eau est à compléter.
 ! À vérifier : retour des condensats par bâche
 · Production : chaudière vapeur 500 kW, pression à préciser, alimentée depuis la bâche par une pompe et son clapet
 · Collecteur vapeur avec poste de purge (pot de purge, purgeur)
 · Poste « Échangeur vapeur/eau process » : vanne, filtre, détendeur, soupape aval, vanne 2 voies de régulation, échangeur vapeur/eau, purgeur
 · Condensats par gravité vers la bâche
 ? Diamètres vapeur et condensats : à calculer avec le débit de vapeur et la pression (non calculés par le moteur hydraulique).
-HMT 0 mCE, débit pompe 0 L/h, 42 symboles, 44 liaisons
+HMT 0 mCE, débit pompe 0 L/h, 50 symboles, 52 liaisons

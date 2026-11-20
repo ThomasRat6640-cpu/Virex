@@ -1,12 +1,13 @@
 ! Logique ECS dessinée selon la pratique courante : à valider avant chantier.
+! 7 émetteurs sans puissance : débits, diamètres et HMT de leurs départs à calculer.
+! Ballon ECS 200 L : puissance d'échange à calculer (besoins d'ECS) ; pas de débit de charge sans elle.
 · Production : 2 générateurs en cascade (pac air/eau + chaudière gaz), pompe commune et une vanne 2 voies tout ou rien par générateur, 40 kW, régime 45/38 °C
 · Vase commun relié à chaque générateur par une conduite d'expansion qu'aucune vanne ne coupe
 · Soupape différentielle en tête de distribution (pompe de production sans découplage)
 · Départ « Radiateurs » : 7 radiateurs
 · Ballon ECS de 200 L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique, priorité ECS par deux vannes 2 voies
 ? Découplage : aucun, comme demandé.
-? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
-? Puissance d'échange du ballon non donnée : 16 kW provisoires pour le débit de charge, à reprendre avec le calcul des besoins d'ECS.
-POMPE P1 (chauffage) : 1,3 m³/h, HMT 6,3 mCE, indice R1.7
-POMPE P1 (ECS prioritaire) : 0,92 m³/h, HMT 7,06 mCE, indice ECS 200 L
-HMT 7,06 mCE, débit pompe 925 L/h, 121 symboles, 139 liaisons
+? Puissance non donnée sur 1 départ : « puissance à calculer » (déperditions) ; ni débit ni HMT pour ce départ.
+? ECS de la PAC : vanne 3 voies directionnelle en sortie de PAC, avant le tampon (priorité ECS, R12 p. 20 et 27). Options : circulateur dédié, charge depuis le tampon.
+? Puissance d'échange du ballon : à calculer (besoins d'ECS) ; pas de débit de charge sans elle.
+HMT 0 mCE, débit pompe 0 L/h, 119 symboles, 137 liaisons

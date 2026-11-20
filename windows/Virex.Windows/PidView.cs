@@ -173,8 +173,8 @@ sealed class PidView : UserControl
 
         sortie.Children.Add(Ui.Card(blocPlan, 12));
         DessinerPlan(calc);
-        // Contrôle hydraulique du cœur (Hydro.Verificateur), sous le plan, comme sur Mac ; refait à chaque nouveau schéma
-        if (s.kind == SchemaKind.hydraulique) sortie.Children.Add(ControleHydro(s));
+        // Contrôle du cœur (hydraulique ou frigorifique), sous le plan, comme sur Mac ; refait à chaque nouveau schéma
+        sortie.Children.Add(ControleHydro(s));
 
         // Calculs : mêmes données que la note du Mac (SchemaNote du cœur)
         var note = new PidCalc.SchemaNote(s);
@@ -182,20 +182,40 @@ sealed class PidView : UserControl
         sortie.Children.Add(resultats);
     }
 
-    /// Bloc « Contrôle hydraulique » : bilan (rouge s'il y a un bloquant, orange un avertissement, vert sinon), puis chaque constat
-    /// du vérificateur du cœur (pastille de gravité, message, organe, source), bloquants d'abord. Rien n'est calculé ici.
+    /// Un constat à afficher, quel que soit le vérificateur : niveau 0 bloquant / erreur certaine, 1 avertissement,
+    /// 2 contrôle impossible (froid), 3 conseil. `etat` et `manque` : phase de fonctionnement et donnée manquante (froid).
+    sealed record ConstatVu(int Niveau, string Organe, string Message, string Source, string? Etat, string? Manque);
+
+    /// Bloc « Contrôle hydraulique » ou « Contrôle frigorifique » : bilan (rouge s'il y a un bloquant, orange un avertissement,
+    /// bleu un contrôle impossible, vert sinon), puis chaque constat du vérificateur du cœur (pastille, message, organe, phase,
+    /// donnée manquante, source), les plus graves d'abord. Rien n'est calculé ici : mêmes constats que `pid.verifier` sur Mac.
     internal static FrameworkElement ControleHydro(Schema s)
     {
-        List<Virex.Core.Hydro.Constat> v;
-        try { v = Virex.Core.Hydro.Verificateur.verifier(s); }
-        catch (Exception e) { return Ui.Info(false, "Contrôle hydraulique impossible", e.Message); }
-        int nb = v.Count(c => c.Gravite == Virex.Core.Hydro.Gravite.Bloquant), na = v.Count(c => c.Gravite == Virex.Core.Hydro.Gravite.Avertissement), nc = v.Count - nb - na;
-        var etat = nb > 0 ? Status.fail : na > 0 ? Status.warning : Status.ok;
+        bool froid = s.kind == SchemaKind.frigorifique;
+        string nom = froid ? "Contrôle frigorifique" : "Contrôle hydraulique";
+        List<ConstatVu> v;
+        try
+        {
+            v = Virex.Core.Hydro.Verificateur.verifier(s).Select(c => new ConstatVu(
+                    c.Gravite switch { Virex.Core.Hydro.Gravite.Bloquant => 0, Virex.Core.Hydro.Gravite.Avertissement => 1, _ => 3 }, c.Organe, c.Message, c.Source, null, null))
+                .Concat(Virex.Core.Froid.VerificateurFroid.verifier(s).Select(c => new ConstatVu(
+                    c.Niveau switch { Virex.Core.Froid.Niveau.ErreurCertaine => 0, Virex.Core.Froid.Niveau.Avertissement => 1, Virex.Core.Froid.Niveau.ControleImpossible => 2, _ => 3 },
+                    c.Organe, c.Message, c.Source, c.Phase is { } ph ? Virex.Core.Froid.Etats.nom(ph) : null, c.DonneeManquante)))
+                .OrderBy(c => c.Niveau).ToList();
+        }
+        catch (Exception e) { return Ui.Info(false, nom + " impossible", e.Message); }
+        var bleu = new Microsoft.UI.Xaml.Media.SolidColorBrush(Sk.blue);
+        Microsoft.UI.Xaml.Media.Brush Couleur(int n) => n switch { 0 => Ui.StatusBrush(Status.fail), 1 => Ui.StatusBrush(Status.warning), 2 => bleu, _ => Ui.StatusBrush(Status.info) };
+        int nb = v.Count(c => c.Niveau == 0), na = v.Count(c => c.Niveau == 1), ni = v.Count(c => c.Niveau == 2), nc = v.Count(c => c.Niveau == 3);
+        var etatBrush = nb > 0 ? Couleur(0) : na > 0 ? Couleur(1) : ni > 0 ? bleu : Ui.StatusBrush(Status.ok);
         var bloc = new StackPanel { Spacing = 6 };
         var titre = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        titre.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 12, Height = 12, Fill = Ui.StatusBrush(etat), VerticalAlignment = VerticalAlignment.Center });
+        titre.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 12, Height = 12, Fill = etatBrush, VerticalAlignment = VerticalAlignment.Center });
         string Pluriel(int n, string mot) => $"{n} {mot}{(n > 1 ? "s" : "")}";
-        titre.Children.Add(Ui.Text(nb + na == 0 ? "Contrôle hydraulique : rien à corriger" : $"Contrôle hydraulique : {Pluriel(nb, "bloquant")}, {Pluriel(na, "avertissement")}", 15, bold: true, color: Ui.StatusBrush(etat)));
+        var parties = new List<string>();
+        if (nb > 0 || na > 0) { parties.Add(Pluriel(nb, froid ? "erreur" : "bloquant")); parties.Add(Pluriel(na, "avertissement")); }
+        if (ni > 0) parties.Add(ni > 1 ? $"{ni} contrôles impossibles" : "1 contrôle impossible");
+        titre.Children.Add(Ui.Text(parties.Count == 0 ? $"{nom} : rien à corriger" : $"{nom} : {string.Join(", ", parties)}", 15, bold: true, color: etatBrush));
         if (nc > 0) { var t = Ui.Text(Pluriel(nc, "conseil"), 13, color: Ui.Secondaire); t.VerticalAlignment = VerticalAlignment.Center; titre.Children.Add(t); }
         bloc.Children.Add(titre);
         foreach (var c in v)
@@ -203,10 +223,13 @@ sealed class PidView : UserControl
             var ligne = new Grid { ColumnSpacing = 8 };
             ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var g = c.Gravite switch { Virex.Core.Hydro.Gravite.Bloquant => Status.fail, Virex.Core.Hydro.Gravite.Avertissement => Status.warning, _ => Status.info };
-            var pastille = new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 8, Height = 8, Fill = Ui.StatusBrush(g), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 0, 0) };
+            var pastille = new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 8, Height = 8, Fill = Couleur(c.Niveau), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 0, 0) };
             var texte = new StackPanel { Spacing = 1 };
             texte.Children.Add(Ui.Text(c.Organe.Length > 0 ? $"{c.Organe} : {c.Message}" : c.Message, 13));
+            var details = new List<string>();
+            if (c.Etat is { Length: > 0 } et) details.Add("phase : " + et);
+            if (c.Manque is { Length: > 0 } mq) details.Add("donnée manquante : " + mq);
+            if (details.Count > 0) texte.Children.Add(Ui.Text(string.Join(" · ", details), 12, color: c.Niveau == 2 ? bleu : Ui.Secondaire));
             if (c.Source.Length > 0) texte.Children.Add(Ui.Text(c.Source, 11, color: Ui.Secondaire));
             Grid.SetColumn(texte, 1);
             ligne.Children.Add(pastille); ligne.Children.Add(texte);

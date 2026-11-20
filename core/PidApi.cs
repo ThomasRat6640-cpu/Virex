@@ -28,8 +28,15 @@ public static class PidApi
         };
         Api.Extensions["pid.check"] = q => strs(SchemaGenerator.controler(schema(q)));
         // Vérificateur hydraulique : constats structurés (bloquants d'abord), à afficher sous le schéma
-        Api.Extensions["pid.verifier"] = q => new JsonArray(Hydro.Verificateur.verifier(schema(q)).Select(c => (JsonNode)new JsonObject {
-            ["regle"] = c.Regle, ["gravite"] = c.Gravite.ToString().ToLowerInvariant(), ["organe"] = c.Organe, ["message"] = c.Message, ["source"] = c.Source }).ToArray());
+        // Froid : trois niveaux (erreur certaine → « bloquant », avertissement, « impossible » : contrôle impossible, la donnée manquante est dite)
+        Api.Extensions["pid.verifier"] = q => { var s = schema(q); return new JsonArray(Hydro.Verificateur.verifier(s).Select(c => (JsonNode)new JsonObject {
+            ["regle"] = c.Regle, ["gravite"] = c.Gravite.ToString().ToLowerInvariant(), ["organe"] = c.Organe, ["message"] = c.Message, ["source"] = c.Source })
+            .Concat(Froid.VerificateurFroid.verifier(s).Select(c => (JsonNode)new JsonObject {
+            ["regle"] = c.Regle, ["gravite"] = c.Niveau switch { Froid.Niveau.ErreurCertaine => "bloquant", Froid.Niveau.Avertissement => "avertissement", Froid.Niveau.ControleImpossible => "impossible", _ => "conseil" },
+            ["organe"] = c.Organe, ["message"] = c.Message, ["source"] = c.Source, ["etat"] = c.Phase is { } ph ? Froid.Etats.nom(ph) : null, ["manque"] = c.DonneeManquante })).ToArray()); };
+        Api.Extensions["pid.reglesFroid"] = _ => new JsonArray(Froid.ReglesFroid.toutes.Select(r => (JsonNode)new JsonObject { ["id"] = r.Id, ["domaine"] = r.Domaine.ToString(),
+            ["contexte"] = r.Contexte, ["enonce"] = r.Enonce, ["niveau"] = r.Niveau.ToString(), ["natureSource"] = r.NatureSource.ToString(), ["fluide"] = r.Fluide,
+            ["etats"] = new JsonArray(r.Etats.Select(e => (JsonNode)Froid.Etats.nom(e)).ToArray()), ["source"] = r.Source, ["test"] = r.Test }).ToArray());
         Api.Extensions["pid.regles"] = _ => new JsonObject {
             ["regles"] = new JsonArray(Hydro.Regles.toutes.Select(r => (JsonNode)new JsonObject { ["id"] = r.Id, ["domaine"] = r.Domaine.ToString(), ["contexte"] = r.Contexte,
                 ["enonce"] = r.Enonce, ["nature"] = r.Nature.ToString(), ["gravite"] = r.Gravite.ToString(), ["origine"] = r.Origine.ToString(), ["source"] = r.Source, ["test"] = r.Test }).ToArray()),
