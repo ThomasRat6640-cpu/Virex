@@ -127,7 +127,17 @@ public static class BriqueDx
                 var rs = b.put(SymbolKind.resistance, xc + 90, yc + 58, label: $"RSE{k}", info: "résistance de la soupape d'équilibrage"); act.Add(rs);
                 b.put(SymbolKind.rechauffageSol, xc - 96, yc - 92, label: $"RS{k}", info: "réchauffage de sol");   // sous le sol, à gauche des chandelles
             }
-            if (e.type is TypeEnceinte.negative or TypeEnceinte.positive or TypeEnceinte.salleTravail or TypeEnceinte.sas or TypeEnceinte.nonDit)   // pas d'alarme dans un meuble : on n'y entre pas
+            if (e.type == TypeEnceinte.atmosphereControlee)
+            {
+                // Cellule étanche (Storex, CA storage V1, PDF p. 9) : soupape de surpression, analyse O2 et CO2, générateur d'azote et épurateur
+                // de CO2 raccordés (le process n'est pas détaillé)
+                var wE = SymbolKind.enceinte.half.width;
+                b.put(SymbolKind.soupapeEquilibrage, xc + 110, yc + 40, label: $"SE{k}", info: "soupape de surpression de la cellule étanche");
+                var ag = b.put(SymbolKind.analyseurGaz, xc + 90, yc - 50, label: $"AG{k}", info: "analyseur O2 et CO2 de la cellule"); sondes.Add(ag);
+                b.put(SymbolKind.equipementProcess, xc + 260, yc + 40, label: "Générateur d'azote", info: "raccordé, sans le détail du process");
+                b.put(SymbolKind.equipementProcess, xc + 260, yc - 30, label: "Épurateur de CO2", info: "raccordé, sans le détail du process");
+            }
+            if (e.type is TypeEnceinte.negative or TypeEnceinte.positive or TypeEnceinte.salleTravail or TypeEnceinte.sas or TypeEnceinte.nonDit or TypeEnceinte.atmosphereControlee)   // pas d'alarme dans un meuble : on n'y entre pas
                 b.put(SymbolKind.alarmePersonne, xc - 90, yc - 50, label: $"APE{k}", info: "alarme personne enfermée");
             regs.Add((enc, sondes, act));
         }
@@ -160,6 +170,8 @@ public static class BriqueDx
             : $"Groupe de condensation à détente directe{(P > 0 ? $", {Fmt.n(P, 1)} kW" : ", puissance à calculer")} : compresseur, pressostats HP et BP, condenseur, réservoir, filtre déshydrateur et voyant");
         foreach (var (e, i) in ench.Select((e, i) => (e, i)))
             c.lignes.Add($"{nomEnceinte(e, i + 1)} : {Math.Max(1, e.evaporateurs)} évaporateur{(e.evaporateurs > 1 ? "s" : "")}, électrovanne, {(f.detente == Detente.electronique ? "détendeur électronique (filtre en amont, capteurs en sortie)" : "détendeur thermostatique (bulbe et égalisation après l'évaporateur)")}{(f.degivrage == Degivrage.electrique ? ", dégivrage électrique" : f.degivrage == Degivrage.naturel ? ", dégivrage naturel" : "")}{(e.type == TypeEnceinte.negative ? ", soupape d'équilibrage chauffée, réchauffage de sol" : "")}");
+        if (ench.Any(e => e.type == TypeEnceinte.tunnelRefroidissement)) c.hypotheses.Add("Tunnel de refroidissement : un évaporateur par zone ; montage proposé, à valider (variante en froid indirect possible). Convoyeur non dessiné.");
+        if (ench.Any(e => e.type == TypeEnceinte.atmosphereControlee)) c.lignes.Add("Atmosphère contrôlée : cellule étanche, soupape de surpression, analyseur O2 et CO2, générateur d'azote et épurateur de CO2 raccordés (process non détaillé)");
         if (f.pumpDown == true) c.lignes.Add("Pump-down : électrovanne liquide et pressostat BP qui arrête le compresseur");
         if (f.detente == Detente.nonDit) c.hypotheses.Add("Détente non dite : détendeur thermostatique dessiné (à confirmer).");
         if (f.degivrage == Degivrage.nonDit) c.hypotheses.Add("Dégivrage non dit : à préciser (naturel, électrique, gaz chauds).");
@@ -209,7 +221,7 @@ public static class BriqueDx
 
     internal static string nomEnceinte(Enceinte e, int k)
     {
-        var ty = e.type switch { TypeEnceinte.positive => "Chambre positive", TypeEnceinte.negative => "Chambre négative", TypeEnceinte.meublePositif => $"Meuble positif {k}", TypeEnceinte.meubleNegatif => $"Meuble négatif {k}", TypeEnceinte.sas => "Sas", TypeEnceinte.salleTravail => "Salle de travail", TypeEnceinte.atmosphereControlee => "Atmosphère contrôlée", _ => "Chambre froide" };
+        var ty = e.type switch { TypeEnceinte.positive => "Chambre positive", TypeEnceinte.negative => "Chambre négative", TypeEnceinte.meublePositif => $"Meuble positif {k}", TypeEnceinte.meubleNegatif => $"Meuble négatif {k}", TypeEnceinte.sas => "Sas", TypeEnceinte.salleTravail => "Salle de travail", TypeEnceinte.atmosphereControlee => "Atmosphère contrôlée", TypeEnceinte.tunnelRefroidissement => "Tunnel de refroidissement", TypeEnceinte.tunnelSurgelation => "Tunnel de surgélation", _ => "Chambre froide" };
         return e.temperature is double tc ? $"{ty} {(tc > 0 ? "+" : "")}{Fmt.n(tc, 0)} °C" : ty;
     }
 }

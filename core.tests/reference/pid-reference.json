@@ -104899,6 +104899,148 @@
           "t" : "circle"
         }
       ]
+    },
+    {
+      "dpDefaut" : 0,
+      "famille" : "Froid",
+      "half" : [
+        22,
+        12
+      ],
+      "kind" : "equipementProcess",
+      "kvsDefaut" : null,
+      "nom" : "Équipement raccordé (process)",
+      "ports" : [
+        [
+          0,
+          -12
+        ]
+      ],
+      "prefixe" : "EQ",
+      "primitives" : [
+        {
+          "closed" : true,
+          "filled" : false,
+          "pts" : [
+            [
+              -22,
+              -12
+            ],
+            [
+              22,
+              -12
+            ],
+            [
+              22,
+              12
+            ],
+            [
+              -22,
+              12
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "at" : [
+            0,
+            0
+          ],
+          "s" : "PROC",
+          "size" : 7,
+          "t" : "text"
+        }
+      ]
+    },
+    {
+      "dpDefaut" : 0,
+      "famille" : "Froid",
+      "half" : [
+        10,
+        10
+      ],
+      "kind" : "analyseurGaz",
+      "kvsDefaut" : null,
+      "nom" : "Analyseur de gaz",
+      "ports" : [
+        [
+          0,
+          -10
+        ]
+      ],
+      "prefixe" : "AG",
+      "primitives" : [
+        {
+          "c" : [
+            0,
+            0
+          ],
+          "filled" : false,
+          "r" : 9,
+          "t" : "circle"
+        },
+        {
+          "at" : [
+            0,
+            0
+          ],
+          "s" : "A",
+          "size" : 8,
+          "t" : "text"
+        }
+      ]
+    },
+    {
+      "dpDefaut" : 0,
+      "famille" : "Froid",
+      "half" : [
+        22,
+        14
+      ],
+      "kind" : "groupeMaintien",
+      "kvsDefaut" : null,
+      "nom" : "Groupe de maintien de pression",
+      "ports" : [
+        [
+          0,
+          -14
+        ]
+      ],
+      "prefixe" : "GM",
+      "primitives" : [
+        {
+          "closed" : true,
+          "filled" : false,
+          "pts" : [
+            [
+              -22,
+              -14
+            ],
+            [
+              22,
+              -14
+            ],
+            [
+              22,
+              14
+            ],
+            [
+              -22,
+              14
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "at" : [
+            0,
+            0
+          ],
+          "s" : "GM",
+          "size" : 8,
+          "t" : "text"
+        }
+      ]
     }
   ]
 }

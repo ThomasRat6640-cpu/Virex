@@ -115,7 +115,7 @@ public static class BriqueCo2
                         var xp = b.s.item(np)!.x;
             var nP2 = b.noeud(xp, 480); b.link(new Ref(nGp, 0), new Ref(nP2, 0), BP); b.link(new Ref(nP2, 0), new Ref(np, 0), BP);
         }
-        b.put(SymbolKind.groupeFroid, xR + 130, yR + 10, label: "Groupe de maintien", info: "groupe auxiliaire de maintien de la pression du CO2 à l'arrêt");
+        b.put(SymbolKind.groupeMaintien, xR + 130, yR + 10, label: "Groupe de maintien", info: "groupe auxiliaire de maintien de la pression du CO2 à l'arrêt");
         b.put(SymbolKind.detecteurGaz, x0 - 30, 430, label: "DG1", info: "détecteur de CO2 avec alarme (salle des machines)");
 
         // 4. Liquide : du réservoir flash vers les postes

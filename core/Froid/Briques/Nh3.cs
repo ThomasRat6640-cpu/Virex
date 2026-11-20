@@ -105,7 +105,7 @@ public static class BriqueNh3
             // Pression à l'arrêt : groupe de maintien ; soupape côté vapeur, rejet direct à l'atmosphère (Danfoss 2025.01, PDF p. 157 et 159)
             var so = b.put(SymbolKind.soupape, ptop.x + 50, 440, label: "Soupape CO2", info: "côté vapeur, rejet direct à l'atmosphère");
             b.link(new Ref(nV1, 0), new Ref(so, 0), BP);
-            b.put(SymbolKind.groupeFroid, xb + 110, 420, label: "Groupe de maintien", info: "groupe auxiliaire de maintien de la pression du CO2 à l'arrêt");
+            b.put(SymbolKind.groupeMaintien, xb + 110, 420, label: "Groupe de maintien", info: "groupe auxiliaire de maintien de la pression du CO2 à l'arrêt");
             b.put(SymbolKind.detecteurGaz, xb + 70, 330, label: "DG2", info: "détecteur de CO2 avec alarme");
         }
         var pbas = b.port(new Ref(bt, 3));

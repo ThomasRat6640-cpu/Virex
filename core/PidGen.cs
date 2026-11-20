@@ -482,6 +482,18 @@ public static partial class PidGen
         }
         public static (Schema, Comprehension) generer(string texte, string? nom = null) {
             var c = analyser(texte);
+            // Froid indirect : fiche hydraulique dessinée par les briques d'eau glacée (core/Froid/Indirect.cs)
+            if (c.froid is { Indirect: true } li && Froid.Indirect.compte(Assistant.norm(texte))) {
+                var (si, ci) = PidCompose.composer(PidCompose.lire(Froid.Indirect.fiche(Assistant.norm(texte))), nom ?? Str(texte.prefix(60)));
+                ci.lignes.Insert(0, "Froid indirect : réseau d'eau " + (Assistant.norm(texte).Contains("glycol") ? "glycolée" : "glacée") + " dessiné par les briques hydrauliques ; le circuit frigorifique interne du groupe n'est pas dessiné");
+                if (li.Fluide is { } fl) {
+                    ci.lignes.Insert(1, "Groupe : " + Froid.Demande.ligneFluide(li));
+                    if (fl.Inflammable) ci.hypotheses.Add($"Groupe au {fl.Nom} ({fl.Classe}) : fluide inflammable, implantation du groupe et charge à vérifier selon les règles des fluides inflammables.");
+                    if (Froid.Fluides.remarque(fl) is { } rq) ci.hypotheses.Add(rq);
+                }
+                if (Assistant.norm(texte).Contains("convoyeur")) ci.hypotheses.Add("Convoyeur : hors du réseau d'eau, non dessiné.");
+                return (si, ci);
+            }
             var b = new B(new Schema(name: nom ?? Str(texte.prefix(60))));
             if (c.frigo) {
                 b.s.kind = SchemaKind.frigorifique;

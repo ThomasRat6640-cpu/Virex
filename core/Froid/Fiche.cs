@@ -82,6 +82,7 @@ public sealed class FicheFroid
         {
             // une enceinte : un segment qui la nomme (chambre, salle, sas en tête) ou qui donne sa température
             var aTemp = System.Text.RegularExpressions.Regex.IsMatch(seg, @"\d\s?(?:°|deg)");
+            if (seg.Contains("etanche") && t.Contains("atmosphere controlee")) continue;   // le sas étanche fait partie de la cellule
             if (!(seg.Contains("chambre") || seg.Contains("meuble") || seg.Contains("tunnel") || seg.Contains("entrepot") || seg.Contains("salle de travail") || seg.TrimStart().StartsWith("sas") || aTemp)) continue;
             // « trois meubles », « deux chambres positives » : autant d'enceintes
             var mn = System.Text.RegularExpressions.Regex.Match(seg, @"\b(\d+|deux|trois|quatre|cinq|six)\s+(?:meubles?|chambres?)");
@@ -111,6 +112,8 @@ public sealed class FicheFroid
             var nev = int.TryParse(mev.Groups[1].Value, out var ne) ? ne : Array.IndexOf(new[] { "", "un", "deux", "trois", "quatre", "cinq", "six" }, mev.Groups[1].Value);
             if (f.enceintes.Count == 1) f.enceintes[0].evaporateurs = nev;
         }
+        var mzo = System.Text.RegularExpressions.Regex.Match(t, @"\b(\d+|deux|trois|quatre|cinq|six)\s+zones");
+        if (mzo.Success && f.enceintes.Count == 1) f.enceintes[0].evaporateurs = int.TryParse(mzo.Groups[1].Value, out var nz) ? nz : Array.IndexOf(new[] { "", "un", "deux", "trois", "quatre", "cinq", "six" }, mzo.Groups[1].Value);
         if (f.enceintes.Count == 1 && f.enceintes[0].kW == null && System.Text.RegularExpressions.Regex.Match(t, @"(\d+(?:[.,]\d+)?)\s?kw") is { Success: true } m1) f.enceintes[0].kW = nb(m1.Groups[1].Value);
         f.detente = t.Contains("electronique") ? Detente.electronique : t.Contains("thermostatique") ? Detente.thermostatique : Detente.nonDit;
         f.degivrage = t.Contains("gaz chauds") ? Degivrage.gazChauds : t.Contains("degivrage electrique") || t.Contains("resistances") ? Degivrage.electrique
