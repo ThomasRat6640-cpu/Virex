@@ -159,7 +159,7 @@ public static partial class AcoustiqueModules
                 return CalcResult.failure("Les surfaces vitrées et additionnelles dépassent la surface des murs.");
             }
             var aVitre = acAbsorbants.firstV(a0 => a0.id == "vitrage")?.a ?? 0.04;
-            List<(string, double, double)> parts = [("Sol — " + i.choiceLabel("sol"), Ssol, alpha("sol")), ("Plafond — " + i.choiceLabel("plafond"), Splaf, alpha("plafond")), ("Murs — " + i.choiceLabel("murs"), Smurs, alpha("murs")), ("Vitrages", Sv, aVitre), ("Additionnel — " + i.choiceLabel("add"), Sa, alpha("add")), ];
+            List<(string, double, double)> parts = [("Sol - " + i.choiceLabel("sol"), Ssol, alpha("sol")), ("Plafond - " + i.choiceLabel("plafond"), Splaf, alpha("plafond")), ("Murs - " + i.choiceLabel("murs"), Smurs, alpha("murs")), ("Vitrages", Sv, aVitre), ("Additionnel - " + i.choiceLabel("add"), Sa, alpha("add")), ];
             var A = parts.reduce(0.0, (a0, a1) => a0 + a1.Item2 * a1.Item3);
             var Stot = parts.reduce(0.0, (a0, a1) => a0 + a1.Item2);
             if (!((A > 0) && (Stot > 0))) {

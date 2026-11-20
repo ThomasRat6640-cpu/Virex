@@ -220,7 +220,7 @@ enum ElecDessin {
                 Sk.rect(CGRect(x: x - (col - 10) / 2, y: Y(nBoiteBas), width: col - 10, height: nBoiteBas - nBoiteHaut), fill: .white, stroke: Sk.ink, w: 1, radius: 3)
                 Sk.text(Sk.fitted(l.appareil, maxWidth: col - 14, size: 7.5, bold: true), P(x, Y(nBoiteHaut + 11)), size: 7.5, bold: true, h: .center, v: .middle)
                 Sk.text(Sk.fitted(l.nom, maxWidth: col - 14, size: 6), P(x, Y(nBoiteHaut + 24)), size: 6, color: Sk.soft, h: .center, v: .middle)
-                let ref = l.reference.hasPrefix("Générique — ") ? String(l.reference.dropFirst("Générique — ".count)) : l.reference
+                let ref = l.reference.hasPrefix("Générique - ") ? String(l.reference.dropFirst("Générique - ".count)) : l.reference
                 Sk.text(Sk.fitted(ref, maxWidth: haut - nBoiteBas - 50, size: 6.5), P(x, Y(nBoiteBas + 6)), size: 6.5, color: Sk.soft, h: .right, v: .middle, angle: 90)
             }
             x0 += largeurs[n] + ecart

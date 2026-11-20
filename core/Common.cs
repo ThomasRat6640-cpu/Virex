@@ -156,7 +156,7 @@ public static class Fig
     public static FigureSpec wallProfile(List<Layer> layers, double rsi, double rse, double ti, double te, double? dewPoint = null,
                                          string title = "Coupe de la paroi et profil de température")
     {
-        var legend = layers.Select((l, k) => $"{k + 1}. {l.name} — {Fmt.n(l.e * 1000, 1)} mm — R = {Fmt.n(l.r, 3)} m²·K/W").ToList();
+        var legend = layers.Select((l, k) => $"{k + 1}. {l.name} - {Fmt.n(l.e * 1000, 1)} mm - R = {Fmt.n(l.r, 3)} m²·K/W").ToList();
         if (dewPoint != null) legend.Add("Trait bleu pointillé : point de rosée de l'air intérieur. Sous ce trait, la vapeur peut condenser.");
         return F(title, 1.9, legend, "wallProfile", new() { ["title"] = title,
             ["layers"] = new JsonArray(layers.Select(l => (JsonNode)new JsonObject { ["name"] = l.name, ["e"] = l.e, ["r"] = l.r }).ToArray()),

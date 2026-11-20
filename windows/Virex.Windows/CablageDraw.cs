@@ -53,7 +53,7 @@ static class CablageDraw
                 sk.text(Sk.fitted(l.appareil, Col - 14, 7.5, true), new P(x, Y(NBoiteHaut + 11)), 7.5, Sk.ink, bold: true, h: HA.center, v: VA.middle);
                 sk.text(Sk.fitted(l.nom, Col - 14, 6), new P(x, Y(NBoiteHaut + 24)), 6, Sk.soft, h: HA.center, v: VA.middle);
                 // Sa référence du catalogue, écrite verticalement sous l'appareil
-                string reference = l.reference.StartsWith("Générique — ") ? l.reference["Générique — ".Length..] : l.reference;
+                string reference = l.reference.StartsWith("Générique - ") ? l.reference["Générique - ".Length..] : l.reference;
                 sk.text(Sk.fitted(reference, Haut - NBoiteBas - 50, 6.5), new P(x, Y(NBoiteBas + 6)), 6.5, Sk.soft, h: HA.right, v: VA.middle, angle: 90);
             }
             x0 += largeurs[n] + Ecart;
