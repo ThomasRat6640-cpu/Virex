@@ -8,6 +8,9 @@ static class Outils
     public static (Schema s, PidGen.SchemaGenerator.Comprehension c) Composer(string json) => PidCompose.composer(PidCompose.lire((JsonObject)JsonNode.Parse(json)!), "Essai");
     public static Schema S(string json) => Composer(json).s;
     public static string Audit(string nom) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fiches", nom + ".json"));
+    /// Les 10 schémas de la galerie du dessin (collab/thomas/galerie/) et toutes les fiches, par chemin relatif « dossier/nom ».
+    public static IEnumerable<string> FichesEtGalerie => new[] { "fiches", "galerie" }.SelectMany(d => Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, d), "*.json").Select(f => d + "/" + Path.GetFileNameWithoutExtension(f))).OrderBy(x => x);
+    public static string Fiche(string chemin) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, chemin + ".json"));
     public static IEnumerable<string> FichesAudit => Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "fiches"), "*.json").Select(Path.GetFileNameWithoutExtension).OrderBy(x => x)!;
 
     public static List<Constat> V(Schema s) => Verificateur.verifier(s);
@@ -106,7 +109,9 @@ static class Outils
         ("bûches sans décharge thermique", Buches, s => Retirer(s, s.items.First(i => i.kind == SymbolKind.soupapeThermique)), "BOIS-DECHARGE-THERMIQUE"),
         ("sous-station sans régulation primaire", FicheSousStation, s => Retirer(s, s.items.First(i => i.label == "V2V primaire")), "SST-REGULATION-PRIMAIRE"),
         ("collecteur vapeur sans purgeur", FicheVapeur, s => Retirer(s, s.items.Where(i => i.kind == SymbolKind.purgeurVapeur).OrderBy(i => Math.Abs(i.y - s.items.First(p => p.kind == SymbolKind.potPurge).y)).First()), "VAP-PURGE-LIGNE"),
-        ("échangeur vapeur sans purgeur", FicheVapeur, s => Retirer(s, s.items.Where(i => i.kind == SymbolKind.purgeurVapeur).OrderByDescending(i => i.y).First()), "VAP-ECHANGEUR-PURGEUR"),
+        ("échangeur vapeur sans purgeur", FicheVapeur, s => Retirer(s, s.items.Where(i => i.kind == SymbolKind.purgeurVapeur).OrderBy(i => s.items.Where(e => e.kind == SymbolKind.echangeur).Min(e => Math.Abs(e.x - i.x) + Math.Abs(e.y - i.y))).First()), "VAP-ECHANGEUR-PURGEUR"),
+        ("secondaire d'échangeur vapeur sans pompe", FicheVapeur, s => Retirer(s, s.items.First(i => i.label.StartsWith("P sec"))), "ECH-SECONDAIRE-BOUCLE"),
+        ("secondaire d'échangeur vapeur ouvert", FicheVapeur, s => s.pipes.RemoveAll(p => (s.item(p.to)?.kind == SymbolKind.echangeur && p.toPort == 3) || (s.item(p.from)?.kind == SymbolKind.echangeur && p.fromPort == 3)), "ECH-SECONDAIRE-BOUCLE"),
         ("échangeur vapeur sans vase au secondaire", FicheVapeur, s => Supprimer(s, s.items.Where(i => i.kind == SymbolKind.vase).OrderByDescending(i => i.y).First()), "SECU-VASE-ECHANGEUR"),
         ("clapet inversé entre la chaudière et son vase", Simple, s => Inserer(s, s.pipes.First(p => s.item(p.to)?.kind == SymbolKind.chaudiere && p.toPort == 0), SymbolKind.clapet), "SECU-ETATS-VANNES"),
         ("générateur qui charge seul le ballon sans vase", Simple, s =>
