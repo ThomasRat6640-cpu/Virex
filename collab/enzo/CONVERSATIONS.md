@@ -136,3 +136,8 @@ Résumé des séances, du plus ancien au plus récent.
   `ethan/windows-semaine`, qui compile chez Enzo avec l'IA copiée dans l'app. À recompiler après la fusion de la PR d'Ethan.
 - Essai de Virex (build d'Ethan) : logo, slogan, 65 calculs, données reprises. Bug vu sur l'accueil : une question à l'IA
   (« Bonjour, qui es-tu ? ») part vers un calcul, car « tu » correspond au début de « tuyauterie » et Entrée prend la première suggestion.
+- PR #35 : tirets « - » au lieu de « — » dans les 213 textes du cœur (références alignées, 4 attendus de CablageTests,
+  3 lignes Mac/Windows qui reconnaissaient « Générique — »). Thomas doit régénérer les références depuis le Mac.
+- PR #36 : avertissement CS0108 retiré (`ChaufDeperditionsParois.paroisParDefaut`).
+- Test de la PR #32 d'Ethan, compte rendu posté dessus : plantage à chaque fermeture (0xc0000374) causé par `Store.Reprendre()`
+  (5/5 avec, 0/4 sans) ; accueil « tu » → tuyauterie. Le reste du `--snapshot` passe, contrôle hydraulique affiché.
