@@ -60,7 +60,7 @@ public static class Reperes
             var pts = SchemaGeo.route(s, p);
             for (int k = 0; k + 1 < pts.Count; k++) segs.Add((pts[k], pts[k + 1]));
         }
-        var symboles = s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.enceinte).Select(i => (i.id, r: boiteSymbole(i))).ToList();   // le caisson aussi : aucun repère étranger dedans
+        var symboles = s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.enceinte && i.kind != SymbolKind.salleMachines).Select(i => (i.id, r: boiteSymbole(i))).ToList();   // le caisson aussi : aucun repère étranger dedans
         // Enceinte froide : les repères de ce qu'elle contient restent dedans ; seules ses parois sont un obstacle
         foreach (var en in s.items.Where(i => i.kind == SymbolKind.enceinte))
         {
@@ -135,7 +135,7 @@ public static class Reperes
     {
         var segs = new List<(SchemaPipe p, CGPoint a, CGPoint z)>();
         foreach (var p in s.pipes) { var pts = SchemaGeo.route(s, p); for (int k = 0; k + 1 < pts.Count; k++) segs.Add((p, pts[k], pts[k + 1])); }
-        var obstacles = s.items.Select(boite).Where(r => r != null).Select(r => r!.Value).Concat(s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.caissonCTA && i.kind != SymbolKind.enceinte).Select(boiteSymbole)).ToList();
+        var obstacles = s.items.Select(boite).Where(r => r != null).Select(r => r!.Value).Concat(s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.caissonCTA && i.kind != SymbolKind.enceinte && i.kind != SymbolKind.salleMachines).Select(boiteSymbole)).ToList();
         var poses = new List<CGRect>();
         foreach (var p in s.pipes)
         {

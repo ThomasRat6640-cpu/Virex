@@ -20,11 +20,13 @@ public static class VerificateurFroid
 
         // Ammoniac : aucun tronçon en cuivre
         if (fluide?.Famille == Famille.NH3)
-            foreach (var p in s.pipes.Where(p => p.role != PipeRole.signal && Assistant.norm(p.materiau).Contains("cuivre")))
-                C("FR-NH3-CUIVRE", Niveau.ErreurCertaine, null, $"{p.label} : tuyauterie en cuivre dans un circuit à l'ammoniac (acier).");
+        {
+            var cu = s.pipes.Where(p => p.role != PipeRole.signal && Assistant.norm(p.materiau).Contains("cuivre")).Select(p => p.label).ToList();
+            if (cu.Count > 0) C("FR-NH3-CUIVRE", Niveau.ErreurCertaine, null, $"{cu.Count} tronçon{(cu.Count > 1 ? "s" : "")} en cuivre dans un circuit à l'ammoniac ({string.Join(", ", cu.Take(6))}{(cu.Count > 6 ? "…" : "")}) : acier.");
+        }
 
         // Fluide inflammable : limite de charge selon le local
-        if (fluide is { Inflammable: true })
+        if (fluide is { Inflammable: true } && fluide.Famille != Famille.NH3)
         {
             var charge = f?.chargeKg; var vol = f?.volumeLocalM3;
             if (charge == null || vol == null)
@@ -38,6 +40,58 @@ public static class VerificateurFroid
             else
                 C("FR-A2L-CHARGE", Niveau.ControleImpossible, null, $"{fluide.Nom} : pas de limite de charge dans la table interne pour ce fluide ; à vérifier selon la norme en vigueur.", manque: "limite de charge du fluide");
         }
+
+        // Ammoniac : purge, détection, ventilation, arrêt d'urgence, régime ICPE (arrêtés du 16/07/1997 et du 19/11/2009, rubrique 4735)
+        if (fluide?.Famille == Famille.NH3)
+        {
+            foreach (var pot in s.items.Where(i => i.kind == SymbolKind.potPurge))
+            {
+                var vus = new HashSet<string> { pot.id }; var file = new Queue<string>([pot.id]); int vannes = 0; bool contrepoids = false, captage = false;
+                while (file.Count > 0)
+                {
+                    var id = file.Dequeue();
+                    foreach (var p in s.pipes.Where(p => p.from == id || p.to == id))
+                    {
+                        var voisin = p.from == id ? p.to : p.from;
+                        if (!vus.Add(voisin)) continue;
+                        var it = s.items.FirstOrDefault(i => i.id == voisin); if (it == null) continue;
+                        if (it.kind == SymbolKind.vanne || it.kind == SymbolKind.vanneNF) { vannes++; if (it.kind == SymbolKind.vanneNF || Assistant.norm(it.info ?? "").Contains("contrepoids")) contrepoids = true; file.Enqueue(voisin); }
+                        else if (it.kind == SymbolKind.egout) captage = true;
+                        else if (it.kind == SymbolKind.noeud) file.Enqueue(voisin);
+                    }
+                }
+                if (vannes < 2 || !contrepoids || !captage)
+                    C("FR-NH3-PURGE", Niveau.ErreurCertaine, pot, $"{pot.label} : purge {(vannes < 2 ? $"à {vannes} vanne{(vannes > 1 ? "s" : "")} (deux exigées)" : !contrepoids ? "sans vanne à contrepoids" : "sans point de captage vers la neutralisation")}.");
+            }
+            if (!s.items.Any(i => i.kind == SymbolKind.detecteurGaz))
+                C("FR-NH3-DETECTION", Niveau.ErreurCertaine, null, "Pas de détecteur d'ammoniac dans la salle des machines (alarme, ventilation additionnelle, mise en sécurité).");
+            if (!s.items.Any(i => i.kind == SymbolKind.extracteur))
+                C("FR-NH3-VENTILATION", Niveau.ErreurCertaine, null, "Pas de ventilation mécanique de la salle des machines.");
+            var au = s.items.Where(i => i.kind == SymbolKind.arretUrgence).ToList();
+            if (au.Count < 2)
+                C("FR-NH3-ARRET-URGENCE", Niveau.ErreurCertaine, au.FirstOrDefault(), au.Count == 0 ? "Pas d'arrêt d'urgence." : "Un seul arrêt d'urgence : la mise en sécurité se commande en au moins deux points opposés.");
+            var q = f?.chargeKg;
+            if (q == null)
+                C("FR-NH3-ICPE-4735", Niveau.ControleImpossible, null, "Régime ICPE (rubrique 4735) non déterminable : quantité d'ammoniac non dite.", manque: "quantité d'ammoniac, capacité unitaire des récipients");
+            else if (q < 150)
+                C("FR-NH3-ICPE-4735", Niveau.Conseil, null, $"{Fmt.n(q.Value, 0)} kg d'ammoniac : sous le seuil de déclaration de la rubrique 4735 (150 kg), à confirmer.");
+            else if (q < 1500)
+                C("FR-NH3-ICPE-4735", Niveau.Avertissement, null, $"{Fmt.n(q.Value, 0)} kg d'ammoniac : déclaration avec contrôle (rubrique 4735), à confirmer.");
+            else if (q >= 5000)
+                C("FR-NH3-ICPE-4735", Niveau.Avertissement, null, $"{Fmt.n(q.Value / 1000, 1)} t d'ammoniac : autorisation (rubrique 4735), à confirmer.");
+            else
+                C("FR-NH3-ICPE-4735", Niveau.ControleImpossible, null, $"{Fmt.n(q.Value / 1000, 1)} t d'ammoniac : autorisation si un récipient dépasse 50 kg, sinon déclaration avec contrôle ; capacité des récipients non dite.", manque: "capacité unitaire des récipients");
+        }
+
+        // Dégivrage par gaz chauds (évaporateur noyé) : trois électrovannes et un régulateur de pression sur l'évacuation
+        if (f?.degivrage == Degivrage.gazChauds && fluide?.Famille == Famille.NH3)
+            foreach (var ev in s.items.Where(i => i.kind == SymbolKind.evaporateur || i.kind == SymbolKind.evaporateurPlafonnier))
+            {
+                var pres = s.items.Where(i => Math.Abs(i.x - ev.x) < 120 && i.y < ev.y).ToList();
+                int nEv = pres.Count(i => i.kind == SymbolKind.electrovanne); bool rp = pres.Any(i => i.kind == SymbolKind.regulateurPression);
+                if (nEv < 3 || !rp)
+                    C("FR-GC-STRUCTURE", Niveau.ErreurCertaine, ev, $"{ev.label} : dégivrage par gaz chauds {(nEv < 3 ? $"avec {nEv} électrovanne{(nEv > 1 ? "s" : "")} (liquide, aspiration, gaz chauds : trois)" : "sans régulateur de pression sur l'évacuation du condensat")}.", Phase.DegivrageChauffe);
+            }
 
         var phases = Etats.phases(s, f);
         // Pump-down demandé : électrovanne liquide et pressostat BP qui commande le compresseur

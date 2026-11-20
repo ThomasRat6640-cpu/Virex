@@ -488,7 +488,11 @@ public static partial class PidGen
                 // Plus aucun fluide par défaut : fluide reconnu, sinon chaîne vide (« fluide à préciser »)
                 b.s.fluide = c.froid?.Fluide?.Id ?? "";
                 // Groupe de condensation et postes à détente directe (core/Froid/Briques/Dx.cs)
-                if (c.froid?.Reconnu == true) b.s = Froid.BriqueDx.dessiner(Froid.FicheFroid.depuisTexte(Assistant.norm(System.Text.RegularExpressions.Regex.Replace(texte, @"(?<![\w])-\s?(\d)", "moins$1"))), b.s.name, c).Item1;
+                if (c.froid?.Reconnu == true)
+                {
+                    var ff = Froid.FicheFroid.depuisTexte(Assistant.norm(System.Text.RegularExpressions.Regex.Replace(texte, @"(?<![\w])-\s?(\d)", "moins$1")));
+                    b.s = ff.Fluide?.Famille == Froid.Famille.NH3 ? Froid.BriqueNh3.dessiner(ff, b.s.name, c).Item1 : Froid.BriqueDx.dessiner(ff, b.s.name, c).Item1;
+                }
             } else if (c.production == Production.groupeFroid) {
                 b.s.fluide = "mpg30";
                 b.s.temperature = 9;
@@ -501,6 +505,8 @@ public static partial class PidGen
             autoTes(b.s);
             autoDN(b.s);
             autoKvs(b.s);
+            // Ammoniac : tuyauteries en acier (le dimensionnement automatique propose du cuivre par défaut)
+            if (b.s.kind == SchemaKind.frigorifique && b.s.fluide == "r717") foreach (var p in b.s.pipes.Where(p => p.role != PipeRole.signal)) p.materiau = "acier";
             c.questions.AddRange(controler(b.s));
             Reperes.numeroter(b.s); Reperes.placer(b.s); Reperes.placerTroncons(b.s);
             return (b.s, c);
@@ -781,7 +787,7 @@ public static partial class PidGen
                         else if (h && wv && w.a.x > Math.Min(u.x, v.x) + 1 && w.a.x < Math.Max(u.x, v.x) - 1 && u.y > Math.Min(w.a.y, w.z.y) + 1 && u.y < Math.Max(w.a.y, w.z.y) - 1) g += 1;
                         else if (!h && wh && w.a.y > Math.Min(u.y, v.y) + 1 && w.a.y < Math.Max(u.y, v.y) - 1 && u.x > Math.Min(w.a.x, w.z.x) + 1 && u.x < Math.Max(w.a.x, w.z.x) - 1) g += 1;
                     }
-                    foreach (var o in b.s.items.Where(o => o.kind != SymbolKind.noeud && o.kind != SymbolKind.caissonCTA && o.kind != SymbolKind.enceinte && o.id != a.id && o.id != z.id)) {
+                    foreach (var o in b.s.items.Where(o => o.kind != SymbolKind.noeud && o.kind != SymbolKind.caissonCTA && o.kind != SymbolKind.enceinte && o.kind != SymbolKind.salleMachines && o.id != a.id && o.id != z.id)) {
                         var e = SchemaGeo.extent(o);
                         if (coupeRect(o.x - e.width + 2, o.x + e.width - 2, o.y - e.height + 2, o.y + e.height - 2, [(u, v)])) g += 10;
                     }

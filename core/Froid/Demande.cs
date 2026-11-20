@@ -27,15 +27,15 @@ public static class Demande
         if (indirect && !dx) return new(true, true, true, fluide, code, []);
         // Ce que le générateur de froid ne sait pas encore dessiner (briques à venir : DX multi-postes, NH3, CO2, tunnels…)
         var manque = new List<string>();
-        if (fluide?.Famille == Famille.NH3) manque.Add("ammoniac (noyé, pompé, bouteille BP)");
         if (fluide?.Famille == Famille.CO2) manque.Add("CO2");
         if (a(t, "cascade")) manque.Add("cascade");
         if (a(t, "transcritique", "booster", "flash gas", "compression parallele", "ejecteur")) manque.Add("CO2 transcritique, booster");
-        if (a(t, "tunnel", "surgelation", "entrepot", "spirale", "plaques")) manque.Add("tunnel ou entrepôt");
-        if (a(t, "thermosiphon", "pompe", "noye", "bouteille bp", "bouteille separatrice")) manque.Add("évaporateurs noyés ou pompés");
+        if (fluide?.Famille != Famille.NH3 && a(t, "tunnel", "surgelation", "entrepot")) manque.Add("tunnel ou entrepôt");
+        if (a(t, "spirale", "plaques")) manque.Add("congélateur à plaques ou spirale");
+        if (fluide?.Famille != Famille.NH3 && a(t, "thermosiphon", "noye", "bouteille bp", "bouteille separatrice")) manque.Add("évaporateurs noyés ou pompés hors ammoniac");
         if (a(t, "atmosphere controlee")) manque.Add("atmosphère contrôlée");
-        if (a(t, "gaz chauds")) manque.Add("dégivrage par gaz chauds");
-        if (a(t, "trois evaporateurs", "3 evaporateurs", "quatre evaporateurs", "4 evaporateurs", "six evaporateurs", "6 evaporateurs")) manque.Add("plus de deux évaporateurs par enceinte");
+        if (fluide?.Famille != Famille.NH3 && a(t, "gaz chauds")) manque.Add("dégivrage par gaz chauds hors ammoniac");
+        if (fluide?.Famille != Famille.NH3 && a(t, "trois evaporateurs", "3 evaporateurs", "quatre evaporateurs", "4 evaporateurs", "six evaporateurs", "6 evaporateurs")) manque.Add("plus de deux évaporateurs par enceinte");
         if (indirect) manque.Add("froid indirect et détente directe dans la même demande");
         return new(true, false, manque.Count == 0, fluide, code, manque);
     }

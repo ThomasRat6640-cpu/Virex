@@ -19,7 +19,7 @@ public class FroidTests
         var indirect = nom.Contains("indirect") || nom.Contains("glycol");
         if (indirect) { Assert.Equal(SchemaKind.hydraulique, s.kind); Assert.Contains(s.items, i => i.kind == SymbolKind.groupeFroid); return; }
         Assert.Equal(SchemaKind.frigorifique, s.kind);
-        Assert.DoesNotContain(s.items, i => i.kind == SymbolKind.chaudiere || i.kind == SymbolKind.radiateur || i.kind == SymbolKind.pompe);
+        Assert.DoesNotContain(s.items, i => i.kind == SymbolKind.chaudiere || i.kind == SymbolKind.radiateur || (i.kind == SymbolKind.pompe && !s.items.Any(b => b.kind == SymbolKind.bouteilleBP)));
         var res = PidCalc.SchemaCalc.compute(s);
         Assert.All(res.pipes.Values, r => Assert.True(r.debit == 0 || s.fluide != "", "pas de débit sans fluide"));
         if (s.items.Count == 0) Assert.Contains(c.questions, q => q.StartsWith("Montage de froid non reconnu"));
@@ -271,5 +271,85 @@ public class FroidTests
         var (s1, f1) = DxFiche("f01-chambre-positive-dx-pump-down");
         f1.architecture = Architecture.cascade;
         Assert.Contains(VerificateurFroid.verifier(s1, f1), x => x.Regle == "FR-HUILE-SEPARATEUR-OBLIGATOIRE");
+    }
+
+    /// Les fiches à l'ammoniac sont dessinées (salle des machines, bouteille BP, acier), sans erreur certaine.
+    [Theory]
+    [InlineData("f08-tunnel-surgelation-nh3-pompe")]
+    [InlineData("f09-entrepot-nh3-thermosiphon")]
+    [InlineData("f10-nh3-pompe-purges")]
+    public void FichesNh3Dessinees(string nom)
+    {
+        var (s, f) = DxFiche(nom);
+        Assert.Contains(s.items, i => i.kind == SymbolKind.bouteilleBP);
+        Assert.Contains(s.items, i => i.kind == SymbolKind.salleMachines);
+        Assert.DoesNotContain(s.pipes, p => p.role != PipeRole.signal && Assistant.norm(p.materiau).Contains("cuivre"));
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Niveau == Niveau.ErreurCertaine);
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-A2L-CHARGE");
+        var p = Virex.Core.Hydro.Dessin.mesurer(s);
+        Assert.Equal(0, p.diagonales); Assert.Equal(0, p.chevauchements); Assert.Equal(0, p.tuyauxSurOrgane); Assert.Equal(0, p.reperesDoubles);
+    }
+
+    static void retirer(Schema s, Func<SchemaItem, bool> quoi)
+    {
+        var ids = s.items.Where(quoi).Select(i => i.id).ToHashSet();
+        s.items.RemoveAll(i => ids.Contains(i.id)); s.pipes.RemoveAll(p => ids.Contains(p.from) || ids.Contains(p.to));
+    }
+
+    [Fact]
+    public void Nh3Purge()
+    {
+        var (s, f) = DxFiche("f10-nh3-pompe-purges");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-NH3-PURGE");
+        var v = s.items.First(i => i.label == "Purge 2"); v.kind = SymbolKind.vanne; v.info = null;
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-NH3-PURGE" && x.Message.Contains("contrepoids"));
+    }
+
+    [Fact]
+    public void Nh3Detection()
+    {
+        var (s, f) = DxFiche("f09-entrepot-nh3-thermosiphon");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-NH3-DETECTION");
+        retirer(s, i => i.kind == SymbolKind.detecteurGaz);
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-NH3-DETECTION");
+    }
+
+    [Fact]
+    public void Nh3Ventilation()
+    {
+        var (s, f) = DxFiche("f09-entrepot-nh3-thermosiphon");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-NH3-VENTILATION");
+        retirer(s, i => i.kind == SymbolKind.extracteur);
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-NH3-VENTILATION");
+    }
+
+    [Fact]
+    public void Nh3ArretUrgence()
+    {
+        var (s, f) = DxFiche("f08-tunnel-surgelation-nh3-pompe");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-NH3-ARRET-URGENCE");
+        retirer(s, i => i.label == "AU2");
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-NH3-ARRET-URGENCE");
+    }
+
+    [Fact]
+    public void Nh3Icpe()
+    {
+        var (s, f) = DxFiche("f08-tunnel-surgelation-nh3-pompe");
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-NH3-ICPE-4735" && x.Niveau == Niveau.ControleImpossible);
+        f.chargeKg = 800;
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-NH3-ICPE-4735" && x.Niveau == Niveau.Avertissement && x.Message.Contains("déclaration"));
+        f.chargeKg = 3000;
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-NH3-ICPE-4735" && x.DonneeManquante == "capacité unitaire des récipients");
+        Assert.Equal(1200, FicheFroid.depuisTexte(Assistant.norm("installation a l'ammoniac, 1,2 t d'ammoniac")).chargeKg);
+    }
+
+    [Fact]
+    public void GazChaudsStructure()
+    {
+        var (s, f) = DxFiche("f08-tunnel-surgelation-nh3-pompe");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-GC-STRUCTURE");
+        retirer(s, i => i.kind == SymbolKind.regulateurPression);
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-GC-STRUCTURE");
     }
 }

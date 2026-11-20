@@ -104048,6 +104048,857 @@
           "t" : "poly"
         }
       ]
+    },
+    {
+      "dpDefaut" : 0.5,
+      "famille" : "Froid",
+      "half" : [
+        30,
+        60
+      ],
+      "kind" : "bouteilleBP",
+      "kvsDefaut" : null,
+      "nom" : "Bouteille séparatrice BP",
+      "ports" : [
+        [
+          0,
+          60
+        ],
+        [
+          -30,
+          20
+        ],
+        [
+          30,
+          20
+        ],
+        [
+          0,
+          -60
+        ]
+      ],
+      "prefixe" : "BBP",
+      "primitives" : [
+        {
+          "a" : [
+            -30,
+            -40
+          ],
+          "b" : [
+            -30,
+            40
+          ],
+          "t" : "line"
+        },
+        {
+          "a" : [
+            30,
+            -40
+          ],
+          "b" : [
+            30,
+            40
+          ],
+          "t" : "line"
+        },
+        {
+          "a0" : 0,
+          "a1" : 180,
+          "c" : [
+            0,
+            40
+          ],
+          "r" : 30,
+          "t" : "arc"
+        },
+        {
+          "a0" : 180,
+          "a1" : 360,
+          "c" : [
+            0,
+            -40
+          ],
+          "r" : 30,
+          "t" : "arc"
+        },
+        {
+          "a" : [
+            -26,
+            -6
+          ],
+          "b" : [
+            26,
+            -6
+          ],
+          "t" : "dashed"
+        },
+        {
+          "at" : [
+            0,
+            12
+          ],
+          "s" : "BP",
+          "size" : 7,
+          "t" : "text"
+        }
+      ]
+    },
+    {
+      "dpDefaut" : 10,
+      "famille" : "Froid",
+      "half" : [
+        30,
+        30
+      ],
+      "kind" : "condenseurEvaporatif",
+      "kvsDefaut" : null,
+      "nom" : "Condenseur évaporatif",
+      "ports" : [
+        [
+          -30,
+          14
+        ],
+        [
+          -30,
+          -14
+        ]
+      ],
+      "prefixe" : "CDE",
+      "primitives" : [
+        {
+          "closed" : true,
+          "filled" : false,
+          "pts" : [
+            [
+              -30,
+              -24
+            ],
+            [
+              30,
+              -24
+            ],
+            [
+              30,
+              24
+            ],
+            [
+              -30,
+              24
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "closed" : false,
+          "filled" : false,
+          "pts" : [
+            [
+              -22,
+              14
+            ],
+            [
+              16,
+              14
+            ],
+            [
+              16,
+              4
+            ],
+            [
+              -16,
+              4
+            ],
+            [
+              -16,
+              -6
+            ],
+            [
+              16,
+              -6
+            ],
+            [
+              16,
+              -14
+            ],
+            [
+              -22,
+              -14
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "c" : [
+            -10,
+            20
+          ],
+          "filled" : true,
+          "r" : 1.5,
+          "t" : "circle"
+        },
+        {
+          "c" : [
+            0,
+            20
+          ],
+          "filled" : true,
+          "r" : 1.5,
+          "t" : "circle"
+        },
+        {
+          "c" : [
+            10,
+            20
+          ],
+          "filled" : true,
+          "r" : 1.5,
+          "t" : "circle"
+        },
+        {
+          "c" : [
+            0,
+            30
+          ],
+          "filled" : false,
+          "r" : 5,
+          "t" : "circle"
+        }
+      ]
+    },
+    {
+      "dpDefaut" : 0,
+      "famille" : "Froid",
+      "half" : [
+        14,
+        14
+      ],
+      "kind" : "purgeurIncondensables",
+      "kvsDefaut" : null,
+      "nom" : "Purgeur d'incondensables",
+      "ports" : [
+        [
+          0,
+          -14
+        ],
+        [
+          14,
+          0
+        ]
+      ],
+      "prefixe" : "PI",
+      "primitives" : [
+        {
+          "closed" : true,
+          "filled" : false,
+          "pts" : [
+            [
+              -10,
+              -10
+            ],
+            [
+              10,
+              -10
+            ],
+            [
+              10,
+              10
+            ],
+            [
+              -10,
+              10
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "at" : [
+            0,
+            0
+          ],
+          "s" : "PI",
+          "size" : 7,
+          "t" : "text"
+        },
+        {
+          "a" : [
+            0,
+            -14
+          ],
+          "b" : [
+            0,
+            -10
+          ],
+          "t" : "line"
+        },
+        {
+          "a" : [
+            10,
+            0
+          ],
+          "b" : [
+            14,
+            0
+          ],
+          "t" : "line"
+        }
+      ]
+    },
+    {
+      "dpDefaut" : 0,
+      "famille" : "Froid",
+      "half" : [
+        20,
+        20
+      ],
+      "kind" : "doubleSoupape",
+      "kvsDefaut" : null,
+      "nom" : "Double soupape avec inverseur",
+      "ports" : [
+        [
+          0,
+          -20
+        ],
+        [
+          20,
+          12
+        ]
+      ],
+      "prefixe" : "DS",
+      "primitives" : [
+        {
+          "a" : [
+            0,
+            -20
+          ],
+          "b" : [
+            0,
+            -12
+          ],
+          "t" : "line"
+        },
+        {
+          "closed" : true,
+          "filled" : true,
+          "pts" : [
+            [
+              -6,
+              -12
+            ],
+            [
+              6,
+              -12
+            ],
+            [
+              0,
+              -4
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "a" : [
+            -12,
+            -4
+          ],
+          "b" : [
+            12,
+            -4
+          ],
+          "t" : "line"
+        },
+        {
+          "a" : [
+            -12,
+            -4
+          ],
+          "b" : [
+            -12,
+            4
+          ],
+          "t" : "line"
+        },
+        {
+          "a" : [
+            12,
+            -4
+          ],
+          "b" : [
+            12,
+            4
+          ],
+          "t" : "line"
+        },
+        {
+          "closed" : true,
+          "filled" : false,
+          "pts" : [
+            [
+              -16,
+              4
+            ],
+            [
+              -8,
+              4
+            ],
+            [
+              -12,
+              10
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "closed" : true,
+          "filled" : false,
+          "pts" : [
+            [
+              8,
+              4
+            ],
+            [
+              16,
+              4
+            ],
+            [
+              12,
+              10
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "a" : [
+            -12,
+            12
+          ],
+          "b" : [
+            20,
+            12
+          ],
+          "t" : "line"
+        }
+      ]
+    },
+    {
+      "dpDefaut" : 0,
+      "famille" : "Froid",
+      "half" : [
+        10,
+        10
+      ],
+      "kind" : "detecteurGaz",
+      "kvsDefaut" : null,
+      "nom" : "Détecteur de gaz",
+      "ports" : [
+        [
+          0,
+          -10
+        ]
+      ],
+      "prefixe" : "DG",
+      "primitives" : [
+        {
+          "c" : [
+            0,
+            0
+          ],
+          "filled" : false,
+          "r" : 9,
+          "t" : "circle"
+        },
+        {
+          "at" : [
+            0,
+            0
+          ],
+          "s" : "G",
+          "size" : 8,
+          "t" : "text"
+        }
+      ]
+    },
+    {
+      "dpDefaut" : 0,
+      "famille" : "Froid",
+      "half" : [
+        12,
+        12
+      ],
+      "kind" : "extracteur",
+      "kvsDefaut" : null,
+      "nom" : "Extracteur de ventilation",
+      "ports" : [
+        [
+          0,
+          -12
+        ]
+      ],
+      "prefixe" : "EXT",
+      "primitives" : [
+        {
+          "c" : [
+            0,
+            0
+          ],
+          "filled" : false,
+          "r" : 11,
+          "t" : "circle"
+        },
+        {
+          "a" : [
+            -8,
+            -6
+          ],
+          "b" : [
+            8,
+            6
+          ],
+          "t" : "line"
+        },
+        {
+          "a" : [
+            -8,
+            6
+          ],
+          "b" : [
+            8,
+            -6
+          ],
+          "t" : "line"
+        }
+      ]
+    },
+    {
+      "dpDefaut" : 0,
+      "famille" : "Froid",
+      "half" : [
+        9,
+        9
+      ],
+      "kind" : "arretUrgence",
+      "kvsDefaut" : null,
+      "nom" : "Arrêt d'urgence",
+      "ports" : [
+        [
+          0,
+          -9
+        ]
+      ],
+      "prefixe" : "AU",
+      "primitives" : [
+        {
+          "c" : [
+            0,
+            0
+          ],
+          "filled" : true,
+          "r" : 8,
+          "t" : "circle"
+        },
+        {
+          "c" : [
+            0,
+            0
+          ],
+          "filled" : false,
+          "r" : 4,
+          "t" : "circle"
+        }
+      ]
+    },
+    {
+      "dpDefaut" : 0,
+      "famille" : "Froid",
+      "half" : [
+        160,
+        120
+      ],
+      "kind" : "salleMachines",
+      "kvsDefaut" : null,
+      "nom" : "Salle des machines",
+      "ports" : [
+
+      ],
+      "prefixe" : "SDM",
+      "primitives" : [
+        {
+          "a" : [
+            -160,
+            -120
+          ],
+          "b" : [
+            160,
+            -120
+          ],
+          "t" : "dashed"
+        },
+        {
+          "a" : [
+            160,
+            -120
+          ],
+          "b" : [
+            160,
+            120
+          ],
+          "t" : "dashed"
+        },
+        {
+          "a" : [
+            160,
+            120
+          ],
+          "b" : [
+            -160,
+            120
+          ],
+          "t" : "dashed"
+        },
+        {
+          "a" : [
+            -160,
+            120
+          ],
+          "b" : [
+            -160,
+            -120
+          ],
+          "t" : "dashed"
+        }
+      ]
+    },
+    {
+      "dpDefaut" : 1,
+      "famille" : "Froid",
+      "half" : [
+        20,
+        16
+      ],
+      "kind" : "regulateurPression",
+      "kvsDefaut" : null,
+      "nom" : "Régulateur de pression",
+      "ports" : [
+        [
+          -20,
+          0
+        ],
+        [
+          20,
+          0
+        ]
+      ],
+      "prefixe" : "RP",
+      "primitives" : [
+        {
+          "closed" : true,
+          "filled" : false,
+          "pts" : [
+            [
+              -10,
+              8
+            ],
+            [
+              -10,
+              -8
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "closed" : true,
+          "filled" : false,
+          "pts" : [
+            [
+              10,
+              8
+            ],
+            [
+              10,
+              -8
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "a" : [
+            -20,
+            0
+          ],
+          "b" : [
+            -10,
+            0
+          ],
+          "t" : "line"
+        },
+        {
+          "a" : [
+            10,
+            0
+          ],
+          "b" : [
+            20,
+            0
+          ],
+          "t" : "line"
+        },
+        {
+          "a" : [
+            0,
+            0
+          ],
+          "b" : [
+            0,
+            9
+          ],
+          "t" : "line"
+        },
+        {
+          "closed" : true,
+          "filled" : false,
+          "pts" : [
+            [
+              -6,
+              9
+            ],
+            [
+              6,
+              9
+            ],
+            [
+              4,
+              15
+            ],
+            [
+              -4,
+              15
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "a" : [
+            -3,
+            18
+          ],
+          "b" : [
+            3,
+            12
+          ],
+          "t" : "line"
+        }
+      ]
+    },
+    {
+      "dpDefaut" : 0,
+      "famille" : "Froid",
+      "half" : [
+        20,
+        16
+      ],
+      "kind" : "vanneFlotteur",
+      "kvsDefaut" : null,
+      "nom" : "Vanne à flotteur \/ de niveau",
+      "ports" : [
+        [
+          -20,
+          0
+        ],
+        [
+          20,
+          0
+        ]
+      ],
+      "prefixe" : "VF",
+      "primitives" : [
+        {
+          "closed" : true,
+          "filled" : false,
+          "pts" : [
+            [
+              -10,
+              8
+            ],
+            [
+              -10,
+              -8
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "closed" : true,
+          "filled" : false,
+          "pts" : [
+            [
+              10,
+              8
+            ],
+            [
+              10,
+              -8
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "t" : "poly"
+        },
+        {
+          "a" : [
+            -20,
+            0
+          ],
+          "b" : [
+            -10,
+            0
+          ],
+          "t" : "line"
+        },
+        {
+          "a" : [
+            10,
+            0
+          ],
+          "b" : [
+            20,
+            0
+          ],
+          "t" : "line"
+        },
+        {
+          "a" : [
+            0,
+            0
+          ],
+          "b" : [
+            0,
+            8
+          ],
+          "t" : "line"
+        },
+        {
+          "c" : [
+            0,
+            13
+          ],
+          "filled" : false,
+          "r" : 5,
+          "t" : "circle"
+        }
+      ]
     }
   ]
 }

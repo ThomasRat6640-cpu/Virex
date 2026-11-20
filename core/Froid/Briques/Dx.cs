@@ -167,7 +167,7 @@ public static class BriqueDx
     }
 
     /// Liaison de régulation : le port du régulateur et le coude qui traversent le moins de tuyaux et de symboles.
-    static void lier(B b, UUID rg, Ref cible)
+    internal static void lier(B b, UUID rg, Ref cible)
     {
         var segs = b.s.pipes.SelectMany(p => { var r = SchemaGeo.route(b.s, p); return Enumerable.Range(0, Math.Max(0, r.Count - 1)).Select(k => (r[k], r[k + 1])); }).ToList();
         int gene(List<CGPoint> pts)
@@ -184,7 +184,7 @@ public static class BriqueDx
                     if (h && wh && Math.Abs(u.y - a.y) < 2 && Math.Min(Math.Max(u.x, v.x), Math.Max(a.x, z.x)) - Math.Max(Math.Min(u.x, v.x), Math.Min(a.x, z.x)) > 4) g += 10;
                     if (!h && !wh && Math.Abs(u.x - a.x) < 2 && Math.Min(Math.Max(u.y, v.y), Math.Max(a.y, z.y)) - Math.Max(Math.Min(u.y, v.y), Math.Min(a.y, z.y)) > 4) g += 10;
                 }
-                foreach (var o in b.s.items.Where(o => o.kind != SymbolKind.noeud && o.kind != SymbolKind.enceinte && o.id != rg && o.id != cible.id))
+                foreach (var o in b.s.items.Where(o => o.kind != SymbolKind.noeud && o.kind != SymbolKind.enceinte && o.kind != SymbolKind.salleMachines && o.id != rg && o.id != cible.id))
                 {
                     var e = SchemaGeo.extent(o);
                     bool coupe = h ? u.y > o.y - e.height + 2 && u.y < o.y + e.height - 2 && Math.Max(u.x, v.x) > o.x - e.width + 2 && Math.Min(u.x, v.x) < o.x + e.width - 2
@@ -207,7 +207,7 @@ public static class BriqueDx
         b.link(new Ref(rg, best.port), cible, PipeRole.signal, bend: best.bend);
     }
 
-    static string nomEnceinte(Enceinte e, int k)
+    internal static string nomEnceinte(Enceinte e, int k)
     {
         var ty = e.type switch { TypeEnceinte.positive => "Chambre positive", TypeEnceinte.negative => "Chambre négative", TypeEnceinte.meublePositif => $"Meuble positif {k}", TypeEnceinte.meubleNegatif => $"Meuble négatif {k}", TypeEnceinte.sas => "Sas", TypeEnceinte.salleTravail => "Salle de travail", TypeEnceinte.atmosphereControlee => "Atmosphère contrôlée", _ => "Chambre froide" };
         return e.temperature is double tc ? $"{ty} {(tc > 0 ? "+" : "")}{Fmt.n(tc, 0)} °C" : ty;
