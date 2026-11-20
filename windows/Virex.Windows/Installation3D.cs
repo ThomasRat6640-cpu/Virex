@@ -116,11 +116,6 @@ sealed class Installation3D : UserControl
     readonly Button boutonLimiter = new() { Visibility = Visibility.Collapsed };
     /// Appelé avec le nombre de panneaux qui tiennent sur le toit (bouton « Limiter le calcul »).
     public Action<int>? LimiterPanneaux;
-    /// Encadré « prix et matériel » (fourni par la page du calcul), affiché tout en bas de la fenêtre plein écran.
-    public Func<FrameworkElement?>? ResumeTarifs;
-    ContentControl? tarifsPE;
-    /// Le calcul a changé : l'encadré du plein écran suit.
-    public void MajTarifs() { if (tarifsPE != null) tarifsPE.Content = ResumeTarifs?.Invoke(); }
     /// Résumé de la pose pour la note de calcul : « 16 sur 20 », pans équipés. Vide avant le premier dessin.
     public string PoseSurToit { get; private set; } = "";
     double Faitage(Batiment b) => (AdresseSolaire.directionFaitage(b) + (faitageTourne ? 90 : 0)) % 180;
@@ -331,16 +326,13 @@ sealed class Installation3D : UserControl
         grille.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         grille.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var grand = new Viewbox { Child = cadre, Stretch = Stretch.Uniform, Margin = new Thickness(20, 0, 20, 0) };
-        grille.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var tarifs = new ContentControl { Margin = new Thickness(20, 0, 20, 16), HorizontalContentAlignment = HorizontalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch };
-        tarifsPE = tarifs; MajTarifs();
-        Grid.SetRow(grand, 1); Grid.SetRow(texte, 2); Grid.SetRow(tarifs, 3);
-        grille.Children.Add(barre); grille.Children.Add(grand); grille.Children.Add(texte); grille.Children.Add(tarifs);
+        Grid.SetRow(grand, 1); Grid.SetRow(texte, 2);
+        grille.Children.Add(barre); grille.Children.Add(grand); grille.Children.Add(texte);
         var echap = new Microsoft.UI.Xaml.Input.KeyboardAccelerator { Key = global::Windows.System.VirtualKey.Escape };
         echap.Invoked += (_, e) => { e.Handled = true; w.Close(); };
         grille.KeyboardAccelerators.Add(echap);
         w.Content = grille;
-        w.Closed += (_, _) => { tarifsPE = null; fenetrePE = null; hotePleinEcran = null; jourPE = null; heurePE = null; animPE = null; fluxPE = null; Dessiner(); };
+        w.Closed += (_, _) => { fenetrePE = null; hotePleinEcran = null; jourPE = null; heurePE = null; animPE = null; fluxPE = null; Dessiner(); };
         (fenetrePE, hotePleinEcran, jourPE, heurePE, animPE, fluxPE) = (w, hote, jour, h, anim, texte);
         w.AppWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen);
         Dessiner();
