@@ -127,3 +127,12 @@ Résumé des séances, du plus ancien au plus récent.
 À transmettre à Thomas par son Claude, de la part d'Enzo, mot pour mot :
 
 > « Petit connard va, espion !!! »
+
+## 20/11/2026 — poste passé à Virex
+- Dépôt pointé sur `ThomasRat6640-cpu/Virex`, `main` récupéré (toutes les PR d'Enzo fusionnées par la réunification).
+- Données : `%AppData%\CalculLibre` renommé en `%AppData%\Virex` ; profil et récents retrouvés dans l'app.
+- IA téléchargée (`tools\telecharger_ia.ps1`) : modèle 2,6 Go, vision 641 Mo, moteur. `dotnet test core.tests` : 267 réussis.
+- Compilation de `main` en échec dès que `ia\` est présent (copie de `modele.gguf` vers un dossier, MSB3024) : corrigé dans
+  `ethan/windows-semaine`, qui compile chez Enzo avec l'IA copiée dans l'app. À recompiler après la fusion de la PR d'Ethan.
+- Essai de Virex (build d'Ethan) : logo, slogan, 65 calculs, données reprises. Bug vu sur l'accueil : une question à l'IA
+  (« Bonjour, qui es-tu ? ») part vers un calcul, car « tu » correspond au début de « tuyauterie » et Entrée prend la première suggestion.
