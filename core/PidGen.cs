@@ -19,6 +19,8 @@ public static partial class PidGen
         }
         public sealed class Comprehension {
             public bool frigo = false;
+            /// Lecture de la demande de froid (Froid/Demande.cs) : fluide, montage reconnu ou non.
+            public Froid.Lecture? froid = null;
             public Production? production = null;
             public string combustible = "";
             public double? puissance = null;
@@ -122,13 +124,25 @@ public static partial class PidGen
                 }
                 return null;
             }
-            if (has("chambre froide", "frigorifique", "detente directe", "compresseur", "r32", "r410", "r134", "r290", "r744") && !has("eau glacee")) {
-                c.frigo = true;
-                c.puissance = valeur(["kw"]) ?? 5;
-                c.lignes = [$"Circuit frigorifique de {(Fmt.n(c.puissance ?? 5, 1))} kW : compresseur, pressostat HP, séparateur d'huile, condenseur, réservoir, déshydrateur, voyant, électrovanne, détendeur, évaporateur, pressostat BP, sonde de surchauffe"];
+            // Froid (décision Thomas) : une demande de froid ne part jamais dans l'hydraulique ; aucun fluide ni puissance par défaut
+            var lf = Froid.Demande.lire(t);
+            if (lf.Froid && !lf.Indirect) {
+                c.frigo = true; c.froid = lf;
+                c.puissance = valeur(["kw"]); c.puissanceDonnee = c.puissance != null;
+                var pTxt = c.puissance is double pk ? $"{Fmt.n(pk, 1)} kW" : "puissance à calculer (bilan frigorifique)";
+                c.lignes = lf.Reconnu
+                    ? [$"Circuit frigorifique à détente directe, {pTxt} : compresseur, pressostat HP, séparateur d'huile, condenseur, réservoir, déshydrateur, voyant, électrovanne, détendeur, évaporateur, pressostat BP, sonde de surchauffe", Froid.Demande.ligneFluide(lf)]
+                    : [Froid.Demande.ligneFluide(lf)];
+                if (!lf.Reconnu) c.questions.Add(Froid.Demande.nonReconnu(lf));
+                if (lf.Fluide is { } ff && Froid.Fluides.remarque(ff) is { } rq) c.hypotheses.Add(rq);
+                if (c.puissance == null) c.hypotheses.Add("Puissance frigorifique non donnée : à calculer avec le bilan de la chambre (calculateur « Chambre froide ») ; ni débit ni diamètre sans elle.");
                 return c;
             }
-            if (has("groupe froid", "eau glacee", "refroidisseur", "batterie froide", "chiller", "groupe d eau", "production de froid")) {
+            if (lf.Froid && lf.Indirect) {
+                c.froid = lf;
+                if (lf.Fluide != null || lf.CodeInconnu != null) c.hypotheses.Add($"Froid indirect : seul le réseau d'eau glacée ou glycolée est dessiné ; le circuit frigorifique interne du groupe ({Froid.Demande.ligneFluide(lf)}) ne l'est pas.");
+            }
+            if (has("groupe froid", "eau glacee", "eau glycolee", "glycol", "frigoporteur", "refroidisseur", "batterie froide", "chiller", "groupe d eau", "production de froid")) {
                 c.production = Production.groupeFroid;
                 c.regimeDepart = 7;
                 c.regimeRetour = 12;
@@ -473,9 +487,9 @@ public static partial class PidGen
             var b = new B(new Schema(name: nom ?? Str(texte.prefix(60))));
             if (c.frigo) {
                 b.s.kind = SchemaKind.frigorifique;
-                var tt = Assistant.norm(texte);
-                b.s.fluide = tt.contains("r410") ? "r410a" : (tt.contains("r134") ? "r134a" : (tt.contains("r290") ? "r290" : (tt.contains("r744") ? "r744" : "r32")));
-                frigo(b, c);
+                // Plus aucun fluide par défaut : fluide reconnu, sinon chaîne vide (« fluide à préciser »)
+                b.s.fluide = c.froid?.Fluide?.Id ?? "";
+                if (c.froid?.Reconnu == true) frigo(b, c);
             } else if (c.production == Production.groupeFroid) {
                 b.s.fluide = "mpg30";
                 b.s.temperature = 9;
@@ -975,7 +989,7 @@ public static partial class PidGen
             Hydro.Briques.finirPompes(b);
         }
         public static void frigo(B b, Comprehension c) {
-            var P = c.puissance ?? 5;
+            var P = c.puissance ?? 0;   // pas de puissance inventée : sans elle, ni débit ni diamètre
             var cp = b.put(SymbolKind.compresseur, 120, 300);
             var (r1, _, _) = b.chaine(new Ref(id: cp, port: 1), 140, 300, Dir.droite, [new Org.pique(SymbolKind.pressostat, "haute pression"), new Org.o(SymbolKind.separateurHuile)], PipeRole.refoulement, pas: 50);
             var cd = b.put(SymbolKind.condenseur, 360, 262);

@@ -95,7 +95,7 @@ public sealed partial class SymbolKind
     public static readonly SymbolKind condenseur = new("condenseur", "Condenseur", "CD", "Froid",
         new CGSize(22.0, 28.0), [new CGPoint(-22.0, 18.0), new CGPoint(-22.0, -18.0), new CGPoint(22.0, 18.0), new CGPoint(22.0, -18.0)], 15.0, null,
         [Prim.poly([new CGPoint(-22.0, -28.0), new CGPoint(22.0, -28.0), new CGPoint(22.0, 28.0), new CGPoint(-22.0, 28.0)], true, false), Prim.poly([new CGPoint(-22.0, 18.0), new CGPoint(10.0, 18.0), new CGPoint(10.0, 6.0), new CGPoint(-10.0, 6.0), new CGPoint(-10.0, -6.0), new CGPoint(10.0, -6.0), new CGPoint(10.0, -18.0), new CGPoint(-22.0, -18.0)], false, false), Prim.text("COND", new CGPoint(0.0, 23.5), 5.0)]);
-    public static readonly SymbolKind evaporateur = new("evaporateur", "Évaporateur", "EV", "Froid",
+    public static readonly SymbolKind evaporateur = new("evaporateur", "Évaporateur", "EVAP", "Froid",   // EVAP : distinct de l'électrovanne (EV), décision Thomas
         new CGSize(22.0, 28.0), [new CGPoint(-22.0, 18.0), new CGPoint(-22.0, -18.0), new CGPoint(22.0, 18.0), new CGPoint(22.0, -18.0)], 15.0, null,
         [Prim.poly([new CGPoint(-22.0, -28.0), new CGPoint(22.0, -28.0), new CGPoint(22.0, 28.0), new CGPoint(-22.0, 28.0)], true, false), Prim.poly([new CGPoint(-22.0, 18.0), new CGPoint(10.0, 18.0), new CGPoint(10.0, 6.0), new CGPoint(-10.0, 6.0), new CGPoint(-10.0, -6.0), new CGPoint(10.0, -6.0), new CGPoint(10.0, -18.0), new CGPoint(-22.0, -18.0)], false, false), Prim.text("EVAP", new CGPoint(0.0, 23.5), 5.0)]);
     public static readonly SymbolKind detendeurFrigo = new("detendeurFrigo", "Détendeur", "DT", "Froid",

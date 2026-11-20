@@ -223,3 +223,21 @@ Résumé des séances, du plus ancien au plus récent.
 - Vérifié : 403 tests ; selftest 65/0 ; vérificateur identique à main ; pid-reference régénérée (caisson, positions).
 - À trancher : branche ECS sous le retour, vidange du point bas (voir PROPRETE.md).
 - Suite : partie B (froid), B0 état des lieux puis STOP.
+
+## 20/11/2026 — Froid, B0 : état des lieux (branche thomas/froid-audit)
+- Fait : lecture du froid (PidGen.frigo, PidCalc.Fluides, symboles, Froid.cs) ; 15 fiches (f01 à f14, f07 en deux variantes) dans
+  `core.tests/fiches-froid/`, dessinées par Virex tel qu'il est dans `collab/thomas/galerie-froid/avant/` ; `collab/thomas/AUDIT-FROID.md`
+  (0 fiche juste : 7 circuits DX identiques, 6 partis en hydraulique) et proposition d'architecture B1.
+- STOP : attente de la réponse de Thomas sur l'audit et l'architecture avant B1. Sources de froid pas encore téléchargées.
+
+## 20/11/2026 — Froid, B1 : socle (branche thomas/froid-socle)
+- Réponses de Thomas : repères EVAP / EV ; aucun fluide par défaut (« fluide à préciser », contrôle impossible) ; garde-fou dès la
+  première PR (une demande de froid ne part jamais dans l'hydraulique) ; f07 à valider par Thomas ; ECS et vidange restent à trancher.
+- Sources : 30 téléchargées dans ~/Virex-sources/froid/ (rapport.txt) ; bloquées, ouvertes dans Safari pour Thomas : F8 (Bitzer AT-660),
+  F16 (SCM, 403), F22 (Kelvion, 404), F26 (Intarcon, 404), F32 (F-Gas, EUR-Lex). Le guide Danfoss est en édition 2025.01 (AB13778641621700-000801).
+- Fait : core/Froid/ — Fluides (classes et PRG relevés Bitzer 2023 p. 6-9), Demande (reconnaissance, garde-fou), Fiche (B2, non dit),
+  Regles (5 règles sourcées), Topologie (HP/BP, phases, volumes isolables, liquide emprisonné), Etats (phases et états par organe),
+  Verificateur (erreur certaine, avertissement, contrôle impossible avec la donnée manquante). Plus de R32 ni de 5 kW par défaut ;
+  préfixe EVAP. Vérificateur de froid branché sur pid.verifier ; Mac : « Contrôle frigorifique », niveau « contrôle impossible » en bleu.
+- Vérifié : 428 tests (25 de froid) ; selftest 65/0 ; hydraulique identique à main ; pid-reference régénérée (préfixe EVAP, compréhension).
+- Suite : PR thomas/froid-dx (symboles, briques DX, pump-down, enceintes, dégivrages électrique et air ; f01 à f05, f14).
