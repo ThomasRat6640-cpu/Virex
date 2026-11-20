@@ -3,7 +3,7 @@
 **Virex** : « La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet ».
 Application gratuite pour les professionnels de l'énergie (génie climatique, froid, solaire thermique et photovoltaïque,
 électricité, enveloppe thermique) : calculateurs avec notes PDF, schémas P&ID, schémas électriques, IA embarquée sans clé ni internet.
-Auteurs : Thomas RAT (Mac), Enzo DEMAILLY (Windows), Ethan DILLY (électricité, solaire, catalogues), Licence Pro TEFER.
+Auteurs : Thomas RAT (cœur et Mac), Enzo DEMAILLY et Ethan DILLY (app Windows ; Ethan aussi électricité, solaire, catalogues), Licence Pro TEFER.
 Dépôt privé : https://github.com/ThomasRat6640-cpu/Virex — logo : `Resources/logo/` ; charte brun #4A382B, crème #F5EFE6, cuivre #B07A4A.
 
 ## Architecture : un cœur, deux apps
@@ -120,8 +120,8 @@ Le dépôt et l'app ont changé de nom le 19/11/2026 ; tout le travail des trois
 5. Lancer `Virex.exe` : logo et slogan sur l'accueil ; « Composer avec l'IA » dans Schémas P&ID ; une demande que les mots-clés ne
    comprennent pas part à l'IA (touche Entrée). L'ancienne app peut être désinstallée.
 6. Mettre sa ligne dans `collab/TABLEAU.md` et noter la séance dans `collab/<prénom>/CONVERSATIONS.md`.
-7. Mise à jour Windows de la semaine (une seule personne la code) :
-   - le premier qui passe prend la ligne « Windows : mise à jour de la semaine » dans `collab/TABLEAU.md` ;
+7. Mise à jour Windows de la semaine (une seule personne code, l'autre compile seulement) :
+   - le premier qui lance son Claude prend la ligne « Windows : mise à jour de la semaine » dans `collab/TABLEAU.md` ;
    - il met l'app Windows au niveau de `main` : nom Virex et logo partout (titre, accueil, installateur, dossier des données),
      mise en commun des branches, IA embarquée, affichage du vérificateur hydraulique (issue `[thomas]` n° 28) ;
    - branche `<prénom>/windows-semaine`, `dotnet test core.tests`, compilation, `Virex.exe --snapshot <dossier>` pour vérifier, puis PR ;
