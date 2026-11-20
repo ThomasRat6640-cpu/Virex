@@ -104,12 +104,14 @@ struct SchemaItem: Codable, Identifiable, Equatable {
     var repereY: Double? = nil
     var repere: String? = nil
     var nomenclature: Bool = false
+    /// Batterie dans un caisson de CTA : la flèche d'air est celle du caisson.
+    var sansFleche: Bool = false
 
     init(kind: SymbolKind, x: Double, y: Double, rotation: Int = 0, label: String, dp: Double, kvs: Double?, mirror: Bool = false, puissance: Double = 0, deltaT: Double = 0, info: String = "") {
         self.kind = kind; self.x = x; self.y = y; self.rotation = rotation; self.label = label; self.dp = dp; self.kvs = kvs
         self.mirror = mirror; self.puissance = puissance; self.deltaT = deltaT; self.info = info
     }
-    enum CodingKeys: String, CodingKey { case id, kind, x, y, rotation, label, dp, kvs, mirror, puissance, deltaT, info, pAmont, pAval, reglages, repereX, repereY, repere, nomenclature }
+    enum CodingKeys: String, CodingKey { case id, kind, x, y, rotation, label, dp, kvs, mirror, puissance, deltaT, info, pAmont, pAval, reglages, repereX, repereY, repere, nomenclature, sansFleche }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id); kind = try c.decode(SymbolKind.self, forKey: .kind)
@@ -129,6 +131,7 @@ struct SchemaItem: Codable, Identifiable, Equatable {
         repereY = try c.decodeIfPresent(Double.self, forKey: .repereY)
         repere = try c.decodeIfPresent(String.self, forKey: .repere)
         nomenclature = try c.decodeIfPresent(Bool.self, forKey: .nomenclature) ?? false
+        sansFleche = try c.decodeIfPresent(Bool.self, forKey: .sansFleche) ?? false
     }
 
     /// Terminal : reçoit un débit fixé par sa puissance.
@@ -332,7 +335,7 @@ enum SchemaRenderer {
                 Sk.rect(CGRect(x: c.x - (h.width + 6) * scale, y: c.y - (h.height + 6) * scale, width: (2 * h.width + 12) * scale, height: (2 * h.height + 12) * scale),
                         fill: NSColor.systemYellow.withAlphaComponent(0.18), stroke: NSColor.systemOrange, w: 1, radius: 4)
             }
-            drawSymbol(it.kind, at: c, rotation: it.rotation, mirror: it.mirror, scale: scale, fill: NSColor.white)
+            drawSymbol(it.kind, at: c, rotation: it.rotation, mirror: it.mirror, scale: scale, fill: NSColor.white, sansDernieres: it.sansFleche ? 2 : 0)
             if it.kind != .noeud, let rx = it.repereX, let ry = it.repereY, let txt = it.repere {
                 // Repère posé par le cœur, à une place libre ; trait de rappel fin s'il est loin du symbole
                 let e = SchemaGeo.extent(it)
@@ -367,7 +370,7 @@ enum SchemaRenderer {
         for l in n.lignes { y -= 11; Sk.text(l, T(CGPoint(x: n.cadre.minX + 6, y: y)), size: 6 * max(scale, 0.7), color: Sk.ink, v: .middle) }
     }
 
-    static func drawSymbol(_ k: SymbolKind, at c: CGPoint, rotation: Int = 0, mirror: Bool = false, scale: CGFloat, fill: NSColor? = nil) {
+    static func drawSymbol(_ k: SymbolKind, at c: CGPoint, rotation: Int = 0, mirror: Bool = false, scale: CGFloat, fill: NSColor? = nil, sansDernieres: Int = 0) {
         func T(_ q: CGPoint) -> CGPoint { let r = SchemaGeo.rotate(q, rotation, mirror: mirror); return CGPoint(x: c.x + r.x * scale, y: c.y + r.y * scale) }
         let w = 1.1 * max(scale, 0.5)
         if let fill, k != .noeud {
@@ -378,7 +381,7 @@ enum SchemaRenderer {
                 Sk.path(corners, close: true, fill: fill, stroke: nil)
             }
         }
-        for pr in k.primitives {
+        for pr in k.primitives.dropLast(sansDernieres) {   // batterie dans un caisson : sans sa flèche d'air
             switch pr {
             case .line(let a, let b): Sk.line(T(a), T(b), Sk.ink, w: w)
             case .dashed(let a, let b): Sk.line(T(a), T(b), Sk.ink, w: w * 0.8, dash: [2, 2])

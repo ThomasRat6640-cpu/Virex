@@ -204,6 +204,8 @@ public class PropreteTests
         Assert.True(p.reperesDoubles == 0, $"{nom} : {p.reperesDoubles} repères en double");
         Assert.True(p.nomenclatureDoubles == 0, $"{nom} : {p.nomenclatureDoubles} lignes en double dans la nomenclature");
         Assert.True(p.regIncomplets == 0, $"{nom} : {p.regIncomplets} blocs Rég reliés à moins de 2 éléments");
+        Assert.True(p.flechesCaisson == 0, $"{nom} : {p.flechesCaisson} caissons aux flèches d'air de sens différents");
+        Assert.True(p.organesLoin == 0, $"{nom} : {p.organesLoin} organes trop loin de leur batterie");
         Assert.True(p.cta4TubesSepares == 0, $"{nom} : {p.cta4TubesSepares} CTA 4 tubes en caissons séparés");
         Assert.True(p.tuyauxSurOrgane <= 1, $"{nom} : {p.tuyauxSurOrgane} tuyaux sur un organe");
         Assert.True(p.regulationSurTuyau <= 3, $"{nom} : {p.regulationSurTuyau} liaisons de régulation sur un tuyau ou un symbole");

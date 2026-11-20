@@ -60,7 +60,7 @@ public static class Reperes
             var pts = SchemaGeo.route(s, p);
             for (int k = 0; k + 1 < pts.Count; k++) segs.Add((pts[k], pts[k + 1]));
         }
-        var symboles = s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.caissonCTA).Select(i => (i.id, r: boiteSymbole(i))).ToList();
+        var symboles = s.items.Where(i => i.kind != SymbolKind.noeud).Select(i => (i.id, r: boiteSymbole(i))).ToList();   // le caisson aussi : aucun repère étranger dedans
         var poses = new List<CGRect>();
         foreach (var it in s.items) { it.repereX = null; it.repereY = null; }
         var ordre = s.items.Where(i => i.kind != SymbolKind.noeud && i.label.Trim() != "")
@@ -86,6 +86,8 @@ public static class Reperes
                 places.Add((-(e.width + d + w / 2), -(e.height + d)));
             }
             (double, double)? choisi = null;
+            // Batterie dans un caisson de CTA : son repère court se pose dans le caisson, juste sous elle, entre ses deux piquages
+            if (it.sansFleche) { it.repereX = 0; it.repereY = -(e.height + 8); poses.Add(boite(it)!.Value); continue; }
             foreach (var (dx, dy) in places)
             {
                 var r = new CGRect(it.x + dx - w / 2 - 2, it.y + dy - h / 2 - 1, w + 4, h + 2);

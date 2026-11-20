@@ -8,13 +8,13 @@ namespace Virex.Core.Hydro;
 public sealed record Proprete(int croisements, int croisementsSurPiquage, int tuyauxSurOrgane, int coudesExces, int diagonales, int chevauchements,
     int textesChevauches, int allersSousRetours, int regulationSurTuyau = 0, int batteriesMalRaccordees = 0, int textesSurTrait = 0,
     int croisementsDepart = 0, int coudesBatterie = 0, int organesHorsChandelle = 0, int marches = 0, int etiquettesChevauchees = 0,
-    int reperesDoubles = 0, int nomenclatureDoubles = 0, int regIncomplets = 0, int cta4TubesSepares = 0)
+    int reperesDoubles = 0, int nomenclatureDoubles = 0, int regIncomplets = 0, int cta4TubesSepares = 0, int flechesCaisson = 0, int organesLoin = 0)
 {
     /// Note de gêne : plus elle est haute, plus le dessin est à reprendre.
     public int note => croisementsSurPiquage * 5 + tuyauxSurOrgane * 4 + diagonales * 5 + chevauchements * 3 + textesChevauches * 2 + allersSousRetours * 3
         + coudesExces * 2 + regulationSurTuyau * 2 + batteriesMalRaccordees * 4 + textesSurTrait * 2 + croisements / 4
         + croisementsDepart * 4 + coudesBatterie * 3 + organesHorsChandelle * 2 + marches * 3 + etiquettesChevauchees * 2 + reperesDoubles * 2
-        + nomenclatureDoubles + regIncomplets * 2 + cta4TubesSepares * 5;
+        + nomenclatureDoubles + regIncomplets * 2 + cta4TubesSepares * 5 + flechesCaisson * 3 + organesLoin * 2;
 }
 
 public static class Dessin
@@ -214,7 +214,23 @@ public static class Dessin
         var caissons = s.items.Where(i => i.kind == SymbolKind.caissonCTA).ToList();
         foreach (var g in bats.GroupBy(b => cleCta(b.label)).Where(g => g.Any(b => b.kind == SymbolKind.batterieChaude) && g.Any(b => b.kind == SymbolKind.batterieFroide)))
             if (!caissons.Any(c => g.All(b => Math.Abs(b.x - c.x) <= SchemaGeo.extent(c).width && Math.Abs(b.y - c.y) <= SchemaGeo.extent(c).height))) { cta++; detail.Add($"CTA 4 tubes « {g.Key} » : batteries dans des caissons séparés"); }
+        // Caisson de CTA : une seule flèche d'air (celle du caisson) et toutes les batteries à contre-courant dans le même sens
+        int fleches = 0;
+        foreach (var c in caissons)
+        {
+            var dedans = bats.Where(b => Math.Abs(b.x - c.x) <= SchemaGeo.extent(c).width && Math.Abs(b.y - c.y) <= SchemaGeo.extent(c).height).ToList();
+            if (dedans.Any(b => !b.sansFleche) || dedans.Select(b => b.mirror).Distinct().Count() > 1) { fleches++; detail.Add($"caisson {c.label} : flèches d'air de sens différents"); }
+        }
+        // Organes d'une chandelle : juste sous leur batterie. Distance maxi 300 depuis le piquage : la chandelle la plus chargée (vanne, pompe,
+        // clapet, vanne, équilibrage, vanne 2 voies, sonde) tient en 6 pas de 44 (264), plus une marge.
+        int loin = 0;
+        foreach (var b in bats)
+        {
+            var yPort = b.y - SchemaGeo.extent(b).height;
+            foreach (var o in Briques.chandelle(s, b).Where(o => o.kind != SymbolKind.noeud && o.kind != SymbolKind.regulateur))
+                if (Math.Abs(o.y - yPort) > 300) { loin++; detail.Add($"{o.label} à {Math.Abs(o.y - yPort):0} de sa batterie {b.label}"); }
+        }
         return new Proprete(croisements, surPiquage, surOrgane, coudes, diagonales, chevauchements, textes, inversions, regul, batteries, surTrait,
-            crDep, coudesBat, horsCh, marches, etiq, doubles.Count, nomDoubles, regInc, cta);
+            crDep, coudesBat, horsCh, marches, etiq, doubles.Count, nomDoubles, regInc, cta, fleches, loin);
     }
 }

@@ -131,7 +131,7 @@ public static partial class Briques
             // retour ; les batteries sont entre le ballon et le tronc (le tronc ne croise pas la ligne retour)
             // Les organes du secondaire montent sur le tronc (en ligne droite), la ligne du bas reste nue
             var (s1, _, _) = b.chaine(new Ref(tp, 3), bx + 24, ty - 70, Dir.droite, [new Org.o(SymbolKind.vanne)], A, pas: 46);
-            var xT = bx + 200 + ci.nombre * 180;
+            var xT = bx + 200 + ci.nombre * 300;
             var nM = b.noeud(xT, ty - 70); b.link(s1, new Ref(nM, 0), A);
             var (tr, _, yTr) = b.chaine(new Ref(nM, 0), xT, ty - 70, Dir.haut, secOrg, A, pas: 44);
             var yRA = Math.Max(ty + 110, yTr + 40);
@@ -139,7 +139,7 @@ public static partial class Briques
             var prevA = new Ref(nH, 0); var rN = new UUID[ci.nombre];
             for (int jj = ci.nombre - 1; jj >= 0; jj--)
             {
-                var (nA, nR) = batterie(b, true, bx + 200 + jj * 180, yRA, ty + 70, A, R, $"{nomC} {jj + 1}", kWun, 5, kWun > 0 ? $"{Fmt.n(kWun, 0)} kW" : "puissance à calculer", allerADroite: true);
+                var (nA, nR) = batterie(b, true, bx + 200 + jj * 300, yRA, ty + 70, A, R, $"{nomC} {jj + 1}", kWun, 5, kWun > 0 ? $"{Fmt.n(kWun, 0)} kW" : "puissance à calculer", allerADroite: true);
                 b.link(prevA, new Ref(nA, 0), A); prevA = new Ref(nA, 0); rN[jj] = nR;
             }
             for (int i = rN.Length - 1; i > 0; i--) b.link(new Ref(rN[i], 0), new Ref(rN[i - 1], 0), R);

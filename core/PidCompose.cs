@@ -129,7 +129,21 @@ public static class PidCompose
             var (bas, _) = Briques.hauteur(s); var (_, haut2) = Briques.hauteur(s2);
             var paires = Briques.pairesCta4Tubes(s, s2);
             var dxPart = paires.Count > 0 ? Briques.alignerCta4Tubes(s, s2, paires) : 0;
-            Briques.fusionner(s, s2, dxPart, bas - haut2 - 120);
+            var dyPart = bas - haut2 - 120;
+            if (paires.Count > 0)
+            {
+                // CTA 4 tubes : la production de chaud se pose juste sous la partie froide qui est au-dessus d'elle (pas sous tout le schéma)
+                var b2 = SchemaGeo.bounds(s2);
+                var dessus = s.items.Where(i => i.x + SchemaGeo.extent(i).width + 40 > b2.minX + dxPart && i.x - SchemaGeo.extent(i).width - 40 < b2.maxX + dxPart).ToList();
+                var pipesDessus = s.pipes.SelectMany(p => SchemaGeo.route(s, p)).Where(q => q.x > b2.minX + dxPart - 40 && q.x < b2.maxX + dxPart + 40).Select(q => q.y);
+                var basLocal = dessus.Select(i => i.y - SchemaGeo.extent(i).height - 30).Concat(pipesDessus.Select(y => y - 30)).DefaultIfEmpty(bas).Min();
+                // Hauteur du chauffage sans les batteries des CTA et leurs chandelles (elles montent ensuite dans le caisson)
+                var montent = paires.SelectMany(pp => Briques.chandelle(s2, s2.item(pp.chaude)!).Select(i => i.id).Append(pp.chaude)).ToHashSet();
+                var haut2b = s2.items.Where(i => !montent.Contains(i.id)).Select(i => i.y + SchemaGeo.extent(i).height + 20)
+                    .Concat(s2.pipes.Where(p => !montent.Contains(p.from) && !montent.Contains(p.to)).SelectMany(p => SchemaGeo.route(s2, p)).Select(q => q.y + 10)).Max();
+                dyPart = Math.Max(dyPart, basLocal - haut2b - 60);
+            }
+            Briques.fusionner(s, s2, dxPart, dyPart);
             if (paires.Count > 0) Briques.caissonsCta4Tubes(s, paires);
             c.lignes.AddRange(c2.lignes); c.hypotheses.AddRange(c2.hypotheses); c.questions.AddRange(c2.questions);
             c.ecs |= c2.ecs; c.solaire |= c2.solaire; c.bouclageECS |= c2.bouclageECS;

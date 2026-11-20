@@ -234,3 +234,21 @@ croisement de la PR 39 dans g02 (tronc qui passe sur la ligne retour avant le ra
 - Tampon des PAC et du bois : la descente vers la vidange ou la V3V ECS touche un organe (11, s04, g07, 12, 13, s06, s07).
 - Branche de charge ECS sous la ligne retour (01, 05, 10, 11, s04, s05, g07).
 - Plusieurs batteries sur un même départ : chaque chandelle retour passe le rail aller du départ par un pont (inévitable avec deux rails sous les batteries).
+
+---
+
+# Finitions (20/11/2026, branche thomas/dessin-propre-3)
+- CTA 4 tubes : une seule flèche d'air (celle du caisson, au-dessus) ; batterie froide puis chaude dans le sens de l'air ; chaque batterie
+  à contre-courant (aller côté sortie d'air) ; un seul titre « CTA n — froid … / chaud … » ; repères BF1, BC1 dans le caisson.
+- Production de chaud à droite de la production de froid, juste sous la partie froide ; régulateur central à gauche des générateurs.
+- Organes des chandelles chaudes juste sous leur batterie (ils montent avec elle).
+- Nouveaux compteurs, à 0 sur les 50 schémas : flèches d'air de sens différents dans un caisson ; organe d'une chandelle à plus de 300 de
+  son piquage (la chandelle la plus chargée tient en 6 pas de 44 = 264, plus une marge).
+- Reste : repères S3/S4 posés au-dessus du caisson avec un trait de rappel (g03) ; voir « À trancher » pour la branche ECS et la vidange.
+
+## À trancher par Thomas
+- Branche de charge ECS (PAC à V3V directionnelle, priorité ECS) : aujourd'hui sous la ligne retour (aller sous retour). Options :
+  (a) par-dessus la ligne aller : elle croise alors toutes les chandelles des départs ; (b) ballon ECS posé sous la V3V, sous la ligne
+  retour : une seule traversée verticale, mais l'ECS se retrouve sous la chaufferie ; (c) garder tel quel.
+- Vidange du point bas du retour (PAC, bois) : la descente de la V3V ECS ou le bipasse anti-retour passe dessus. Proposition : déplacer
+  la vidange au point bas sur un té dédié, hors de l'aplomb de la V3V.

@@ -215,3 +215,11 @@ Résumé des séances, du plus ancien au plus récent.
   bouteille, tampon, batterie, régulateur, caisson ; positions) ; reference.json : seulement l'`aspect` des 43 figures solaires.
 - Reste : voir la fin de PROPRETE.md (régulation sur un symbole par manque de place, tampons PAC/bois, branche ECS sous le retour).
   Windows : afficher repères, étiquettes et nomenclature du cœur, et le symbole caissonCTA (Enzo/Ethan).
+
+## 20/11/2026 — Finitions hydrauliques (branche thomas/dessin-propre-3), partie A du prompt froid
+- Fait : caisson CTA 4 tubes (une flèche, froid puis chaud, contre-courant, un titre, repères BF/BC) ; production de chaud à droite de
+  la production de froid et juste sous elle ; organes des chandelles sous leur batterie ; régulateur central à gauche ; régulation de la
+  batterie chaude placée entre les deux batteries ; 2 compteurs (flèches, organes loin).
+- Vérifié : 403 tests ; selftest 65/0 ; vérificateur identique à main ; pid-reference régénérée (caisson, positions).
+- À trancher : branche ECS sous le retour, vidange du point bas (voir PROPRETE.md).
+- Suite : partie B (froid), B0 état des lieux puis STOP.
