@@ -91,9 +91,10 @@ DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build --scratch-path "$H
 ```
 Publier une version : GitHub refuse un fichier de plus de 2 Go dans une release, or l'app avec l'IA pèse environ 3,5 Go. Partager le DMG
 ou l'installateur autrement (clé USB, lien de partage), ou publier l'app sans `ia/` avec le mode d'emploi de `tools/telecharger_ia.*`.
-Avant toute PR : `dotnet test core.tests` réussi ; côté Mac, selftest à 0 échec ; côté Windows, l'app compile.
-La vérification GitHub (`.github/workflows/ci.yml`) teste le cœur et compile l'app Windows sur chaque PR.
-Si ses jobs ne démarrent pas (facturation du compte GitHub), le dire dans la PR : la compilation Windows n'est alors pas vérifiée.
+Thomas : cœur et Mac, vérifiés sur Mac. Enzo et Ethan : app Windows, compilée et vérifiée chez eux.
+Avant toute PR : `dotnet test core.tests` ; côté Mac, selftest à 0 échec ; côté Windows, l'app compile chez Enzo ou Ethan.
+La vérification GitHub (`.github/workflows/ci.yml`) lance seulement `dotnet test core.tests` sur Linux (forfait de minutes limité).
+Si ses jobs ne démarrent pas (facturation du compte GitHub), le dire dans la PR.
 
 ## Travailler à trois
 - Une modification = une **branche** `thomas/<sujet>`, `enzo/<sujet>` ou `ethan/<sujet>`, puis une **pull request** vers `main`, relue par un autre.
@@ -137,7 +138,7 @@ Le dépôt et l'app ont changé de nom le 19/11/2026 ; tout le travail des trois
 - Windows : écrire `global::Windows.…` pour les types WinRT ; `System.IO.Path` (pas `Path` seul) ; textes via `Ui.Text` (suit le mode terrain) ;
   toute page passe par `MainWindow.AfficherPage(...)`. Scripts `.ps1` et `.iss` en UTF-8 avec BOM.
 - Pièges Windows : un élément WinUI n'a qu'un parent (recréer un panneau à chaque rendu) ; PDFsharp 6.1.1 veut un `IFontResolver` ;
-  le XAML ne se compile que sous Windows (un Mac ne peut pas compiler l'app Windows : c'est la vérification GitHub qui le fait).
+  le XAML ne se compile que sous Windows (un Mac ne peut pas compiler l'app Windows : Enzo ou Ethan la compilent chez eux).
 - Mac : version publiée sans aucun chemin du dépôt dans le binaire (chemins de développement sous `#if DEBUG`).
 
 ## Règles métier
