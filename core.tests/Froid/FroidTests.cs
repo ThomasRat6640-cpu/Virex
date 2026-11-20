@@ -443,4 +443,44 @@ public class FroidTests
         retirer(s, i => i.kind == SymbolKind.analyseurGaz);
         Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-AC-CELLULE" && x.Message.Contains("analyseur"));
     }
+
+    /// Savoir de l'IA : chaque fiche de froid reçoit le savoir commun et celui de son sous-domaine, jamais celui des autres ;
+    /// une demande de froid écrite se dessine sans l'IA.
+    [Theory]
+    [InlineData("f01-chambre-positive-dx-pump-down", SousDomaine.DxCommercial)]
+    [InlineData("f02-chambre-negative-detendeur-electronique", SousDomaine.DxCommercial)]
+    [InlineData("f03-positive-negative-sas-deux-compresseurs", SousDomaine.DxCommercial)]
+    [InlineData("f04-centrale-positive-multi-compresseurs", SousDomaine.DxCommercial)]
+    [InlineData("f05-salle-de-travail-double-flux", SousDomaine.DxCommercial)]
+    [InlineData("f06-atmosphere-controlee", SousDomaine.ChambresFroides)]
+    [InlineData("f07a-tunnel-chocolat-indirect", SousDomaine.Indirect)]
+    [InlineData("f07b-tunnel-chocolat-detente-directe", SousDomaine.DxCommercial)]
+    [InlineData("f08-tunnel-surgelation-nh3-pompe", SousDomaine.Nh3)]
+    [InlineData("f09-entrepot-nh3-thermosiphon", SousDomaine.Nh3)]
+    [InlineData("f10-nh3-pompe-purges", SousDomaine.Nh3)]
+    [InlineData("f11-cascade-nh3-co2", SousDomaine.Co2)]
+    [InlineData("f12-supermarche-co2-transcritique", SousDomaine.Co2)]
+    [InlineData("f13-groupe-glycol-r290", SousDomaine.Indirect)]
+    [InlineData("f14-chambre-positive-a2l", SousDomaine.DxCommercial)]
+    public void SavoirFroid(string nom, SousDomaine attendu)
+    {
+        var txt = Fiche(nom);
+        var d = Virex.Core.Froid.SavoirFroid.domaines(txt);
+        Assert.Contains(attendu, d);
+        var savoir = Virex.Core.Froid.SavoirFroid.pour(d);
+        foreach (var r in ReglesFroid.toutes.Where(r => r.Nature == Virex.Core.Hydro.Nature.Lecture))
+            if (d.Contains(r.Domaine)) Assert.Contains(r.Enonce, savoir); else Assert.DoesNotContain(r.Enonce, savoir);
+        Assert.Contains("Couleurs de Virex", Ia.consignePourQuestion(txt));
+        var sansIa = Ia.froidSansIa(txt);
+        Assert.NotNull(sansIa);
+        Assert.NotEmpty(sansIa.Value.Item1.items);
+    }
+
+    [Fact]
+    public void SavoirFroidHorsFroid()
+    {
+        Assert.Empty(Virex.Core.Froid.SavoirFroid.domaines("chaudière gaz 24 kW, 4 radiateurs"));
+        Assert.Null(Ia.froidSansIa("chaudière gaz 24 kW, 4 radiateurs"));
+        Assert.DoesNotContain("Couleurs de Virex", Ia.consignePourQuestion("pourquoi ma chaudière fait des cycles courts"));
+    }
 }

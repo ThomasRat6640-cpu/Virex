@@ -283,3 +283,10 @@ Résumé des séances, du plus ancien au plus récent.
 - Atmosphère contrôlée (f06) : cellule étanche (le « sas étanche » n'est plus une enceinte à part), soupape de surpression, analyseur O2/CO2, générateur d'azote et épurateur de CO2 raccordés sans détail. Règle FR-AC-CELLULE (Storex, CA storage V1, PDF p. 9). « épurateur de CO2 » ne fait plus croire à un circuit au CO2.
 - 3 symboles : equipementProcess, analyseurGaz, groupeMaintien (le groupe de maintien du CO2 n'utilise plus le symbole « groupe froid »).
 - 463 tests réussis, selftest 0 échec, pid-reference régénérée (symboles ajoutés seulement), hydraulique identique à main.
+
+### 20/11/2026 — Froid B7 : savoir de l'IA, CLAUDE.md, annonce (PR thomas/froid-ia)
+- 10 règles de lecture du froid dans `core/Froid/Regles.cs` (couleurs, cycle, bulbe, centrale, NH3 noyé, salle des machines, cascade, booster, sondes des chambres, indirect), chacune sourcée.
+- `core/Froid/Savoir.cs` : sous-domaines d'une demande ; le savoir est ajouté à la conversation et à l'assistant quand la question parle de froid. Essai : « à quoi sert une bouteille BP » répondait faux (bouteille de découplage), répond juste avec le savoir.
+- `Ia.froidSansIa` : une demande de froid écrite se dessine sans l'IA (les briques la lisent) ; test sur les 15 fiches.
+- CLAUDE.md : section « Froid : règles, états et vérificateur », 479 tests ; TABLEAU ; annonce `collab/annonces/2026-11-20-froid.md` pour Windows.
+- 479 tests réussis, selftest 0 échec.

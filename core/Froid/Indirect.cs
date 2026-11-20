@@ -27,15 +27,15 @@ public static class Indirect
         var mc = Regex.Match(t, @"\b(\d+|deux|trois|quatre|cinq|six|sept|huit)\s+chambres?\s*(positives?|negatives?)?");
         var mb = Regex.Match(t, @"\b(\d+|deux|trois|quatre|cinq|six|sept|huit)\s+batteries");
         if (mz.Success)
-            for (int k = 1; k <= nombre(mz.Groups[1].Value); k++) circuits.Add(circuit($"{(t.Contains("tunnel") ? "Tunnel zone" : "Zone")} {k}", vanne));
+            for (int k = 1; k <= nombre(mz.Groups[1].Value); k++) circuits.Add((JsonNode)circuit($"{(t.Contains("tunnel") ? "Tunnel zone" : "Zone")} {k}", vanne));
         else if (mc.Success)
         {
             var type = mc.Groups[2].Value.StartsWith("neg") ? "négative" : mc.Groups[2].Value.StartsWith("pos") ? "positive" : "";
-            for (int k = 1; k <= nombre(mc.Groups[1].Value); k++) circuits.Add(circuit($"Chambre {type} {k}".Replace("  ", " "), vanne));
+            for (int k = 1; k <= nombre(mc.Groups[1].Value); k++) circuits.Add((JsonNode)circuit($"Chambre {type} {k}".Replace("  ", " "), vanne));
         }
         else if (mb.Success)
-            for (int k = 1; k <= nombre(mb.Groups[1].Value); k++) circuits.Add(circuit($"Batterie {k}", vanne));
-        else circuits.Add(circuit(t.Contains("cta") ? "CTA" : "Batterie 1", vanne));
+            for (int k = 1; k <= nombre(mb.Groups[1].Value); k++) circuits.Add((JsonNode)circuit($"Batterie {k}", vanne));
+        else circuits.Add((JsonNode)circuit(t.Contains("cta") ? "CTA" : "Batterie 1", vanne));
         return new JsonObject
         {
             ["generateurs"] = new JsonArray(new JsonObject { ["type"] = "groupe froid", ["kW"] = kw ?? 0 }),
