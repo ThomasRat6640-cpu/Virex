@@ -88,6 +88,16 @@ public static class PidCompose
     public static (Schema, Comprehension) composer(Fiche f, string? nom = null)
     {
         nom ??= "Schéma composé";
+        // Froid à détente directe (décision Thomas) : jamais dans l'hydraulique ; tant que les briques de froid n'existent pas, non dessiné
+        var texteFroid = Assistant.norm(string.Join(" ", f.generateurs.Select(g => g.type).Concat(f.circuits.Select(ci => ci.emetteur + " " + ci.nom)).Append(f.fluide)));
+        var lf = Froid.Demande.lire(texteFroid);
+        if (lf.Froid && !lf.Indirect && f.generateurs.All(g => g.genre != TypeGen.groupeFroid || Froid.Fluides.dansTexte(Assistant.norm(f.fluide)) != null))
+        {
+            var cf = new Comprehension();
+            cf.lignes.Add(Froid.Demande.ligneFluide(lf));
+            cf.questions.Add(Froid.Demande.nonReconnu(lf with { Reconnu = false, NonDessine = lf.NonDessine.Count > 0 ? lf.NonDessine : ["détente directe depuis une fiche"] }));
+            return (new Schema(name: nom) { kind = SchemaKind.frigorifique, fluide = lf.Fluide?.Id ?? "" }, cf);
+        }
         var froids = f.generateurs.Where(g => g.genre == TypeGen.groupeFroid).ToList();
         var vapeurs = f.generateurs.Where(g => g.genre == TypeGen.vapeur).ToList();
         var chauds = f.generateurs.Where(g => g.estChaud).ToList();

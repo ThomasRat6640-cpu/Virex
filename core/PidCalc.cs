@@ -368,6 +368,8 @@ public static partial class PidCalc
                 r.vMin = 0.1;
                 r.vMax = pp.role == PipeRole.ecs || pp.role == PipeRole.ef ? 2.0 : (dn.di < 21 ? 0.8 : (dn.di < 40 ? 1.0 : 1.5));
             } else {
+                // Fluide non dit ou sans propriétés connues : aucun débit, aucun diamètre (jamais de R32 par défaut)
+                if (!Fluides.frigorigenes.Any(f => f.id == s.fluide) || pp.puissance <= 0) return r;
                 var fr = Fluides.frigo(s.fluide);
                 var m = pp.puissance / fr.dh;
                 r.masse = m * 3600;

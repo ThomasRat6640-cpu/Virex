@@ -596,13 +596,17 @@ struct ControleHydro: View {
     let schema: Schema
     var body: some View {
         let v = Verificateur.verifier(schema)
-        let nb = v.filter { $0.gravite == "bloquant" }.count, na = v.filter { $0.gravite == "avertissement" }.count, nc = v.count - nb - na
+        let nb = v.filter { $0.gravite == "bloquant" }.count, na = v.filter { $0.gravite == "avertissement" }.count
+        let ni = v.filter { $0.gravite == "impossible" }.count, nc = v.count - nb - na - ni
+        let titre = schema.kind == .frigorifique ? "Contrôle frigorifique" : "Contrôle hydraulique"
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Image(systemName: nb > 0 ? "xmark.octagon.fill" : (na > 0 ? "exclamationmark.triangle.fill" : "checkmark.seal.fill"))
                     .foregroundStyle(nb > 0 ? Color.red : (na > 0 ? Theme.warn : Color.green))
-                Text(nb + na == 0 ? "Contrôle hydraulique : rien à corriger" : "Contrôle hydraulique : \(nb) bloquant\(nb > 1 ? "s" : ""), \(na) avertissement\(na > 1 ? "s" : "")")
+                Text(nb + na == 0 ? "\(titre) : rien à corriger" : "\(titre) : \(nb) bloquant\(nb > 1 ? "s" : ""), \(na) avertissement\(na > 1 ? "s" : "")")
                     .font(.callout.weight(.semibold))
+                // Froid : un contrôle impossible n'est pas « rien à corriger » ; la donnée qui manque est dans le message
+                if ni > 0 { Text("\(ni) contrôle\(ni > 1 ? "s" : "") impossible\(ni > 1 ? "s" : "") (donnée manquante)").font(.callout).foregroundStyle(Color.blue) }
                 if nc > 0 { Text("\(nc) conseil\(nc > 1 ? "s" : "")").font(.callout).foregroundStyle(.secondary) }
                 Spacer()
                 Text("Schéma de principe proposé, à valider avant exécution").font(.caption).foregroundStyle(.secondary)
@@ -612,7 +616,7 @@ struct ControleHydro: View {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(v, id: \.self) { c in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Circle().fill(c.gravite == "bloquant" ? Color.red : (c.gravite == "avertissement" ? Theme.warn : Color.secondary)).frame(width: 7, height: 7)
+                                Circle().fill(c.gravite == "bloquant" ? Color.red : (c.gravite == "avertissement" ? Theme.warn : (c.gravite == "impossible" ? Color.blue : Color.secondary))).frame(width: 7, height: 7)
                                 Text(c.message).font(.caption)
                                 Text(c.source).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                             }.help("\(c.regle) — \(c.source)")
