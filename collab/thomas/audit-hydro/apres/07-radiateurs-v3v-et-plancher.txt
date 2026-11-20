@@ -1,9 +1,9 @@
+! 4 émetteurs sans puissance : débits, diamètres et HMT de leurs départs à calculer.
 · Production : chaudière gaz, 30 kW, régime 70/50 °C
 · Découplage : bouteille de découplage
 · Départ « Radiateurs » : 4 radiateurs, pompe à vitesse variable et clapet, vanne 3 voies
 · Départ « Plancher » : plancher chauffant, pompe et clapet, vanne 3 voies, thermostat de sécurité qui coupe la pompe
-? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
-POMPE P prim : 1,51 m³/h, HMT 1,94 mCE, indice Bouteille
-POMPE P 1 : 0,26 m³/h, HMT 2,88 mCE, indice R1.4
-POMPE P 2 : 1,05 m³/h, HMT 5,38 mCE, indice Plancher
-HMT 5,38 mCE, débit pompe 1049 L/h, 79 symboles, 90 liaisons
+? Puissance non donnée sur 1 départ : « puissance à calculer » (déperditions) ; ni débit ni HMT pour ce départ.
+POMPE P prim : 1,21 m³/h, HMT 1,87 mCE, indice Bouteille
+POMPE P 2 : 1,05 m³/h, HMT 5,48 mCE, indice Plancher
+HMT 5,48 mCE, débit pompe 1049 L/h, 79 symboles, 90 liaisons

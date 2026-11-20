@@ -163,3 +163,8 @@ Résumé des séances, du plus ancien au plus récent.
 ## 20/11/2026 — Corrections, schémathèque, propreté (branche thomas/hydro-schematheque)
 - Partie A faite : ci.yml = dotnet test sur Linux seulement (commit 43de7da) ; CLAUDE.md (PR 30) : Thomas = cœur + Mac, Enzo/Ethan = Windows.
 - Partie B en cours : sources lues (RAGE PAC p. 20 et 27 ; De Dietrich MCA p. 25 et 28 ; Cegibat N°118 et dossier bouteilles).
+- Partie B faite (20/11) : B1 plus de puissance par défaut (émetteurs, batteries, ballon ECS : « puissance à calculer », diamètres « à calculer »,
+  avertissement PUISSANCE-A-CALCULER) ; B2 ECS de PAC par vanne 3 voies directionnelle avant le tampon (R12 p. 20 et 27), options circulateur/tampon ;
+  B3 cascade : source De Dietrich MCA p. 25 et 28, vase commun aussi piqué sur le retour côté installation, contrôle des états (arrêté / isolé),
+  vase derrière un échangeur (SECU-VASE-ECHANGEUR), DTU 65.11 non vérifié ; B4 conseil condensation selon Cegibat N°118 et dossier bouteilles.
+  Vérifié : 275 tests, selftest 65/0, 22 fiches sans bloquant, IA OK. Reste : C, C bis, D, E.

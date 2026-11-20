@@ -88,7 +88,8 @@ public class VerificateurTests
     {
         Correct(Simple, "SECU-ETATS-VANNES"); Correct(FicheCascade, "SECU-ETATS-VANNES"); Correct(Froid, "SECU-ETATS-VANNES");
         var v = V(Piege("clapet inversé entre la chaudière et son vase")).Where(c => c.Regle == "SECU-ETATS-VANNES").ToList();
-        Assert.Contains(v, c => c.Message.Contains("arrêté")); Assert.Contains(v, c => c.Message.Contains("isolé"));
+        // Arrêté, ses vannes ouvertes : l'expansion passe par le reste de la boucle. Isolé : le clapet inversé le coupe de son vase.
+        Assert.DoesNotContain(v, c => c.Message.Contains("arrêté")); Assert.Contains(v, c => c.Message.Contains("isolé"));
         // Une cascade sans conduite d'expansion : chaque générateur isolé perd son expansion
         Assert.Contains(V(Piege("cascade sans conduite d'expansion")), c => c.Regle == "SECU-ETATS-VANNES" && c.Message.Contains("isolé"));
     }

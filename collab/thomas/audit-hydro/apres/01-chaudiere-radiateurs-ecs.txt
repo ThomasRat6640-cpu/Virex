@@ -1,11 +1,11 @@
 ! Logique ECS dessinée selon la pratique courante : à valider avant chantier.
+! 6 émetteurs sans puissance : débits, diamètres et HMT de leurs départs à calculer.
+! Ballon ECS 150 L : puissance d'échange à calculer (besoins d'ECS) ; pas de débit de charge sans elle.
 · Production : chaudière gaz, 24 kW, régime 70/50 °C
 · Soupape différentielle en tête de distribution (pompe de production sans découplage)
 · Départ « Radiateurs » : 6 radiateurs
 · Ballon ECS de 150 L : groupe de sécurité 7 bar, réducteur de pression, mitigeur thermostatique, priorité ECS par deux vannes 2 voies
 ? Découplage : aucun, comme demandé.
-? Puissance des émetteurs non donnée : valeurs provisoires en attendant le calcul des déperditions (radiateur 1 500 W, plancher 4 kW, batterie 10 kW).
-? Puissance d'échange du ballon non donnée : 16 kW provisoires pour le débit de charge, à reprendre avec le calcul des besoins d'ECS.
-POMPE P1 (chauffage) : 0,39 m³/h, HMT 4,27 mCE, indice R1.6
-POMPE P1 (ECS prioritaire) : 0,93 m³/h, HMT 4,93 mCE, indice ECS 150 L
-HMT 4,93 mCE, débit pompe 932 L/h, 95 symboles, 106 liaisons
+? Puissance non donnée sur 1 départ : « puissance à calculer » (déperditions) ; ni débit ni HMT pour ce départ.
+? Puissance d'échange du ballon : à calculer (besoins d'ECS) ; pas de débit de charge sans elle.
+HMT 0 mCE, débit pompe 0 L/h, 95 symboles, 106 liaisons
