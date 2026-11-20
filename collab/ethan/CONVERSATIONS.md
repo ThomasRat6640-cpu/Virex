@@ -95,3 +95,19 @@
 - Retrait du calculateur « Mât d'éclairage au vent » : PR 20 (110 calculateurs, 2 319 cas).
 - Vérifié : 152 tests sur la branche, images de contrôle, essais dans l'appli (Clermont-Ferrand, Madrid, Genève, Rome). Pas vérifié : la fluidité ressentie du zoom ; un plantage WinUI vu une fois pendant un essai à Rome, non reproduit.
 - Reste dans la seule branche d'essai : « Méthode et hypothèses » en bas de la page PV (touche le code d'Enzo, à refaire après sa fusion).
+
+## 20/11/2026 — Mise à jour Windows de la semaine (branche ethan/windows-semaine, PR 32)
+- Demande : poste mis à jour vers Virex, puis étape 7 de CLAUDE.md (ligne du TABLEAU libre : prise par Ethan).
+- Vérifié sur main : `git pull`, 267 tests du cœur réussis, l'app Windows compile. Le nom Virex, le logo, le slogan, le dossier
+  `%AppData%\Virex`, l'installateur et les appels à l'IA étaient déjà dans main (travail de Thomas).
+- Fait :
+  - Issue 28 : bloc « Contrôle hydraulique » sous le plan des schémas P&ID (vérificateur du cœur : bilan rouge/orange/vert,
+    chaque constat avec organe et source, mention « schéma de principe proposé ») ; image de contrôle `pid-controle<n>.png`.
+    La note PDF affichait déjà la vérification. Pas de palette de symboles sous Windows : rien à ajouter pour la famille « Vapeur ».
+  - IA embarquée : téléchargée par la compilation (3,4 Go, empreintes vérifiées). La copie de `ia\` à côté de Virex.exe échouait
+    (erreur MSB3024) : corrigée dans `Virex.Windows.csproj`. Essai : l'IA répond sous Windows en 35 s et propose le bon calculateur ;
+    la réponse elle-même reste approximative (petit modèle).
+  - Données : au premier lancement, `%AppData%\CalculLibre` est copié dans `%AppData%\Virex` (ancien dossier gardé). Vérifié.
+- Vérifié : 267 tests, compilation avec l'IA, `Virex.exe --snapshot` complet (156 fichiers, aucun plantage).
+- Pas fait : installateur (Inno Setup n'est pas installé sur ce PC) ; « mise en commun des branches » : toutes les branches d'Ethan
+  sont déjà dans main, restent les PR de Thomas (hydro-schematheque, ia-assistant) et la PR 20 d'Ethan (mât), à relire par d'autres.
