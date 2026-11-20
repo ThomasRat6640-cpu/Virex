@@ -145,7 +145,7 @@ public static class Fmt
 {
     public static string n(double v, int? decimals = null)
     {
-        if (!double.IsFinite(v)) return "—";
+        if (!double.IsFinite(v)) return "-";
         double a = Math.Abs(v);
         int d = decimals ?? (a == 0 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 2 : 3);
         if (d < 0) d = 0;

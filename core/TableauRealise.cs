@@ -53,7 +53,7 @@ public sealed class TableauReel
 public sealed record TableauReference(string id, string famille, string marque, string reference, string designation, string poles = "",
                                       double calibre = 0, string courbe = "", double sensibilite = 0, string typeDiff = "", double modules = 0, string source = "", string image = "")
 {
-    public string libelle => string.Join(" — ", new[] { marque, reference, designation }.Where(x => x.Length > 0));
+    public string libelle => string.Join(" - ", new[] { marque, reference, designation }.Where(x => x.Length > 0));
     public string tri => Assistant.norm(designation.Length > 0 ? designation : reference);
 }
 

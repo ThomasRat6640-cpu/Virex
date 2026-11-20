@@ -296,7 +296,7 @@ public static class SchemaGeo
                                        "egAller" => "violet", "egRetour" => "bleu foncé", "liquide" => "orange", _ => "pointillé gris" };
             return $"{n} : {r.rawValue.ToLowerInvariant()}";
         }).ToList();
-        if (couleurs.Count > 0) legend.Add("Traits — " + string.Join(" ; ", couleurs) + ".");
+        if (couleurs.Count > 0) legend.Add("Traits - " + string.Join(" ; ", couleurs) + ".");
         return new FigureSpec { title = title, aspect = aspect, legend = legend, kind = "pid", args = new JsonObject { ["schema"] = Pid.toJson(s), ["plan"] = plan } };
     }
 }

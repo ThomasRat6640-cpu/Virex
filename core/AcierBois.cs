@@ -123,8 +123,8 @@ public static partial class AcierBoisModules
         }
         return 0;
     }
-    public static readonly List<Choice> choixNeige = neigeRegions.map(a0 => new Choice(a0.id, $"Région {(a0.id)} — sk = {(Fmt.n(a0.sk, 2))} kN/m²"));
-    public static readonly List<(string id, string label, double z0, double zmin)> abTerrains = [("0", "0 — mer, lac", 0.005, 1), ("II", "II — rase campagne", 0.05, 2), ("IIIa", "IIIa — bocage, campagne avec haies", 0.2, 5), ("IIIb", "IIIb — zone industrielle, urbaine dispersée", 0.5, 9), ("IV", "IV — zone urbaine dense", 1.0, 15), ];
+    public static readonly List<Choice> choixNeige = neigeRegions.map(a0 => new Choice(a0.id, $"Région {(a0.id)} - sk = {(Fmt.n(a0.sk, 2))} kN/m²"));
+    public static readonly List<(string id, string label, double z0, double zmin)> abTerrains = [("0", "0 - mer, lac", 0.005, 1), ("II", "II - rase campagne", 0.05, 2), ("IIIa", "IIIa - bocage, campagne avec haies", 0.2, 5), ("IIIb", "IIIb - zone industrielle, urbaine dispersée", 0.5, 9), ("IV", "IV - zone urbaine dense", 1.0, 15), ];
     public static double abQp(double z, double vb, string terrain) {
         var t = abTerrains.firstV(a0 => a0.id == terrain) ?? abTerrains [2];
         var ze = max(z, t.zmin);
@@ -140,7 +140,7 @@ public static partial class AcierBoisModules
         public override string summary => "Prédimensionnement d'un portique d'ombrière à poteau unique et poutre en console, sous neige et vent.";
         public override List<string> references => ["NF EN 1991-1-3 et AN France (neige : régions, altitude, μ1)", "NF EN 1991-1-4 et AN France § 7.3 (toitures isolées à un versant, coefficients de force cf, φ = 0)", "NF EN 1993-1-1 (résistance des sections, flambement § 6.3.1)", "NF EN 1990 (combinaisons ELU)"];
         public override List<string> limits => ["Prédimensionnement : poteau encastré en pied, console encastrée en tête, efforts par portique selon l'entraxe", "Ombrière vide en dessous (φ = 0) ; véhicules stationnés → majoration à étudier", "Interaction N-M simplifiée N/(χ Npl) + M/Mpl ≤ 1, sans déversement ; assemblages, platine et fondations non vérifiés", "Flèche en bout de console limitée à L/150 (indicatif)"];
-        public override List<Field> fields => [Field.number("hp", "Hauteur du poteau", unit: "m", 3, min: 1, step: 0.1, group: "Géométrie"), Field.number("lc", "Porte-à-faux de la console", unit: "m", 5, min: 0.5, step: 0.25, group: "Géométrie"), Field.number("e", "Entraxe des portiques", unit: "m", 5, min: 0.5, step: 0.25, group: "Géométrie"), Field.number("pente", "Pente des panneaux", unit: "°", 7, min: 0, max: 30, step: 1, group: "Géométrie"), Field.number("g", "Poids panneaux + pannes", unit: "kN/m²", 0.2, min: 0, step: 0.05, group: "Charges"), Field.choice("neige", "Région de neige", choixNeige, "A2", group: "Charges"), Field.number("alt", "Altitude", unit: "m", 100, min: 0, max: 2000, step: 50, group: "Charges"), Field.choice("vent", "Région de vent", [new Choice("1", "Région 1 — 22 m/s"), new Choice("2", "Région 2 — 24 m/s"), new Choice("3", "Région 3 — 26 m/s"), new Choice("4", "Région 4 — 28 m/s")], "2", group: "Charges"), Field.choice("terrain", "Catégorie de terrain", abTerrains.map(a0 => new Choice(a0.id, a0.label)), "IIIa", group: "Charges"), Field.choice("nuance", "Nuance d'acier", choixNuances, "275", group: "Acier"), ];
+        public override List<Field> fields => [Field.number("hp", "Hauteur du poteau", unit: "m", 3, min: 1, step: 0.1, group: "Géométrie"), Field.number("lc", "Porte-à-faux de la console", unit: "m", 5, min: 0.5, step: 0.25, group: "Géométrie"), Field.number("e", "Entraxe des portiques", unit: "m", 5, min: 0.5, step: 0.25, group: "Géométrie"), Field.number("pente", "Pente des panneaux", unit: "°", 7, min: 0, max: 30, step: 1, group: "Géométrie"), Field.number("g", "Poids panneaux + pannes", unit: "kN/m²", 0.2, min: 0, step: 0.05, group: "Charges"), Field.choice("neige", "Région de neige", choixNeige, "A2", group: "Charges"), Field.number("alt", "Altitude", unit: "m", 100, min: 0, max: 2000, step: 50, group: "Charges"), Field.choice("vent", "Région de vent", [new Choice("1", "Région 1 - 22 m/s"), new Choice("2", "Région 2 - 24 m/s"), new Choice("3", "Région 3 - 26 m/s"), new Choice("4", "Région 4 - 28 m/s")], "2", group: "Charges"), Field.choice("terrain", "Catégorie de terrain", abTerrains.map(a0 => new Choice(a0.id, a0.label)), "IIIa", group: "Charges"), Field.choice("nuance", "Nuance d'acier", choixNuances, "275", group: "Acier"), ];
         public override CalcResult compute(Inputs i) {
             var hp = i.num("hp");
             var lc = i.num("lc");
@@ -202,7 +202,7 @@ public static partial class AcierBoisModules
             var vpo = verifPoteau(poteau);
             var surface = e * lc;
             var r = new CalcResult();
-            r.keyResults = [new KeyResult(label: "Poteau", value: poteau.nom, unit: $"{(i.choiceLabel("nuance"))} — taux {(Fmt.n(vpo.taux * 100, 0))} %", highlight: true), new KeyResult(label: "Poutre console", value: poutre.nom, unit: $"taux {(Fmt.n(vp.med / vp.mrd * 100, 0))} %", highlight: true), new KeyResult(label: "Charge de neige s", value: Fmt.n(s, 2), unit: "kN/m²"), new KeyResult(label: "Pression de pointe qp", value: Fmt.n(qp, 2), unit: "kN/m²"), new KeyResult(label: "Moment d'encastrement ELU", value: Fmt.n(vp.med, 1), unit: "kN·m"), new KeyResult(label: "Surface couverte par portique", value: Fmt.n(surface, 1), unit: "m²"), ];
+            r.keyResults = [new KeyResult(label: "Poteau", value: poteau.nom, unit: $"{(i.choiceLabel("nuance"))} - taux {(Fmt.n(vpo.taux * 100, 0))} %", highlight: true), new KeyResult(label: "Poutre console", value: poutre.nom, unit: $"taux {(Fmt.n(vp.med / vp.mrd * 100, 0))} %", highlight: true), new KeyResult(label: "Charge de neige s", value: Fmt.n(s, 2), unit: "kN/m²"), new KeyResult(label: "Pression de pointe qp", value: Fmt.n(qp, 2), unit: "kN/m²"), new KeyResult(label: "Moment d'encastrement ELU", value: Fmt.n(vp.med, 1), unit: "kN·m"), new KeyResult(label: "Surface couverte par portique", value: Fmt.n(surface, 1), unit: "m²"), ];
             r.checks = [checkLE("Console : MEd ≤ Mc,Rd", vp.med, vp.mrd, unit: "kN·m", decimals: 1), checkLE("Console : flèche ≤ L/150", vp.fl, lc * 1000.0 / 150, unit: "mm", decimals: 0), checkLE("Poteau : N/(χ Npl) + M/Mpl", vpo.taux, 1, decimals: 2), ];
             if (pUp < 0) {
                 r.notes.append($"Soulèvement au vent : charge nette {(Fmt.n(pUp, 2))} kN/m² ; le massif doit reprendre un moment de {(Fmt.n(abs(momentConsole(pUp, pp: ppPoutre, f: 1)), 1))} kN·m vers le haut.");
@@ -212,7 +212,7 @@ public static partial class AcierBoisModules
             return r;
         }
     }
-    public static readonly List<(string id, string label, double q)> gcCharges = [("A", "Logement (cat. A) — 0,6 kN/m", 0.6), ("B", "Bureaux, ERP, locaux publics (cat. B, C1–C4, D) — 1,0 kN/m", 1.0), ("C5", "Lieux de foule (cat. C5) — 3,0 kN/m", 3.0), ];
+    public static readonly List<(string id, string label, double q)> gcCharges = [("A", "Logement (cat. A) - 0,6 kN/m", 0.6), ("B", "Bureaux, ERP, locaux publics (cat. B, C1–C4, D) - 1,0 kN/m", 1.0), ("C5", "Lieux de foule (cat. C5) - 3,0 kN/m", 3.0), ];
     public sealed class BoisClasse {
         public string id;
         public double fmk;
@@ -238,7 +238,7 @@ public static partial class AcierBoisModules
     }
     public static readonly Dictionary<int, List<double>> kmodTable = new() { [1] = [0.6, 0.7, 0.8, 0.9, 1.1], [2] = [0.6, 0.7, 0.8, 0.9, 1.1], [3] = [0.5, 0.55, 0.65, 0.7, 0.9] };
     public static readonly Dictionary<int, double> kdefTable = new() { [1] = 0.6, [2] = 0.8, [3] = 2.0 };
-    public static readonly List<Choice> choixCS = [new Choice("1", "Classe 1 — intérieur chauffé"), new Choice("2", "Classe 2 — abrité, non chauffé"), new Choice("3", "Classe 3 — extérieur")];
+    public static readonly List<Choice> choixCS = [new Choice("1", "Classe 1 - intérieur chauffé"), new Choice("2", "Classe 2 - abrité, non chauffé"), new Choice("3", "Classe 3 - extérieur")];
     public sealed class VerifBois {
         public double sigma = 0.0, fmd = 0.0, tau = 0.0, fvd = 0.0, wInst = 0.0, wFin = 0.0, limInst = 0.0, limFin = 0.0;
         public double kmod = 0.0, kh = 1.0; public string combo = ""; public double qG = 0.0, qV = 0.0, med = 0.0, ved = 0.0;

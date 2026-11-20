@@ -23,7 +23,7 @@ public static partial class DonneesModules
         public override string title => "Propriétés de l'eau liquide (0 à 100 °C)";
         public override Category category => Cat.donnees;
         public override string summary => "Masse volumique, chaleur massique, conductivité, viscosités, nombre de Prandtl et pression de vapeur saturante de l'eau à une température donnée.";
-        public override List<string> references => ["IAPWS-IF97 / IAPWS-95 (propriétés thermodynamiques de l'eau) — valeurs à pression de saturation, ou 1 atm en dessous de 100 °C", "IAPWS 2008 (viscosité) et IAPWS 2011 (conductivité thermique)", "VDI-Wärmeatlas, 11e éd., partie D2.1 (tables eau)"];
+        public override List<string> references => ["IAPWS-IF97 / IAPWS-95 (propriétés thermodynamiques de l'eau) - valeurs à pression de saturation, ou 1 atm en dessous de 100 °C", "IAPWS 2008 (viscosité) et IAPWS 2011 (conductivité thermique)", "VDI-Wärmeatlas, 11e éd., partie D2.1 (tables eau)"];
         public override List<string> limits => ["Table embarquée tous les 10 °C, interpolation linéaire (écart < 0,5 % sur ρ, cp, λ ; < 2 % sur μ)", "Eau pure sous 1 atm (100 °C : pression de saturation 1,014 bar)"];
         public static readonly List<double> T = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
         public static readonly List<double> rho = [999.84, 999.70, 998.21, 995.65, 992.22, 988.03, 983.20, 977.76, 971.79, 965.31, 958.35];
@@ -52,7 +52,7 @@ public static partial class DonneesModules
         public override string title => "Propriétés de l'air humide";
         public override Category category => Cat.donnees;
         public override string summary => "Humidité absolue, enthalpie, masse volumique, point de rosée et température humide de l'air à partir de T, HR et de la pression.";
-        public override List<string> references => ["ASHRAE Handbook — Fundamentals 2021, chapitre 1 « Psychrometrics » (relations des gaz parfaits)", "NF EN ISO 13788 annexe E (pression de vapeur saturante)", "Pression atmosphérique selon l'altitude : atmosphère normalisée ISO 2533"];
+        public override List<string> references => ["ASHRAE Handbook - Fundamentals 2021, chapitre 1 « Psychrometrics » (relations des gaz parfaits)", "NF EN ISO 13788 annexe E (pression de vapeur saturante)", "Pression atmosphérique selon l'altitude : atmosphère normalisée ISO 2533"];
         public override List<string> limits => ["Air humide assimilé à un mélange de gaz parfaits ; −40 à +60 °C", "Température humide obtenue par itération sur l'équation psychrométrique (thermomètre ventilé)"];
         public override List<Field> fields => [Field.number("t", "Température sèche", unit: "°C", 20, min: - 40, max: 60, step: 0.5), Field.number("hr", "Humidité relative", unit: "%", 50, min: 0.1, max: 100, step: 1), Field.choice("pmode", "Pression", [new Choice("alt", "Calculée selon l'altitude"), new Choice("p", "Saisie")], "alt"), Field.number("alt", "Altitude", unit: "m", 0, min: - 400, max: 5000, step: 10), Field.number("p", "Pression atmosphérique", unit: "hPa", 1013.25, min: 500, max: 1100, step: 1), ];
         public override CalcResult compute(Inputs i) {
@@ -107,7 +107,7 @@ public static partial class DonneesModules
         public override string title => "Propriétés des eaux glycolées (MEG / MPG)";
         public override Category category => Cat.donnees;
         public override string summary => "Point de congélation, masse volumique, chaleur massique et viscosité de solutions de monoéthylène et monopropylène glycol à 30, 35 et 40 %.";
-        public override List<string> references => ["ASHRAE Handbook — Fundamentals 2021, chapitre 31 « Physical properties of secondary coolants », tableaux 4 à 7 (éthylène et propylène glycol)", "Dow Chemical, « Engineering and Operating Guide for DOWTHERM SR-1 and DOWFROST » (tables de propriétés)", "Concentrations exprimées en % massique"];
+        public override List<string> references => ["ASHRAE Handbook - Fundamentals 2021, chapitre 31 « Physical properties of secondary coolants », tableaux 4 à 7 (éthylène et propylène glycol)", "Dow Chemical, « Engineering and Operating Guide for DOWTHERM SR-1 and DOWFROST » (tables de propriétés)", "Concentrations exprimées en % massique"];
         public override List<string> limits => ["Valeurs tabulées représentatives à −10, 0, 20, 40 et 60 °C ; interpolation linéaire (écart typique < 3 %, < 10 % sur la viscosité à froid)", "Fluides neufs non inhibés : les fluides du commerce (inhibiteurs) peuvent différer de quelques pour cent", "En dessous de −10 °C (ou du point de congélation), utiliser les données du fabricant"];
         public static readonly List<double> Tt = [- 10, 0, 20, 40, 60];
         public static readonly Dictionary<string, (double tf, List<double> rho, List<double> cp, List<double> mu)> data = new() { ["meg30"] = (- 15.0, [1048, 1046, 1040, 1031, 1020], [3.65, 3.67, 3.72, 3.77, 3.82], [6.2, 4.0, 2.1, 1.3, 0.85]), ["meg35"] = (- 19.0, [1056, 1054, 1047, 1038, 1027], [3.54, 3.57, 3.63, 3.68, 3.74], [7.6, 4.8, 2.4, 1.45, 0.95]), ["meg40"] = (- 24.0, [1064, 1061, 1054, 1044, 1033], [3.43, 3.46, 3.53, 3.59, 3.65], [9.4, 5.7, 2.8, 1.65, 1.05]), ["mpg30"] = (- 12.0, [1033, 1031, 1024, 1015, 1004], [3.83, 3.85, 3.89, 3.93, 3.97], [9.5, 5.5, 2.5, 1.4, 0.88]), ["mpg35"] = (- 16.0, [1038, 1035, 1028, 1018, 1007], [3.76, 3.78, 3.83, 3.88, 3.92], [12.5, 7.0, 3.0, 1.6, 1.0]), ["mpg40"] = (- 21.0, [1042, 1040, 1032, 1021, 1010], [3.67, 3.70, 3.76, 3.82, 3.87], [17.0, 9.0, 3.7, 1.9, 1.15]) };
@@ -129,7 +129,7 @@ public static partial class DonneesModules
             r.keyResults = [new KeyResult(label: "Point de congélation", value: Fmt.n(d.tf, 0), unit: "°C", highlight: true), new KeyResult(label: "Masse volumique ρ", value: Fmt.n(rho, 0), unit: "kg/m³"), new KeyResult(label: "Chaleur massique cp", value: Fmt.n(cp, 2), unit: "kJ/(kg·K)"), new KeyResult(label: "Viscosité dynamique μ", value: Fmt.n(mu, 2), unit: "mPa·s"), new KeyResult(label: "Viscosité cinématique ν", value: Fmt.n(nu * 1000, 2), unit: "mm²/s"), new KeyResult(label: "Capacité volumique ρ·cp", value: Fmt.n(rho * cp / 3600, 3), unit: "kWh/(m³·K)"), new KeyResult(label: "Débit pour 1 kW à ΔT = 5 K", value: Fmt.n(3600 / (rho * cp * 5) * 1000, 0), unit: "L/h"), ];
             r.checks = [checkLE("Protection antigel (point de congélation ≤ T mini − 3 K de marge)", d.tf, i.num("tmin") - 3, unit: "°C", decimals: 0)];
             r.steps = [new Step(label: "Interpolation linéaire (ρ, cp) et logarithmique (μ)", formula: "y = y1 + (T − T1)/(T2 − T1) × (y2 − y1) ; ln μ interpolé", substituted: $"T = {(Fmt.n(t, 1))} °C", result: $"ρ = {(Fmt.n(rho, 0))} kg/m³ ; cp = {(Fmt.n(cp, 2))} ; μ = {(Fmt.n(mu, 2))} mPa·s"), new Step(label: "Viscosité cinématique", formula: "ν = μ / ρ", substituted: $"ν = {(Fmt.n(mu, 2))}×10⁻³ / {(Fmt.n(rho, 0))}", result: $"ν = {(Fmt.n(nu * 1000, 2))} mm²/s"), ];
-            r.tables = [new ResultTable(title: $"Table embarquée — {(i.choiceLabel("fluide"))}", headers: ["T (°C)", "ρ (kg/m³)", "cp (kJ/(kg·K))", "μ (mPa·s)"], rows: Tt.indices().map(a0 => new[] { Fmt.n(Tt [a0], 0), Fmt.n(d.rho [a0], 0), Fmt.n(d.cp [a0], 2), Fmt.n(d.mu [a0], 2) }.ToList()))];
+            r.tables = [new ResultTable(title: $"Table embarquée - {(i.choiceLabel("fluide"))}", headers: ["T (°C)", "ρ (kg/m³)", "cp (kJ/(kg·K))", "μ (mPa·s)"], rows: Tt.indices().map(a0 => new[] { Fmt.n(Tt [a0], 0), Fmt.n(d.rho [a0], 0), Fmt.n(d.cp [a0], 2), Fmt.n(d.mu [a0], 2) }.ToList()))];
             r.notes = ["Par rapport à l'eau, un MEG 30 % réduit la capacité thermique d'environ 10 % et augmente les pertes de charge (viscosité 2 à 4 fois plus élevée à froid).", "Le MPG (propylène glycol, non toxique) est requis pour les circuits en contact possible avec l'eau sanitaire ou alimentaire."];
             return r;
         }
@@ -170,7 +170,7 @@ public static partial class DonneesModules
             r.notes = ["Exemple de contrôle : 20 °C et 60 % → Td ≈ 12,0 °C."];
             var wA = Psy.w(t: t, hr: hr * 100) * 1000;
             var surf = ts >= td ? new PsychroPoint("Surface", t: ts, w: wA) : new PsychroPoint("Surface (condensation)", t: ts, w: Psy.wSat(ts) * 1000);
-            r.charts = [new PsychroChart(title: "Diagramme de l'air humide — rosée et surface", points: [new PsychroPoint("A", t: t, w: wA), new PsychroPoint("Rosée", t: td, w: wA), surf], segments: [new PsychroSegment(0, 1, dashed: true), new PsychroSegment(0, 2, label: "refroidissement au contact")])];
+            r.charts = [new PsychroChart(title: "Diagramme de l'air humide - rosée et surface", points: [new PsychroPoint("A", t: t, w: wA), new PsychroPoint("Rosée", t: td, w: wA), surf], segments: [new PsychroSegment(0, 1, dashed: true), new PsychroSegment(0, 2, label: "refroidissement au contact")])];
             return r;
         }
     }

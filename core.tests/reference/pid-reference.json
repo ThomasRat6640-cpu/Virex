@@ -48,7 +48,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -2122,8 +2122,8 @@
                 "2,68",
                 "25,9",
                 "Bureau",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P1 (ECS prioritaire)",
@@ -2131,8 +2131,8 @@
                 "4,94",
                 "47,7",
                 "ECS 200 L",
-                "—",
-                "—"
+                "-",
+                "-"
               ]
             ],
             "title" : "Pompes"
@@ -8388,7 +8388,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -10036,7 +10036,7 @@
                 "31,7",
                 "34,45",
                 "0",
-                "—"
+                "-"
               ]
             ],
             "title" : "Chemins par terminal (le plus défavorable fixe la HMT)"
@@ -10059,8 +10059,8 @@
                 "3,53",
                 "34,5",
                 "Tampon",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P PC1",
@@ -10068,8 +10068,8 @@
                 "5,27",
                 "51,4",
                 "Plancher Rez",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P PC2",
@@ -10077,8 +10077,8 @@
                 "5,43",
                 "53",
                 "Plancher Etage",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P ECS",
@@ -10086,8 +10086,8 @@
                 "1,42",
                 "13,8",
                 "ECS 250 L",
-                "—",
-                "—"
+                "-",
+                "-"
               ]
             ],
             "title" : "Pompes"
@@ -15687,7 +15687,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — vert : eau froide ; violet : eau glacée aller ; bleu foncé : eau glacée retour."
+              "Traits - vert : eau froide ; violet : eau glacée aller ; bleu foncé : eau glacée retour."
             ],
             "title" : "Schéma de principe"
           }
@@ -16845,7 +16845,7 @@
                 "43,4",
                 "45,38",
                 "0",
-                "—"
+                "-"
               ]
             ],
             "title" : "Chemins par terminal (le plus défavorable fixe la HMT)"
@@ -16868,8 +16868,8 @@
                 "4,51",
                 "45,4",
                 "Tampon EG",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P sec",
@@ -16877,8 +16877,8 @@
                 "5,24",
                 "52,6",
                 "Cta Atelier",
-                "—",
-                "—"
+                "-",
+                "-"
               ]
             ],
             "title" : "Pompes"
@@ -20546,7 +20546,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -22388,8 +22388,8 @@
                 "2,96",
                 "28,6",
                 "R4",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P1 (ECS prioritaire)",
@@ -22397,8 +22397,8 @@
                 "5,04",
                 "48,6",
                 "ECS 300 L",
-                "—",
-                "—"
+                "-",
+                "-"
               ]
             ],
             "title" : "Pompes"
@@ -29237,7 +29237,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — bleu : aspiration (bp vapeur) ; rouge : refoulement (hp vapeur) ; orange : ligne liquide."
+              "Traits - bleu : aspiration (bp vapeur) ; rouge : refoulement (hp vapeur) ; orange : ligne liquide."
             ],
             "title" : "Schéma de principe"
           }
@@ -30470,7 +30470,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — bleu : aspiration (bp vapeur) ; rouge : refoulement (hp vapeur) ; orange : ligne liquide."
+              "Traits - bleu : aspiration (bp vapeur) ; rouge : refoulement (hp vapeur) ; orange : ligne liquide."
             ],
             "title" : "Schéma de principe"
           }
@@ -31711,7 +31711,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -33293,8 +33293,8 @@
                 "3,91",
                 "37,7",
                 "R3",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P1 (ECS prioritaire)",
@@ -33302,8 +33302,8 @@
                 "5,99",
                 "57,8",
                 "ECS 500 L",
-                "—",
-                "—"
+                "-",
+                "-"
               ]
             ],
             "title" : "Pompes"
@@ -38785,7 +38785,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -41195,7 +41195,7 @@
                 "16,7",
                 "18,36",
                 "0",
-                "—"
+                "-"
               ]
             ],
             "title" : "Chemins par terminal (le plus défavorable fixe la HMT)"
@@ -41218,8 +41218,8 @@
                 "1,9",
                 "18,4",
                 "Bouteille",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P rad 1",
@@ -41227,8 +41227,8 @@
                 "1,35",
                 "13",
                 "R2",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P rad 2",
@@ -41236,8 +41236,8 @@
                 "1,47",
                 "14,1",
                 "R4",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P rad 3",
@@ -41245,8 +41245,8 @@
                 "1,56",
                 "15,1",
                 "R6",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P PC1",
@@ -41254,8 +41254,8 @@
                 "5,11",
                 "49,3",
                 "Plancher 1",
-                "—",
-                "—"
+                "-",
+                "-"
               ]
             ],
             "title" : "Pompes"
@@ -47757,7 +47757,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -49339,8 +49339,8 @@
                 "2,89",
                 "27,8",
                 "R3",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P1 (ECS prioritaire)",
@@ -49348,8 +49348,8 @@
                 "5,87",
                 "56,6",
                 "ECS 200 L",
-                "—",
-                "—"
+                "-",
+                "-"
               ]
             ],
             "title" : "Pompes"
@@ -54379,7 +54379,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -56263,7 +56263,7 @@
                 "16,7",
                 "19,19",
                 "0",
-                "—"
+                "-"
               ]
             ],
             "title" : "Chemins par terminal (le plus défavorable fixe la HMT)"
@@ -56286,8 +56286,8 @@
                 "1,99",
                 "19,2",
                 "Bouteille",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P rad 1",
@@ -56295,8 +56295,8 @@
                 "1,13",
                 "10,9",
                 "R1",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P rad 2",
@@ -56304,8 +56304,8 @@
                 "1,19",
                 "11,4",
                 "R2",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P PC1",
@@ -56313,8 +56313,8 @@
                 "5,59",
                 "53,9",
                 "Plancher 1",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P ECS",
@@ -56322,8 +56322,8 @@
                 "1,59",
                 "15,3",
                 "ECS 200 L",
-                "—",
-                "—"
+                "-",
+                "-"
               ]
             ],
             "title" : "Pompes"
@@ -63314,7 +63314,7 @@
             "aspect" : 1.3977272727272727,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -65266,7 +65266,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -66837,7 +66837,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -67861,8 +67861,8 @@
                 "2,5",
                 "24,1",
                 "Salon",
-                "—",
-                "—"
+                "-",
+                "-"
               ]
             ],
             "title" : "Pompes"
@@ -70907,7 +70907,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -72555,7 +72555,7 @@
                 "31,7",
                 "33,46",
                 "0",
-                "—"
+                "-"
               ]
             ],
             "title" : "Chemins par terminal (le plus défavorable fixe la HMT)"
@@ -72578,8 +72578,8 @@
                 "3,44",
                 "33,5",
                 "Tampon",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P PC1",
@@ -72587,8 +72587,8 @@
                 "5,53",
                 "53,8",
                 "Plancher 1",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P PC2",
@@ -72596,8 +72596,8 @@
                 "5,57",
                 "54,2",
                 "Plancher 2",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P ECS",
@@ -72605,8 +72605,8 @@
                 "1,71",
                 "16,6",
                 "ECS 200 L",
-                "—",
-                "—"
+                "-",
+                "-"
               ]
             ],
             "title" : "Pompes"
@@ -78207,7 +78207,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — vert : eau froide ; violet : eau glacée aller ; bleu foncé : eau glacée retour."
+              "Traits - vert : eau froide ; violet : eau glacée aller ; bleu foncé : eau glacée retour."
             ],
             "title" : "Schéma de principe"
           }
@@ -79365,7 +79365,7 @@
                 "43,4",
                 "45,36",
                 "0",
-                "—"
+                "-"
               ]
             ],
             "title" : "Chemins par terminal (le plus défavorable fixe la HMT)"
@@ -79388,8 +79388,8 @@
                 "4,51",
                 "45,4",
                 "Tampon EG",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P sec",
@@ -79397,8 +79397,8 @@
                 "4,48",
                 "45,1",
                 "Batterie 2",
-                "—",
-                "—"
+                "-",
+                "-"
               ]
             ],
             "title" : "Pompes"
@@ -83058,7 +83058,7 @@
             "aspect" : 1.3977272727272727,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -85022,7 +85022,7 @@
             "aspect" : 0.78000000000000003,
             "kind" : "",
             "legend" : [
-              "Traits — rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
+              "Traits - rouge : départ chauffage ; orange : retour chauffage ; rose : eau chaude sanitaire ; vert : eau froide ; pointillé gris : liaison électrique, sonde."
             ],
             "title" : "Schéma de principe"
           }
@@ -87238,7 +87238,7 @@
                 "16,7",
                 "20,05",
                 "0",
-                "—"
+                "-"
               ]
             ],
             "title" : "Chemins par terminal (le plus défavorable fixe la HMT)"
@@ -87261,8 +87261,8 @@
                 "2,08",
                 "20",
                 "Bouteille",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P rad 1",
@@ -87270,8 +87270,8 @@
                 "1,17",
                 "11,2",
                 "R1",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P rad 2",
@@ -87279,8 +87279,8 @@
                 "1,25",
                 "12",
                 "R2",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P rad 3",
@@ -87288,8 +87288,8 @@
                 "1,32",
                 "12,8",
                 "R3",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P PC1",
@@ -87297,8 +87297,8 @@
                 "4,73",
                 "45,6",
                 "Plancher 1",
-                "—",
-                "—"
+                "-",
+                "-"
               ],
               [
                 "P ECS",
@@ -87306,8 +87306,8 @@
                 "1,74",
                 "16,7",
                 "ECS 300 L",
-                "—",
-                "—"
+                "-",
+                "-"
               ]
             ],
             "title" : "Pompes"
