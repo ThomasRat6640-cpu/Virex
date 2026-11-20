@@ -539,7 +539,14 @@ sealed class CalculatorView : UserControl
             vue3D.Mettre(values["orient"].asText, values["tilt"].asNumber, panneauxPV, values["su"].asNumber,
                          dep != null ? $"{dep.nom} ({dep.code})" : "", dep?.lat ?? 0);
             TarifsPV.Suivre(panneauxPV, values["pu"].asNumber);
-            if (resumeTarifs != null) { double pu = values["pu"].asNumber; int nbP = panneauxPV; resumeTarifs.Content = TarifsPV.Resume(nbP, pu, () => TarifsPV.Ouvrir(nbP, pu)); }
+            if (resumeTarifs != null)
+            {
+                double pu = values["pu"].asNumber; int nbP = panneauxPV;
+                resumeTarifs.Content = TarifsPV.Resume(nbP, pu, () => TarifsPV.Ouvrir(nbP, pu));
+                // Même encadré tout en bas de la fenêtre plein écran de la vue 3D (un élément n'a qu'un parent : on en crée un autre)
+                vue3D.ResumeTarifs = () => TarifsPV.Resume(nbP, pu, () => TarifsPV.Ouvrir(nbP, pu));
+                vue3D.MajTarifs();
+            }
         }
         Montrer(r);
     }
