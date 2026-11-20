@@ -1,6 +1,6 @@
 name: CI
-# Vérifie que le cœur commun donne les mêmes résultats et que l'app Windows compile.
-# Sur une PR : Windows seulement (Thomas teste le Mac en local). Sur main : Windows et macOS.
+# Vérification GitHub : seulement les tests du cœur, sous Linux (les minutes Linux coûtent deux fois moins que Windows
+# et dix fois moins que macOS). L'app Windows est compilée chez Enzo ou Ethan, l'app Mac chez Thomas (voir CLAUDE.md).
 # « push » est limité à main pour ne pas lancer deux fois les tests d'une branche qui a une PR.
 on:
   push:
@@ -8,25 +8,18 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  # Un nouveau commit sur la même PR annule le test encore en cours (minutes économisées)
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   coeur:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ github.event_name == 'pull_request' && fromJSON('["windows-latest"]') || fromJSON('["windows-latest", "macos-latest"]') }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
       - run: dotnet test core.tests -c Release
-
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - run: dotnet build windows/Virex.Windows/Virex.Windows.csproj -c Release -r win-x64
