@@ -149,3 +149,88 @@ Note de gêne = faux piquage ×5 + tuyau sur organe ×4 + oblique ×5 + chevauch
 - Une liaison de régulation sur un tuyau dans quelques schémas (sonde de départ reliée au régulateur central, aquastat du plancher).
 - Eau glacée : les piquages du ballon froid restent en bas (l'eau froide entre et sort en bas, stratification) : exception justifiée, non comptée.
 - Les repères des tronçons (T12, DN…) sont posés par l'interface Mac, pas encore par le placement du cœur.
+
+---
+
+# Dessin propre, deuxième passe (20/11/2026, branche thomas/dessin-propre-2)
+
+Nouveaux compteurs (`core/Hydro/Proprete.cs`) : croisement à l'intérieur d'un départ (même réseau ; un seul pont admis au niveau d'un rail,
+quand plusieurs batteries partagent les rails d'un départ), chandelle de batterie avec plus d'un coude, organes hors de la chandelle droite,
+marche d'escalier avant un piquage de bouteille, tampon ou collecteur, étiquettes de tronçons gênées, repères en double, lignes en double
+dans la nomenclature, bloc « Rég » relié à moins de 2 éléments, CTA 4 tubes en caissons séparés. « Régulation sur tuyau » compte désormais
+une liaison posée le long d'un tuyau ou sur un symbole ; un croisement à angle droit est permis (le régulateur central doit atteindre des
+organes enfermés dans une boucle).
+
+« Avant » = `main` après la PR 39, mesuré avec cette mesure. Les chandelles sont suivies depuis la batterie jusqu'au premier rail : le
+croisement de la PR 39 dans g02 (tronc qui passe sur la ligne retour avant le rail) n'était pas compté par cette règle, il a été corrigé en le voyant.
+
+## Galerie
+
+| Schéma | Note avant | Note après | Croisement dans un départ | Chandelle > 1 coude | Organe hors chandelle | Marche | Étiquette gênée | Repère en double | Ligne de nomenclature en double | Rég < 2 liaisons | CTA 4 tubes séparée | Faux piquage | Tuyau sur organe | Chevauchement | Textes chevauchés | Texte sur trait | Aller sous retour | Régulation sur tuyau/symbole |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| g01-chaudiere-2-cta | 16 | 0 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| g02-froid-tampon-2-cta | 9 | 0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 2→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| g03-cta-4-tubes | 31 | 3 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 6→0 | 0→0 | 4→0 | 2→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| g04-tunnel-4-batteries | 11 | 1 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| g05-vapeur-2-echangeurs | 22 | 0 | 0→0 | 0→0 | 8→0 | 0→0 | 0→0 | 1→0 | 0→0 | 2→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| g06-cascade-bouteille-3-departs | 19 | 1 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 3→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| g07-pac-tampon-plancher-ecs | 19 | 7 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 1→0 | 0→0 | 2→0 | 0→0 | 0→0 | 1→1 | 0→0 | 0→0 | 0→0 | 1→1 | 0→0 |
+| g08-aerothermes-ventilos | 27 | 1 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 7→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| g09-sous-station | 21 | 1 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| g10-solaire-ecs-individuel | 8 | 0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 3→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+
+## Toutes les fiches
+
+| Schéma | Note avant | Note après | Croisement dans un départ | Chandelle > 1 coude | Organe hors chandelle | Marche | Étiquette gênée | Repère en double | Ligne de nomenclature en double | Rég < 2 liaisons | CTA 4 tubes séparée | Faux piquage | Tuyau sur organe | Chevauchement | Textes chevauchés | Texte sur trait | Aller sous retour | Régulation sur tuyau/symbole |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 01-chaudiere-radiateurs-ecs | 9 | 7 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 3→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→1 | 0→2 |
+| 02-condensation-plancher-seul | 2 | 0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 03-chaudiere-deux-departs-rad | 14 | 0 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 04-cascade-2-bouteille-cta-ecs | 19 | 1 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 3→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 05-cascade-3-quatre-departs | 36 | 8 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 7→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 2→2 | 1→0 |
+| 06-chaudiere-tampon-4-piquages | 10 | 0 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 1→0 | 0→0 | 1→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 07-radiateurs-v3v-et-plancher | 19 | 9 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→1 | 1→3 |
+| 08-cta-sans-decouplage | 4 | 0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 09-pac-plancher-direct | 2 | 2 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→1 |
+| 10-pac-releve-chaudiere | 10 | 4 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 3→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→1 | 0→0 |
+| 11-pac-radiateurs-ecs | 19 | 7 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 1→0 | 0→0 | 2→0 | 0→0 | 0→0 | 1→1 | 0→0 | 0→0 | 0→0 | 1→1 | 0→0 |
+| 12-granules-tampon-ecs-solaire | 24 | 6 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 3→0 | 0→0 | 4→0 | 0→0 | 0→0 | 1→1 | 0→0 | 0→0 | 0→0 | 0→0 | 0→1 |
+| 13-bois-buches-tampon | 14 | 6 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 1→0 | 0→0 | 1→0 | 0→0 | 0→0 | 1→1 | 0→0 | 0→0 | 0→0 | 0→0 | 0→1 |
+| 14-chauffe-eau-solaire-seul | 8 | 0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 3→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 15-sous-station-3-departs-ecs | 21 | 1 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 16-eau-glacee-1-groupe-ventilos | 11 | 1 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 17-eau-glacee-2-groupes-3-departs | 23 | 2 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 8→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 18-froid-et-chaud | 21 | 1 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 6→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 19-vapeur-echangeur | 10 | 0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 20-ecs-collective-bouclage | 14 | 0 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 21-fioul-aerothermes-pompes-doubles | 18 | 0 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 3→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| 22-cascade-2-pac-tampon-plancher | 12 | 0 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 1→0 | 0→0 | 1→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→0 |
+| c01-cta-chaude-et-froide | 19 | 0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 5→0 | 0→0 | 2→0 | 1→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| c02-deux-cta-un-depart | 16 | 0 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| c03-tunnel-4-batteries | 11 | 1 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| c04-cta-4-tubes | 31 | 3 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 6→0 | 0→0 | 4→0 | 2→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| c05-cta-4-tubes-une-cta | 19 | 0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 5→0 | 0→0 | 2→0 | 1→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| c06-eau-glacee-tampon-3-cta | 11 | 1 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 3→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| s01-cascade-circulateur-commun | 7 | 1 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 3→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| s02-cascade-circulateurs-individuels | 17 | 1 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| s03-pac-tampon-2-piquages-sortie | 7 | 2 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 1→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→1 |
+| s04-pac-releve-chaudiere | 18 | 8 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 1→0 | 0→0 | 1→0 | 0→0 | 0→0 | 1→1 | 0→0 | 0→0 | 0→0 | 1→1 | 0→0 |
+| s05-pac-geothermie-plancher-direct | 9 | 5 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→1 | 1→1 |
+| s06-buches-tampon-solaire | 24 | 6 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 3→0 | 0→0 | 4→0 | 0→0 | 0→0 | 1→1 | 0→0 | 0→0 | 0→0 | 0→0 | 0→1 |
+| s07-granules-radiateurs | 16 | 6 | 0→0 | 0→0 | 0→0 | 2→0 | 0→0 | 1→0 | 0→0 | 2→0 | 0→0 | 0→0 | 1→1 | 0→0 | 0→0 | 0→0 | 0→0 | 0→1 |
+| s08-solaire-autovidangeable | 8 | 0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 3→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| s09-sous-station-ecs-bouclage | 19 | 1 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 3→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| s10-eau-glacee-bouteille-commune | 27 | 1 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 7→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| s11-vapeur-relevage | 26 | 0 | 0→0 | 0→0 | 8→0 | 0→0 | 0→0 | 3→0 | 0→0 | 2→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+| s12-plancher-melange | 14 | 0 | 0→0 | 0→0 | 0→0 | 4→0 | 0→0 | 0→0 | 0→0 | 1→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 | 0→0 |
+
+## Tenu par les tests (`PropreteTests`, 50 schémas)
+- 0 pour : oblique, faux piquage, chevauchement, textes, texte sur trait, batterie par le dessous, croisement dans un départ, coudes de
+  chandelle, organes hors chandelle, marches, étiquettes gênées, repères et lignes de nomenclature en double, Rég incomplet, CTA 4 tubes.
+- Plafonds : 1 tuyau sur un organe, 3 liaisons de régulation sur un tuyau ou un symbole, 2 allers sous un retour, note 12.
+
+## Reste à reprendre
+- Régulation : quelques liaisons passent encore sur un symbole quand aucune place libre n'existe entre la sonde et l'actionneur (07, 01).
+- Tampon des PAC et du bois : la descente vers la vidange ou la V3V ECS touche un organe (11, s04, g07, 12, 13, s06, s07).
+- Branche de charge ECS sous la ligne retour (01, 05, 10, 11, s04, s05, g07).
+- Plusieurs batteries sur un même départ : chaque chandelle retour passe le rail aller du départ par un pont (inévitable avec deux rails sous les batteries).

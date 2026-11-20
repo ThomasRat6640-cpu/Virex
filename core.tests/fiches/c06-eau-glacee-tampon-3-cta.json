@@ -1,0 +1,1 @@
+{"generateurs":[{"type":"groupe froid","kW":200}],"regime":"7/12","circuits":[{"nom":"CTA 1","emetteur":"batterie froide","nombre":1,"kW":60},{"nom":"CTA 2","emetteur":"batterie froide","nombre":1,"kW":50},{"nom":"CTA 3","emetteur":"batterie froide","nombre":1,"kW":40}]}

@@ -120,6 +120,9 @@ public sealed class SchemaPipe
     public double zetaAutre = 0;
     public bool indice = true;
     public double? bendX = null;
+    /// Étiquette du tronçon posée par Reperes.placerTroncons (position absolue du centre, texte) ; null = pas d'étiquette (place manquante).
+    public double? etiquetteX, etiquetteY;
+    public string? etiquette;
     public SchemaPipe(string from, int fromPort, string to, int toPort, string label, PipeRole role)
     { this.from = from; this.fromPort = fromPort; this.to = to; this.toPort = toPort; this.label = label; this.role = role; }
     public SchemaPipe copy() => (SchemaPipe)MemberwiseClone();
@@ -158,7 +161,8 @@ public static class Pid
             ["id"] = p.id, ["from"] = p.from, ["fromPort"] = p.fromPort, ["to"] = p.to, ["toPort"] = p.toPort, ["label"] = p.label, ["role"] = p.role.rawValue,
             ["materiau"] = p.materiau, ["dn"] = p.dn, ["longueur"] = p.longueur, ["puissance"] = p.puissance, ["deltaT"] = p.deltaT, ["debitManuel"] = p.debitManuel,
             ["coudes"] = p.coudes, ["tesPassage"] = p.tesPassage, ["tesDerivation"] = p.tesDerivation, ["vannes"] = p.vannes, ["zetaAutre"] = p.zetaAutre,
-            ["indice"] = p.indice, ["bendX"] = p.bendX }).ToArray()),
+            ["indice"] = p.indice, ["bendX"] = p.bendX, ["etiquetteX"] = p.etiquetteX, ["etiquetteY"] = p.etiquetteY, ["etiquette"] = p.etiquette }).ToArray()),
+        ["nomenclature"] = new JsonArray(Reperes.nomenclature(s).Select(l => (JsonNode)l).ToArray()),
     };
 
     static double D(JsonNode? n, double def) => n is JsonValue v && v.TryGetValue<double>(out var d) ? d : def;
@@ -191,7 +195,7 @@ public static class Pid
                     id = S(n["id"], newUUID()), materiau = S(n["materiau"], "cuivre"), dn = S(n["dn"], "22 × 1"), longueur = D(n["longueur"], 5),
                     puissance = D(n["puissance"], 0), deltaT = D(n["deltaT"], 10), debitManuel = D(n["debitManuel"], 0), coudes = I(n["coudes"], 0),
                     tesPassage = I(n["tesPassage"], 0), tesDerivation = I(n["tesDerivation"], 0), vannes = I(n["vannes"], 0), zetaAutre = D(n["zetaAutre"], 0),
-                    indice = B(n["indice"], false), bendX = DN(n["bendX"]),
+                    indice = B(n["indice"], false), bendX = DN(n["bendX"]), etiquetteX = DN(n["etiquetteX"]), etiquetteY = DN(n["etiquetteY"]), etiquette = n["etiquette"] is JsonValue ev && ev.TryGetValue<string>(out var es) ? es : null,
                 });
         return s;
     }
@@ -270,7 +274,7 @@ public static class SchemaGeo
     /// Cadre de la nomenclature (détails renvoyés hors du dessin), à droite du dessin ; null s'il n'y a rien à y mettre. Même calcul que l'app Mac.
     public static CGRect? cadreNomenclature(Schema s)
     {
-        var l = s.items.Where(i => i.kind != SymbolKind.noeud && Reperes.enNomenclature(i)).Select(i => $"{i.label} : {i.info}").ToList();
+        var l = Reperes.nomenclature(s);
         if (l.Count == 0) return null;
         var d = dessin(s); double w = l.Max(x => x.Length) * 4.2 + 12, h = (l.Count + 1) * 11 + 8;
         return new CGRect(d.maxX + 30, d.maxY - h, w, h);

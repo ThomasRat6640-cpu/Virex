@@ -7,7 +7,7 @@ namespace Virex.Core;
 public static class Reperes
 {
     /// Hauteur d'un repère et largeur d'un caractère, en unités du schéma (police 7,5 à l'échelle 1).
-    public const double hauteur = 11, carac = 5.0;
+    public const double hauteur = 12, carac = 5.4;
 
     /// Info très courte gardée sur le dessin (10 caractères au plus) : le premier morceau d'une info « 3 bar · défaut, à vérifier ».
     public static string infoCourte(SchemaItem it)
@@ -60,7 +60,7 @@ public static class Reperes
             var pts = SchemaGeo.route(s, p);
             for (int k = 0; k + 1 < pts.Count; k++) segs.Add((pts[k], pts[k + 1]));
         }
-        var symboles = s.items.Where(i => i.kind != SymbolKind.noeud).Select(i => (i.id, r: boiteSymbole(i))).ToList();
+        var symboles = s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.caissonCTA).Select(i => (i.id, r: boiteSymbole(i))).ToList();
         var poses = new List<CGRect>();
         foreach (var it in s.items) { it.repereX = null; it.repereY = null; }
         var ordre = s.items.Where(i => i.kind != SymbolKind.noeud && i.label.Trim() != "")
@@ -71,6 +71,9 @@ public static class Reperes
             var w = texte(it).Length * carac; var h = hauteur;
             // Places autour du symbole, de la plus naturelle à la plus lointaine : dessus, droite, dessous, gauche, puis les coins, puis plus loin
             var places = new List<(double dx, double dy)>();
+            // Générateur, ballon, bouteille : le texte va dessous, jamais sur un tuyau
+            var gros = Hydro.Topologie.estGenerateur(it) || it.kind == SymbolKind.ballon || it.kind == SymbolKind.ballonTampon || it.kind == SymbolKind.bouteilleMelange || it.kind == SymbolKind.bache || it.kind == SymbolKind.echangeur;
+            if (gros) foreach (var d in new[] { 6.0, 18.0, 32.0 }) places.Add((0, -(e.height + d + h / 2)));
             foreach (var d in new[] { 4.0, 14.0, 28.0, 46.0 })
             {
                 places.Add((0, e.height + d + h / 2));
@@ -85,7 +88,7 @@ public static class Reperes
             (double, double)? choisi = null;
             foreach (var (dx, dy) in places)
             {
-                var r = new CGRect(it.x + dx - w / 2, it.y + dy - h / 2, w, h);
+                var r = new CGRect(it.x + dx - w / 2 - 2, it.y + dy - h / 2 - 1, w + 4, h + 2);
                 if (poses.Any(q => coupe(q, r))) continue;
                 if (symboles.Any(sy => coupe(sy.r, r, 0))) continue;
                 if (segs.Any(g => coupeSegment(r, g.Item1, g.Item2))) continue;
@@ -106,9 +109,68 @@ public static class Reperes
         }
     }
 
-    /// Lignes de la nomenclature : « repère : détail », triées par repère.
-    public static List<string> nomenclature(Schema s) =>
-        s.items.Where(i => i.kind != SymbolKind.noeud && i.label.Trim() != "" && enNomenclature(i))
-            .OrderBy(i => new string(i.label.TakeWhile(ch => !char.IsDigit(ch)).ToArray())).ThenBy(i => int.TryParse(new string(i.label.SkipWhile(ch => !char.IsDigit(ch)).TakeWhile(char.IsDigit).ToArray()), out var n) ? n : 0)
-            .Select(i => $"{i.label} : {i.info}").ToList();
+    /// Repères uniques : un repère porté par plusieurs organes est numéroté (Purge VE → PVE1, PVE2… ; Vidange → VD1…).
+    static readonly Dictionary<string, string> prefixes = new() { ["Purge VE"] = "PVE", ["Vidange"] = "VD", ["Remplissage"] = "RE", ["Retour circuit"] = "RC", ["Purge pot"] = "PP", ["EF"] = "EF" };
+    public static void numeroter(Schema s)
+    {
+        foreach (var g in s.items.Where(i => i.kind != SymbolKind.noeud && i.label.Trim() != "").GroupBy(i => i.label.Trim()).Where(g => g.Count() > 1).ToList())
+        {
+            var pre = prefixes.TryGetValue(g.Key, out var p) ? p : g.Key + " ";
+            int k = 0;
+            foreach (var it in g.OrderByDescending(i => i.y).ThenBy(i => i.x)) it.label = $"{pre}{++k}";
+        }
+    }
+
+    /// Étiquettes des tronçons : sur le plus long segment s'il est assez long, à une place libre (ni sur une autre étiquette, ni sur un
+    /// repère, un symbole ou un autre tuyau) ; le diamètre seulement s'il y a la place, sinon il reste dans la note. Pas de place : pas d'étiquette.
+    public static void placerTroncons(Schema s)
+    {
+        var segs = new List<(SchemaPipe p, CGPoint a, CGPoint z)>();
+        foreach (var p in s.pipes) { var pts = SchemaGeo.route(s, p); for (int k = 0; k + 1 < pts.Count; k++) segs.Add((p, pts[k], pts[k + 1])); }
+        var obstacles = s.items.Select(boite).Where(r => r != null).Select(r => r!.Value).Concat(s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.caissonCTA).Select(boiteSymbole)).ToList();
+        var poses = new List<CGRect>();
+        foreach (var p in s.pipes)
+        {
+            p.etiquette = null; p.etiquetteX = null; p.etiquetteY = null;
+            if (p.role == PipeRole.signal || p.label.Trim() == "") continue;
+            var mes = segs.Where(g => g.p.id == p.id).Select(g => (g.a, g.z, l: Math.Abs(g.a.x - g.z.x) + Math.Abs(g.a.y - g.z.y))).OrderByDescending(g => g.l).ToList();
+            if (mes.Count == 0 || mes[0].l < 70) continue;
+            var (a, z, l) = mes[0];
+            var horiz = Math.Abs(a.y - z.y) < 0.5;
+            var textes = new List<string>();
+            if (l >= 130 && p.dn.Trim() != "") textes.Add($"{p.label} · {p.dn}");
+            textes.Add(p.label);
+            foreach (var txt in textes)
+            {
+                var w = txt.Length * carac * 0.85; var h = hauteur * 0.85;
+                foreach (var f in new[] { 0.5, 0.3, 0.7, 0.2, 0.8 })
+                    foreach (var cote in new[] { 1.0, -1.0 })
+                    {
+                        var (mx, my) = (a.x + (z.x - a.x) * f, a.y + (z.y - a.y) * f);
+                        var c = horiz ? new CGPoint(mx, my + cote * (h / 2 + 3)) : new CGPoint(mx + cote * (w / 2 + 4), my);
+                        var r = new CGRect(c.x - w / 2, c.y - h / 2, w, h);
+                        if (poses.Concat(obstacles).Any(q => coupe(q, r, 0))) continue;
+                        if (segs.Any(g => coupeSegment(r, g.a, g.z))) continue;
+                        p.etiquette = txt; p.etiquetteX = c.x; p.etiquetteY = c.y; poses.Add(r);
+                        goto pose;
+                    }
+            }
+            pose:;
+        }
+    }
+
+    /// Boîte d'une étiquette de tronçon posée (null s'il n'y en a pas).
+    public static CGRect? boiteTroncon(SchemaPipe p) => p.etiquette == null || p.etiquetteX == null || p.etiquetteY == null ? null
+        : new CGRect(p.etiquetteX.Value - p.etiquette.Length * carac * 0.85 / 2, p.etiquetteY.Value - hauteur * 0.85 / 2, p.etiquette.Length * carac * 0.85, hauteur * 0.85);
+
+    /// Lignes de la nomenclature : une par détail, les repères qui ont le même détail regroupés (« PVE1, PVE2 : contrôle du gonflage »),
+    /// triées par famille d'organes puis par repère.
+    public static List<string> nomenclature(Schema s)
+    {
+        static (string, int) cle(string l) => (new string(l.TakeWhile(ch => !char.IsDigit(ch)).ToArray()), int.TryParse(new string(l.SkipWhile(ch => !char.IsDigit(ch)).TakeWhile(char.IsDigit).ToArray()), out var n) ? n : 0);
+        return s.items.Where(i => i.kind != SymbolKind.noeud && i.label.Trim() != "" && enNomenclature(i))
+            .GroupBy(i => i.info.Trim())
+            .Select(g => (fam: g.Min(i => i.kind.famille), prem: g.OrderBy(i => cle(i.label)).First(), txt: $"{string.Join(", ", g.OrderBy(i => cle(i.label)).Select(i => i.label))} : {g.Key}"))
+            .OrderBy(x => x.fam).ThenBy(x => cle(x.prem.label)).Select(x => x.txt).ToList();
+    }
 }

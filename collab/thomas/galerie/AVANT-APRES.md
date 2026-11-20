@@ -1,4 +1,4 @@
-# Galerie avant / après : refonte du dessin (20/11/2026)
+# Galerie avant / après : refonte du dessin (20/11/2026, PR 39 puis deuxième passe)
 
 Dix schémas dessinés par Virex sans l'IA (`--snapshot --fiche`, fiche en .txt à côté de chaque image ; fiches aussi dans `core.tests/galerie/`).
 Note de gêne mesurée par `core/Hydro/Proprete.cs` (détail dans `collab/thomas/PROPRETE.md`).
@@ -67,3 +67,10 @@ régulateur redessinés.
 | Avant | Après |
 |---|---|
 | ![avant](avant/g10-solaire-ecs-individuel.png) | ![après](apres/g10-solaire-ecs-individuel.png) |
+
+
+## Deuxième passe (même jour)
+Les images « après » ci-dessus sont celles de la deuxième passe : CTA 4 tubes dans un seul caisson (g03), aucun croisement dans un départ (g02, g03),
+chandelles droites avec tous leurs organes (g01, g02), rails à la hauteur des piquages de la bouteille et du tampon, repères uniques et
+nomenclature regroupée, régulation reliée à la sonde et à l'actionneur, condensats par le dessus de la bâche (g05). Les images de la PR 39
+restent dans l'historique git. Notes après (nouvelle mesure) : g01-chaudiere-2-cta 0, g02-froid-tampon-2-cta 0, g03-cta-4-tubes 3, g04-tunnel-4-batteries 1, g05-vapeur-2-echangeurs 0, g06-cascade-bouteille-3-departs 1, g07-pac-tampon-plancher-ecs 7, g08-aerothermes-ventilos 1, g09-sous-station 1, g10-solaire-ecs-individuel 0.

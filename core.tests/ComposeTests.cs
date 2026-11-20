@@ -196,8 +196,17 @@ public class PropreteTests
         Assert.True(p.textesChevauches == 0, $"{nom} : {p.textesChevauches} textes qui se chevauchent");
         Assert.True(p.textesSurTrait == 0, $"{nom} : {p.textesSurTrait} textes sur un trait ou un symbole");
         Assert.True(p.batteriesMalRaccordees == 0, $"{nom} : {p.batteriesMalRaccordees} batteries pas raccordées par le dessous");
+        Assert.True(p.croisementsDepart == 0, $"{nom} : {p.croisementsDepart} croisements à l'intérieur d'un départ");
+        Assert.True(p.coudesBatterie == 0, $"{nom} : {p.coudesBatterie} chandelles avec plus d'un coude");
+        Assert.True(p.organesHorsChandelle == 0, $"{nom} : {p.organesHorsChandelle} organes hors de la chandelle droite");
+        Assert.True(p.marches == 0, $"{nom} : {p.marches} marches d'escalier avant un piquage");
+        Assert.True(p.etiquettesChevauchees == 0, $"{nom} : {p.etiquettesChevauchees} étiquettes de tronçons gênées");
+        Assert.True(p.reperesDoubles == 0, $"{nom} : {p.reperesDoubles} repères en double");
+        Assert.True(p.nomenclatureDoubles == 0, $"{nom} : {p.nomenclatureDoubles} lignes en double dans la nomenclature");
+        Assert.True(p.regIncomplets == 0, $"{nom} : {p.regIncomplets} blocs Rég reliés à moins de 2 éléments");
+        Assert.True(p.cta4TubesSepares == 0, $"{nom} : {p.cta4TubesSepares} CTA 4 tubes en caissons séparés");
         Assert.True(p.tuyauxSurOrgane <= 1, $"{nom} : {p.tuyauxSurOrgane} tuyaux sur un organe");
-        Assert.True(p.regulationSurTuyau <= 1, $"{nom} : {p.regulationSurTuyau} liaisons de régulation sur un tuyau");
+        Assert.True(p.regulationSurTuyau <= 3, $"{nom} : {p.regulationSurTuyau} liaisons de régulation sur un tuyau ou un symbole");
         Assert.True(p.allersSousRetours <= 2, $"{nom} : {p.allersSousRetours} allers sous un retour");
         Assert.True(p.note <= 12, $"{nom} : note de propreté {p.note}");
     }
