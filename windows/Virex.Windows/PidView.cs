@@ -173,11 +173,47 @@ sealed class PidView : UserControl
 
         sortie.Children.Add(Ui.Card(blocPlan, 12));
         DessinerPlan(calc);
+        // Contrôle hydraulique du cœur (Hydro.Verificateur), sous le plan, comme sur Mac ; refait à chaque nouveau schéma
+        if (s.kind == SchemaKind.hydraulique) sortie.Children.Add(ControleHydro(s));
 
         // Calculs : mêmes données que la note du Mac (SchemaNote du cœur)
         var note = new PidCalc.SchemaNote(s);
         ResultsView.Fill(resultats, note.compute(new Inputs([], [])), note.references, note.limits, figures: false);
         sortie.Children.Add(resultats);
+    }
+
+    /// Bloc « Contrôle hydraulique » : bilan (rouge s'il y a un bloquant, orange un avertissement, vert sinon), puis chaque constat
+    /// du vérificateur du cœur (pastille de gravité, message, organe, source), bloquants d'abord. Rien n'est calculé ici.
+    internal static FrameworkElement ControleHydro(Schema s)
+    {
+        List<Virex.Core.Hydro.Constat> v;
+        try { v = Virex.Core.Hydro.Verificateur.verifier(s); }
+        catch (Exception e) { return Ui.Info(false, "Contrôle hydraulique impossible", e.Message); }
+        int nb = v.Count(c => c.Gravite == Virex.Core.Hydro.Gravite.Bloquant), na = v.Count(c => c.Gravite == Virex.Core.Hydro.Gravite.Avertissement), nc = v.Count - nb - na;
+        var etat = nb > 0 ? Status.fail : na > 0 ? Status.warning : Status.ok;
+        var bloc = new StackPanel { Spacing = 6 };
+        var titre = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        titre.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 12, Height = 12, Fill = Ui.StatusBrush(etat), VerticalAlignment = VerticalAlignment.Center });
+        string Pluriel(int n, string mot) => $"{n} {mot}{(n > 1 ? "s" : "")}";
+        titre.Children.Add(Ui.Text(nb + na == 0 ? "Contrôle hydraulique : rien à corriger" : $"Contrôle hydraulique : {Pluriel(nb, "bloquant")}, {Pluriel(na, "avertissement")}", 15, bold: true, color: Ui.StatusBrush(etat)));
+        if (nc > 0) { var t = Ui.Text(Pluriel(nc, "conseil"), 13, color: Ui.Secondaire); t.VerticalAlignment = VerticalAlignment.Center; titre.Children.Add(t); }
+        bloc.Children.Add(titre);
+        foreach (var c in v)
+        {
+            var ligne = new Grid { ColumnSpacing = 8 };
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var g = c.Gravite switch { Virex.Core.Hydro.Gravite.Bloquant => Status.fail, Virex.Core.Hydro.Gravite.Avertissement => Status.warning, _ => Status.info };
+            var pastille = new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 8, Height = 8, Fill = Ui.StatusBrush(g), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 0, 0) };
+            var texte = new StackPanel { Spacing = 1 };
+            texte.Children.Add(Ui.Text(c.Organe.Length > 0 ? $"{c.Organe} : {c.Message}" : c.Message, 13));
+            if (c.Source.Length > 0) texte.Children.Add(Ui.Text(c.Source, 11, color: Ui.Secondaire));
+            Grid.SetColumn(texte, 1);
+            ligne.Children.Add(pastille); ligne.Children.Add(texte);
+            bloc.Children.Add(ligne);
+        }
+        bloc.Children.Add(Ui.Text("Schéma de principe proposé, à valider avant exécution.", 12, color: Ui.Secondaire));
+        return Ui.Card(bloc);
     }
 
     /// Identifiant du cartouche choisi : "" standard, "aucun", ou l'identifiant d'un modèle.
