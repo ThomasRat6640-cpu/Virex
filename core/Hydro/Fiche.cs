@@ -11,6 +11,7 @@ public enum Decouplage { nonDit, aucun, bouteille, bipasse, tampon2, tampon2Reto
 public enum Cascade { nonDit, individuelles, commune }
 public enum VanneDepart { nonDit, aucune, v3vMelange, v3vRepartition, v2v }
 public enum Condensats { nonDit, gravitaire, relevage }
+public enum ChargeEcs { nonDit, vanne3V, circulateur, tampon }
 
 public sealed class Generateur
 {
@@ -39,6 +40,7 @@ public sealed class Fiche
     public double depart, retour, departPrimaire, retourPrimaire;
     public List<Circuit> circuits = [];
     public double ballonL, solaireM2, ecsKW; public bool bouclage;
+    public ChargeEcs chargeEcs = ChargeEcs.nonDit;
     public bool freeCooling, vaseParGenerateur;
     public double volumeEauL;
     public string fluide = "";
@@ -127,7 +129,12 @@ public sealed class Fiche
             ci.plus = liste(o["organes_en_plus"]).Select(x => Assistant.norm(txt(x))).Where(x => x != "").ToList();
             f.circuits.Add(ci);
         }
-        if (j["ecs"] is JsonObject ecs) { f.ballonL = num(ecs["ballon_L"]); f.bouclage = vrai(ecs["bouclage"]); f.solaireM2 = num(ecs["solaire_m2"]); f.ecsKW = num(ecs["kW"]); }
+        if (j["ecs"] is JsonObject ecs)
+        {
+            f.ballonL = num(ecs["ballon_L"]); f.bouclage = vrai(ecs["bouclage"]); f.solaireM2 = num(ecs["solaire_m2"]); f.ecsKW = num(ecs["kW"]);
+            var ch = Assistant.norm(txt(ecs["charge"]));
+            f.chargeEcs = ch.Contains("tampon") ? ChargeEcs.tampon : ch.Contains("circulateur") || ch.Contains("pompe") ? ChargeEcs.circulateur : ch.Contains("3 voies") || ch.Contains("inversion") || ch.Contains("direction") ? ChargeEcs.vanne3V : ChargeEcs.nonDit;
+        }
         f.freeCooling = vrai(j["free_cooling"]);
         f.vaseParGenerateur = vrai(j["vase_par_generateur"]);
         f.volumeEauL = num(j["volume_eau_L"]);

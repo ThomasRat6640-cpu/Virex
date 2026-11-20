@@ -66,8 +66,10 @@ public static partial class Briques
             b.link(new Ref(nk, 0), new Ref(dernier, 0), K); dernier = nk;
             // Secondaire : vers le circuit d'eau (process ou chauffage), avec sa sonde de départ
             var p2 = b.port(new Ref(ex, 2)); var p3 = b.port(new Ref(ex, 3));
-            var (fs, _, _) = b.chaine(new Ref(ex, 2), p2.x, p2.y, Dir.droite, [new Org.pique(SymbolKind.sonde), new Org.o(SymbolKind.vanne, $"Vers {nomC}".Length > 24 ? "Vers le circuit" : $"Vers {nomC}")], PipeRole.aller, pas: 40);
-            var (fr, _, _) = b.chaine(new Ref(ex, 3), p3.x, p3.y, Dir.droite, [new Org.o(SymbolKind.vanne, "Retour circuit")], PipeRole.retour, pas: 40);
+            // Secondaire : partie séparée par l'échangeur → sa soupape et son vase (De Dietrich MCA p. 28 §6.7)
+            b.chaine(new Ref(ex, 2), p2.x, p2.y, Dir.droite, [soupape("3 bar"), new Org.pique(SymbolKind.sonde), new Org.o(SymbolKind.vanne, $"Vers {nomC}".Length > 24 ? "Vers le circuit" : $"Vers {nomC}")], PipeRole.aller, pas: 40);
+            var n3 = b.noeud(p3.x + 20, p3.y); b.link(new Ref(ex, 3), new Ref(n3, 0), PipeRole.retour);
+            b.chaine(new Ref(n3, 0), p3.x + 20, p3.y, Dir.bas, [new Org.pique(SymbolKind.vase, volumeVase(0, 0)), new Org.o(SymbolKind.vanne, "Retour circuit")], PipeRole.retour, pas: 40);
         }
         foreach (var v in b.s.items.Where(i => i.label.StartsWith("V2V vap"))) v.info = "régulation de la température secondaire";
         foreach (var d in b.s.items.Where(i => i.kind == SymbolKind.detendeurVapeur)) d.info = "réglage aval à préciser";
@@ -81,7 +83,7 @@ public static partial class Briques
         }
         else b.link(new Ref(nK0, 0), new Ref(bache, 0), K);
         if (f.condensats == Condensats.nonDit) c.questions.Add("Retour des condensats non dit : dessiné par gravité ; une pompe de relevage est nécessaire si la bâche est plus haute ou la contre-pression trop forte (R19 p. 1).");
-        c.questions.Add("Circuits secondaires des échangeurs : soupape et vase à prévoir côté circuit d'eau (non dessinés ici).");
+        c.questions.Add("Circuits secondaires des échangeurs : soupape et vase dessinés à la sortie ; le reste du circuit d'eau est à compléter.");
         SchemaGenerator.cablerRegulation(b, x: xc + 330, y: p1.y - 170);
         finirPompes(b);
         foreach (var p in b.s.pipes.Where(p => p.role == V || p.role == K)) { p.materiau = "acier"; p.dn = "à calculer"; }

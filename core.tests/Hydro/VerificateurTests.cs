@@ -82,6 +82,18 @@ public class VerificateurTests
     [Fact] public void VapeurEchangeurPurgeur() { Correct(FicheVapeur, "VAP-ECHANGEUR-PURGEUR"); Faux("échangeur vapeur sans purgeur", "VAP-ECHANGEUR-PURGEUR"); }
     [Fact] public void VapeurCondensatsRetour() { Correct(FicheVapeur, "VAP-CONDENSATS-RETOUR"); Faux("condensats qui ne reviennent pas", "VAP-CONDENSATS-RETOUR"); }
 
+    [Fact] public void VaseSupplementaire() { Correct(Simple, "SECU-VASE-ISOLEMENT"); Faux("générateur qui charge seul le ballon sans vase", "SECU-VASE-ISOLEMENT"); }
+    [Fact] public void VaseEchangeur() { Correct(FicheVapeur, "SECU-VASE-ECHANGEUR"); Correct(FicheSousStation, "SECU-VASE-ECHANGEUR"); Faux("échangeur vapeur sans vase au secondaire", "SECU-VASE-ECHANGEUR"); }
+    [Fact] public void EtatsVannes()
+    {
+        Correct(Simple, "SECU-ETATS-VANNES"); Correct(FicheCascade, "SECU-ETATS-VANNES"); Correct(Froid, "SECU-ETATS-VANNES");
+        var v = V(Piege("clapet inversé entre la chaudière et son vase")).Where(c => c.Regle == "SECU-ETATS-VANNES").ToList();
+        Assert.Contains(v, c => c.Message.Contains("arrêté")); Assert.Contains(v, c => c.Message.Contains("isolé"));
+        // Une cascade sans conduite d'expansion : chaque générateur isolé perd son expansion
+        Assert.Contains(V(Piege("cascade sans conduite d'expansion")), c => c.Regle == "SECU-ETATS-VANNES" && c.Message.Contains("isolé"));
+    }
+    [Fact] public void PuissanceACalculer() { Correct(Simple, "PUISSANCE-A-CALCULER"); Faux("émetteurs sans puissance", "PUISSANCE-A-CALCULER"); }
+
     /// L'ancienne signature reste : liste de textes, vide sur un schéma juste.
     [Fact]
     public void AncienneSignatureGardee()

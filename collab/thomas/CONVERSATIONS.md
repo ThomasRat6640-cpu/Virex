@@ -159,3 +159,7 @@ Résumé des séances, du plus ancien au plus récent.
 - Pas fait : un commit et un selftest par domaine (les domaines ont été écrits ensemble ; commits rangés par domaine, seul l'état final est testé) ;
   bipasse, free-cooling, solaire autovidangeable, ECS instantanée, banc de lecture Éduscol ; app Windows (issue pour Enzo).
 - Reste : relecture des images par Thomas, décisions « À trancher », CLAUDE.md (branche thomas/claude-md).
+
+## 20/11/2026 — Corrections, schémathèque, propreté (branche thomas/hydro-schematheque)
+- Partie A faite : ci.yml = dotnet test sur Linux seulement (commit 43de7da) ; CLAUDE.md (PR 30) : Thomas = cœur + Mac, Enzo/Ethan = Windows.
+- Partie B en cours : sources lues (RAGE PAC p. 20 et 27 ; De Dietrich MCA p. 25 et 28 ; Cegibat N°118 et dossier bouteilles).

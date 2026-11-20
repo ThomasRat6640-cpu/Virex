@@ -53,7 +53,7 @@ public static partial class Briques
 
     /// Vase commun d'une production en parallèle : une conduite d'expansion, qu'aucune vanne ne coupe, relie chaque générateur (côté générateur
     /// de ses vannes) au vase, posé à gauche sous le générateur le plus bas avec sa vanne condamnée et sa purge (décision Thomas, R1 p. 61).
-    public static UUID vaseCommun(B b, List<UUID> tes, string info, PipeRole role)
+    public static UUID vaseCommun(B b, List<UUID> tes, string info, PipeRole role, UUID? retourInstallation = null)
     {
         var tri = tes.Select(id => b.s.item(id)!).OrderByDescending(i => i.y).ToList();
         for (int i = 0; i < tri.Count - 1; i++) expansion(b, tri[i].id, tri[i + 1].id, role);
@@ -64,6 +64,8 @@ public static partial class Briques
         var m = b.noeud(xe - 54, y0); b.link(new Ref(vc, 1), new Ref(m, 0), role);
         var pg = b.put(SymbolKind.vanneNF, xe - 54, y0 - 30, rot: 270, label: "Purge VE", info: "contrôle du gonflage"); b.link(new Ref(m, 0), new Ref(pg, 0), role);
         var ve = b.put(SymbolKind.vase, xe - 88, y0, rot: 90, info: info); b.link(new Ref(m, 0), new Ref(ve, 0), role);
+        // Le vase commun est aussi piqué sur le retour côté installation (De Dietrich MCA p. 28 §6.7)
+        if (retourInstallation is { } ri) expansion(b, nv, ri, role);
         b.piquageVase = nv;
         return nv;
     }

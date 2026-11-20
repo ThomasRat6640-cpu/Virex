@@ -18,16 +18,16 @@ public static partial class Briques
         {
             if (ci.nombre > 6) c.questions.Add($"Départ « {(ci.nom == "" ? "sans nom" : ci.nom)} » : {ci.nombre} émetteurs demandés, 6 sont dessinés (les autres sont identiques).");
             ci.nombre = Math.Max(1, Math.Min(ci.nombre, 6));
-            if (ci.kW <= 0) { ci.kW = 10 * ci.nombre; provisoire = true; }
+            if (ci.kW <= 0) { ci.kW = 0; provisoire = true; }
         }
-        if (provisoire) c.hypotheses.Add("Puissance des batteries non donnée : 10 kW chacune en attendant le bilan frigorifique.");
+        if (provisoire) c.hypotheses.Add("Puissance des batteries non donnée : « puissance à calculer » (bilan frigorifique) ; ni débit ni HMT pour ces départs.");
         var pDonnee = groupes.Sum(g => g.kW);
         var pTot = pDonnee > 0 ? pDonnee : circuits.Sum(x => x.kW);
         c.production = Production.groupeFroid; c.puissance = pTot; c.puissanceDonnee = pDonnee > 0;
         var regimeDit = f.depart > 0 && f.depart < f.retour;
         c.regimeDepart = regimeDit ? f.depart : 7; c.regimeRetour = regimeDit ? f.retour : 12;
         if (!regimeDit) c.hypotheses.Add($"Régime non dit : 7/12 °C ({defaut}).");
-        if (pDonnee <= 0) c.hypotheses.Add($"Puissance frigorifique non donnée : elle se calcule (bilan frigorifique). Débits provisoires établis avec {Fmt.n(pTot, 0)} kW.");
+        if (pDonnee <= 0) c.hypotheses.Add(pTot > 0 ? $"Puissance frigorifique non donnée : somme des batteries, {Fmt.n(pTot, 0)} kW (à vérifier)." : "Puissance frigorifique à calculer (bilan frigorifique).");
 
         // Option : une bouteille commune au lieu d'un ballon par départ (divergence DIV-EG-BOUTEILLE), avec les briques du chauffage en couleurs d'eau glacée
         if (f.decouplage == Decouplage.bouteille)
@@ -77,7 +77,7 @@ public static partial class Briques
         }
         // Chaque groupe reste relié au vase commun par une conduite d'expansion qu'aucune vanne ne coupe (décision Thomas)
         if (f.vaseParGenerateur) foreach (var te in tesExp) b.vase(te, b.s.item(te)!.x, b.s.item(te)!.y, horiz: true, volumeVase(0, 0), R);
-        else vaseCommun(b, tesExp, volumeVase(f.volumeEauL, 40, 4), R);
+        else vaseCommun(b, tesExp, volumeVase(f.volumeEauL, 40, 4), R, colR.OrderBy(p => p.y).First().id);
 
         // 2. Distribution : un départ par ligne, du haut vers le bas, chacun derrière son ballon
         var bx = xCA + 200;
@@ -116,7 +116,7 @@ public static partial class Briques
             {
                 var nA = b.noeud(x, ty - 34); b.link(prevA, new Ref(nA, 0), A); prevA = new Ref(nA, 0);
                 var (h, _, yh) = b.chaine(new Ref(nA, 0), x, ty - 34, Dir.haut, [new Org.espace(120), new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanneTA)], A, pas: 40);
-                var bt = b.put(SymbolKind.batterieFroide, x + 40, yh + 70, label: ci.nombre > 1 ? $"{nomC} {j + 1}" : nomC, kW: kWun, dT: 5, info: $"{Fmt.n(kWun, 0)} kW");
+                var bt = b.put(SymbolKind.batterieFroide, x + 40, yh + 70, label: ci.nombre > 1 ? $"{nomC} {j + 1}" : nomC, kW: kWun, dT: 5, info: kWun > 0 ? $"{Fmt.n(kWun, 0)} kW" : "puissance à calculer");
                 b.link(h, new Ref(bt, 0), A);
                 var (r, _, _) = b.chaine(new Ref(bt, 1), x + 80, yh + 30, Dir.bas, [new Org.o(SymbolKind.vanne), new Org.o(SymbolKind.vanne2VMot), new Org.pique(SymbolKind.thermometre), new Org.o(SymbolKind.vanne)], R, pas: 34);
                 var nR = b.noeud(x + 80, ty + 34); b.link(r, new Ref(nR, 0), R); rN.Add(nR);

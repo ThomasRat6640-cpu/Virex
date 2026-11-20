@@ -56,7 +56,8 @@ public class BriquesTests
     [Fact] public void CascadeVaseRelie()
     {
         var s = S(FicheCascade); Saine(s);
-        Assert.Equal(2, s.pipes.Count(p => p.label == "Expansion" && s.item(p.from)!.kind == SymbolKind.noeud && s.item(p.to)!.kind == SymbolKind.noeud));
+        // Deux conduites d'expansion vers les générateurs, une vers le retour côté installation (De Dietrich MCA p. 28)
+        Assert.Equal(3, s.pipes.Count(p => p.label == "Expansion" && s.item(p.from)!.kind == SymbolKind.noeud && s.item(p.to)!.kind == SymbolKind.noeud));
         Assert.Single(s.items, i => i.kind == SymbolKind.vase);
         // Option : un vase par générateur
         var o = S(FicheCascade.Replace("\"circuits\"", "\"vase_par_generateur\":true,\"circuits\""));
