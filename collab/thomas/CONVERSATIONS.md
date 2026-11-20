@@ -159,3 +159,15 @@ Résumé des séances, du plus ancien au plus récent.
 - Pas fait : un commit et un selftest par domaine (les domaines ont été écrits ensemble ; commits rangés par domaine, seul l'état final est testé) ;
   bipasse, free-cooling, solaire autovidangeable, ECS instantanée, banc de lecture Éduscol ; app Windows (issue pour Enzo).
 - Reste : relecture des images par Thomas, décisions « À trancher », CLAUDE.md (branche thomas/claude-md).
+
+## 20/11/2026 — Assistant IA de l'accueil : savoir des organes (branche thomas/ia-assistant)
+- Demande : `Virex --ia "à quoi sert une bouteille de découplage"` répondait « absorbe les chocs thermiques et les vibrations ». Faux.
+- Cause : l'assistant et la conversation ne recevaient aucun savoir hydraulique ; `SavoirHydro` n'allait qu'à la fiche du schéma composé,
+  et ses règles « lecture » disent comment remplir la fiche, pas à quoi sert un organe.
+- Fait : nature « rôle » dans `core/Hydro/Regles.cs` (13 règles sourcées, une ligne, sans chiffre) ; `SavoirHydro.pourQuestion` donne le rôle
+  des organes nommés dans la question (le nom le plus précis gagne), 6 lignes au plus ; `Ia.questionAvecSavoir` colle ce savoir à la question
+  (la consigne ne change pas, elle reste en cache) ; conversation à température 0,1 quand un savoir est donné ; « pac » reconnu comme un mot.
+- Mesure (10 questions types, détail dans `collab/thomas/ia-assistant/AVANT-APRES.md`) : avant 3 justes sur 10 ; après 9 justes et 1 à moitié
+  (débit primaire : « température de l'eau produite » au lieu de « des départs »), sans chiffre, avec `--ia` comme en conversation.
+- Vérifié : `dotnet test core.tests` 280/280 ; `core/build_native.sh` ; build Swift ; selftest 65 calculateurs, 0 échec.
+- Reste : ajouter la nature « rôle » dans `CLAUDE.md` après la PR #30 ; calculateurs proposés parfois hors sujet (« Vase d'expansion » pour le tampon de PAC).
