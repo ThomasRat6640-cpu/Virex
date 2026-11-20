@@ -89,8 +89,8 @@ public sealed partial class SymbolKind
     public static readonly SymbolKind eauFroide = new("eauFroide", "Arrivée d'eau froide", "EF", "Production et émission",
         new CGSize(20.0, 16.0), [new CGPoint(20.0, 0.0)], 0.0, null,
         [Prim.line(new CGPoint(-6.0, 0.0), new CGPoint(20.0, 0.0)), Prim.poly([new CGPoint(-6.0, 6.0), new CGPoint(-6.0, -6.0), new CGPoint(-14.0, 0.0)], true, false)]);
-    public static readonly SymbolKind compresseur = new("compresseur", "Compresseur", "CP", "Froid",
-        new CGSize(20.0, 16.0), [new CGPoint(-20.0, 0.0), new CGPoint(20.0, 0.0)], 0.0, null,
+    public static readonly SymbolKind compresseur = new("compresseur", "Compresseur", "CP", "Froid",   // raccord 2 : commande (pressostats, régulateur)
+        new CGSize(20.0, 16.0), [new CGPoint(-20.0, 0.0), new CGPoint(20.0, 0.0), new CGPoint(0.0, 16.0)], 0.0, null,
         [Prim.line(new CGPoint(-20.0, 0.0), new CGPoint(-12.0, 0.0)), Prim.circle(new CGPoint(0.0, 0.0), 12.0, false), Prim.line(new CGPoint(-8.0, -9.0), new CGPoint(9.0, -4.0)), Prim.line(new CGPoint(-8.0, 9.0), new CGPoint(9.0, 4.0)), Prim.line(new CGPoint(12.0, 0.0), new CGPoint(20.0, 0.0))]);
     public static readonly SymbolKind condenseur = new("condenseur", "Condenseur", "CD", "Froid",
         new CGSize(22.0, 28.0), [new CGPoint(-22.0, 18.0), new CGPoint(-22.0, -18.0), new CGPoint(22.0, 18.0), new CGPoint(22.0, -18.0)], 15.0, null,
@@ -159,6 +159,43 @@ public sealed partial class SymbolKind
     public static readonly SymbolKind caissonCTA = new("caissonCTA", "Caisson de CTA", "CTA", "Production et émission",
         new CGSize(110.0, 52.0), [], 0.0, null,
         [Prim.poly([new CGPoint(-110.0, -52.0), new CGPoint(110.0, -52.0), new CGPoint(110.0, 52.0), new CGPoint(-110.0, 52.0)], true, false), Prim.line(new CGPoint(-80.0, 44.0), new CGPoint(80.0, 44.0)), Prim.poly([new CGPoint(80.0, 44.0), new CGPoint(72.0, 48.0), new CGPoint(72.0, 40.0)], true, true)]);
+    // Froid à détente directe (charte Virex, dessins propres, aucun repris d'une planche)
+    /// Détendeur thermostatique : entrée, sortie, bulbe (capillaire, raccord 2) et égalisation externe (raccord 3).
+    public static readonly SymbolKind detendeurThermo = new("detendeurThermo", "Détendeur thermostatique", "DT", "Froid",
+        new CGSize(20.0, 16.0), [new CGPoint(-20.0, 0.0), new CGPoint(20.0, 0.0), new CGPoint(0.0, 20.0), new CGPoint(12.0, 14.0)], 0.0, null,
+        [Prim.poly([new CGPoint(-10.0, 8.0), new CGPoint(-10.0, -8.0), new CGPoint(0.0, 0.0)], true, false), Prim.poly([new CGPoint(10.0, 8.0), new CGPoint(10.0, -8.0), new CGPoint(0.0, 0.0)], true, false), Prim.line(new CGPoint(-20.0, 0.0), new CGPoint(-10.0, 0.0)), Prim.line(new CGPoint(10.0, 0.0), new CGPoint(20.0, 0.0)), Prim.line(new CGPoint(0.0, 0.0), new CGPoint(0.0, 8.0)), Prim.arc(new CGPoint(0.0, 11.0), 4.0, 0.0, 180.0), Prim.line(new CGPoint(-4.0, 11.0), new CGPoint(4.0, 11.0)), Prim.line(new CGPoint(0.0, 15.0), new CGPoint(0.0, 20.0)), Prim.line(new CGPoint(4.0, 12.0), new CGPoint(12.0, 14.0))]);
+    /// Détendeur électronique : entrée, sortie, commande (raccord 2).
+    public static readonly SymbolKind detendeurElec = new("detendeurElec", "Détendeur électronique", "DE", "Froid",
+        new CGSize(20.0, 16.0), [new CGPoint(-20.0, 0.0), new CGPoint(20.0, 0.0), new CGPoint(0.0, 20.0)], 0.0, null,
+        [Prim.poly([new CGPoint(-10.0, 8.0), new CGPoint(-10.0, -8.0), new CGPoint(0.0, 0.0)], true, false), Prim.poly([new CGPoint(10.0, 8.0), new CGPoint(10.0, -8.0), new CGPoint(0.0, 0.0)], true, false), Prim.line(new CGPoint(-20.0, 0.0), new CGPoint(-10.0, 0.0)), Prim.line(new CGPoint(10.0, 0.0), new CGPoint(20.0, 0.0)), Prim.line(new CGPoint(0.0, 0.0), new CGPoint(0.0, 8.0)), Prim.poly([new CGPoint(-6.0, 8.0), new CGPoint(6.0, 8.0), new CGPoint(6.0, 18.0), new CGPoint(-6.0, 18.0)], true, false), Prim.text("E", new CGPoint(0.0, 13.0), 6.0)]);
+    /// Évaporateur plafonnier (ventilé) : entrée de liquide et sortie d'aspiration par le dessous.
+    public static readonly SymbolKind evaporateurPlafonnier = new("evaporateurPlafonnier", "Évaporateur plafonnier", "EVAP", "Froid",
+        new CGSize(30.0, 30.0), [new CGPoint(-22.0, -30.0), new CGPoint(22.0, -30.0)], 10.0, null,
+        [Prim.poly([new CGPoint(-30.0, -22.0), new CGPoint(30.0, -22.0), new CGPoint(30.0, 22.0), new CGPoint(-30.0, 22.0)], true, false), Prim.line(new CGPoint(-22.0, -30.0), new CGPoint(-22.0, -22.0)), Prim.line(new CGPoint(22.0, -30.0), new CGPoint(22.0, -22.0)), Prim.poly([new CGPoint(-22.0, -12.0), new CGPoint(-14.0, 12.0), new CGPoint(-6.0, -12.0), new CGPoint(2.0, 12.0), new CGPoint(10.0, -12.0), new CGPoint(18.0, 12.0)], false, false), Prim.circle(new CGPoint(0.0, 28.0), 5.0, false), Prim.line(new CGPoint(-4.0, 28.0), new CGPoint(4.0, 28.0))]);
+    /// Évaporateur double flux (soufflage des deux côtés, faible vitesse d'air) : mêmes raccords.
+    public static readonly SymbolKind evaporateurDoubleFlux = new("evaporateurDoubleFlux", "Évaporateur double flux", "EVAP", "Froid",
+        new CGSize(30.0, 30.0), [new CGPoint(-22.0, -30.0), new CGPoint(22.0, -30.0)], 10.0, null,
+        [Prim.poly([new CGPoint(-30.0, -22.0), new CGPoint(30.0, -22.0), new CGPoint(30.0, 22.0), new CGPoint(-30.0, 22.0)], true, false), Prim.line(new CGPoint(-22.0, -30.0), new CGPoint(-22.0, -22.0)), Prim.line(new CGPoint(22.0, -30.0), new CGPoint(22.0, -22.0)), Prim.poly([new CGPoint(-22.0, -12.0), new CGPoint(-14.0, 12.0), new CGPoint(-6.0, -12.0), new CGPoint(2.0, 12.0), new CGPoint(10.0, -12.0), new CGPoint(18.0, 12.0)], false, false), Prim.line(new CGPoint(-30.0, 0.0), new CGPoint(-40.0, 0.0)), Prim.poly([new CGPoint(-40.0, 0.0), new CGPoint(-35.0, 3.0), new CGPoint(-35.0, -3.0)], true, true), Prim.line(new CGPoint(30.0, 0.0), new CGPoint(40.0, 0.0)), Prim.poly([new CGPoint(40.0, 0.0), new CGPoint(35.0, 3.0), new CGPoint(35.0, -3.0)], true, true)]);
+    /// Enceinte froide : cadre autour des évaporateurs et des accessoires (aucun raccord).
+    public static readonly SymbolKind enceinte = new("enceinte", "Enceinte froide", "ENC", "Froid",
+        new CGSize(110.0, 80.0), [], 0.0, null,
+        [Prim.poly([new CGPoint(-110.0, -80.0), new CGPoint(110.0, -80.0), new CGPoint(110.0, 80.0), new CGPoint(-110.0, 80.0)], true, false), Prim.poly([new CGPoint(-104.0, -74.0), new CGPoint(104.0, -74.0), new CGPoint(104.0, 74.0), new CGPoint(-104.0, 74.0)], true, false)]);
+    /// Résistance électrique (dégivrage, porte, soupape, bac) : un raccord de commande.
+    public static readonly SymbolKind resistance = new("resistance", "Résistance électrique", "R", "Froid",
+        new CGSize(14.0, 8.0), [new CGPoint(-14.0, 0.0)], 0.0, null,
+        [Prim.line(new CGPoint(-14.0, 0.0), new CGPoint(-10.0, 0.0)), Prim.poly([new CGPoint(-10.0, 0.0), new CGPoint(-7.0, 6.0), new CGPoint(-3.0, -6.0), new CGPoint(1.0, 6.0), new CGPoint(5.0, -6.0), new CGPoint(9.0, 6.0), new CGPoint(12.0, 0.0)], false, false)]);
+    /// Soupape d'équilibrage de pression d'enceinte (dans la paroi).
+    public static readonly SymbolKind soupapeEquilibrage = new("soupapeEquilibrage", "Soupape d'équilibrage de pression", "SE", "Froid",
+        new CGSize(10.0, 10.0), [], 0.0, null,
+        [Prim.circle(new CGPoint(0.0, 0.0), 8.0, false), Prim.line(new CGPoint(-5.0, 0.0), new CGPoint(5.0, 0.0)), Prim.poly([new CGPoint(5.0, 0.0), new CGPoint(1.0, 3.0), new CGPoint(1.0, -3.0)], true, true), Prim.poly([new CGPoint(-5.0, 0.0), new CGPoint(-1.0, 3.0), new CGPoint(-1.0, -3.0)], true, true)]);
+    /// Alarme personne enfermée (bouton dans l'enceinte).
+    public static readonly SymbolKind alarmePersonne = new("alarmePersonne", "Alarme personne enfermée", "APE", "Froid",
+        new CGSize(10.0, 10.0), [], 0.0, null,
+        [Prim.poly([new CGPoint(-8.0, -8.0), new CGPoint(8.0, -8.0), new CGPoint(8.0, 8.0), new CGPoint(-8.0, 8.0)], true, false), Prim.circle(new CGPoint(0.0, 0.0), 4.0, true)]);
+    /// Réchauffage de sol (enceinte négative) : nappe sous le cadre.
+    public static readonly SymbolKind rechauffageSol = new("rechauffageSol", "Réchauffage de sol", "RS", "Froid",
+        new CGSize(60.0, 6.0), [], 0.0, null,
+        [Prim.poly([new CGPoint(-60.0, 0.0), new CGPoint(-50.0, 5.0), new CGPoint(-40.0, -5.0), new CGPoint(-30.0, 5.0), new CGPoint(-20.0, -5.0), new CGPoint(-10.0, 5.0), new CGPoint(0.0, -5.0), new CGPoint(10.0, 5.0), new CGPoint(20.0, -5.0), new CGPoint(30.0, 5.0), new CGPoint(40.0, -5.0), new CGPoint(50.0, 5.0), new CGPoint(60.0, 0.0)], false, false)]);
     public static readonly SymbolKind groupeFroid = new("groupeFroid", "Groupe froid, refroidisseur d'eau", "GF", "Froid",
         new CGSize(34.0, 26.0), [new CGPoint(-16.0, -26.0), new CGPoint(16.0, -26.0)], 35.0, null,
         [Prim.poly([new CGPoint(-34.0, -20.0), new CGPoint(34.0, -20.0), new CGPoint(34.0, 26.0), new CGPoint(-34.0, 26.0)], true, false), Prim.line(new CGPoint(-34.0, 3.0), new CGPoint(34.0, 3.0)), Prim.line(new CGPoint(-16.0, -26.0), new CGPoint(-16.0, -20.0)), Prim.line(new CGPoint(16.0, -26.0), new CGPoint(16.0, -20.0)), Prim.text("EVAP", new CGPoint(0.0, -8.5), 6.0), Prim.text("COND", new CGPoint(0.0, 14.5), 6.0)]);
@@ -210,7 +247,7 @@ public sealed partial class SymbolKind
     public static readonly SymbolKind egout = new("egout", "Évacuation à l'égout", "EG", "Raccords",
         new CGSize(12.0, 16.0), [new CGPoint(0.0, 16.0)], 0.0, null,
         [Prim.line(new CGPoint(0.0, 16.0), new CGPoint(0.0, 6.0)), Prim.poly([new CGPoint(-8.0, 6.0), new CGPoint(8.0, 6.0), new CGPoint(2.0, -2.0), new CGPoint(2.0, -10.0), new CGPoint(-2.0, -10.0), new CGPoint(-2.0, -2.0)], true, false), Prim.line(new CGPoint(-8.0, -14.0), new CGPoint(8.0, -14.0))]);
-    public static readonly List<SymbolKind> allCases = [vanne, vanneTA, vanne3V, vanne2VMot, clapet, filtre, detendeurPression, soupape, vase, purgeur, manometre, thermometre, sonde, debitmetre, groupeSecu, disconnecteur, pompe, chaudiere, pac, ballon, echangeur, radiateur, plancher, capteurSolaire, bouteilleMelange, mitigeur, puisage, eauFroide, compresseur, condenseur, evaporateur, detendeurFrigo, deshydrateur, voyant, reservoirLiquide, pressostat, electrovanne, separateurHuile, regulateur, aquastat, vanneNF, robinetThermo, teReglage, soupapeDiff, desembouer, compteurCalo, nourrice, ballonTampon, batterieChaude, batterieFroide, groupeFroid, vannePapillon, manchette, compteurEau, sondePression, flowSwitch, noeud, pompeDouble, chaudiereBois, chaudiereVapeur, bache, detendeurVapeur, purgeurVapeur, potPurge, pompeRelevage, soupapeThermique, egout, caissonCTA];
+    public static readonly List<SymbolKind> allCases = [vanne, vanneTA, vanne3V, vanne2VMot, clapet, filtre, detendeurPression, soupape, vase, purgeur, manometre, thermometre, sonde, debitmetre, groupeSecu, disconnecteur, pompe, chaudiere, pac, ballon, echangeur, radiateur, plancher, capteurSolaire, bouteilleMelange, mitigeur, puisage, eauFroide, compresseur, condenseur, evaporateur, detendeurFrigo, deshydrateur, voyant, reservoirLiquide, pressostat, electrovanne, separateurHuile, regulateur, aquastat, vanneNF, robinetThermo, teReglage, soupapeDiff, desembouer, compteurCalo, nourrice, ballonTampon, batterieChaude, batterieFroide, groupeFroid, vannePapillon, manchette, compteurEau, sondePression, flowSwitch, noeud, pompeDouble, chaudiereBois, chaudiereVapeur, bache, detendeurVapeur, purgeurVapeur, potPurge, pompeRelevage, soupapeThermique, egout, caissonCTA, detendeurThermo, detendeurElec, evaporateurPlafonnier, evaporateurDoubleFlux, enceinte, resistance, soupapeEquilibrage, alarmePersonne, rechauffageSol];
 }
 
 public sealed partial class PipeRole

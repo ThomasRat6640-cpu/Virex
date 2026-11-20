@@ -137,4 +137,106 @@ public class FroidTests
         s.pipes.Add(new SchemaPipe(autre, 0, v.id, 0, "Ta", PipeRole.liquide)); s.pipes.Add(new SchemaPipe(v.id, 1, ev.id, amont.from == ev.id ? amont.fromPort : amont.toPort, "Tb", PipeRole.liquide));
         Assert.Contains(VerificateurFroid.verifier(s), x => x.Regle == "FR-LIQUIDE-EMPRISONNE" && x.Niveau == Niveau.Avertissement);
     }
+
+    static (Schema s, FicheFroid f) DxFiche(string nom) { var txt = Fiche(nom); var (s, _) = generer(txt); return (s, FicheFroid.depuisTexte(Assistant.norm(System.Text.RegularExpressions.Regex.Replace(txt, @"(?<![\w])-\s?(\d)", "moins$1")))); }
+
+    /// Les fiches à détente directe sont dessinées (groupe, postes, enceintes), sans erreur certaine, propres.
+    [Theory]
+    [InlineData("f01-chambre-positive-dx-pump-down")]
+    [InlineData("f02-chambre-negative-detendeur-electronique")]
+    [InlineData("f03-positive-negative-sas-deux-compresseurs")]
+    [InlineData("f05-salle-de-travail-double-flux")]
+    [InlineData("f14-chambre-positive-a2l")]
+    public void FichesDxDessinees(string nom)
+    {
+        var (s, f) = DxFiche(nom);
+        Assert.Contains(s.items, i => i.kind == SymbolKind.compresseur);
+        Assert.Equal(f.enceintes.Count, s.items.Count(i => i.kind == SymbolKind.enceinte));
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Niveau == Niveau.ErreurCertaine);
+        var p = Virex.Core.Hydro.Dessin.mesurer(s);
+        Assert.Equal(0, p.diagonales); Assert.Equal(0, p.chevauchements); Assert.Equal(0, p.textesChevauches); Assert.Equal(0, p.textesSurTrait);
+        Assert.Equal(0, p.tuyauxSurOrgane); Assert.Equal(0, p.croisementsSurPiquage); Assert.Equal(0, p.reperesDoubles);
+        Assert.True(p.regulationSurTuyau <= 1, $"{nom} : {p.regulationSurTuyau}");
+    }
+
+    [Fact]
+    public void FicheDepuisTexte()
+    {
+        var f = FicheFroid.depuisTexte(Assistant.norm("Un groupe au R449A pour trois enceintes : chambre positive +2 °C 4 kW, chambre négative moins20 °C 5 kW, sas +8 °C 2 kW, détendeurs thermostatiques, pump-down, charge 4,5 kg, local de 30 m3"));
+        Assert.Equal(3, f.enceintes.Count);
+        Assert.Equal(-20, f.enceintes[1].temperature);
+        Assert.Equal(TypeEnceinte.sas, f.enceintes[2].type);
+        Assert.Equal(11, f.kW);
+        Assert.True(f.pumpDown); Assert.Equal(4.5, f.chargeKg); Assert.Equal(30, f.volumeLocalM3);
+        Assert.Equal(Detente.thermostatique, f.detente);
+    }
+
+    [Fact]
+    public void DxBulbe()
+    {
+        var (s, f) = DxFiche("f01-chambre-positive-dx-pump-down");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-DX-BULBE");
+        // Piège : le bulbe déplacé sur le rail d'aspiration, loin de l'évaporateur
+        var dt = s.items.First(i => i.kind == SymbolKind.detendeurThermo);
+        var cap = s.pipes.First(p => p.role == PipeRole.signal && (p.from == dt.id || p.to == dt.id) && (p.fromPort == 2 || p.toPort == 2));
+        var loin = s.items.First(i => i.kind == SymbolKind.noeud && Math.Abs(i.y - 170) < 1);
+        if (cap.from == dt.id) cap.to = loin.id; else cap.from = loin.id;
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-DX-BULBE" && x.Niveau == Niveau.ErreurCertaine);
+    }
+
+    [Fact]
+    public void DxEgalisation()
+    {
+        var (s, f) = DxFiche("f01-chambre-positive-dx-pump-down");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-DX-EGALISATION");
+        // Piège : l'égalisation raccordée sur le rail d'aspiration, pas juste après le bulbe
+        var dt = s.items.First(i => i.kind == SymbolKind.detendeurThermo);
+        var eg = s.pipes.First(p => p.label == "Égalisation");
+        var loin = s.items.First(i => i.kind == SymbolKind.noeud && Math.Abs(i.y - 170) < 1);
+        if (eg.from == dt.id) eg.to = loin.id; else eg.from = loin.id;
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-DX-EGALISATION");
+    }
+
+    [Fact]
+    public void EevFiltreCapteurs()
+    {
+        var (s, f) = DxFiche("f02-chambre-negative-detendeur-electronique");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-EEV-FILTRE-CAPTEURS");
+        foreach (var k in new[] { SymbolKind.sondePression }) s.items.RemoveAll(i => i.kind == k);
+        s.pipes.RemoveAll(p => s.item(p.from) == null || s.item(p.to) == null);
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-EEV-FILTRE-CAPTEURS" && x.Message.Contains("pression"));
+    }
+
+    [Fact]
+    public void ChambreSondes()
+    {
+        var (s, f) = DxFiche("f01-chambre-positive-dx-pump-down");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-CH-SONDES");
+        // Piège (AKO) : la sonde d'ambiance posée contre l'évaporateur, plus aucune sonde dans le volume
+        var sa = s.items.First(i => i.label == "SA1"); var ev = s.items.First(i => i.kind == SymbolKind.evaporateurPlafonnier);
+        sa.x = ev.x + 40; sa.y = ev.y;
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-CH-SONDES" && x.Message.Contains("ambiance"));
+        s.items.RemoveAll(i => i.label.StartsWith("SD"));
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-CH-SONDES" && x.Message.Contains("dégivrage"));
+    }
+
+    [Fact]
+    public void NegativeEquilibrageSol()
+    {
+        var (s, f) = DxFiche("f02-chambre-negative-detendeur-electronique");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-NEG-EQUILIBRAGE-SOL");
+        s.items.RemoveAll(i => i.kind == SymbolKind.rechauffageSol || i.label.StartsWith("RSE"));
+        s.pipes.RemoveAll(p => s.item(p.from) == null || s.item(p.to) == null);
+        var v = VerificateurFroid.verifier(s, f).Where(x => x.Regle == "FR-NEG-EQUILIBRAGE-SOL").ToList();
+        Assert.Contains(v, x => x.Message.Contains("sol")); Assert.Contains(v, x => x.Message.Contains("non chauffée"));
+    }
+
+    [Fact]
+    public void AlarmePersonne()
+    {
+        var (s, f) = DxFiche("f01-chambre-positive-dx-pump-down");
+        Assert.DoesNotContain(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-ALARME-PERSONNE");
+        s.items.RemoveAll(i => i.kind == SymbolKind.alarmePersonne);
+        Assert.Contains(VerificateurFroid.verifier(s, f), x => x.Regle == "FR-ALARME-PERSONNE" && x.Message.Contains("à vérifier"));
+    }
 }

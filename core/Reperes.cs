@@ -60,7 +60,13 @@ public static class Reperes
             var pts = SchemaGeo.route(s, p);
             for (int k = 0; k + 1 < pts.Count; k++) segs.Add((pts[k], pts[k + 1]));
         }
-        var symboles = s.items.Where(i => i.kind != SymbolKind.noeud).Select(i => (i.id, r: boiteSymbole(i))).ToList();   // le caisson aussi : aucun repère étranger dedans
+        var symboles = s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.enceinte).Select(i => (i.id, r: boiteSymbole(i))).ToList();   // le caisson aussi : aucun repère étranger dedans
+        // Enceinte froide : les repères de ce qu'elle contient restent dedans ; seules ses parois sont un obstacle
+        foreach (var en in s.items.Where(i => i.kind == SymbolKind.enceinte))
+        {
+            var ex = SchemaGeo.extent(en); var (x0, x1, y0, y1) = (en.x - ex.width, en.x + ex.width, en.y - ex.height, en.y + ex.height);
+            segs.AddRange([(new CGPoint(x0, y0), new CGPoint(x1, y0)), (new CGPoint(x1, y0), new CGPoint(x1, y1)), (new CGPoint(x1, y1), new CGPoint(x0, y1)), (new CGPoint(x0, y1), new CGPoint(x0, y0))]);
+        }
         var poses = new List<CGRect>();
         foreach (var it in s.items) { it.repereX = null; it.repereY = null; }
         var ordre = s.items.Where(i => i.kind != SymbolKind.noeud && i.label.Trim() != "")
@@ -129,7 +135,7 @@ public static class Reperes
     {
         var segs = new List<(SchemaPipe p, CGPoint a, CGPoint z)>();
         foreach (var p in s.pipes) { var pts = SchemaGeo.route(s, p); for (int k = 0; k + 1 < pts.Count; k++) segs.Add((p, pts[k], pts[k + 1])); }
-        var obstacles = s.items.Select(boite).Where(r => r != null).Select(r => r!.Value).Concat(s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.caissonCTA).Select(boiteSymbole)).ToList();
+        var obstacles = s.items.Select(boite).Where(r => r != null).Select(r => r!.Value).Concat(s.items.Where(i => i.kind != SymbolKind.noeud && i.kind != SymbolKind.caissonCTA && i.kind != SymbolKind.enceinte).Select(boiteSymbole)).ToList();
         var poses = new List<CGRect>();
         foreach (var p in s.pipes)
         {

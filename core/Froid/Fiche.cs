@@ -68,6 +68,45 @@ public sealed class FicheFroid
         return f;
     }
 
+    /// Fiche depuis un texte (normalisé) : enceintes avec leur température et leur puissance, détente, dégivrage, pump-down, charge,
+    /// volume du local. Ce qui n'est pas écrit reste non dit.
+    public static FicheFroid depuisTexte(string t)
+    {
+        var f = new FicheFroid();
+        var fl = Fluides.dansTexte(t); f.fluide = fl?.Id; if (fl == null) f.fluideInconnu = Fluides.codeDansTexte(t);
+        double? nb(string s) => double.TryParse(s.Replace(",", "."), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null;
+        // Les enceintes : un segment par enceinte (séparés par virgules, points-virgules, « et »)
+        foreach (var seg in System.Text.RegularExpressions.Regex.Split(t, @"[,;:]| et "))
+        {
+            // une enceinte : un segment qui la nomme (chambre, salle, sas en tête) ou qui donne sa température
+            var aTemp = System.Text.RegularExpressions.Regex.IsMatch(seg, @"\d\s?(?:°|deg)");
+            if (!(seg.Contains("chambre") || seg.Contains("salle de travail") || seg.TrimStart().StartsWith("sas") || aTemp)) continue;
+            TypeEnceinte? ty = seg.Contains("negative") ? TypeEnceinte.negative : seg.Contains("positive") ? TypeEnceinte.positive : seg.Contains(" sas") || seg.StartsWith("sas") ? TypeEnceinte.sas
+                : seg.Contains("salle de travail") ? TypeEnceinte.salleTravail : seg.Contains("atmosphere controlee") ? TypeEnceinte.atmosphereControlee : seg.Contains("chambre froide") ? TypeEnceinte.nonDit : null;
+            if (ty == null) continue;
+            var e = new Enceinte { type = ty.Value, nom = seg.Trim() };
+            var mt = System.Text.RegularExpressions.Regex.Match(seg, @"(moins|[+-])?\s?(\d+(?:[.,]\d+)?)\s?(?:°|deg)");
+            if (mt.Success) e.temperature = (mt.Groups[1].Value is "moins" or "-" ? -1 : 1) * nb(mt.Groups[2].Value);
+            var mk = System.Text.RegularExpressions.Regex.Match(seg, @"(\d+(?:[.,]\d+)?)\s?kw");
+            if (mk.Success) e.kW = nb(mk.Groups[1].Value);
+            if (seg.Contains("deux evaporateurs") || seg.Contains("2 evaporateurs")) e.evaporateurs = 2;
+            f.enceintes.Add(e);
+        }
+        if (t.Contains("deux evaporateurs") || t.Contains("2 evaporateurs")) foreach (var e in f.enceintes.Where(e => e.evaporateurs == 1).Take(1)) e.evaporateurs = 2;
+        if (f.enceintes.Count == 1 && f.enceintes[0].kW == null && System.Text.RegularExpressions.Regex.Match(t, @"(\d+(?:[.,]\d+)?)\s?kw") is { Success: true } m1) f.enceintes[0].kW = nb(m1.Groups[1].Value);
+        f.detente = t.Contains("electronique") ? Detente.electronique : t.Contains("thermostatique") ? Detente.thermostatique : Detente.nonDit;
+        f.degivrage = t.Contains("gaz chauds") ? Degivrage.gazChauds : t.Contains("degivrage electrique") || t.Contains("resistances") ? Degivrage.electrique
+            : t.Contains("degivrage naturel") || t.Contains("par arret") || t.Contains("degivrage par air") ? Degivrage.naturel : Degivrage.nonDit;
+        f.pumpDown = t.Contains("pump down") || t.Contains("pump-down") ? true : null;
+        f.condensation = t.Contains("evaporatif") ? Condensation.evaporatif : t.Contains("gas cooler") ? Condensation.gasCooler : t.Contains("a air") || t.Contains("air ") && t.Contains("condens") ? Condensation.air : Condensation.nonDit;
+        if (t.Contains("groupe de condensation")) f.architecture = Architecture.groupeCondensation;
+        else if (t.Contains("centrale")) f.architecture = Architecture.centrale;
+        if (System.Text.RegularExpressions.Regex.Match(t, @"(\d+(?:[.,]\d+)?)\s?kg") is { Success: true } mc) f.chargeKg = nb(mc.Groups[1].Value);
+        if (System.Text.RegularExpressions.Regex.Match(t, @"(\d+(?:[.,]\d+)?)\s?m(?:3|³)") is { Success: true } mv) f.volumeLocalM3 = nb(mv.Groups[1].Value);
+        var tot = f.enceintes.Where(e => e.kW != null).Sum(e => e.kW!.Value); if (f.enceintes.Count > 0 && f.enceintes.All(e => e.kW != null)) f.kW = tot;
+        return f;
+    }
+
     /// Ce qui n'est pas dit, pour la compréhension.
     public List<string> nonDits()
     {

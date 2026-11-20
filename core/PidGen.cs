@@ -130,9 +130,7 @@ public static partial class PidGen
                 c.frigo = true; c.froid = lf;
                 c.puissance = valeur(["kw"]); c.puissanceDonnee = c.puissance != null;
                 var pTxt = c.puissance is double pk ? $"{Fmt.n(pk, 1)} kW" : "puissance à calculer (bilan frigorifique)";
-                c.lignes = lf.Reconnu
-                    ? [$"Circuit frigorifique à détente directe, {pTxt} : compresseur, pressostat HP, séparateur d'huile, condenseur, réservoir, déshydrateur, voyant, électrovanne, détendeur, évaporateur, pressostat BP, sonde de surchauffe", Froid.Demande.ligneFluide(lf)]
-                    : [Froid.Demande.ligneFluide(lf)];
+                c.lignes = [Froid.Demande.ligneFluide(lf)];
                 if (!lf.Reconnu) c.questions.Add(Froid.Demande.nonReconnu(lf));
                 if (lf.Fluide is { } ff && Froid.Fluides.remarque(ff) is { } rq) c.hypotheses.Add(rq);
                 if (c.puissance == null) c.hypotheses.Add("Puissance frigorifique non donnée : à calculer avec le bilan de la chambre (calculateur « Chambre froide ») ; ni débit ni diamètre sans elle.");
@@ -489,7 +487,8 @@ public static partial class PidGen
                 b.s.kind = SchemaKind.frigorifique;
                 // Plus aucun fluide par défaut : fluide reconnu, sinon chaîne vide (« fluide à préciser »)
                 b.s.fluide = c.froid?.Fluide?.Id ?? "";
-                if (c.froid?.Reconnu == true) frigo(b, c);
+                // Groupe de condensation et postes à détente directe (core/Froid/Briques/Dx.cs)
+                if (c.froid?.Reconnu == true) b.s = Froid.BriqueDx.dessiner(Froid.FicheFroid.depuisTexte(Assistant.norm(System.Text.RegularExpressions.Regex.Replace(texte, @"(?<![\w])-\s?(\d)", "moins$1"))), b.s.name, c).Item1;
             } else if (c.production == Production.groupeFroid) {
                 b.s.fluide = "mpg30";
                 b.s.temperature = 9;
@@ -782,7 +781,7 @@ public static partial class PidGen
                         else if (h && wv && w.a.x > Math.Min(u.x, v.x) + 1 && w.a.x < Math.Max(u.x, v.x) - 1 && u.y > Math.Min(w.a.y, w.z.y) + 1 && u.y < Math.Max(w.a.y, w.z.y) - 1) g += 1;
                         else if (!h && wh && w.a.y > Math.Min(u.y, v.y) + 1 && w.a.y < Math.Max(u.y, v.y) - 1 && u.x > Math.Min(w.a.x, w.z.x) + 1 && u.x < Math.Max(w.a.x, w.z.x) - 1) g += 1;
                     }
-                    foreach (var o in b.s.items.Where(o => o.kind != SymbolKind.noeud && o.kind != SymbolKind.caissonCTA && o.id != a.id && o.id != z.id)) {
+                    foreach (var o in b.s.items.Where(o => o.kind != SymbolKind.noeud && o.kind != SymbolKind.caissonCTA && o.kind != SymbolKind.enceinte && o.id != a.id && o.id != z.id)) {
                         var e = SchemaGeo.extent(o);
                         if (coupeRect(o.x - e.width + 2, o.x + e.width - 2, o.y - e.height + 2, o.y + e.height - 2, [(u, v)])) g += 10;
                     }

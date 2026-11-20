@@ -31,15 +31,12 @@ public static class Demande
         if (fluide?.Famille == Famille.CO2) manque.Add("CO2");
         if (a(t, "cascade")) manque.Add("cascade");
         if (a(t, "transcritique", "booster", "flash gas", "compression parallele", "ejecteur")) manque.Add("CO2 transcritique, booster");
-        if (a(t, "centrale", "meubles", "multi compresseurs", "deux compresseurs", "2 compresseurs", "quatre compresseurs", "4 compresseurs")) manque.Add("centrale ou plusieurs compresseurs");
+        if (a(t, "centrale", "meubles", "multi compresseurs", "quatre compresseurs", "4 compresseurs")) manque.Add("centrale multi-compresseurs");
         if (a(t, "tunnel", "surgelation", "entrepot", "spirale", "plaques")) manque.Add("tunnel ou entrepôt");
         if (a(t, "thermosiphon", "pompe", "noye", "bouteille bp", "bouteille separatrice")) manque.Add("évaporateurs noyés ou pompés");
         if (a(t, "atmosphere controlee")) manque.Add("atmosphère contrôlée");
-        if (a(t, "double flux")) manque.Add("évaporateurs double flux");
         if (a(t, "gaz chauds")) manque.Add("dégivrage par gaz chauds");
-        if (a(t, " sas", "trois enceintes", "3 enceintes", "deux evaporateurs", "2 evaporateurs", "trois evaporateurs", "3 evaporateurs", "quatre evaporateurs", "4 evaporateurs", "six evaporateurs", "6 evaporateurs")
-            || (a(t, "positive") && a(t, "negative")))
-            manque.Add("plusieurs enceintes ou évaporateurs");
+        if (a(t, "trois evaporateurs", "3 evaporateurs", "quatre evaporateurs", "4 evaporateurs", "six evaporateurs", "6 evaporateurs")) manque.Add("plus de deux évaporateurs par enceinte");
         if (indirect) manque.Add("froid indirect et détente directe dans la même demande");
         return new(true, false, manque.Count == 0, fluide, code, manque);
     }

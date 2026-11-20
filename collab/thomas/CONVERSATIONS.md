@@ -241,3 +241,15 @@ Résumé des séances, du plus ancien au plus récent.
   préfixe EVAP. Vérificateur de froid branché sur pid.verifier ; Mac : « Contrôle frigorifique », niveau « contrôle impossible » en bleu.
 - Vérifié : 428 tests (25 de froid) ; selftest 65/0 ; hydraulique identique à main ; pid-reference régénérée (préfixe EVAP, compréhension).
 - Suite : PR thomas/froid-dx (symboles, briques DX, pump-down, enceintes, dégivrages électrique et air ; f01 à f05, f14).
+
+## 20/11/2026 — Froid, B3/B5 détente directe (branche thomas/froid-dx)
+- Fait : 9 symboles (détendeurs thermostatique et électronique, évaporateurs plafonnier et double flux raccordés par le dessous, enceinte,
+  résistance, soupape d'équilibrage, alarme personne enfermée, réchauffage de sol) ; raccord de commande du compresseur ; fiche de froid
+  lue depuis un texte (enceintes, températures signées, puissances, détente, dégivrage, pump-down, charge, volume) ; brique DX
+  (HP en haut, BP en bas, rails liquide et aspiration, chandelles par le dessous, enceinte en cadre, accessoires des négatives, sondes,
+  régulateur par enceinte, pump-down) ; 6 règles DX et chambres froides (Danfoss Fitters Notes 10-2006 p. 6 et 8-9 ; Carel E2V-C ;
+  AKO 3516524A33 Ed. 01 ; Énergie Plus ; alarme « seuil à vérifier »).
+- Dessinées : f01, f02, f03, f05, f14 (propreté 0, 1 liaison de régulation sur f02). Restent non reconnues : f04 (centrale, prochaine
+  PR), f06, f07b, f08 à f12 (PR NH3, CO2, tunnels).
+- Vérifié : 440 tests ; selftest 65/0 ; hydraulique identique à main ; pid-reference régénérée (77 symboles).
+- À trancher : porte chauffée des négatives (aucune source relue ne la confirme) ; seuil de l'alarme personne enfermée.

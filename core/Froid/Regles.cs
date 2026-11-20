@@ -38,8 +38,33 @@ public static class ReglesFroid
             "La charge rapportée au volume du local fixe les mesures de sécurité (ventilation, détection avec vannes d'isolement) ; sans charge ni volume, la limite n'est pas vérifiable.",
             Hydro.Nature.Controle, Niveau.ControleImpossible, NatureSource.Fabricant, null, null, tousEtats,
             "Tecumseh, charge des fluides A2L (©2020) p. 16 ; valeurs QLMV et QLAV données pour R455A et R454C seulement", "FroidTests.ChargeA2L"),
+        new("FR-DX-BULBE", SousDomaine.DxCommercial, "détendeur thermostatique",
+            "Le bulbe se fixe sur l'aspiration juste après l'évaporateur : jamais après un échangeur, sur un collecteur ou loin de l'évaporateur.",
+            Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Fabricant, null, Froid.Architecture.detenteDirecte, [Phase.Production],
+            danfossFn + " p. 8-9", "FroidTests.DxBulbe"),
+        new("FR-DX-EGALISATION", SousDomaine.DxCommercial, "détendeur thermostatique à égalisation externe",
+            "L'égalisation externe se raccorde sur l'aspiration juste après le bulbe (obligatoire avec un distributeur de liquide).",
+            Hydro.Nature.Controle, Niveau.ErreurCertaine, NatureSource.Fabricant, null, Froid.Architecture.detenteDirecte, [Phase.Production],
+            danfossFn + " p. 6 et 8", "FroidTests.DxEgalisation"),
+        new("FR-EEV-FILTRE-CAPTEURS", SousDomaine.DxCommercial, "détendeur électronique (règle de ce modèle de vanne)",
+            "Détendeur électronique : un filtre mécanique en amont ; capteurs de température et de pression juste après l'évaporateur, avant toute vanne ou échangeur.",
+            Hydro.Nature.Controle, Niveau.Avertissement, NatureSource.Fabricant, null, Froid.Architecture.detenteDirecte, [Phase.Production],
+            "Carel, détendeur électronique E2V-C, notice +050000342 version 1.14, p. 1 (règle liée à ce modèle)", "FroidTests.EevFiltreCapteurs"),
+        new("FR-CH-SONDES", SousDomaine.ChambresFroides, "chambre froide avec régulateur",
+            "Chaque évaporateur a sa sonde de dégivrage, placée dans l'évaporateur ; la sonde d'ambiance est dans le volume de la chambre, pas sur l'évaporateur.",
+            Hydro.Nature.Controle, Niveau.Avertissement, NatureSource.Fabricant, null, null, [Phase.Production, Phase.DegivrageChauffe],
+            "AKO, bonnes pratiques et incidents, 3516524A33 Ed. 01 (2022) p. 1-2", "FroidTests.ChambreSondes"),
+        new("FR-NEG-EQUILIBRAGE-SOL", SousDomaine.ChambresFroides, "chambre froide négative",
+            "Chambre négative : soupape d'équilibrage de pression chauffée (pour qu'elle ne gèle pas) et réchauffage du sol (contre le gel du sol).",
+            Hydro.Nature.Controle, Niveau.Avertissement, NatureSource.Recommandation, null, null, [Phase.Production],
+            "Énergie Plus, « Choisir l'enveloppe de la chambre froide » (article de 2007, note de mise à jour de juin 2026), parties sol et porte", "FroidTests.NegativeEquilibrageSol"),
+        new("FR-ALARME-PERSONNE", SousDomaine.ChambresFroides, "chambre où une personne peut entrer",
+            "Une alarme « personne enfermée » équipe la chambre ; seuil (taille, température) à vérifier : aucun texte relu ne le fixe.",
+            Hydro.Nature.Controle, Niveau.Avertissement, NatureSource.Recommandation, null, null, [Phase.Production],
+            "prompt de Thomas B6 (affirmation de fabricant, seuil non confirmé par un texte : à vérifier)", "FroidTests.AlarmePersonne"),
     ];
 
+    const string danfossFn = "Danfoss, Fitters Notes, DKRCC.PF.000.G1.02 (10-2006)";
     public static List<RegleFroid> toutes => liste;
     public static RegleFroid get(string id) => liste.First(r => r.Id == id);
 
