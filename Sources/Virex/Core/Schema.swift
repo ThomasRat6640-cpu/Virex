@@ -36,6 +36,7 @@ enum SymbolKind: String, Codable, CaseIterable, Identifiable {
     case vannePapillon, manchette, compteurEau, sondePression, flowSwitch
     case noeud
     case pompeDouble, chaudiereBois, chaudiereVapeur, bache, detendeurVapeur, purgeurVapeur, potPurge, pompeRelevage, soupapeThermique, egout
+    case caissonCTA
 
     var id: String { rawValue }
 
@@ -156,6 +157,10 @@ struct SchemaPipe: Codable, Identifiable, Equatable {
     var indice: Bool = true
     /// Pli horizontal : x du segment vertical (nil = milieu).
     var bendX: Double? = nil
+    /// Étiquette posée par le cœur (Reperes.placerTroncons) : centre et texte ; nil = pas de place, pas d'étiquette.
+    var etiquetteX: Double? = nil
+    var etiquetteY: Double? = nil
+    var etiquette: String? = nil
 }
 
 struct Schema: Codable, Identifiable, Equatable {
@@ -167,6 +172,8 @@ struct Schema: Codable, Identifiable, Equatable {
     var fluide: String = "eau"           // eau, mpg30, mpg40 ; frigo : r32, r410a, r134a, r290, r744
     var temperature: Double = 60
     var created = Date()
+    /// Lignes de la nomenclature, regroupées par le cœur (Reperes.nomenclature).
+    var nomenclature: [String] = []
 
     func item(_ id: UUID) -> SchemaItem? { items.first { $0.id == id } }
 
@@ -225,7 +232,7 @@ enum SchemaGeo {
     }
     /// Nomenclature de la planche (détails renvoyés par le cœur) : colonne à droite du dessin.
     static func nomenclature(_ s: Schema) -> (lignes: [String], cadre: CGRect)? {
-        let l = s.items.filter { $0.nomenclature && $0.kind != .noeud }.map { "\($0.label) : \($0.info)" }.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        let l = !s.nomenclature.isEmpty ? s.nomenclature : s.items.filter { $0.nomenclature && $0.kind != .noeud }.map { "\($0.label) : \($0.info)" }.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         guard !l.isEmpty else { return nil }
         let d = dessin(s), w = CGFloat(l.map(\.count).max() ?? 10) * 4.2 + 12, h = CGFloat(l.count + 1) * 11 + 8
         return (l, CGRect(x: d.maxX + 30, y: d.maxY - h, width: w, height: h))
@@ -258,7 +265,7 @@ enum SchemaGeo {
 
 enum SchemaRenderer {
     /// Dessine le schéma ; `world → écran` = translation puis échelle.
-    static func draw(_ s: Schema, in rect: CGRect, origin: CGPoint, scale: CGFloat, selected: UUID? = nil, grid: Bool = false, results: [UUID: PipeResult] = [:]) {
+    static func draw(_ s: Schema, in rect: CGRect, origin: CGPoint, scale: CGFloat, selected: UUID? = nil, grid: Bool = false, results: [UUID: PipeResult] = [:], troncons: Bool = false) {
         NSColor.white.setFill(); rect.fill()
         func T(_ q: CGPoint) -> CGPoint { CGPoint(x: rect.minX + (q.x - origin.x) * scale, y: rect.minY + (q.y - origin.y) * scale) }
         if grid {
@@ -311,12 +318,9 @@ enum SchemaRenderer {
                 let tip = CGPoint(x: mid.x + cos(ang) * hd * 0.6, y: mid.y + sin(ang) * hd * 0.6)
                 Sk.path([tip, CGPoint(x: tip.x - hd * cos(ang - 0.4), y: tip.y - hd * sin(ang - 0.4)), CGPoint(x: tip.x - hd * cos(ang + 0.4), y: tip.y - hd * sin(ang + 0.4))], close: true, fill: pp.role.color, stroke: nil)
             }
-            if len > 34 * scale {
-                var txt = pp.label
-                if !results.isEmpty, len > 90 * scale { txt += " · \(pp.dn)" }
-                let vertical = abs(a.x - b.x) < 0.5
-                let at = vertical ? CGPoint(x: mid.x + 5, y: mid.y - 12 * scale) : CGPoint(x: mid.x + 14 * scale, y: mid.y + 3)
-                Sk.text(txt, at, size: 6.5 * max(scale, 0.7), color: Sk.ink, h: vertical ? .left : .left, bg: NSColor(calibratedWhite: 1, alpha: 0.85))
+            // Étiquette du tronçon : là où le cœur l'a posée (place libre), seulement si l'option est demandée
+            if troncons, let ex = pp.etiquetteX, let ey = pp.etiquetteY, let txt = pp.etiquette {
+                Sk.text(txt, T(CGPoint(x: ex, y: ey)), size: 6 * max(scale, 0.7), color: Sk.ink, h: .center, v: .middle, bg: NSColor(calibratedWhite: 1, alpha: 0.85))
             }
         }
         // Symboles
@@ -452,7 +456,7 @@ enum SchemaRenderer {
             defer { if couche { NSGraphicsContext.restoreGraphicsState() } }
             let r = cartouche ? drawCartouche(s, in: page) : page
             let sc = min(r.width / b.width, r.height / b.height)
-            draw(s, in: r, origin: CGPoint(x: b.midX - r.width / 2 / sc, y: b.midY - r.height / 2 / sc), scale: sc, results: results)
+            draw(s, in: r, origin: CGPoint(x: b.midX - r.width / 2 / sc, y: b.midY - r.height / 2 / sc), scale: sc, results: results, troncons: true)
         }
     }
 }
@@ -462,7 +466,7 @@ enum SchemaRenderer {
 // MARK: - Lecture tolérante (anciens schémas enregistrés)
 
 extension SchemaPipe {
-    enum CodingKeys: String, CodingKey { case id, from, fromPort, to, toPort, label, role, materiau, dn, longueur, puissance, deltaT, debitManuel, coudes, tesPassage, tesDerivation, vannes, zetaAutre, indice, bendX }
+    enum CodingKeys: String, CodingKey { case id, from, fromPort, to, toPort, label, role, materiau, dn, longueur, puissance, deltaT, debitManuel, coudes, tesPassage, tesDerivation, vannes, zetaAutre, indice, bendX, etiquetteX, etiquetteY, etiquette }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
@@ -483,11 +487,14 @@ extension SchemaPipe {
         zetaAutre = try c.decodeIfPresent(Double.self, forKey: .zetaAutre) ?? 0
         indice = try c.decodeIfPresent(Bool.self, forKey: .indice) ?? false
         bendX = try c.decodeIfPresent(Double.self, forKey: .bendX)
+        etiquetteX = try c.decodeIfPresent(Double.self, forKey: .etiquetteX)
+        etiquetteY = try c.decodeIfPresent(Double.self, forKey: .etiquetteY)
+        etiquette = try c.decodeIfPresent(String.self, forKey: .etiquette)
     }
 }
 
 extension Schema {
-    enum CodingKeys: String, CodingKey { case id, name, kind, items, pipes, fluide, temperature, created }
+    enum CodingKeys: String, CodingKey { case id, name, kind, items, pipes, fluide, temperature, created, nomenclature }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
@@ -498,5 +505,6 @@ extension Schema {
         fluide = try c.decodeIfPresent(String.self, forKey: .fluide) ?? "eau"
         temperature = try c.decodeIfPresent(Double.self, forKey: .temperature) ?? 60
         created = try c.decodeIfPresent(Date.self, forKey: .created) ?? Date()
+        nomenclature = (try? c.decodeIfPresent([String].self, forKey: .nomenclature)) ?? []
     }
 }

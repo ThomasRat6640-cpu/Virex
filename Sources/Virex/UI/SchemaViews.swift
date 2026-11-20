@@ -198,6 +198,8 @@ struct SchemaEditorView: View {
     @State private var tool: EditTool = .selection
     @State private var role: PipeRole = .aller
     @State private var pipeStart: (UUID, Int)?
+    /// Numéros de tronçons sur le plan de travail (non par défaut ; toujours sur le plan PDF et DXF).
+    @AppStorage("afficherTroncons") private var afficherTroncons = false
     @State private var zoom: CGFloat = 0.9
     @State private var drag: (id: UUID, dx: Double, dy: Double, isBend: Bool)?
     @State private var showNote = false
@@ -303,6 +305,7 @@ struct SchemaEditorView: View {
             Picker("", selection: $tool) { ForEach(EditTool.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                 .pickerStyle(.segmented).frame(width: 190).labelsHidden()
                 .onChange(of: tool) { pipeStart = nil; if tool == .tuyau { placing = nil } }
+            Toggle("Numéros de tronçons", isOn: $afficherTroncons).toggleStyle(.checkbox)
             if tool == .tuyau {
                 Picker("Type", selection: $role) { ForEach(PipeRole.pour(store.schemas[i].kind), id: \.self) { Text($0.rawValue).tag($0) } }.frame(width: 230)
                 Text(pipeStart == nil ? "Cliquez sur le premier élément" : "Cliquez sur le second élément").font(.callout).foregroundStyle(.secondary)
@@ -345,7 +348,7 @@ struct SchemaEditorView: View {
     private func canvas(_ i: Int, _ s: Schema, _ res: SchemaResults) -> some View {
         let size = CGSize(width: world.width * zoom, height: world.height * zoom)
         let img = NSImage(size: size, flipped: false) { r in
-            SchemaRenderer.draw(s, in: r, origin: world.origin, scale: zoom, selected: selected, grid: true, results: res.pipes)
+            SchemaRenderer.draw(s, in: r, origin: world.origin, scale: zoom, selected: selected, grid: true, results: res.pipes, troncons: afficherTroncons)
             if let (id, port) = pipeStart, let it = s.item(id) {
                 let q = SchemaGeo.port(it, port)
                 Sk.circle(CGPoint(x: (q.x - world.minX) * zoom, y: (q.y - world.minY) * zoom), r: 6, fill: NSColor.systemGreen.withAlphaComponent(0.5), stroke: .systemGreen)
