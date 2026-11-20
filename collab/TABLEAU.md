@@ -11,7 +11,7 @@
 | Thomas | Refonte du froid : socle, DX, centrale, NH3, CO2, indirect et tunnels, savoir de l'IA (PR 42 à 47, 49) | thomas/froid-* | fait |
 | Libre (Enzo ou Ethan) | Windows : afficher le froid (nouveaux symboles, rôle huile, constats à trois niveaux) — annonce 2026-11-20-froid | <prénom>/windows-froid | à prendre |
 | Libre (Enzo ou Ethan) | Windows : mise à jour de la semaine (nom, logo, mise en commun, IA, hydraulique) | <prénom>/windows-semaine, issue 28 | à prendre |
-| Enzo | Mettre son poste à jour vers Virex (section « Mettre son poste à jour » de CLAUDE.md) | — | à faire |
+| Enzo | Mettre son poste à jour vers Virex (étapes 1 à 6) | enzo/poste-virex | fait le 20/11 : 267 tests OK ; compile avec la branche d'Ethan, pas encore avec main (copie de l'IA) |
 | Enzo | App Windows : éditeur de schéma P&ID (déplacer, ajouter, supprimer un organe) | à créer | prévu |
 | Ethan | Mettre son poste à jour vers Virex (section « Mettre son poste à jour » de CLAUDE.md) | — | à faire |
 | Ethan | Schémas électriques sur l'app Mac (aujourd'hui seulement sous Windows) | à créer | à discuter |
