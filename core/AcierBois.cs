@@ -140,7 +140,52 @@ public static partial class AcierBoisModules
         public override string summary => "Prédimensionnement d'un portique d'ombrière à poteau unique et poutre en console, sous neige et vent.";
         public override List<string> references => ["NF EN 1991-1-3 et AN France (neige : régions, altitude, μ1)", "NF EN 1991-1-4 et AN France § 7.3 (toitures isolées à un versant, coefficients de force cf, φ = 0)", "NF EN 1993-1-1 (résistance des sections, flambement § 6.3.1)", "NF EN 1990 (combinaisons ELU)"];
         public override List<string> limits => ["Prédimensionnement : poteau encastré en pied, console encastrée en tête, efforts par portique selon l'entraxe", "Ombrière vide en dessous (φ = 0) ; véhicules stationnés → majoration à étudier", "Interaction N-M simplifiée N/(χ Npl) + M/Mpl ≤ 1, sans déversement ; assemblages, platine et fondations non vérifiés", "Flèche en bout de console limitée à L/150 (indicatif)"];
-        public override List<Field> fields => [Field.number("hp", "Hauteur du poteau", unit: "m", 3, min: 1, step: 0.1, group: "Géométrie"), Field.number("lc", "Porte-à-faux de la console", unit: "m", 5, min: 0.5, step: 0.25, group: "Géométrie"), Field.number("e", "Entraxe des portiques", unit: "m", 5, min: 0.5, step: 0.25, group: "Géométrie"), Field.number("pente", "Pente des panneaux", unit: "°", 7, min: 0, max: 30, step: 1, group: "Géométrie"), Field.number("g", "Poids panneaux + pannes", unit: "kN/m²", 0.2, min: 0, step: 0.05, group: "Charges"), Field.choice("neige", "Région de neige", choixNeige, "A2", group: "Charges"), Field.number("alt", "Altitude", unit: "m", 100, min: 0, max: 2000, step: 50, group: "Charges"), Field.choice("vent", "Région de vent", [new Choice("1", "Région 1 — 22 m/s"), new Choice("2", "Région 2 — 24 m/s"), new Choice("3", "Région 3 — 26 m/s"), new Choice("4", "Région 4 — 28 m/s")], "2", group: "Charges"), Field.choice("terrain", "Catégorie de terrain", abTerrains.map(a0 => new Choice(a0.id, a0.label)), "IIIa", group: "Charges"), Field.choice("nuance", "Nuance d'acier", choixNuances, "275", group: "Acier"), ];
+        public override List<Field> fields => [Field.number("hp", "Hauteur du poteau", unit: "m", 3, min: 1, step: 0.1, group: "Géométrie"), Field.number("lc", "Porte-à-faux de la console", unit: "m", 5, min: 0.5, step: 0.25, group: "Géométrie"), Field.number("e", "Entraxe des portiques", unit: "m", 5, min: 0.5, step: 0.25, group: "Géométrie"), Field.number("pente", "Pente des panneaux", unit: "°", 7, min: 0, max: 30, step: 1, group: "Géométrie"), Field.number("g", "Poids panneaux + pannes", unit: "kN/m²", 0.2, min: 0, step: 0.05, group: "Charges"), Field.choice("neige", "Région de neige", choixNeige, "A2", group: "Charges"), Field.number("alt", "Altitude", unit: "m", 100, min: 0, max: 2000, step: 50, group: "Charges"), Field.choice("vent", "Région de vent", [new Choice("1", "Région 1 — 22 m/s"), new Choice("2", "Région 2 — 24 m/s"), new Choice("3", "Région 3 — 26 m/s"), new Choice("4", "Région 4 — 28 m/s")], "2", group: "Charges"), Field.choice("terrain", "Catégorie de terrain", abTerrains.map(a0 => new Choice(a0.id, a0.label)), "IIIa", group: "Charges"), Field.choice("nuance", "Nuance d'acier", choixNuances, "275", group: "Acier"), Field.number("places", "Nombre de places couvertes", unit: "u", 20, min: 1, step: 1, group: "Parking", help: "Places de 2,5 × 5 m côte à côte sous la console ; un portique toutes les deux places avec l'entraxe de 5 m."), .. ChampsPV];
+        /// Champs repris du calculateur photovoltaïque (lieu, orientation, panneaux), pour la production de l'ombrière.
+        /// Places de parking (largeur d'une place, m).
+        public const double LargeurPlace = 2.5;
+
+        /// Panneaux posés sur l'ombrière d'un parking : file de places côte à côte, couverte sur la profondeur de la console.
+        /// Le nombre de panneaux sort de la géométrie (longueur des places × porte-à-faux) ; la production vient du calcul photovoltaïque.
+        public static (int portiques, int colonnes, int rangees, int panneaux) PoseParking(int places, double lc, double e, double pente, double surfacePanneau)
+        {
+            double longueur = places * LargeurPlace;
+            int portiques = (int)Math.Ceiling(longueur / e) + 1;
+            double l = 1.13, h = surfacePanneau / l, jeu = 0.02;
+            double rampant = lc / Math.Cos(pente * Math.PI / 180);
+            int colonnes = Math.Max(0, (int)Math.Floor((longueur + jeu) / (l + jeu)));
+            int rangees = Math.Max(0, (int)Math.Floor((rampant + jeu) / (h + jeu)));
+            return (portiques, colonnes, rangees, colonnes * rangees);
+        }
+
+        static void Parking(Inputs i, CalcResult r, double lc, double e, double pente)
+        {
+            int places = (int)Math.Max(1, Math.Round(i.num("places")));
+            double pu = i.num("pu"), su = i.num("su");
+            if (!(pu > 0 && su > 0)) return;
+            var (portiques, colonnes, rangees, n) = PoseParking(places, lc, e, pente, su);
+            r.keyResults.append(new KeyResult(label: "Places de parking couvertes", value: Fmt.n(places, 0), unit: $"u — {Fmt.n(places * LargeurPlace, 1)} m de long"));
+            r.keyResults.append(new KeyResult(label: "Nombre de portiques", value: Fmt.n(portiques, 0), unit: "u"));
+            r.keyResults.append(new KeyResult(label: "Nombre de panneaux", value: Fmt.n(n, 0), unit: $"u — {colonnes} × {rangees} rangées"));
+            if (n == 0) { r.notes.append("Aucun panneau ne tient sur la console : allonger le porte-à-faux."); return; }
+            // Production : même calcul que le calculateur photovoltaïque (lieu, orientation, inclinaison = pente de l'ombrière)
+            var pv = new EclairageModules.ProductionPV();
+            var v = pv.defaults;
+            foreach (var id in new[] { "dep", "region", "zone", "orient", "pu", "su", "pr" }) if (i.values.TryGetValue(id, out var x)) v[id] = x;
+            v["tilt"] = Value.number(pente);
+            v["pvise"] = Value.number((n - 0.5) * pu / 1000);   // le calcul PV arrondit au panneau supérieur : il retrouve n
+            v["conso"] = Value.number(0);
+            var rp = pv.compute(new Inputs(v, pv.fields));
+            foreach (var label in new[] { "Puissance crête installée", "Production annuelle estimée" })
+                if (rp.keyResults.FirstOrDefault(k => k.label == label) is { } k) r.keyResults.append(new KeyResult(label: label, value: k.value, unit: k.unit, highlight: label.StartsWith("Production")));
+            r.checks.append(rp.checks.FirstOrDefault(c => c.label.StartsWith("Facteur d'orientation")) is { } c ? c : new Check(label: "Production", computed: "—", limit: "", status: Status.info));
+            r.notes.append($"Parking : {places} places de {Fmt.n(LargeurPlace, 1)} m, couvertes par {portiques} portiques ; panneaux en portrait, {colonnes} par rangée et {rangees} rangée(s) sur la console de {Fmt.n(lc, 2)} m.");
+            r.notes.append("Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent).");
+            foreach (var note in rp.notes.Where(t => t.StartsWith("Ensoleillement"))) r.notes.append(note);
+        }
+
+        static List<Field> ChampsPV => new EclairageModules.ProductionPV().fields.Where(f => f.id is "dep" or "region" or "zone" or "orient" or "pu" or "su" or "pr").ToList();
+        public override bool isVisible(Field field, Inputs i) => field.id switch { "zone" => i.str("dep").Length == 0, "region" => i.str("dep").StartsWith("pays:"), _ => true };
         public override CalcResult compute(Inputs i) {
             var hp = i.num("hp");
             var lc = i.num("lc");
@@ -209,6 +254,7 @@ public static partial class AcierBoisModules
             }
             r.steps = [new Step(label: "Neige", formula: "s = μ1 × (sk + Δs)", substituted: $"s = {(Fmt.n(mu1(pente), 2))} × {(Fmt.n(skv, 2))}", result: $"s = {(Fmt.n(s, 2))} kN/m²"), new Step(label: "Vent", formula: "w = cf × qp(z)", substituted: $"z = {(Fmt.n(ztop, 2))} m ; qp = {(Fmt.n(qp, 3))} kN/m² ; cf = +{(Fmt.n(cfPlus, 2))} / {(Fmt.n(cfMoins, 2))}", result: $"w = +{(Fmt.n(wPlus, 2))} / {(Fmt.n(wMoins, 2))} kN/m²"), new Step(label: "Charge ELU descendante", formula: "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)", substituted: $"G = {(Fmt.n(g, 2))} ; S = {(Fmt.n(s, 2))} ; W+ = {(Fmt.n(wPlus, 2))}", result: $"p = {(Fmt.n(pDown, 2))} kN/m² ; soulèvement G + 1,5W− = {(Fmt.n(pUp, 2))} kN/m²"), new Step(label: "Moment d'encastrement de la console", formula: "MEd = (p × e + 1,35 pp) × Lc² / 2", substituted: $"MEd = ({(Fmt.n(pDown, 2))} × {(Fmt.n(e))} + 1,35 × {(Fmt.n(ppPoutre, 2))}) × {(Fmt.n(lc))}² / 2", result: $"MEd = {(Fmt.n(vp.med, 1))} kN·m"), new Step(label: $"Poteau (Lcr = 2 H, χ = {(Fmt.n(vpo.chi, 3))})", formula: "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1", substituted: $"NEd = {(Fmt.n(ned, 1))} kN ; MEd = {(Fmt.n(medPot, 1))} kN·m", result: $"{(Fmt.n(vpo.taux, 2))}"), ];
             r.notes.append($"Puissance PV indicative par portique : {(Fmt.n(surface * 0.21, 1))} kWc (≈ 210 Wc/m²).");
+            Parking(i, r, lc, e, pente);
             return r;
         }
     }

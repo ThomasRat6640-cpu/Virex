@@ -11,12 +11,12 @@ static class TarifsPV
 {
     static Window? fenetre;
     static ScrollViewer? hote;
-    static int panneaux; static double puissance;
+    static int panneaux, portiquesO; static double puissance;
 
     /// Ouvre la fenêtre (ou la ramène devant) avec le nombre de panneaux et la puissance d'un panneau du calcul.
-    public static void Ouvrir(int nb, double puissancePanneau)
+    public static void Ouvrir(int nb, double puissancePanneau, int portiques = 0)
     {
-        panneaux = nb; puissance = puissancePanneau;
+        panneaux = nb; puissance = puissancePanneau; portiquesO = portiques;
         if (fenetre == null)
         {
             hote = new ScrollViewer { Padding = new Thickness(24) };
@@ -30,15 +30,15 @@ static class TarifsPV
     }
 
     /// Le calcul a changé : si la fenêtre est ouverte, elle suit.
-    public static void Suivre(int nb, double puissancePanneau)
+    public static void Suivre(int nb, double puissancePanneau, int portiques = 0)
     {
-        if (fenetre == null || (nb == panneaux && puissancePanneau == puissance)) return;
-        panneaux = nb; puissance = puissancePanneau; Remplir();
+        if (fenetre == null || (nb == panneaux && puissancePanneau == puissance && portiques == portiquesO)) return;
+        panneaux = nb; puissance = puissancePanneau; portiquesO = portiques; Remplir();
     }
 
-    internal static FrameworkElement Contenu(int nb, double puissancePanneau)
+    internal static FrameworkElement Contenu(int nb, double puissancePanneau, int portiques = 0)
     {
-        var e = MaterielPV.estimer(nb, puissancePanneau);
+        var e = MaterielPV.estimer(nb, puissancePanneau, portiques);
         var pile = new StackPanel { Spacing = 12, MaxWidth = 920, HorizontalAlignment = HorizontalAlignment.Left };
         pile.Children.Add(Ui.Text("Tarifs et matériel", 24, bold: true));
         pile.Children.Add(Ui.Text($"{e.Panneaux} panneau(x) de {Fmt.n(puissancePanneau, 0)} Wc, soit {Fmt.n(e.PuissanceKWc, 2)} kWc (nombre de panneaux du calcul).", 14));
@@ -73,9 +73,9 @@ static class TarifsPV
     }
 
     /// Encadré bien visible de la page : prix approximatif en grand, principaux matériels, bouton vers la liste complète.
-    internal static FrameworkElement Resume(int nb, double puissancePanneau, Action ouvrir)
+    internal static FrameworkElement Resume(int nb, double puissancePanneau, Action ouvrir, int portiques = 0)
     {
-        var e = MaterielPV.estimer(nb, puissancePanneau);
+        var e = MaterielPV.estimer(nb, puissancePanneau, portiques);
         var cuivre = new SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 176, 122, 74));
         var pile = new StackPanel { Spacing = 8 };
         pile.Children.Add(Ui.Text("💶 Prix approximatif et matériel indispensable", 18, bold: true));
@@ -95,7 +95,7 @@ static class TarifsPV
                             Background = new SolidColorBrush(global::Windows.UI.Color.FromArgb(40, 176, 122, 74)) };
     }
 
-    static void Remplir() { if (hote != null) hote.Content = Contenu(panneaux, puissance); }
+    static void Remplir() { if (hote != null) hote.Content = Contenu(panneaux, puissance, portiquesO); }
 
     static string Euros(double v) => Fmt.n(v < 100 ? Math.Round(v) : Math.Round(v / 10) * 10, 0) + " €";
 }

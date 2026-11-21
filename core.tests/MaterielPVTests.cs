@@ -34,3 +34,28 @@ public class MaterielPVTests
         Assert.Empty(e.Lignes); Assert.Equal(0, e.TotalHaut);
     }
 }
+
+public class OmbriereParkingTests
+{
+    [Fact]
+    public void LeParkingDonneLesPanneauxEtLaProduction()
+    {
+        var c = Catalog.calculator("ab.ombriere-pv")!;
+        var v = c.defaults; v["places"] = Value.number(20); v["dep"] = Value.text("63");
+        var r = c.compute(new Inputs(v, c.fields));
+        // 20 places de 2,5 m = 50 m ; console de 5 m à 7° : 43 colonnes × 2 rangées de panneaux de 1,95 m²
+        Assert.Equal("86", r.keyResults.First(k => k.label == "Nombre de panneaux").value);
+        Assert.Equal("11", r.keyResults.First(k => k.label == "Nombre de portiques").value);
+        Assert.Contains(r.keyResults, k => k.label == "Production annuelle estimée");
+        Assert.Equal("36,55", r.keyResults.First(k => k.label == "Puissance crête installée").value);
+    }
+
+    [Fact]
+    public void LeMaterielDUneOmbriereAUneStructureEtPasDeCrochets()
+    {
+        var e = MaterielPV.estimer(88, 425, portiques: 11);
+        Assert.Contains(e.Lignes, l => l.Designation.StartsWith("Portique acier") && l.Quantite == 11);
+        Assert.Contains(e.Lignes, l => l.Poste == "Fondations");
+        Assert.DoesNotContain(e.Lignes, l => l.Designation.StartsWith("Crochet de toit"));
+    }
+}

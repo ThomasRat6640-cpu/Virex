@@ -22,7 +22,8 @@ public static class MaterielPV
     public const double SeuilMicroKWc = 9;
 
     /// Matériel et prix pour `panneaux` panneaux de `puissancePanneau` Wc.
-    public static EstimationPV estimer(int panneaux, double puissancePanneau)
+    /// `portiques` > 0 : ombrière de parking (structure acier et fondations à la place des fixations de toit).
+    public static EstimationPV estimer(int panneaux, double puissancePanneau, int portiques = 0)
     {
         panneaux = Math.Max(0, panneaux);
         double kwc = panneaux * puissancePanneau / 1000;
@@ -57,6 +58,20 @@ public static class MaterielPV
             l.Add(new("Câblage DC", "Câble solaire 6 mm² (rouge et noir)", Math.Round(chaines * 2 * 25.0), "m", chaines * 50 * 1.2, chaines * 50 * 2.2));
         }
 
+        if (portiques > 0)
+        {
+            // Ombrière : portiques acier (poteau et console), pannes, fondations, bac de récupération des eaux, éclairage sous ombrière
+            l.Add(new("Structure", "Portique acier galvanisé (poteau HEA et poutre console IPE, voir le calcul)", portiques, "u", portiques * 1800, portiques * 3500));
+            double pannes = Math.Ceiling(panneaux * 1.15 * 2);
+            l.Add(new("Structure", "Panne acier (support des panneaux)", pannes, "m", pannes * 12, pannes * 25));
+            l.Add(new("Fondations", "Massif béton armé par portique (étude de sol à prévoir)", portiques, "u", portiques * 900, portiques * 2500));
+            l.Add(new("Fixation", "Bride et visserie inox de fixation des panneaux", panneaux * 4, "u", panneaux * 4 * 1.5, panneaux * 4 * 3.5));
+            l.Add(new("Structure", "Gouttière et descente des eaux pluviales", Math.Ceiling(panneaux * 1.15), "m", panneaux * 1.15 * 15, panneaux * 1.15 * 35));
+            l.Add(new("Parking", "Éclairage LED sous ombrière (un luminaire par portique)", portiques, "u", portiques * 150, portiques * 400));
+            l.Add(new("Parking", "Protection de poteau (butée de roue ou fourreau)", portiques, "u", portiques * 60, portiques * 200));
+        }
+        else
+        {
         // Fixation (toit en pente, ordre de grandeur)
         double rails = Math.Ceiling(panneaux * 1.15 * 2);
         l.Add(new("Fixation", "Rail aluminium", rails, "m", rails * 7, rails * 14));
@@ -65,6 +80,7 @@ public static class MaterielPV
         l.Add(new("Fixation", "Pince intermédiaire", Math.Max(0, 2 * (panneaux - rangees)), "u", 2 * (panneaux - rangees) * 1.5, 2 * (panneaux - rangees) * 3.5));
         l.Add(new("Fixation", "Pince d'extrémité", 4 * rangees, "u", 4 * rangees * 1.5, 4 * rangees * 3.5));
         l.Add(new("Fixation", "Éclisse de jonction de rails", 2 * rangees, "u", 2 * rangees * 3, 2 * rangees * 7));
+        }
 
         // Protection et raccordement AC
         l.Add(new("Protection AC", "Coffret AC (disjoncteur, différentiel 30 mA, parafoudre)", Math.Max(1, onduleurs), "u", Math.Max(1, onduleurs) * 150, Math.Max(1, onduleurs) * 450));
@@ -79,14 +95,14 @@ public static class MaterielPV
         l.Add(new("Sécurité", "Étiquettes de signalisation (« courant continu, ne pas manœuvrer en charge »)", 1, "lot", 20, 60));
 
         // Pose et démarches (ordres de grandeur)
-        l.Add(new("Pose", "Main-d'œuvre de pose et mise en service", kwc, "kWc", wc * 0.25, wc * 0.55));
+        l.Add(new("Pose", portiques > 0 ? "Main-d'œuvre : montage de la structure, pose et mise en service" : "Main-d'œuvre de pose et mise en service", kwc, "kWc", wc * (portiques > 0 ? 0.35 : 0.25), wc * (portiques > 0 ? 0.70 : 0.55)));
         if (kwc <= 36) l.Add(new("Démarches", "Attestation de conformité (Consuel)", 1, "u", 150, 250, "obligatoire avant raccordement"));
         l.Add(new("Démarches", "Raccordement au réseau", 1, "u", kwc <= 36 ? 0 : 1500, kwc <= 36 ? 1200 : 15000, "dépend du gestionnaire de réseau et de la distance"));
 
         double bas = l.Sum(x => x.PrixBas), haut = l.Sum(x => x.PrixHaut);
         notes.Add("Fourchettes indicatives hors taxes (matériel et pose, marché français), à vérifier sur devis : ce n'est pas un devis.");
         notes.Add(micro ? $"Jusqu'à {Fmt.n(SeuilMicroKWc, 0)} kWc : micro-onduleurs, un par panneau." : $"Au-delà de {Fmt.n(SeuilMicroKWc, 0)} kWc : onduleurs de chaîne ; environ {chaines} chaîne(s) de {ParChaine} panneaux, à recalculer avec les tensions de l'onduleur choisi.");
-        notes.Add("Fixation comptée pour un toit en pente avec des rangées d'environ " + ParRangee + " panneaux ; toit-terrasse ou sol : supports lestés, autre chiffrage.");
+        notes.Add(portiques > 0 ? $"Ombrière de parking : {portiques} portiques acier sur massifs béton ; profils et charges dans le calcul de l'ombrière, fondations selon l'étude de sol." : "Fixation comptée pour un toit en pente avec des rangées d'environ " + ParRangee + " panneaux ; toit-terrasse ou sol : supports lestés, autre chiffrage.");
         notes.Add("Sections des câbles et calibres des protections : à calculer (calculateurs de la catégorie Électricité).");
         return new(panneaux, kwc, l, bas, haut, notes);
     }

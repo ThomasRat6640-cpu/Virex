@@ -355,9 +355,97 @@ sealed class Installation3D : UserControl
         Dessiner();
     }
 
+    // Ombrière de parking : file de places sous des portiques à poteau unique et console (calculateur « Ombrière photovoltaïque de parking »)
+    bool parking; int places = 20; double hpP = 3, lcP = 5, eP = 5;
+
+    /// Ombrière de parking : places, hauteur du poteau, porte-à-faux, entraxe, pente des panneaux, orientation, panneaux du calcul.
+    public void MettreParking(int places, double hp, double lc, double e, double pente, string orientation, int panneaux, double surfacePanneau, string lieu = "", double latitude = 46.5)
+    {
+        parking = true; batiment = null;
+        (this.places, hpP, lcP, eP) = (Math.Clamp(places, 1, 2000), Math.Max(1, hp), Math.Max(0.5, lc), Math.Max(0.5, e));
+        pansChoisis[0] = true; pansChoisis[1] = false;
+        sousTitre.Text = "L'ombrière du parking avec les panneaux du calcul, orientée et inclinée comme saisi. Fais glisser l'image ou utilise le curseur pour tourner autour.";
+        Mettre(orientation, pente, panneaux, surfacePanneau, lieu, latitude);
+    }
+
+    /// Parking : sol en enrobé, places marquées, voitures, portiques (poteau et console) et panneaux sur la console.
+    /// Les poteaux sont sur le côté bas (sud), la console monte vers le nord : les panneaux regardent l'orientation saisie.
+    List<Face> SceneParking(out int poses, out double pente)
+    {
+        pente = Math.Clamp(inclinaison, 0, 30);
+        double t = Math.Tan(pente * Math.PI / 180), L = places * AcierBoisModules.OmbrierePV.LargeurPlace, demiL = L / 2, D = lcP;
+        double rot = orientation switch { "seso" => 45, "eo" => 90, _ => 0 } * Math.PI / 180;
+        V R(double x, double y, double z) => new(x * Math.Cos(rot) - y * Math.Sin(rot), x * Math.Sin(rot) + y * Math.Cos(rot), z);
+        // y : de -D/2 (côté poteaux, bas) à +D/2 (bout de console, haut) ; z de la console : hp + (y + D/2) tan(pente)
+        double Z(double y) => hpP + (y + D / 2) * t;
+        double sol = Math.Max(demiL, D) + 6;
+        var faces = new List<Face>
+        {
+            new([new V(-sol, -sol, -0.01), new V(sol, -sol, -0.01), new V(sol, sol, -0.01), new V(-sol, sol, -0.01)], Color.FromArgb(255, 150, 190, 120), false, Color.FromArgb(255, 150, 190, 120)),
+        };
+        // Enrobé sous l'ombrière et l'allée devant, lignes blanches entre les places
+        Color enrobe = Color.FromArgb(255, 92, 96, 102), blanc = Color.FromArgb(255, 235, 235, 235);
+        faces.Add(new([R(-demiL - 1, -D / 2 - 6, 0), R(demiL + 1, -D / 2 - 6, 0), R(demiL + 1, D / 2 + 1, 0), R(-demiL - 1, D / 2 + 1, 0)], enrobe, false, sol: true));
+        for (int k = 0; k <= places; k++)
+        {
+            double x = -demiL + k * AcierBoisModules.OmbrierePV.LargeurPlace;
+            faces.Add(new([R(x - 0.06, -D / 2, 0.005), R(x + 0.06, -D / 2, 0.005), R(x + 0.06, D / 2, 0.005), R(x - 0.06, D / 2, 0.005)], blanc, false, sol: true));
+        }
+        // Voitures garées (une place sur trois libre), nez vers le fond : une caisse et un habitacle
+        Color[] teintes = [Color.FromArgb(255, 180, 40, 40), Color.FromArgb(255, 40, 70, 150), Color.FromArgb(255, 220, 220, 225), Color.FromArgb(255, 40, 40, 45), Color.FromArgb(255, 120, 130, 140)];
+        void Boite(double x0, double x1, double y0, double y1, double z0, double z1, Color c)
+        {
+            faces.Add(new([R(x0, y0, z1), R(x1, y0, z1), R(x1, y1, z1), R(x0, y1, z1)], c));
+            faces.Add(new([R(x0, y0, z0), R(x1, y0, z0), R(x1, y0, z1), R(x0, y0, z1)], c));
+            faces.Add(new([R(x0, y1, z0), R(x1, y1, z0), R(x1, y1, z1), R(x0, y1, z1)], c));
+            faces.Add(new([R(x0, y0, z0), R(x0, y1, z0), R(x0, y1, z1), R(x0, y0, z1)], c));
+            faces.Add(new([R(x1, y0, z0), R(x1, y1, z0), R(x1, y1, z1), R(x1, y0, z1)], c));
+        }
+        if (places <= 200)   // au-delà, trop de détails : on garde la structure et les panneaux
+            for (int k = 0; k < places; k++)
+            {
+                if (k % 3 == 2) continue;
+                double xc = -demiL + (k + 0.5) * AcierBoisModules.OmbrierePV.LargeurPlace, y0 = -D / 2 + 0.4, y1 = Math.Min(D / 2 - 0.2, y0 + 4.3);
+                var c = teintes[(k * 7 + 3) % teintes.Length];
+                Boite(xc - 0.9, xc + 0.9, y0, y1, 0.25, 0.85, c);
+                Boite(xc - 0.8, xc + 0.8, y0 + 1.1, y1 - 1.0, 0.85, 1.4, Color.FromArgb(255, 150, 185, 210));
+            }
+        // Portiques : poteau carré, console sous les panneaux
+        Color acier = Color.FromArgb(255, 170, 175, 182);
+        int portiques = (int)Math.Ceiling(L / eP) + 1;
+        double pas = L / Math.Max(1, portiques - 1);
+        for (int k = 0; k < portiques; k++)
+        {
+            double x = -demiL + k * pas, y = -D / 2 + 0.2;
+            Boite(x - 0.15, x + 0.15, y - 0.15, y + 0.15, 0, Z(y) - 0.25, acier);
+            faces.Add(new([R(x - 0.1, -D / 2, Z(-D / 2) - 0.25), R(x + 0.1, -D / 2, Z(-D / 2) - 0.25), R(x + 0.1, D / 2, Z(D / 2) - 0.25), R(x - 0.1, D / 2, Z(D / 2) - 0.25)], acier));
+        }
+        // Panneaux en portrait sur la console, rangées dans la pente ; nombre du calcul (capacité selon la géométrie)
+        double l = 1.13, h = surfacePanneau / l, jeu = 0.02, cp = Math.Cos(pente * Math.PI / 180);
+        double rampant = D / cp;
+        int colonnes = Math.Max(0, (int)Math.Floor((L + jeu) / (l + jeu))), rangees = Math.Max(0, (int)Math.Floor((rampant + jeu) / (h + jeu)));
+        capacite = colonnes * rangees;
+        poses = Math.Min(panneaux, capacite);
+        var u = new V(1, 0, 0); var v = new V(0, cp, Math.Sin(pente * Math.PI / 180));
+        var origine = new V(-demiL, -D / 2, Z(-D / 2) + 0.05);
+        double debut = (L - colonnes * (l + jeu) + jeu) / 2;
+        for (int k = 0; k < poses; k++)
+        {
+            int r = k / Math.Max(1, colonnes), c = k % Math.Max(1, colonnes);
+            var p0 = origine + u * (debut + c * (l + jeu)) + v * ((rampant - rangees * (h + jeu) + jeu) / 2 + r * (h + jeu));
+            V Tourne(V p) => R(p.x, p.y, p.z);
+            faces.Add(new([Tourne(p0), Tourne(p0 + u * l), Tourne(p0 + u * l + v * h), Tourne(p0 + v * h)], Color.FromArgb(255, 32, 52, 110), true, Color.FromArgb(255, 200, 210, 225), 0.8));
+        }
+        rayon = Math.Max(7.5, Math.Sqrt(demiL * demiL + D * D / 4));
+        centreZ = hpP / 2;
+        recul = 34 * rayon / 7.5;
+        return faces;
+    }
+
     /// Bâtiment réel à l'adresse tapée sous la carte (null, null : retour à la maison type).
     public void MettreBatiment(AdresseTrouvee? adresse, Batiment? batiment)
     {
+        if (parking) { this.adresse = adresse; Dessiner(); return; }   // ombrière : seule la latitude de l'adresse sert
         this.adresse = adresse; this.batiment = batiment;
         if (batiment != this.batimentInverse) { faitageTourne = false; batimentInverse = batiment; pansChoisis[0] = true; pansChoisis[1] = false; }
         sousTitre.Text = batiment != null ? "Le bâtiment réel à l'adresse tapée sous la carte (épingle rouge), avec les panneaux du calcul. Fais glisser l'image ou utilise le curseur pour tourner autour." : TexteMaisonType;
@@ -368,7 +456,8 @@ sealed class Installation3D : UserControl
     {
         var sk = new Sk(W, H);
         string forme = ""; int poses; double pente; List<Face> faces;
-        if (batiment != null) faces = SceneBatiment(batiment, out poses, out pente, out forme);
+        if (parking) faces = SceneParking(out poses, out pente);
+        else if (batiment != null) faces = SceneBatiment(batiment, out poses, out pente, out forme);
         else { centreZ = 2.5; recul = 34; rayon = 7.5; faces = Scene(out poses, out pente); }
         double latitude = adresse?.lat ?? this.latitude;
         // Caméra : lacet autour de la verticale, tangage vers le bas ; perspective légère
@@ -533,7 +622,7 @@ sealed class Installation3D : UserControl
         var (hNow, azNow) = Soleil.position(latitude, jour, heure);
         double g = Soleil.eclairement(hNow, azNow, pente, azPan);
         // Pans équipables : [0] le mieux exposé, [1] l'autre (azimut + 180°) ; cases à cocher sous la vue (toit à deux pans seulement)
-        bool deuxPans = batiment == null || forme.StartsWith("toit à deux");
+        bool deuxPans = !parking && (batiment == null || forme.StartsWith("toit à deux"));
         var azPans = new[] { azPan, Normaliser(azPan + 180) };
         choixPans.Visibility = deuxPans ? Visibility.Visible : Visibility.Collapsed;
         for (int i = 0; i < 2; i++)
@@ -561,7 +650,7 @@ sealed class Installation3D : UserControl
         alerte.Foreground = new SolidColorBrush(plein ? Color.FromArgb(255, 210, 40, 40) : Color.FromArgb(255, 40, 150, 70));
         alerte.Text = plein
             ? $"Toit plein : le calcul demande {panneaux} panneaux, seuls {capacite} tiennent sur le toit. Les {panneaux - capacite} autres ne sont pas posés : réduis la puissance visée."
-            : $"{panneaux} panneau(x) du calcul posé(s) sur le toit ; place restante pour {capacite - panneaux} panneau(x) de plus ({capacite} au maximum).";
+            : $"{panneaux} panneau(x) du calcul posé(s) {(parking ? "sur l'ombrière" : "sur le toit")} ; place restante pour {capacite - panneaux} panneau(x) de plus ({capacite} au maximum).";
         boutonLimiter.Content = $"Limiter le calcul à {capacite} panneaux (ce qui tient sur le toit)";
         boutonLimiter.Visibility = plein && capacite > 0 && LimiterPanneaux != null ? Visibility.Visible : Visibility.Collapsed;
 
@@ -580,6 +669,13 @@ sealed class Installation3D : UserControl
                       + (forme.StartsWith("toit à deux") ? $"Pan le mieux exposé tourné {sens} (orientation du calcul la plus proche : {nomProche}). " : "")
                       + $"{poses} panneau(x) dessiné(s) sur {panneaux}" + (poses < panneaux ? " : ils ne tiennent pas tous sur ce toit." : ".")
                       + " Forme au sol réelle ; pente du toit = inclinaison saisie (la vraie pente n'est pas connue). Ombre portée : celle du bâtiment seul (les voisins ne sont pas en relief).";
+            return;
+        }
+        if (parking)
+        {
+            string lieuP = lieu.Length > 0 ? $"{lieu} (latitude {Fmt.n(latitude, 1)}°). " : "Aucun département choisi : soleil d'une latitude moyenne de France. ";
+            info.Text = lieuP + $"Ombrière de {places} places ({Fmt.n(places * AcierBoisModules.OmbrierePV.LargeurPlace, 1)} m), poteaux de {Fmt.n(hpP, 1)} m, console de {Fmt.n(lcP, 2)} m, panneaux inclinés à {Fmt.n(pente, 0)}° vers le {nomOrient}. {poses} panneau(x) dessiné(s) sur {panneaux}."
+                      + " Illustration seulement : places de 2,5 × 5 m, ombre portée de l'ombrière.";
             return;
         }
         string ou = lieu.Length > 0 ? $"{lieu} (latitude {Fmt.n(latitude, 1)}°). " : "Aucun département choisi : soleil d'une latitude moyenne de France. ";
