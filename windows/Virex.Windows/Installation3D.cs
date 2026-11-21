@@ -362,7 +362,7 @@ sealed class Installation3D : UserControl
     public void MettreParking(int places, int rangees, double hp, double lc, double e, double pente, string orientation, int panneaux, double surfacePanneau, string lieu = "", double latitude = 46.5)
     {
         parking = true; batiment = null;
-        (this.places, files, hpP, lcP, eP) = (Math.Clamp(places, 1, 2000), Math.Clamp(rangees, 1, 50), Math.Max(1, hp), Math.Max(0.5, lc), Math.Max(0.5, e));
+        (this.places, files, hpP, lcP, eP) = (Math.Clamp(places, 1, 2000), Math.Clamp(rangees, 1, 100), Math.Max(1, hp), Math.Max(0.5, lc), Math.Max(0.5, e));
         pansChoisis[0] = true; pansChoisis[1] = false;
         sousTitre.Text = "L'ombrière du parking avec les panneaux du calcul, orientée et inclinée comme saisi. Fais glisser l'image ou utilise le curseur pour tourner autour.";
         Mettre(orientation, pente, panneaux, surfacePanneau, lieu, latitude);
@@ -410,30 +410,56 @@ sealed class Installation3D : UserControl
             Quad(R(x0, y0, z0), R(x0, y1, z0), R(x0, y1, z1), R(x0, y0, z1), c);
             Quad(R(x1, y0, z0), R(x1, y1, z0), R(x1, y1, z1), R(x1, y0, z1), c);
         }
-        // Voiture garée, nez vers le fond de la place (+y) : 4 roues, caisse basse, capot et coffre plus bas que la ligne de caisse,
-        // habitacle en trapèze (pare-brise et lunette inclinés, vitres latérales), phares et feux
+        // Voiture garée, nez vers le fond de la place (+y), dessinée par profils extrudés : caisse galbée (coffre, capot
+        // plongeant), habitacle vitré avec montants et toit, roues rondes avec jante, pare-chocs, rétroviseurs, phares et feux
+        Color jante = Color.FromArgb(255, 190, 194, 200), noirMat = Color.FromArgb(255, 40, 42, 46);
+        void Extruder((double y, double z)[] pr, double xa, double xb, double yo, Color cote, Func<int, Color> dessus)
+        {
+            faces.Add(new(pr.Select(p => R(xa, yo + p.y, p.z)).ToArray(), cote, true));
+            faces.Add(new(pr.Select(p => R(xb, yo + p.y, p.z)).ToArray(), cote, true));
+            for (int i = 0; i < pr.Length; i++)
+            {
+                var (a, b) = (pr[i], pr[(i + 1) % pr.Length]);
+                Quad(R(xa, yo + a.y, a.z), R(xb, yo + a.y, a.z), R(xb, yo + b.y, b.z), R(xa, yo + b.y, b.z), dessus(i));
+            }
+        }
+        void Roue(double xa, double xb, double yc, double ext)
+        {
+            const double rr = 0.33; const int nb = 10;
+            var pr = Enumerable.Range(0, nb).Select(i => (yc + rr * Math.Cos(2 * Math.PI * i / nb), rr + rr * Math.Sin(2 * Math.PI * i / nb))).ToArray();
+            Extruder(pr.Select(p => (p.Item1, p.Item2)).ToArray(), xa, xb, 0, pneu, _ => pneu);
+            faces.Add(new(Enumerable.Range(0, nb).Select(i => R(ext, yc + 0.2 * Math.Cos(2 * Math.PI * i / nb), rr + 0.2 * Math.Sin(2 * Math.PI * i / nb))).ToArray(), jante, true));
+        }
         void Voiture(double xc, double y0, Color c)
         {
-            const double lg = 4.3, la = 1.8, garde = 0.18, caisse = 0.72, ceinture = 0.95, toit = 1.45;
-            double y1 = y0 + lg, x0 = xc - la / 2, x1 = xc + la / 2;
-            foreach (var (xr, yr) in new[] { (x0 + 0.02, y0 + 0.8), (x1 - 0.22, y0 + 0.8), (x0 + 0.02, y1 - 0.8), (x1 - 0.22, y1 - 0.8) })
-                Boite(xr, xr + 0.2, yr - 0.32, yr + 0.32, 0, 0.62, pneu);
-            Boite(x0, x1, y0, y1, garde, caisse, c);                                   // bas de caisse
-            Boite(x0 + 0.02, x1 - 0.02, y0 + 0.05, y0 + 0.95, caisse, 0.86, c);        // coffre
-            Boite(x0 + 0.02, x1 - 0.02, y1 - 1.15, y1 - 0.05, caisse, 0.84, c);        // capot
-            Boite(x0, x1, y0 + 0.95, y1 - 1.15, caisse, ceinture, c);                  // ligne de caisse sous les vitres
-            // Habitacle : base au niveau de la ceinture, toit plus court, pare-brise (avant) et lunette (arrière) inclinés
-            double yb0 = y0 + 0.95, yb1 = y1 - 1.15, yt0 = yb0 + 0.45, yt1 = yb1 - 0.55, xi0 = x0 + 0.08, xi1 = x1 - 0.08, xt0 = x0 + 0.18, xt1 = x1 - 0.18;
-            Quad(R(xt0, yt0, toit), R(xt1, yt0, toit), R(xt1, yt1, toit), R(xt0, yt1, toit), c);                       // toit
-            Quad(R(xi0, yb1, ceinture), R(xi1, yb1, ceinture), R(xt1, yt1, toit), R(xt0, yt1, toit), vitre);          // pare-brise
-            Quad(R(xi0, yb0, ceinture), R(xi1, yb0, ceinture), R(xt1, yt0, toit), R(xt0, yt0, toit), vitre);          // lunette arrière
-            Quad(R(xi0, yb0, ceinture), R(xi0, yb1, ceinture), R(xt0, yt1, toit), R(xt0, yt0, toit), vitre);          // vitres gauche
-            Quad(R(xi1, yb0, ceinture), R(xi1, yb1, ceinture), R(xt1, yt1, toit), R(xt1, yt0, toit), vitre);          // vitres droite
-            // Phares (avant) et feux (arrière)
-            foreach (var xf in new[] { x0 + 0.15, x1 - 0.5 })
+            const double la = 1.8;
+            double x0 = xc - la / 2, x1 = xc + la / 2;
+            // Roues (avant et arrière), légèrement rentrées sous la caisse
+            foreach (var yr in new[] { 0.85, 3.45 })
             {
-                Quad(R(xf, y1 + 0.005, 0.62), R(xf + 0.35, y1 + 0.005, 0.62), R(xf + 0.35, y1 + 0.005, 0.72), R(xf, y1 + 0.005, 0.72), Color.FromArgb(255, 245, 240, 210), false);
-                Quad(R(xf, y0 - 0.005, 0.62), R(xf + 0.35, y0 - 0.005, 0.62), R(xf + 0.35, y0 - 0.005, 0.72), R(xf, y0 - 0.005, 0.72), Color.FromArgb(255, 200, 30, 30), false);
+                Roue(x0 + 0.04, x0 + 0.26, y0 + yr, x0 + 0.035);
+                Roue(x1 - 0.26, x1 - 0.04, y0 + yr, x1 - 0.035);
+            }
+            // Caisse : profil de côté (y depuis l'arrière, z), coffre arrondi, ceinture, capot qui plonge vers l'avant
+            (double, double)[] caisse = [(0.02, 0.32), (0.0, 0.62), (0.08, 0.82), (0.35, 0.9), (1.05, 0.93), (1.3, 0.96), (3.05, 0.96), (3.8, 0.86), (4.22, 0.74), (4.3, 0.55), (4.26, 0.32), (3.85, 0.3), (3.05, 0.3), (1.25, 0.3)];
+            Extruder(caisse, x0, x1, y0, c, i => i is 0 or >= 10 ? noirMat : c);
+            // Habitacle vitré : lunette arrière inclinée, toit, pare-brise très incliné
+            (double, double)[] cabine = [(1.05, 0.95), (1.55, 1.38), (1.8, 1.45), (2.7, 1.45), (3.05, 0.97)];
+            Extruder(cabine, x0 + 0.1, x1 - 0.1, y0, vitre, i => i is 2 ? c : i is 1 or 3 ? vitre : c);
+            // Montants (milieu des vitres latérales) et toit débordant légèrement, couleur de caisse
+            foreach (var xm in new[] { x0 + 0.095, x1 - 0.115 })
+                Quad(R(xm, y0 + 2.2, 0.96), R(xm + 0.02, y0 + 2.2, 0.96), R(xm + 0.02, y0 + 2.3, 1.45), R(xm, y0 + 2.3, 1.45), c, false);
+            Boite(x0 + 0.12, x1 - 0.12, y0 + 1.78, y0 + 2.72, 1.45, 1.49, c);
+            // Pare-chocs, rétroviseurs
+            Boite(x0 + 0.02, x1 - 0.02, y0 - 0.05, y0 + 0.12, 0.3, 0.5, noirMat);
+            Boite(x0 + 0.02, x1 - 0.02, y0 + 4.18, y0 + 4.35, 0.3, 0.5, noirMat);
+            Boite(x0 - 0.16, x0, y0 + 2.95, y0 + 3.08, 0.98, 1.1, c);
+            Boite(x1, x1 + 0.16, y0 + 2.95, y0 + 3.08, 0.98, 1.1, c);
+            // Phares (avant, en biseau) et feux (arrière)
+            foreach (var xf in new[] { x0 + 0.12, x1 - 0.52 })
+            {
+                Quad(R(xf, y0 + 4.23, 0.62), R(xf + 0.4, y0 + 4.23, 0.62), R(xf + 0.4, y0 + 4.18, 0.75), R(xf, y0 + 4.18, 0.75), Color.FromArgb(255, 250, 246, 220), false);
+                Quad(R(xf, y0 - 0.005, 0.66), R(xf + 0.4, y0 - 0.005, 0.66), R(xf + 0.4, y0 + 0.03, 0.8), R(xf, y0 + 0.03, 0.8), Color.FromArgb(255, 210, 25, 25), false);
             }
         }
 
