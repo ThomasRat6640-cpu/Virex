@@ -80,7 +80,8 @@ sealed class CarteSolaireView : UserControl
     }
 
     /// `choisirRegion` : région d'un pays européen choisie (choix « pays:XXX » et identifiant de la région).
-    public CarteSolaireView(Action<string> choisir, Action<AdresseTrouvee?, Batiment?> adresseChoisie, Action<string, string>? choisirRegion = null)
+    /// `parking` : ombrière de parking. Pas de recherche d'adresse ; un clic sur la carte pose l'épingle du parking (et choisit le département).
+    public CarteSolaireView(Action<string> choisir, Action<AdresseTrouvee?, Batiment?> adresseChoisie, Action<string, string>? choisirRegion = null, bool parking = false)
     {
         this.choisirRegion = choisirRegion;
         this.adresseChoisie = adresseChoisie;
@@ -242,7 +243,13 @@ sealed class CarteSolaireView : UserControl
             deplacementDemande = true;
             CompositionTarget.Rendering += DeplacerAuProchainAffichage;
         };
-        cadre.PointerReleased += (_, e) => { appui = false; if (glisse) { glisse = false; cadre.ReleasePointerCapture(e.Pointer); } };
+        cadre.PointerReleased += (_, e) =>
+        {
+            appui = false;
+            if (glisse) { glisse = false; cadre.ReleasePointerCapture(e.Pointer); return; }
+            // Parking : simple clic = lieu du parking (épingle) ; le département vient du clic sur sa forme
+            if (parking) PoserParking(e.GetCurrentPoint(cadre).Position);
+        };
         cadre.PointerCaptureLost += (_, _) => { appui = false; glisse = false; };
         var fond = new Border { Background = new SolidColorBrush(Color.FromArgb(255, 158, 202, 236)), CornerRadius = new CornerRadius(8), Padding = new Thickness(10), Child = cadre,
                                 HorizontalAlignment = HorizontalAlignment.Left };
@@ -258,11 +265,12 @@ sealed class CarteSolaireView : UserControl
         zoomBoutons.Children.Add(Ui.Text("Molette pour zoomer, glisser pour se déplacer.", 12, color: Ui.Secondaire));
         var corps = new StackPanel { Spacing = 8 };
         corps.Children.Add(Ui.Text("Lieu de l'installation", 14, bold: true));
-        corps.Children.Add(Ui.Text("Clique sur ton département. Couleur : énergie reçue par les panneaux avec l'orientation et l'inclinaison saisies plus bas. Le nombre écrit sur chaque département est son inclinaison optimale (plein sud).", 12, color: Ui.Secondaire));
+        corps.Children.Add(Ui.Text(parking ? "Clique sur la carte à l'endroit du parking : une épingle s'y pose et son département est choisi pour le calcul (zoome pour placer plus précisément). Couleur : énergie reçue par les panneaux avec l'orientation et l'inclinaison saisies plus bas." : "Clique sur ton département. Couleur : énergie reçue par les panneaux avec l'orientation et l'inclinaison saisies plus bas. Le nombre écrit sur chaque département est son inclinaison optimale (plein sud).", 12, color: Ui.Secondaire));
         corps.Children.Add(new Viewbox { Child = fond, Stretch = Stretch.Uniform, MaxWidth = Largeur + 20, HorizontalAlignment = HorizontalAlignment.Left });
         corps.Children.Add(zoomBoutons);
         corps.Children.Add(info);
         corps.Children.Add(legende);
+        int debutAdresse = corps.Children.Count;
         corps.Children.Add(Ui.Text("Adresse précise", 14, bold: true));
         corps.Children.Add(Ui.Text("Tape l'adresse du projet : une épingle se pose sur la carte, le lieu est choisi pour le calcul et la vue 3D dessine le bâtiment réel. En France : services publics de l'IGN ; hors de France : OpenStreetMap. Il faut Internet.", 12, color: Ui.Secondaire));
         AutomationProperties.SetName(champAdresse, "Adresse en France");
@@ -351,6 +359,10 @@ sealed class CarteSolaireView : UserControl
             satellite.Mettre(adresse, b);
         };
         corps.Children.Add(satellite);
+        // Parking : pas d'adresse précise ni de photo aérienne, le lieu se choisit sur la carte
+        if (parking) for (int k = debutAdresse; k < corps.Children.Count; k++) corps.Children[k].Visibility = Visibility.Collapsed;
+        corps.Children.Add(lieuParking);
+        lieuParking.Visibility = parking ? Visibility.Visible : Visibility.Collapsed;
         corps.Children.Add(Ui.Text("Ensoleillement PVGIS au centre de chaque département, sans masque de relief : pour un projet, reprendre la valeur PVGIS de l'adresse exacte. " + CarteSolaire.source + ".", 11, color: Ui.Secondaire));
         Content = corps;
         VueFrance();
@@ -360,6 +372,27 @@ sealed class CarteSolaireView : UserControl
     readonly CompositeTransform vue = new();
     readonly List<TextBlock> nomsPays = new();
     readonly List<Polygon> bordsPays = new();
+
+    // Ombrière de parking : lieu choisi d'un clic sur la carte
+    readonly TextBlock lieuParking = new() { FontSize = 13, TextWrapping = TextWrapping.Wrap, Text = "Aucun lieu de parking posé : clique sur la carte." };
+    /// Lieu du parking (longitude, latitude), après un clic sur la carte.
+    public (double lon, double lat)? LieuParking { get; private set; }
+    /// Appelé quand le lieu du parking change (la latitude donne la course du soleil de la vue 3D).
+    public Action<double, double>? ParkingPose;
+
+    void PoserParking(global::Windows.Foundation.Point p)
+    {
+        // Point du cadre → point de la carte (avant zoom) → longitude, latitude
+        double x = (p.X - tx) / zoom, y = (p.Y - ty) / zoom;
+        double lon = x / (kx * echelle) + LonMin, lat = LatMax - y / echelle;
+        LieuParking = (lon, lat);
+        Canvas.SetLeft(epingle, x); Canvas.SetTop(epingle, y);
+        epingle.Visibility = Visibility.Visible;
+        var dep = CarteSolaire.departementEn(lon, lat);
+        lieuParking.Text = $"📍 Parking posé à {Fmt.n(Math.Abs(lat), 3)}° {(lat >= 0 ? "N" : "S")}, {Fmt.n(Math.Abs(lon), 3)}° {(lon >= 0 ? "E" : "O")}"
+                         + (dep != null ? $" — {dep.nom} ({dep.code})." : ".");
+        ParkingPose?.Invoke(lon, lat);
+    }
 
     /// Vue de départ : la France entière, au centre du cadre.
     void VueFrance() { zoom = ZoomFrance; var c = Projeter(2.55, 46.45); tx = Largeur / 2 - c.X * zoom; ty = VueHauteur / 2 - c.Y * zoom; Appliquer(); }

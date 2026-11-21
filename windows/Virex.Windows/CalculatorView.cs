@@ -345,7 +345,8 @@ sealed class CalculatorView : UserControl
                     // Un clic sur un département ou un pays remet la région à vide ; une région choisit son pays et sa région
                     carte = new CarteSolaireView(code => { values["region"] = Value.text(""); cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(c => c.id == code)); Recalculer(); },
                                                  (adresse, batiment) => vue3D?.MettreBatiment(adresse, batiment),
-                                                 (pays, region) => Appliquer(x => x.id == "dep" ? Value.text(pays) : x.id == "region" ? Value.text(region) : values[x.id]));
+                                                 (pays, region) => Appliquer(x => x.id == "dep" ? Value.text(pays) : x.id == "region" ? Value.text(region) : values[x.id]), parking: Ombriere);
+                    carte.ParkingPose = (_, _) => Recalculer();
                     var avecCarte = new StackPanel { Spacing = 6 };
                     blocCartePV = avecCarte;
                     avecCarte.Children.Add(cb);
@@ -547,8 +548,9 @@ sealed class CalculatorView : UserControl
             var np = r.keyResults.FirstOrDefault(k => k.label == "Nombre de portiques")?.value ?? "0";
             portiquesPV = Ombriere && int.TryParse(new string(np.Where(char.IsDigit).ToArray()), out var npp) ? npp : 0;
             if (Ombriere)
-                vue3D.MettreParking((int)values["places"].asNumber, values["hp"].asNumber, values["lc"].asNumber, values["e"].asNumber, values["pente"].asNumber, values["orient"].asText,
-                                    panneauxPV, values["su"].asNumber, dep != null ? $"{dep.nom} ({dep.code})" : "", dep?.lat ?? 0);
+                vue3D.MettreParking((int)values["places"].asNumber, (int)values["rangees"].asNumber, values["hp"].asNumber, values["lc"].asNumber, values["e"].asNumber, values["pente"].asNumber, values["orient"].asText,
+                                    panneauxPV, values["su"].asNumber, carte?.LieuParking is { } lp ? $"Parking à {Fmt.n(lp.lat, 2)}° N" + (dep != null ? $", {dep.nom} ({dep.code})" : "") : dep != null ? $"{dep.nom} ({dep.code})" : "",
+                                    carte?.LieuParking?.lat ?? dep?.lat ?? 0);
             else vue3D.Mettre(values["orient"].asText, values[ChampTilt].asNumber, panneauxPV, values["su"].asNumber,
                          dep != null ? $"{dep.nom} ({dep.code})" : "", dep?.lat ?? 0);
             TarifsPV.Suivre(panneauxPV, values["pu"].asNumber, portiquesPV);

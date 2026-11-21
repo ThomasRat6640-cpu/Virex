@@ -740974,7 +740974,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -741052,7 +741052,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,9 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -741103,6 +741103,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -741166,7 +741167,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -741244,7 +741245,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,9 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -741295,6 +741296,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -741358,7 +741360,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -741436,7 +741438,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -741487,6 +741489,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -741550,7 +741553,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -741628,7 +741631,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -741679,6 +741682,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -741742,7 +741746,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -741820,7 +741824,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -741871,6 +741875,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -741934,7 +741939,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -742012,7 +742017,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -742063,6 +742068,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -742126,7 +742132,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -742204,7 +742210,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -742255,6 +742261,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -742318,7 +742325,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -742396,7 +742403,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 19,5 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -742447,6 +742454,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -742510,7 +742518,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -742588,7 +742596,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,3 kN/m² ; le massif doit reprendre un moment de 15 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -742639,6 +742647,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -742702,7 +742711,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -742780,7 +742789,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,5 kN/m² ; le massif doit reprendre un moment de 27,4 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -742831,6 +742840,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -742894,7 +742904,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -742972,7 +742982,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,61 kN/m² ; le massif doit reprendre un moment de 34,4 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -743023,6 +743033,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -743086,7 +743097,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -743164,7 +743175,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,77 kN/m² ; le massif doit reprendre un moment de 44 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -743215,6 +743226,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -743278,7 +743290,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -743356,7 +743368,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,52 kN/m² ; le massif doit reprendre un moment de 28,7 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -743407,6 +743419,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -743470,7 +743483,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -743548,7 +743561,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,39 kN/m² ; le massif doit reprendre un moment de 20,5 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -743599,6 +743612,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -743662,7 +743676,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -743740,7 +743754,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 21 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -743791,6 +743805,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -743854,7 +743869,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -743932,7 +743947,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,9 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -743983,6 +743998,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -744046,7 +744062,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -744124,7 +744140,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,9 kN·m vers le haut.",
               "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -744175,6 +744191,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -744238,7 +744255,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "86",
-                "unit" : "u — 43 × 2 rangées",
+                "unit" : "u — 43 × 2 par ombrière",
                 "highlight" : false
               },
               {
@@ -744316,7 +744333,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,39 kN/m² ; le massif doit reprendre un moment de 11,1 kN·m vers le haut.",
               "Puissance PV indicative par portique : 3,4 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 14 portiques ; panneaux en portrait, 43 par rangée et 2 rangée(s) sur la console de 4 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 14 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 4 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -744367,6 +744384,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -744430,7 +744448,7 @@
               {
                 "label" : "Nombre de panneaux",
                 "value" : "129",
-                "unit" : "u — 43 × 3 rangées",
+                "unit" : "u — 43 × 3 par ombrière",
                 "highlight" : false
               },
               {
@@ -744508,7 +744526,7 @@
             "notes" : [
               "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 44,6 kN·m vers le haut.",
               "Puissance PV indicative par portique : 8,9 kWc (≈ 210 Wc/m²).",
-              "Parking : 20 places de 2,5 m, couvertes par 9 portiques ; panneaux en portrait, 43 par rangée et 3 rangée(s) sur la console de 6,5 m.",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 9 portiques ; panneaux en portrait, 43 par rangée de panneaux et 3 rangée(s) de panneaux sur chaque console de 6,5 m.",
               "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
             ],
             "charts" : [],
@@ -744559,6 +744577,7 @@
             "terrain",
             "nuance",
             "places",
+            "rangees",
             "dep",
             "zone",
             "orient",
@@ -744785,7 +744804,7 @@
         },
         {
           "id" : "places",
-          "label" : "Nombre de places couvertes",
+          "label" : "Places par rangée",
           "group" : "Parking",
           "default" : {
             "n" : 20
@@ -744795,6 +744814,20 @@
           "unit" : "u",
           "min" : 1,
           "max" : null,
+          "step" : 1
+        },
+        {
+          "id" : "rangees",
+          "label" : "Nombre de rangées d'ombrières",
+          "group" : "Parking",
+          "default" : {
+            "n" : 1
+          },
+          "help" : "Rangées de places parallèles, chacune sous sa propre ombrière, séparées par une allée de circulation de 6 m.",
+          "kind" : "number",
+          "unit" : "u",
+          "min" : 1,
+          "max" : 50,
           "step" : 1
         },
         {

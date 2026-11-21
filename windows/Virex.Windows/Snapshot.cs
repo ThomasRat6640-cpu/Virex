@@ -151,10 +151,14 @@ static class Snapshot
                 await Enregistrer(cadreCarte, hote, Path.Combine(dossier, "ecl-carte-zoom.png"), journal);
                 // Ombrière de parking : 20 places, puis le matériel avec portiques
                 var ombriere = new Installation3D();
-                ombriere.MettreParking(20, 3, 5, 5, 7, "s", 86, 1.95, "Puy-de-Dôme (63)", 45.7);
+                ombriere.MettreParking(12, 3, 3, 5, 5, 7, "s", 150, 1.95, "Puy-de-Dôme (63)", 45.7);
                 ombriere.Moment(6, 14);
                 await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = ombriere, Width = 680 },
                                   hote, Path.Combine(dossier, "ecl-ombriere-3d.png"), journal);
+                ombriere.Moment(6, 14, 3.5);
+                (ombriere.Parent as Border)!.Child = null;
+                await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = ombriere, Width = 680 },
+                                  hote, Path.Combine(dossier, "ecl-ombriere-voitures.png"), journal);
                 await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(16), Child = TarifsPV.Contenu(86, 425, 11), Width = 900, RequestedTheme = ElementTheme.Light },
                                   hote, Path.Combine(dossier, "ecl-ombriere-tarifs.png"), journal);
                 // Fenêtre « Tarifs et matériel » : petite installation (micro-onduleurs) et grande (onduleurs de chaîne)

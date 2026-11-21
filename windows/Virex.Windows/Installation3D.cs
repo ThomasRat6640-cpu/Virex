@@ -356,87 +356,124 @@ sealed class Installation3D : UserControl
     }
 
     // Ombrière de parking : file de places sous des portiques à poteau unique et console (calculateur « Ombrière photovoltaïque de parking »)
-    bool parking; int places = 20; double hpP = 3, lcP = 5, eP = 5;
+    bool parking; int places = 20, files = 1; double hpP = 3, lcP = 5, eP = 5;
 
     /// Ombrière de parking : places, hauteur du poteau, porte-à-faux, entraxe, pente des panneaux, orientation, panneaux du calcul.
-    public void MettreParking(int places, double hp, double lc, double e, double pente, string orientation, int panneaux, double surfacePanneau, string lieu = "", double latitude = 46.5)
+    public void MettreParking(int places, int rangees, double hp, double lc, double e, double pente, string orientation, int panneaux, double surfacePanneau, string lieu = "", double latitude = 46.5)
     {
         parking = true; batiment = null;
-        (this.places, hpP, lcP, eP) = (Math.Clamp(places, 1, 2000), Math.Max(1, hp), Math.Max(0.5, lc), Math.Max(0.5, e));
+        (this.places, files, hpP, lcP, eP) = (Math.Clamp(places, 1, 2000), Math.Clamp(rangees, 1, 50), Math.Max(1, hp), Math.Max(0.5, lc), Math.Max(0.5, e));
         pansChoisis[0] = true; pansChoisis[1] = false;
         sousTitre.Text = "L'ombrière du parking avec les panneaux du calcul, orientée et inclinée comme saisi. Fais glisser l'image ou utilise le curseur pour tourner autour.";
         Mettre(orientation, pente, panneaux, surfacePanneau, lieu, latitude);
     }
 
-    /// Parking : sol en enrobé, places marquées, voitures, portiques (poteau et console) et panneaux sur la console.
-    /// Les poteaux sont sur le côté bas (sud), la console monte vers le nord : les panneaux regardent l'orientation saisie.
+    /// Parking : sol en enrobé, places marquées, voitures, portiques (poteau et console) et panneaux sur chaque console.
+    /// Une ombrière par rangée de places, rangées séparées par une allée de 6 m. Les poteaux sont du côté bas (sud),
+    /// la console monte vers le nord : les panneaux regardent l'orientation saisie.
     List<Face> SceneParking(out int poses, out double pente)
     {
         pente = Math.Clamp(inclinaison, 0, 30);
-        double t = Math.Tan(pente * Math.PI / 180), L = places * AcierBoisModules.OmbrierePV.LargeurPlace, demiL = L / 2, D = lcP;
+        double t = Math.Tan(pente * Math.PI / 180), lp = AcierBoisModules.OmbrierePV.LargeurPlace, L = places * lp, demiL = L / 2, D = lcP;
+        const double allee = 6;
+        double pasFile = D + allee, profondeur = files * D + (files - 1) * allee;
         double rot = orientation switch { "seso" => 45, "eo" => 90, _ => 0 } * Math.PI / 180;
         V R(double x, double y, double z) => new(x * Math.Cos(rot) - y * Math.Sin(rot), x * Math.Sin(rot) + y * Math.Cos(rot), z);
-        // y : de -D/2 (côté poteaux, bas) à +D/2 (bout de console, haut) ; z de la console : hp + (y + D/2) tan(pente)
-        double Z(double y) => hpP + (y + D / 2) * t;
-        double sol = Math.Max(demiL, D) + 6;
+        double sol = Math.Max(demiL, profondeur / 2) + 8;
         var faces = new List<Face>
         {
             new([new V(-sol, -sol, -0.01), new V(sol, -sol, -0.01), new V(sol, sol, -0.01), new V(-sol, sol, -0.01)], Color.FromArgb(255, 150, 190, 120), false, Color.FromArgb(255, 150, 190, 120)),
         };
-        // Enrobé sous l'ombrière et l'allée devant, lignes blanches entre les places
         Color enrobe = Color.FromArgb(255, 92, 96, 102), blanc = Color.FromArgb(255, 235, 235, 235);
-        faces.Add(new([R(-demiL - 1, -D / 2 - 6, 0), R(demiL + 1, -D / 2 - 6, 0), R(demiL + 1, D / 2 + 1, 0), R(-demiL - 1, D / 2 + 1, 0)], enrobe, false, sol: true));
-        for (int k = 0; k <= places; k++)
-        {
-            double x = -demiL + k * AcierBoisModules.OmbrierePV.LargeurPlace;
-            faces.Add(new([R(x - 0.06, -D / 2, 0.005), R(x + 0.06, -D / 2, 0.005), R(x + 0.06, D / 2, 0.005), R(x - 0.06, D / 2, 0.005)], blanc, false, sol: true));
-        }
-        // Voitures garées (une place sur trois libre), nez vers le fond : une caisse et un habitacle
-        Color[] teintes = [Color.FromArgb(255, 180, 40, 40), Color.FromArgb(255, 40, 70, 150), Color.FromArgb(255, 220, 220, 225), Color.FromArgb(255, 40, 40, 45), Color.FromArgb(255, 120, 130, 140)];
-        void Boite(double x0, double x1, double y0, double y1, double z0, double z1, Color c)
-        {
-            faces.Add(new([R(x0, y0, z1), R(x1, y0, z1), R(x1, y1, z1), R(x0, y1, z1)], c));
-            faces.Add(new([R(x0, y0, z0), R(x1, y0, z0), R(x1, y0, z1), R(x0, y0, z1)], c));
-            faces.Add(new([R(x0, y1, z0), R(x1, y1, z0), R(x1, y1, z1), R(x0, y1, z1)], c));
-            faces.Add(new([R(x0, y0, z0), R(x0, y1, z0), R(x0, y1, z1), R(x0, y0, z1)], c));
-            faces.Add(new([R(x1, y0, z0), R(x1, y1, z0), R(x1, y1, z1), R(x1, y0, z1)], c));
-        }
-        if (places <= 200)   // au-delà, trop de détails : on garde la structure et les panneaux
-            for (int k = 0; k < places; k++)
-            {
-                if (k % 3 == 2) continue;
-                double xc = -demiL + (k + 0.5) * AcierBoisModules.OmbrierePV.LargeurPlace, y0 = -D / 2 + 0.4, y1 = Math.Min(D / 2 - 0.2, y0 + 4.3);
-                var c = teintes[(k * 7 + 3) % teintes.Length];
-                Boite(xc - 0.9, xc + 0.9, y0, y1, 0.25, 0.85, c);
-                Boite(xc - 0.8, xc + 0.8, y0 + 1.1, y1 - 1.0, 0.85, 1.4, Color.FromArgb(255, 150, 185, 210));
-            }
-        // Portiques : poteau carré, console sous les panneaux
-        Color acier = Color.FromArgb(255, 170, 175, 182);
-        int portiques = (int)Math.Ceiling(L / eP) + 1;
-        double pas = L / Math.Max(1, portiques - 1);
-        for (int k = 0; k < portiques; k++)
-        {
-            double x = -demiL + k * pas, y = -D / 2 + 0.2;
-            Boite(x - 0.15, x + 0.15, y - 0.15, y + 0.15, 0, Z(y) - 0.25, acier);
-            faces.Add(new([R(x - 0.1, -D / 2, Z(-D / 2) - 0.25), R(x + 0.1, -D / 2, Z(-D / 2) - 0.25), R(x + 0.1, D / 2, Z(D / 2) - 0.25), R(x - 0.1, D / 2, Z(D / 2) - 0.25)], acier));
-        }
-        // Panneaux en portrait sur la console, rangées dans la pente ; nombre du calcul (capacité selon la géométrie)
-        double l = 1.13, h = surfacePanneau / l, jeu = 0.02, cp = Math.Cos(pente * Math.PI / 180);
+        // Enrobé de tout le parking, allée d'accès devant la première rangée comprise
+        faces.Add(new([R(-demiL - 1.5, -profondeur / 2 - allee, 0), R(demiL + 1.5, -profondeur / 2 - allee, 0), R(demiL + 1.5, profondeur / 2 + 1, 0), R(-demiL - 1.5, profondeur / 2 + 1, 0)], enrobe, false, sol: true));
+        bool voitures = places * files <= 400;   // au-delà, trop de détails : structure et panneaux seulement
+        Color[] teintes = [Color.FromArgb(255, 178, 34, 34), Color.FromArgb(255, 30, 64, 140), Color.FromArgb(255, 228, 228, 232), Color.FromArgb(255, 35, 35, 40),
+                           Color.FromArgb(255, 125, 135, 145), Color.FromArgb(255, 20, 95, 70), Color.FromArgb(255, 200, 150, 40)];
+        Color acier = Color.FromArgb(255, 170, 175, 182), vitre = Color.FromArgb(255, 120, 160, 190), pneu = Color.FromArgb(255, 25, 25, 28);
+        double l = 1.13, h = surfacePanneau / l, jeu = 0.02, cp = Math.Cos(pente * Math.PI / 180), sp = Math.Sin(pente * Math.PI / 180);
         double rampant = D / cp;
         int colonnes = Math.Max(0, (int)Math.Floor((L + jeu) / (l + jeu))), rangees = Math.Max(0, (int)Math.Floor((rampant + jeu) / (h + jeu)));
-        capacite = colonnes * rangees;
+        int parOmbriere = colonnes * rangees;
+        capacite = parOmbriere * files;
         poses = Math.Min(panneaux, capacite);
-        var u = new V(1, 0, 0); var v = new V(0, cp, Math.Sin(pente * Math.PI / 180));
-        var origine = new V(-demiL, -D / 2, Z(-D / 2) + 0.05);
-        double debut = (L - colonnes * (l + jeu) + jeu) / 2;
-        for (int k = 0; k < poses; k++)
+        int restants = poses;
+        int portiques = (int)Math.Ceiling(L / eP) + 1;
+        double pas = L / Math.Max(1, portiques - 1);
+
+        void Quad(V a, V b, V c, V d, Color col, bool ombree = true) => faces.Add(new([a, b, c, d], col, ombree));
+        void Boite(double x0, double x1, double y0, double y1, double z0, double z1, Color c)
         {
-            int r = k / Math.Max(1, colonnes), c = k % Math.Max(1, colonnes);
-            var p0 = origine + u * (debut + c * (l + jeu)) + v * ((rampant - rangees * (h + jeu) + jeu) / 2 + r * (h + jeu));
-            V Tourne(V p) => R(p.x, p.y, p.z);
-            faces.Add(new([Tourne(p0), Tourne(p0 + u * l), Tourne(p0 + u * l + v * h), Tourne(p0 + v * h)], Color.FromArgb(255, 32, 52, 110), true, Color.FromArgb(255, 200, 210, 225), 0.8));
+            Quad(R(x0, y0, z1), R(x1, y0, z1), R(x1, y1, z1), R(x0, y1, z1), c);
+            Quad(R(x0, y0, z0), R(x1, y0, z0), R(x1, y0, z1), R(x0, y0, z1), c);
+            Quad(R(x0, y1, z0), R(x1, y1, z0), R(x1, y1, z1), R(x0, y1, z1), c);
+            Quad(R(x0, y0, z0), R(x0, y1, z0), R(x0, y1, z1), R(x0, y0, z1), c);
+            Quad(R(x1, y0, z0), R(x1, y1, z0), R(x1, y1, z1), R(x1, y0, z1), c);
         }
-        rayon = Math.Max(7.5, Math.Sqrt(demiL * demiL + D * D / 4));
+        // Voiture garée, nez vers le fond de la place (+y) : 4 roues, caisse basse, capot et coffre plus bas que la ligne de caisse,
+        // habitacle en trapèze (pare-brise et lunette inclinés, vitres latérales), phares et feux
+        void Voiture(double xc, double y0, Color c)
+        {
+            const double lg = 4.3, la = 1.8, garde = 0.18, caisse = 0.72, ceinture = 0.95, toit = 1.45;
+            double y1 = y0 + lg, x0 = xc - la / 2, x1 = xc + la / 2;
+            foreach (var (xr, yr) in new[] { (x0 + 0.02, y0 + 0.8), (x1 - 0.22, y0 + 0.8), (x0 + 0.02, y1 - 0.8), (x1 - 0.22, y1 - 0.8) })
+                Boite(xr, xr + 0.2, yr - 0.32, yr + 0.32, 0, 0.62, pneu);
+            Boite(x0, x1, y0, y1, garde, caisse, c);                                   // bas de caisse
+            Boite(x0 + 0.02, x1 - 0.02, y0 + 0.05, y0 + 0.95, caisse, 0.86, c);        // coffre
+            Boite(x0 + 0.02, x1 - 0.02, y1 - 1.15, y1 - 0.05, caisse, 0.84, c);        // capot
+            Boite(x0, x1, y0 + 0.95, y1 - 1.15, caisse, ceinture, c);                  // ligne de caisse sous les vitres
+            // Habitacle : base au niveau de la ceinture, toit plus court, pare-brise (avant) et lunette (arrière) inclinés
+            double yb0 = y0 + 0.95, yb1 = y1 - 1.15, yt0 = yb0 + 0.45, yt1 = yb1 - 0.55, xi0 = x0 + 0.08, xi1 = x1 - 0.08, xt0 = x0 + 0.18, xt1 = x1 - 0.18;
+            Quad(R(xt0, yt0, toit), R(xt1, yt0, toit), R(xt1, yt1, toit), R(xt0, yt1, toit), c);                       // toit
+            Quad(R(xi0, yb1, ceinture), R(xi1, yb1, ceinture), R(xt1, yt1, toit), R(xt0, yt1, toit), vitre);          // pare-brise
+            Quad(R(xi0, yb0, ceinture), R(xi1, yb0, ceinture), R(xt1, yt0, toit), R(xt0, yt0, toit), vitre);          // lunette arrière
+            Quad(R(xi0, yb0, ceinture), R(xi0, yb1, ceinture), R(xt0, yt1, toit), R(xt0, yt0, toit), vitre);          // vitres gauche
+            Quad(R(xi1, yb0, ceinture), R(xi1, yb1, ceinture), R(xt1, yt1, toit), R(xt1, yt0, toit), vitre);          // vitres droite
+            // Phares (avant) et feux (arrière)
+            foreach (var xf in new[] { x0 + 0.15, x1 - 0.5 })
+            {
+                Quad(R(xf, y1 + 0.005, 0.62), R(xf + 0.35, y1 + 0.005, 0.62), R(xf + 0.35, y1 + 0.005, 0.72), R(xf, y1 + 0.005, 0.72), Color.FromArgb(255, 245, 240, 210), false);
+                Quad(R(xf, y0 - 0.005, 0.62), R(xf + 0.35, y0 - 0.005, 0.62), R(xf + 0.35, y0 - 0.005, 0.72), R(xf, y0 - 0.005, 0.72), Color.FromArgb(255, 200, 30, 30), false);
+            }
+        }
+
+        for (int f = 0; f < files; f++)
+        {
+            // Rangée f : de yA (côté poteaux, bas) à yA + D (bout de console, haut)
+            double yA = -profondeur / 2 + f * pasFile;
+            double Z(double y) => hpP + (y - yA) * t;
+            for (int k = 0; k <= places; k++)
+            {
+                double x = -demiL + k * lp;
+                faces.Add(new([R(x - 0.06, yA, 0.005), R(x + 0.06, yA, 0.005), R(x + 0.06, yA + D, 0.005), R(x - 0.06, yA + D, 0.005)], blanc, false, sol: true));
+            }
+            if (voitures)
+                for (int k = 0; k < places; k++)
+                {
+                    if ((k + 2 * f) % 4 == 3) continue;   // quelques places libres
+                    double xc = -demiL + (k + 0.5) * lp;
+                    Voiture(xc, yA + Math.Max(0.3, (D - 4.3) / 2), teintes[(k * 5 + f * 3 + 2) % teintes.Length]);
+                }
+            for (int k = 0; k < portiques; k++)
+            {
+                double x = -demiL + k * pas, y = yA + 0.2;
+                Boite(x - 0.15, x + 0.15, y - 0.15, y + 0.15, 0, Z(y) - 0.25, acier);
+                Quad(R(x - 0.1, yA, Z(yA) - 0.25), R(x + 0.1, yA, Z(yA) - 0.25), R(x + 0.1, yA + D, Z(yA + D) - 0.25), R(x - 0.1, yA + D, Z(yA + D) - 0.25), acier);
+            }
+            // Panneaux de cette ombrière (le calcul les répartit ombrière par ombrière)
+            int ici = Math.Min(restants, parOmbriere); restants -= ici;
+            var u = new V(1, 0, 0); var v = new V(0, cp, sp);
+            var origine = new V(-demiL, yA, Z(yA) + 0.05);
+            double debut = (L - colonnes * (l + jeu) + jeu) / 2, marge = (rampant - rangees * (h + jeu) + jeu) / 2;
+            for (int k = 0; k < ici; k++)
+            {
+                int r = k / Math.Max(1, colonnes), c = k % Math.Max(1, colonnes);
+                var p0 = origine + u * (debut + c * (l + jeu)) + v * (marge + r * (h + jeu));
+                V Tourne(V p) => R(p.x, p.y, p.z);
+                faces.Add(new([Tourne(p0), Tourne(p0 + u * l), Tourne(p0 + u * l + v * h), Tourne(p0 + v * h)], Color.FromArgb(255, 32, 52, 110), true, Color.FromArgb(255, 200, 210, 225), 0.8, toiture: true));   // dessinés après les voitures (au-dessus)
+            }
+        }
+        rayon = Math.Max(7.5, Math.Sqrt(demiL * demiL + profondeur * profondeur / 4));
         centreZ = hpP / 2;
         recul = 34 * rayon / 7.5;
         return faces;
@@ -674,7 +711,7 @@ sealed class Installation3D : UserControl
         if (parking)
         {
             string lieuP = lieu.Length > 0 ? $"{lieu} (latitude {Fmt.n(latitude, 1)}°). " : "Aucun département choisi : soleil d'une latitude moyenne de France. ";
-            info.Text = lieuP + $"Ombrière de {places} places ({Fmt.n(places * AcierBoisModules.OmbrierePV.LargeurPlace, 1)} m), poteaux de {Fmt.n(hpP, 1)} m, console de {Fmt.n(lcP, 2)} m, panneaux inclinés à {Fmt.n(pente, 0)}° vers le {nomOrient}. {poses} panneau(x) dessiné(s) sur {panneaux}."
+            info.Text = lieuP + $"{(files > 1 ? $"{files} ombrières de {places} places" : $"Ombrière de {places} places")} ({Fmt.n(places * AcierBoisModules.OmbrierePV.LargeurPlace, 1)} m), poteaux de {Fmt.n(hpP, 1)} m, console de {Fmt.n(lcP, 2)} m, panneaux inclinés à {Fmt.n(pente, 0)}° vers le {nomOrient}. {poses} panneau(x) dessiné(s) sur {panneaux}."
                       + " Illustration seulement : places de 2,5 × 5 m, ombre portée de l'ombrière.";
             return;
         }

@@ -59,3 +59,17 @@ public class OmbriereParkingTests
         Assert.DoesNotContain(e.Lignes, l => l.Designation.StartsWith("Crochet de toit"));
     }
 }
+
+public class OmbriereRangeesTests
+{
+    [Fact]
+    public void DeuxRangeesDoublentLeParking()
+    {
+        var c = Catalog.calculator("ab.ombriere-pv")!;
+        var v = c.defaults; v["places"] = Value.number(20); v["rangees"] = Value.number(2);
+        var r = c.compute(new Inputs(v, c.fields));
+        Assert.Equal("40", r.keyResults.First(k => k.label == "Places de parking couvertes").value);
+        Assert.Equal("22", r.keyResults.First(k => k.label == "Nombre de portiques").value);
+        Assert.Equal("172", r.keyResults.First(k => k.label == "Nombre de panneaux").value);
+    }
+}
