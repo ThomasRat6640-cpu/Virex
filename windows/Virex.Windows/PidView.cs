@@ -25,6 +25,7 @@ sealed class PidView : UserControl
     StackPanel resultats = new() { Spacing = 14 };
     /// Recréés à chaque dessin : un élément d'interface ne peut avoir qu'un parent, et l'ancien cadre le garderait sinon.
     StackPanel blocPlan = new() { Spacing = 6 };
+    StackPanel blocControle = new();
     readonly Button lire = new() { Content = "Lire un plan papier…" };
     /// L'IA de Virex range la description dans une fiche, le cœur compose le schéma pièce par pièce.
     readonly Button composer = new() { Content = "Composer avec l'IA" };
@@ -112,6 +113,7 @@ sealed class PidView : UserControl
         sortie.Children.Clear();
         blocPlan = new StackPanel { Spacing = 6 };
         resultats = new StackPanel { Spacing = 14 };
+        blocControle = new StackPanel();
         schema = s;
         compris = c;
         var calc = PidCalc.SchemaCalc.compute(s);
@@ -171,15 +173,45 @@ sealed class PidView : UserControl
         ligneCartouche.Children.Add(gerer);
         sortie.Children.Add(ligneCartouche);
 
+        // Éditeur : déplacer, ajouter, supprimer, relier ; chaque modification relance le calcul et le contrôle du cœur
+        sortie.Children.Add(new Expander
+        {
+            Header = "Modifier le schéma (déplacer, ajouter, supprimer, relier)",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Left,
+            Content = new PidEditeur(s, Recalculer),
+        });
+
         sortie.Children.Add(Ui.Card(blocPlan, 12));
         DessinerPlan(calc);
-        // Contrôle du cœur (hydraulique ou frigorifique), sous le plan, comme sur Mac ; refait à chaque nouveau schéma
-        sortie.Children.Add(ControleHydro(s));
+        // Contrôle du cœur (hydraulique ou frigorifique), sous le plan, comme sur Mac ; refait à chaque modification
+        blocControle.Children.Add(ControleHydro(s));
+        sortie.Children.Add(blocControle);
 
         // Calculs : mêmes données que la note du Mac (SchemaNote du cœur)
+        RemplirResultats(s);
+        sortie.Children.Add(resultats);
+    }
+
+    void RemplirResultats(Schema s)
+    {
+        resultats.Children.Clear();
         var note = new PidCalc.SchemaNote(s);
         ResultsView.Fill(resultats, note.compute(new Inputs([], [])), note.references, note.limits, figures: false);
-        sortie.Children.Add(resultats);
+    }
+
+    /// Schéma modifié à la main : le plan, le contrôle et les calculs sont refaits par le cœur.
+    void Recalculer()
+    {
+        if (schema == null) return;
+        try
+        {
+            DessinerPlan(PidCalc.SchemaCalc.compute(schema));
+            blocControle.Children.Clear();
+            blocControle.Children.Add(ControleHydro(schema));
+            RemplirResultats(schema);
+        }
+        catch (Exception e) { blocControle.Children.Clear(); blocControle.Children.Add(Ui.Info(false, "Calcul impossible", e.Message)); }
     }
 
     /// Un constat à afficher, quel que soit le vérificateur : niveau 0 bloquant / erreur certaine, 1 avertissement,

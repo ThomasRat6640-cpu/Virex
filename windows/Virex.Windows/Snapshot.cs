@@ -187,6 +187,9 @@ static class Snapshot
                 {
                     var (s, _) = PidGen.SchemaGenerator.generer(textes[k]);
                     await Enregistrer(PidDraw.View(s, PidCalc.SchemaCalc.compute(s)), hote, Path.Combine(dossier, $"pid-schema{k + 1}.png"), journal);
+                    // Éditeur de schéma : construit sur le schéma, premier organe sélectionné par défaut
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Width = 1000, Child = new PidEditeur(s, () => { }) },
+                                      hote, Path.Combine(dossier, $"pid-editeur{k + 1}.png"), journal);
                     // Bloc « Contrôle hydraulique » (vérificateur du cœur) tel qu'affiché sous le plan
                     await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Width = 760, Child = PidView.ControleHydro(s) },
                                       hote, Path.Combine(dossier, $"pid-controle{k + 1}.png"), journal);
