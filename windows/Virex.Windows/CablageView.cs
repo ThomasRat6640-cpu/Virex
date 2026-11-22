@@ -84,7 +84,7 @@ sealed class CablageView : UserControl
         {
             var t = Cablage.type(id);
             var b = new Button { Content = $"{Pictogramme(t.id)}  {t.nom}", Padding = new Thickness(10, 4, 10, 5) };
-            ToolTipService.SetToolTip(b, $"Ajouter : {t.fonction} — {t.cable}");
+            ToolTipService.SetToolTip(b, $"Ajouter : {t.fonction} - {t.cable}");
             b.Click += (_, _) => Ajouter(t.id);
             rapides.Children.Add(b);
         }
@@ -140,7 +140,7 @@ sealed class CablageView : UserControl
     static Expander Replie(string titre, UIElement contenu) => new()
     { Header = titre, Content = contenu, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
 
-    string Titre => "Câblage électrique — " + inst.name;
+    string Titre => "Câblage électrique - " + inst.name;
 
     /// Références ajoutées par l'utilisateur, dans la forme du cœur (celles sans nom ne sont pas proposées).
     static List<CablageReference> Perso() => Store.D.CatalogueChaufferie.Where(x => x.Reference.Trim().Length > 0)

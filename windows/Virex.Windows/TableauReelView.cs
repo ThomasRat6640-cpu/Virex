@@ -365,7 +365,7 @@ sealed class TableauReelView : UserControl
     {
         etat.Children.Clear();
         if (photo == null) return;
-        string nom = "Tableau — " + Path.GetFileNameWithoutExtension(photo);
+        string nom = "Tableau - " + Path.GetFileNameWithoutExtension(photo);
         importer.IsEnabled = false;
         try
         {

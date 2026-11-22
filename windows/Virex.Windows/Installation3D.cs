@@ -282,7 +282,7 @@ sealed class Installation3D : UserControl
     void OuvrirPleinEcran()
     {
         if (fenetrePE != null) { fenetrePE.Activate(); return; }
-        var w = new Window { Title = "Installation en 3D — plein écran" };
+        var w = new Window { Title = "Installation en 3D - plein écran" };
         var hote = new ContentControl();
         var cadre = new Border { Child = hote, CornerRadius = new CornerRadius(8), Background = new SolidColorBrush(Color.FromArgb(255, 214, 233, 248)) };
         Brancher(cadre);
@@ -527,7 +527,7 @@ sealed class Installation3D : UserControl
             ? $"pan {NomAzimut(azPans[0])} {Fmt.n(Soleil.eclairement(hNow, azNow, pente, azPans[0]), 0)} W/m², pan {NomAzimut(azPans[1])} {Fmt.n(Soleil.eclairement(hNow, azNow, pente, azPans[1]), 0)} W/m²"
             : $"{Fmt.n(Soleil.eclairement(hNow, azNow, pente, deuxPans && !pansChoisis[0] ? azPans[1] : azPan), 0)} W/m²";
         string ouSoleil = Math.Abs(azNow) < 2 ? "plein sud" : $"{Fmt.n(Math.Abs(azNow), 0)}° vers l'{(azNow < 0 ? "est" : "ouest")} depuis le sud";
-        flux.Text = $"21 {nomsMois[mois - 1]}, {Soleil.heureTexte(heure)} (heure solaire) — lever {Soleil.heureTexte(lever)}, coucher {Soleil.heureTexte(coucher)}. "
+        flux.Text = $"21 {nomsMois[mois - 1]}, {Soleil.heureTexte(heure)} (heure solaire) - lever {Soleil.heureTexte(lever)}, coucher {Soleil.heureTexte(coucher)}. "
                   + (jourLe ? $"Soleil à {Fmt.n(hNow, 0)}° de hauteur, {ouSoleil}. Éclairement par ciel clair sur les panneaux : {parPan}."
                             : "Nuit : le soleil est sous l'horizon, les panneaux ne produisent pas.");
         // Les triangles de photo débordent de leur cadre avant transformation : on coupe au cadre du dessin

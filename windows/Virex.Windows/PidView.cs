@@ -152,7 +152,7 @@ sealed class PidView : UserControl
         Ui.Raccourci(boutonEnregistrer, global::Windows.System.VirtualKey.S);
         foreach (var b in new[] { boutonEnregistrer, plan, pdf, dxf }) boutons.Children.Add(b);
         sortie.Children.Add(boutons);
-        if (projet != null && enregistre != null) sortie.Children.Add(Ui.Text($"📁 {projet.Name} — {enregistre.Titre}", 12, color: Ui.Secondaire));
+        if (projet != null && enregistre != null) sortie.Children.Add(Ui.Text($"📁 {projet.Name} - {enregistre.Titre}", 12, color: Ui.Secondaire));
 
         // Choix du cartouche : le même à l'écran, dans les PDF et dans l'export AutoCAD
         var noms = new List<string> { "Cartouche standard", "Sans cartouche" };

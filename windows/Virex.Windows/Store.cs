@@ -102,9 +102,9 @@ sealed class Project
     {
         get
         {
-            if (Kind == "particulier") return string.Join(" — ", new[] { ContactName, Property }.Where(s => s.Length > 0));
+            if (Kind == "particulier") return string.Join(" - ", new[] { ContactName, Property }.Where(s => s.Length > 0));
             string s = ClientCompany;
-            if (ContactName.Length > 0) s += (s.Length == 0 ? "" : " — ") + ContactName + (ContactRole.Length == 0 ? "" : $" ({ContactRole})");
+            if (ContactName.Length > 0) s += (s.Length == 0 ? "" : " - ") + ContactName + (ContactRole.Length == 0 ? "" : $" ({ContactRole})");
             return s;
         }
     }
