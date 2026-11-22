@@ -62,10 +62,22 @@ sealed class PidEditeur : StackPanel
         Children.Add(ligne2);
         Children.Add(aide);
         Children.Add(surface);
+        Children.Add(ancre);
         Children.Add(proprietes);
         ChangerMode(Mode.Deplacer);
         Dessiner();
         MontrerProprietes();
+    }
+
+    /// Point d'appui invisible du focus, juste sous le dessin. Quand le bouton qui a le focus disparaît (panneau reconstruit,
+    /// Annuler grisé), WinUI donne le focus au premier champ de la page et la fait remonter tout en haut : on le pose ici avant.
+    readonly Button ancre = new() { Width = 1, Height = 1, MinWidth = 0, MinHeight = 0, Padding = new Thickness(0), Opacity = 0, BorderThickness = new Thickness(0) };
+
+    void GarderFocus()
+    {
+        if (XamlRoot == null || FocusManager.GetFocusedElement(XamlRoot) is not DependencyObject f) return;
+        for (var d = f; d != null; d = VisualTreeHelper.GetParent(d))
+            if (d == proprietes || d == annuler || d == surface) { ancre.Focus(FocusState.Programmatic); return; }
     }
 
     // MARK: Dessin et repère
@@ -313,6 +325,7 @@ sealed class PidEditeur : StackPanel
         s.items.Clear(); s.items.AddRange(items);
         s.pipes.Clear(); s.pipes.AddRange(pipes);
         choisi = null; tuyauChoisi = null; premier = null;
+        GarderFocus();
         annuler.IsEnabled = pile.Count > 0;
         Changer(replacer: false);
     }
@@ -333,6 +346,7 @@ sealed class PidEditeur : StackPanel
 
     void MontrerProprietes()
     {
+        GarderFocus();
         proprietes.Children.Clear();
         if (choisi is { } it)
         {
