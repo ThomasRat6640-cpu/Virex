@@ -73,7 +73,7 @@ static class ElecDraw
                 sk.text(detail, new P(x + 7, Y(NTexte)), 7.5, l.sectionAugmentee ? Sk.orange : Sk.soft, h: HA.right, v: VA.middle, angle: 90);
             }
         }
-        sk.text("Schéma de principe — à faire valider par un électricien qualifié", new P(sk.bounds.maxX - Marge, Y(Haut - 10)), 7, Sk.soft, h: HA.right, v: VA.middle);
+        sk.text("Schéma de principe - à faire valider par un électricien qualifié", new P(sk.bounds.maxX - Marge, Y(Haut - 10)), 7, Sk.soft, h: HA.right, v: VA.middle);
     }
 
     /// Disjoncteur (vue unifilaire) : contact ouvert et croix, sur 30 de haut autour de `c`.

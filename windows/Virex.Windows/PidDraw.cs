@@ -172,7 +172,12 @@ static class PidDraw
                 sk.path([tip, new P(tip.x - hd * Math.Cos(ang - 0.4), tip.y - hd * Math.Sin(ang - 0.4)), new P(tip.x - hd * Math.Cos(ang + 0.4), tip.y - hd * Math.Sin(ang + 0.4))],
                         null, close: true, fill: col);
             }
-            if (len > 34 * scale)
+            if (pp.etiquette != null && pp.etiquetteX is { } ex && pp.etiquetteY is { } ey)
+            {
+                // Étiquette du tronçon posée par le cœur, à une place libre (même rendu que le Mac)
+                sk.text(pp.etiquette, T(new CGPoint(ex, ey)), 6 * Math.Max(scale, 0.7), Sk.ink, h: HA.center, v: VA.middle, bg: Sk.gray(1, 0.85));
+            }
+            else if (len > 34 * scale)
             {
                 string txt = pp.label;
                 if (results != null && len > 90 * scale) txt += " · " + pp.dn;
@@ -186,9 +191,18 @@ static class PidDraw
         foreach (var it in s.items)
         {
             var c = T(new CGPoint(it.x, it.y));
-            Symbol(sk, it.kind, c, it.rotation, it.mirror, scale, fond: true);
+            Symbol(sk, it.kind, c, it.rotation, it.mirror, scale, fond: true, sansDernieres: it.sansFleche ? 2 : 0);
             if (it.kind == SymbolKind.noeud) continue;
             var e = SchemaGeo.extent(it);
+            if (it.repereX is { } rx && it.repereY is { } ry)
+            {
+                // Repère posé par le cœur, à une place libre ; trait de rappel fin s'il est loin du symbole (comme sur Mac)
+                var at = T(new CGPoint(it.x + rx, it.y + ry));
+                if (Math.Abs(ry) > e.height + 50)
+                    sk.line(T(new CGPoint(it.x, it.y + (ry > 0 ? e.height : -e.height))), new P(at.x, at.y - (ry > 0 ? 6 : -6) * scale), Sk.soft, 0.5);
+                sk.text(Reperes.texte(it), at, 7.5 * Math.Max(scale, 0.7), Sk.ink, bold: true, h: HA.center, v: VA.middle, bg: Sk.white);
+                continue;
+            }
             double fs = 7.5 * Math.Max(scale, 0.7), fi = 6.5 * Math.Max(scale, 0.7);
             if (SchemaGeo.labelADroite(it))
             {
@@ -203,10 +217,22 @@ static class PidDraw
                 sk.text(it.label, at, fs, Sk.ink, bold: true, h: HA.center, bg: Sk.white);
             }
         }
+
+        // Nomenclature (détails renvoyés hors du dessin par le cœur), dans son cadre à droite : même calcul que le Mac
+        if (SchemaGeo.cadreNomenclature(s) is { } n)
+        {
+            var lignes = Reperes.nomenclature(s);
+            P a = T(new CGPoint(n.minX, n.minY)), bb2 = T(new CGPoint(n.maxX, n.maxY));
+            sk.rect(new R(a.x, a.y, bb2.x - a.x, bb2.y - a.y), Sk.white, Sk.ink, 0.6);
+            double y = n.maxY - 10;
+            sk.text("NOMENCLATURE", T(new CGPoint(n.minX + 6, y)), 6.5 * Math.Max(scale, 0.7), Sk.ink, bold: true, v: VA.middle);
+            foreach (var l in lignes) { y -= 11; sk.text(l, T(new CGPoint(n.minX + 6, y)), 6 * Math.Max(scale, 0.7), Sk.ink, v: VA.middle); }
+        }
     }
 
-    /// Un symbole, à partir de ses primitives (repère local, y vers le haut).
-    public static void Symbol(Sk sk, SymbolKind kind, P c, int rotation, bool mirror, double scale, bool fond = false)
+    /// Un symbole, à partir de ses primitives (repère local, y vers le haut). `sansDernieres` : primitives de fin non dessinées
+    /// (batterie dans un caisson de CTA : sans sa flèche d'air), comme sur le Mac.
+    public static void Symbol(Sk sk, SymbolKind kind, P c, int rotation, bool mirror, double scale, bool fond = false, int sansDernieres = 0)
     {
         P T(CGPoint q) { var r = SchemaGeo.rotate(q, rotation, mirror: mirror); return new P(c.x + r.x * scale, c.y + r.y * scale); }
         double w = 1.1 * Math.Max(scale, 0.5);
@@ -216,7 +242,7 @@ static class PidDraw
             sk.path(new[] { new CGPoint(-h.width, -h.height), new CGPoint(h.width, -h.height), new CGPoint(h.width, h.height), new CGPoint(-h.width, h.height) }.Select(T),
                     null, close: true, fill: Sk.white);
         }
-        foreach (var pr in kind.primitives)
+        foreach (var pr in kind.primitives.Take(Math.Max(0, kind.primitives.Count - sansDernieres)))
         {
             switch (pr.t)
             {

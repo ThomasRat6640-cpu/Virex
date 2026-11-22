@@ -43,7 +43,7 @@ static class TableauDraw
         sk.arrow(new P(xa, Y(NArrivee - 8)), new P(xa, Y(NArrivee + 6)), Sk.ink, 1.1, 5);
         Fil(xa, NArrivee, NBus);
         sk.text("Arrivée (disjoncteur de branchement)", new P(xa + 12, Y(NArrivee + 12)), 8, Sk.ink, bold: true, v: VA.middle);
-        sk.text("Schéma tel que relevé — les appareils sont ceux posés dans le tableau", new P(xa + 12, Y(NArrivee + 24)), 7, Sk.soft, v: VA.middle);
+        sk.text("Schéma tel que relevé - les appareils sont ceux posés dans le tableau", new P(xa + 12, Y(NArrivee + 24)), 7, Sk.soft, v: VA.middle);
 
         double x0 = Marge, xDernier = xa;
         var positions = new List<double>();
@@ -68,7 +68,7 @@ static class TableauDraw
             }
             else Depart(sk, aval[0], xi, NBus, Y);
         }
-        sk.text("Schéma de principe — à vérifier sur place et à faire valider par un électricien qualifié", new P(sk.bounds.maxX - Marge, Y(Haut - 10)), 7, Sk.soft, h: HA.right, v: VA.middle);
+        sk.text("Schéma de principe - à vérifier sur place et à faire valider par un électricien qualifié", new P(sk.bounds.maxX - Marge, Y(Haut - 10)), 7, Sk.soft, h: HA.right, v: VA.middle);
     }
 
     /// Un appareil sous son jeu de barres : symbole, départ, repère et caractéristiques écrits verticalement.
@@ -129,7 +129,7 @@ static class TableauDraw
     public static void EtiquettesPdf(string chemin, TableauReel t, List<Tableau.Etiquette> etiquettes, double pas, double hauteur = 14)
     {
         var doc = new PdfDocument();
-        doc.Info.Title = "Étiquettes — " + t.name;
+        doc.Info.Title = "Étiquettes - " + t.name;
         doc.Info.Creator = "Virex";
         static double Mm(double mm) => XUnit.FromMillimeter(mm).Point;
         var noir = XBrushes.Black;
@@ -146,7 +146,7 @@ static class TableauDraw
             g = XGraphics.FromPdfPage(page);
             largeurUtile = page.Width.Millimeter - 20;
             y = 10;
-            g.DrawString($"Étiquettes de repères — {t.name} — pas de {Fmt.n(pas, 1)} mm par module", PdfFonts.Get(9, true), noir, Mm(10), Mm(y) + 9);
+            g.DrawString($"Étiquettes de repères - {t.name} - pas de {Fmt.n(pas, 1)} mm par module", PdfFonts.Get(9, true), noir, Mm(10), Mm(y) + 9);
             y += 9;
         }
         NouvellePage();

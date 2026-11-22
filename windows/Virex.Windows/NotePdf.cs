@@ -89,14 +89,14 @@ static class NotePdf
             {
                 n.Espace(6);
                 n.Tableau(["Vérification", "Calculé", "Limite", "Utilisation", "Statut"],
-                          r.checks.Select(c => new List<string> { c.label, c.computed, c.limit, Taux.De(c) is double t ? $"{Fmt.n(t * 100, 0)} %" : "—", c.status.label() }).ToList(),
+                          r.checks.Select(c => new List<string> { c.label, c.computed, c.limit, Taux.De(c) is double t ? $"{Fmt.n(t * 100, 0)} %" : "-", c.status.label() }).ToList(),
                           poids: [3.0, 1.3, 1.5, 0.9, 1.1], statuts: r.checks.Select(c => c.status).ToList());
             }
             var (texte, couleur) = r.globalStatus switch
             {
                 Status.ok => ("CONCLUSION : dimensionnement conforme aux vérifications ci-dessus", Rendu.Vert),
-                Status.warning => ("CONCLUSION : conforme, mais taux d'utilisation élevé — à vérifier", Rendu.Orange),
-                Status.fail => ("CONCLUSION : NON CONFORME — redimensionnement nécessaire", Rendu.Rouge),
+                Status.warning => ("CONCLUSION : conforme, mais taux d'utilisation élevé - à vérifier", Rendu.Orange),
+                Status.fail => ("CONCLUSION : NON CONFORME - redimensionnement nécessaire", Rendu.Rouge),
                 _ => ("CONCLUSION : résultats indicatifs, sans vérification normative", Rendu.Gris),
             };
             n.Espace(4);
@@ -173,7 +173,7 @@ static class NotePdf
         public Rendu(string titre, NoteContext ctx, Company co, string genre = "Note de calcul")
         {
             this.titre = titre; this.ctx = ctx; this.co = co; this.genre = genre;
-            doc.Info.Title = genre + " — " + titre;
+            doc.Info.Title = genre + " - " + titre;
             doc.Info.Author = co.Author;
             doc.Info.Creator = "Virex";
             NouvellePage();
@@ -191,7 +191,7 @@ static class NotePdf
             page++;
             // Pied de page
             g.DrawLine(new XPen(Trait, 0.5), M, Ht - M - 4, L - M, Ht - M - 4);
-            g.DrawString("Virex — logiciel gratuit créé par Thomas RAT, Enzo DEMAILLY et Ethan DILLY", F(7.5), B(Doux), M, Ht - M + 7);
+            g.DrawString("Virex - logiciel gratuit créé par Thomas RAT, Enzo DEMAILLY et Ethan DILLY", F(7.5), B(Doux), M, Ht - M + 7);
             string num = $"Page {page}";
             g.DrawString(num, F(7.5), B(Doux), L - M - g.MeasureString(num, F(7.5)).Width, Ht - M + 7);
             if (page == 1) EnTete(); else EnTeteCourant();
@@ -231,7 +231,7 @@ static class NotePdf
         void EnTeteCourant()
         {
             y = M;
-            g.DrawString(Couper(genre + " — " + titre, F(8.5, true), Larg - 160), F(8.5, true), B(Encre), M, y + 9);
+            g.DrawString(Couper(genre + " - " + titre, F(8.5, true), Larg - 160), F(8.5, true), B(Encre), M, y + 9);
             string d = string.Join("  ·  ", new[] { ctx.Affaire, "indice " + ctx.Indice }.Where(s => s.Trim().Length > 0));
             g.DrawString(d, F(8), B(Doux), L - M - g.MeasureString(d, F(8)).Width, y + 9);
             y += 14;
@@ -333,10 +333,10 @@ static class NotePdf
             var cases = modele == null
                 ? new List<(string, string, double)>
                 {
-                    ("Affaire", ctx.Affaire.Trim().Length == 0 ? "—" : ctx.Affaire, 0.40), ("Indice", ctx.Indice, 0.12),
-                    ("Rédacteur", co.Author.Trim().Length == 0 ? "—" : co.Author, 0.28), ("Date", DateTime.Now.ToString("dd/MM/yyyy"), 0.20),
+                    ("Affaire", ctx.Affaire.Trim().Length == 0 ? "-" : ctx.Affaire, 0.40), ("Indice", ctx.Indice, 0.12),
+                    ("Rédacteur", co.Author.Trim().Length == 0 ? "-" : co.Author, 0.28), ("Date", DateTime.Now.ToString("dd/MM/yyyy"), 0.20),
                 }
-                : new List<(string, string, double)> { ("Affaire", ctx.Affaire.Trim().Length == 0 ? "—" : ctx.Affaire, 0.80), ("Indice", ctx.Indice, 0.20) };
+                : new List<(string, string, double)> { ("Affaire", ctx.Affaire.Trim().Length == 0 ? "-" : ctx.Affaire, 0.80), ("Indice", ctx.Indice, 0.20) };
             if (modele != null && modele.Titre.Trim().Length > 0)
             {
                 g.DrawRectangle(new XPen(Encre, 0.7), B(XColor.FromArgb(255, 236, 240, 246)), M, y, Larg, 18);
@@ -359,7 +359,7 @@ static class NotePdf
             {
                 // Les mots entre accolades valent pour une note : pas de fluide ni de température de schéma.
                 string Valeur(string v) => v.Replace("{date}", DateTime.Now.ToString("dd/MM/yyyy")).Replace("{objet}", titre).Replace("{format}", "A4")
-                                            .Replace("{fluide}", "—").Replace("{temperature}", "—");
+                                            .Replace("{fluide}", "-").Replace("{temperature}", "-");
                 var perso = modele.Cases.Where(c => c.Titre.Trim().Length > 0).Take(8).ToList();
                 for (int debut = 0; debut < perso.Count; debut += 4)
                 {

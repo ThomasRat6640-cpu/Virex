@@ -80,7 +80,7 @@ sealed class CalculatorView : UserControl
         actions.Children.Add(boutonDupliquer);
         if (projet != null && enregistre != null)
         {
-            var ou = Ui.Text($"📁 {projet.Name} — {enregistre.Title} (indice {enregistre.Indice})", 12, color: Ui.Secondaire);
+            var ou = Ui.Text($"📁 {projet.Name} - {enregistre.Title} (indice {enregistre.Indice})", 12, color: Ui.Secondaire);
             ou.VerticalAlignment = VerticalAlignment.Center;
             actions.Children.Add(ou);
         }
