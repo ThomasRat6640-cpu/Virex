@@ -238,7 +238,7 @@ sealed class CarteSolaireView : UserControl
             var p = e.GetCurrentPoint(cadre).Position;
             // On ne déplace qu'au-delà de quelques pixels : un simple clic choisit toujours le département
             if (!glisse && Math.Abs(p.X - xDepart) + Math.Abs(p.Y - yDepart) < 5) return;
-            if (!glisse) { glisse = true; cadre.CapturePointer(e.Pointer); }
+            if (!glisse) { glisse = true; cadre.CapturePointer(e.Pointer); canvas.CacheMode ??= new BitmapCache(); }
             tx = txDepart + p.X - xDepart; ty = tyDepart + p.Y - yDepart;
             // Fluidité : un seul déplacement par image affichée, même si la souris envoie plus d'événements
             if (deplacementDemande) return;
@@ -271,6 +271,7 @@ sealed class CarteSolaireView : UserControl
         zoomBoutons.Children.Add(Ui.Text("Molette pour zoomer, glisser pour se déplacer.", 12, color: Ui.Secondaire));
         var corps = new StackPanel { Spacing = 8 };
         corps.Children.Add(Ui.Text("Lieu de l'installation", 14, bold: true));
+        corps.Children.Add(champVille);
         corps.Children.Add(Ui.Text(parking ? "Clique sur la carte à l'endroit du parking : une épingle s'y pose et son département est choisi pour le calcul (zoome pour placer plus précisément). Couleur : énergie reçue par les panneaux avec l'orientation et l'inclinaison saisies plus bas." : "Clique sur ton département. Couleur : énergie reçue par les panneaux avec l'orientation et l'inclinaison saisies plus bas. Le nombre écrit sur chaque département est son inclinaison optimale (plein sud).", 12, color: Ui.Secondaire));
         corps.Children.Add(new Viewbox { Child = fond, Stretch = Stretch.Uniform, MaxWidth = Largeur + 20, HorizontalAlignment = HorizontalAlignment.Left });
         corps.Children.Add(zoomBoutons);
@@ -371,8 +372,38 @@ sealed class CarteSolaireView : UserControl
         corps.Children.Add(lieuParking);
         lieuParking.Visibility = parking ? Visibility.Visible : Visibility.Collapsed;
         corps.Children.Add(Ui.Text("Ensoleillement PVGIS au centre de chaque département, sans masque de relief : pour un projet, reprendre la valeur PVGIS de l'adresse exacte. " + CarteSolaire.source + ".", 11, color: Ui.Secondaire));
+        BrancherRechercheVille();
         Content = corps;
         VueFrance();
+    }
+
+    // Recherche d'une ville en Europe : la carte s'y centre (rien n'est choisi pour le calcul ; on clique ensuite sur la carte)
+    readonly AutoSuggestBox champVille = new() { PlaceholderText = "Chercher une ville en Europe (ex. Lyon, Barcelone, Munich…)", QueryIcon = new SymbolIcon(Symbol.Find), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Left, Width = 520 };
+    int demandeVille;
+    void BrancherRechercheVille()
+    {
+        AutomationProperties.SetName(champVille, "Chercher une ville en Europe");
+        champVille.TextChanged += async (box, e) =>
+        {
+            if (e.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
+            if (box.Text.Trim().Length < 2) { box.ItemsSource = null; return; }
+            int n = ++demandeVille;
+            await Task.Delay(300);
+            if (n != demandeVille) return;
+            List<AdresseTrouvee> l;
+            try { l = AdresseSolaire.lireAdressesPhoton(await client.GetStringAsync(AdresseSolaire.urlSuggestionsMonde(box.Text))); } catch { l = []; }
+            if (n == demandeVille) box.ItemsSource = l.Select(a => new Proposition(a)).ToList();
+        };
+        champVille.QuerySubmitted += async (box, e) =>
+        {
+            if (e.QueryText.Trim().Length == 0 && e.ChosenSuggestion == null) return;
+            int n = ++demandeVille;
+            var a = (e.ChosenSuggestion as Proposition)?.adresse ?? await ChercherMonde(e.QueryText);
+            if (n != demandeVille) return;
+            if (a == null) { info.Text = "Ville introuvable (vérifie l'orthographe ou la connexion Internet)."; return; }
+            champVille.Text = a.libelle;
+            zoom = 1; CentrerSur(Projeter(a.lon, a.lat), 350);
+        };
     }
 
     // Zoom de la carte : échelle et décalage du dessin dans son cadre
@@ -482,9 +513,9 @@ sealed class CarteSolaireView : UserControl
         if (minuterieZoom == null)
         {
             minuterieZoom = DispatcherQueue.CreateTimer();
-            minuterieZoom.Interval = TimeSpan.FromMilliseconds(220);
+            minuterieZoom.Interval = TimeSpan.FromMilliseconds(150);
             minuterieZoom.IsRepeating = false;
-            minuterieZoom.Tick += (_, _) => { if (zoom != zoomApplique) MettreAEchelle(); else ChargerTuiles(); };
+            minuterieZoom.Tick += (_, _) => { if (zoom != zoomApplique) MettreAEchelle(); else { canvas.CacheMode = null; ChargerTuiles(); } };
         }
         minuterieZoom.Stop(); minuterieZoom.Start();
     }

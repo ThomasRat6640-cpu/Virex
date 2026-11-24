@@ -390,7 +390,7 @@ sealed class Installation3D : UserControl
         bool voitures = places * files <= 400;   // au-delà, trop de détails : structure et panneaux seulement
         Color[] teintes = [Color.FromArgb(255, 178, 34, 34), Color.FromArgb(255, 30, 64, 140), Color.FromArgb(255, 228, 228, 232), Color.FromArgb(255, 35, 35, 40),
                            Color.FromArgb(255, 125, 135, 145), Color.FromArgb(255, 20, 95, 70), Color.FromArgb(255, 200, 150, 40)];
-        Color acier = Color.FromArgb(255, 170, 175, 182), vitre = Color.FromArgb(255, 120, 160, 190), pneu = Color.FromArgb(255, 25, 25, 28);
+        Color acier = Color.FromArgb(255, 170, 175, 182), vitre = Color.FromArgb(255, 58, 78, 98), pneu = Color.FromArgb(255, 25, 25, 28);
         double l = 1.13, h = surfacePanneau / l, jeu = 0.02, cp = Math.Cos(pente * Math.PI / 180), sp = Math.Sin(pente * Math.PI / 180);
         double rampant = D / cp;
         int colonnes = Math.Max(0, (int)Math.Floor((L + jeu) / (l + jeu))), rangees = Math.Max(0, (int)Math.Floor((rampant + jeu) / (h + jeu)));
@@ -440,16 +440,23 @@ sealed class Installation3D : UserControl
                 Roue(x0 + 0.04, x0 + 0.26, y0 + yr, x0 + 0.035);
                 Roue(x1 - 0.26, x1 - 0.04, y0 + yr, x1 - 0.035);
             }
-            // Caisse : profil de côté (y depuis l'arrière, z), coffre arrondi, ceinture, capot qui plonge vers l'avant
-            (double, double)[] caisse = [(0.02, 0.32), (0.0, 0.62), (0.08, 0.82), (0.35, 0.9), (1.05, 0.93), (1.3, 0.96), (3.05, 0.96), (3.8, 0.86), (4.22, 0.74), (4.3, 0.55), (4.26, 0.32), (3.85, 0.3), (3.05, 0.3), (1.25, 0.3)];
-            Extruder(caisse, x0, x1, y0, c, i => i is 0 or >= 10 ? noirMat : c);
-            // Habitacle vitré : lunette arrière inclinée, toit, pare-brise très incliné
+            // Caisse : profil de côté (y depuis l'arrière, z) avec passages de roue découpés, coffre et capot arrondis
+            var caisse = new List<(double, double)> { (0.05, 0.34), (0.0, 0.55), (0.02, 0.72), (0.12, 0.84), (0.4, 0.9), (1.0, 0.93), (1.3, 0.97), (3.0, 0.97), (3.5, 0.92), (3.95, 0.84), (4.22, 0.74), (4.3, 0.6), (4.28, 0.42), (4.2, 0.34) };
+            int basDebut = caisse.Count - 1;
+            foreach (var yc in new[] { 3.45, 0.85 })
+                for (int a = 0; a <= 180; a += 20)
+                    caisse.Add((yc + 0.42 * Math.Cos(a * Math.PI / 180), 0.33 + 0.42 * Math.Sin(a * Math.PI / 180)));
+            Extruder([.. caisse], x0, x1, y0, c, i => i >= basDebut ? noirMat : c);
+            // Habitacle : vitres teintées (lunette, vitres latérales, pare-brise), toit couleur de caisse
             (double, double)[] cabine = [(1.05, 0.95), (1.55, 1.38), (1.8, 1.45), (2.7, 1.45), (3.05, 0.97)];
-            Extruder(cabine, x0 + 0.1, x1 - 0.1, y0, vitre, i => i is 2 ? c : i is 1 or 3 ? vitre : c);
-            // Montants (milieu des vitres latérales) et toit débordant légèrement, couleur de caisse
-            foreach (var xm in new[] { x0 + 0.095, x1 - 0.115 })
-                Quad(R(xm, y0 + 2.2, 0.96), R(xm + 0.02, y0 + 2.2, 0.96), R(xm + 0.02, y0 + 2.3, 1.45), R(xm, y0 + 2.3, 1.45), c, false);
-            Boite(x0 + 0.12, x1 - 0.12, y0 + 1.78, y0 + 2.72, 1.45, 1.49, c);
+            Extruder(cabine, x0 + 0.1, x1 - 0.1, y0, vitre, i => i is 0 or 3 ? vitre : c);
+            // Montants avant, milieu et arrière sur chaque côté, toit débordant légèrement
+            foreach (var xm in new[] { x0 + 0.096, x1 - 0.096 })
+                foreach (var montant in new (double, double)[][] { [(3.05, 0.97), (2.9, 0.97), (2.6, 1.45), (2.7, 1.45)], [(2.18, 0.97), (2.3, 0.97), (2.3, 1.45), (2.18, 1.45)], [(1.05, 0.95), (1.4, 0.95), (1.8, 1.45), (1.55, 1.38)] })
+                    faces.Add(new(montant.Select(p => R(xm, y0 + p.Item1, p.Item2)).ToArray(), c, true));
+            Boite(x0 + 0.12, x1 - 0.12, y0 + 1.78, y0 + 2.72, 1.45, 1.48, c);
+            // Calandre
+            Quad(R(x0 + 0.55, y0 + 4.305, 0.42), R(x1 - 0.55, y0 + 4.305, 0.42), R(x1 - 0.55, y0 + 4.305, 0.6), R(x0 + 0.55, y0 + 4.305, 0.6), noirMat, false);
             // Pare-chocs, rétroviseurs
             Boite(x0 + 0.02, x1 - 0.02, y0 - 0.05, y0 + 0.12, 0.3, 0.5, noirMat);
             Boite(x0 + 0.02, x1 - 0.02, y0 + 4.18, y0 + 4.35, 0.3, 0.5, noirMat);
