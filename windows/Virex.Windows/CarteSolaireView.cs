@@ -251,6 +251,13 @@ sealed class CarteSolaireView : UserControl
             if (glisse) { glisse = false; cadre.ReleasePointerCapture(e.Pointer); return; }
             // Parking : simple clic = lieu du parking (épingle) ; le département vient du clic sur sa forme
             if (parking) PoserParking(e.GetCurrentPoint(cadre).Position);
+            else if (canvas.Visibility == Visibility.Collapsed)
+            {
+                // Zoom très proche (dessin masqué) : le clic choisit le département sous le pointeur
+                var p = e.GetCurrentPoint(cadre).Position;
+                double x = (p.X - tx) / zoom, y = (p.Y - ty) / zoom;
+                if (CarteSolaire.departementEn(x / (kx * echelle) + LonMin, LatMax - y / echelle) is { } d) choisir(d.code);
+            }
         };
         cadre.PointerCaptureLost += (_, _) => { appui = false; glisse = false; };
         var fond = new Border { Background = new SolidColorBrush(Color.FromArgb(255, 158, 202, 236)), CornerRadius = new CornerRadius(8), Padding = new Thickness(10), Child = cadre,
@@ -533,6 +540,8 @@ sealed class CarteSolaireView : UserControl
         tuiles.Visibility = satelliteActif ? Visibility.Visible : Visibility.Collapsed;
         // Dessin des pays et départements : transparent sur la photo (de plus en plus en zoomant), plein sans elle
         canvas.Opacity = !satelliteActif ? 1 : zoom < 6 ? 0.55 : zoom < 40 ? 0.35 : 0.12;
+        // Très près : seule la photo est affichée (les frontières de toute l'Europe à cette échelle ralentiraient tout)
+        canvas.Visibility = satelliteActif && zoom >= 60 ? Visibility.Collapsed : Visibility.Visible;
         if (!satelliteActif) return;
         int z = (int)Math.Clamp(Math.Round(Math.Log2(360 * kx * echelle * zoom / 256)), 3, 19), n = 1 << z;
         double degX = 1 / (kx * echelle);

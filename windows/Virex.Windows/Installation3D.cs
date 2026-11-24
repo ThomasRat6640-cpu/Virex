@@ -35,7 +35,7 @@ sealed class Installation3D : UserControl
 
     // Photo aérienne plaquée sur le sol et les toits : carrée, centrée sur le centre du bâtiment, `photoDemi` m de chaque côté
     const int PixelsPhoto = 2048;   // photo du sol en haute définition (nette en plein écran)
-    BitmapImage? photoSol; string photoCle = ""; double photoDemi;
+    ImageSource? photoSol; string photoCle = ""; double photoDemi;
 
     /// Charge (une fois par bâtiment et par cadre) la photo aérienne centrée sur le bâtiment.
     void ChargerPhoto(string pays, double lon, double lat, double demi)
@@ -47,6 +47,65 @@ sealed class Installation3D : UserControl
         image.ImageFailed += (_, _) => { if (photoSol == image) { photoSol = null; Dessiner(); } };
         image.UriSource = new Uri(AdresseSolaire.photoPays(pays, lon, lat, demi, PixelsPhoto).url);
         photoSol = image;
+    }
+
+    (double lon, double lat)? lieuP;
+    /// Parking : photo satellite (Esri World Imagery) carrée, centrée sur le lieu posé sur la carte, `demi` m de chaque côté.
+    static readonly System.Net.Http.HttpClient clientTuiles = ClientTuiles();
+    static System.Net.Http.HttpClient ClientTuiles() { var c = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) }; c.DefaultRequestHeaders.UserAgent.ParseAdd("Virex/1.0 (application gratuite de calcul du batiment)"); return c; }
+    /// Parking : photo satellite carrée centrée sur le lieu posé sur la carte, `demi` m de chaque côté. Assemblée à partir des
+    /// tuiles Esri World Imagery (Web Mercator, 256 pixels) puis recadrée exactement sur le carré voulu.
+    async void ChargerPhotoSatellite(double lon, double lat, double demi)
+    {
+        string cle = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"esri {lon:0.0000000},{lat:0.0000000},{demi:0.0}");
+        if (cle == photoCle) return;
+        photoCle = cle; photoDemi = demi; photoSol = null;
+        try
+        {
+            double cosl = Math.Cos(lat * Math.PI / 180);
+            int z = Math.Clamp((int)Math.Floor(Math.Log2(40075016.0 * cosl * 4 / (2 * demi))), 1, 19), n = 1 << z;
+            double taille = 40075016.0 * cosl / n, h = demi / taille;   // demi-côté en tuiles (2 au plus)
+            double fx = (lon + 180) / 360 * n, r = lat * Math.PI / 180, fy = (1 - Math.Log(Math.Tan(r) + 1 / Math.Cos(r)) / Math.PI) / 2 * n;
+            int x0 = (int)Math.Floor(fx - h), x1 = (int)Math.Floor(fx + h), y0 = (int)Math.Floor(fy - h), y1 = (int)Math.Floor(fy + h);
+            int nx = x1 - x0 + 1, ny = y1 - y0 + 1, W = nx * 256;
+            var tout = new byte[W * ny * 256 * 4];
+            var taches = new List<Task>();
+            for (int ty = y0; ty <= y1; ty++)
+                for (int tx = x0; tx <= x1; tx++)
+                {
+                    int cx = tx, cy = ty;
+                    taches.Add(Task.Run(async () =>
+                    {
+                        var octets = await clientTuiles.GetByteArrayAsync($"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{cy}/{((cx % n) + n) % n}");
+                        using var flux = new global::Windows.Storage.Streams.InMemoryRandomAccessStream();
+                        await flux.WriteAsync(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(octets));
+                        flux.Seek(0);
+                        var dec = await global::Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(flux);
+                        var px = (await dec.GetPixelDataAsync(global::Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, global::Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied,
+                            new global::Windows.Graphics.Imaging.BitmapTransform(), global::Windows.Graphics.Imaging.ExifOrientationMode.IgnoreExifOrientation,
+                            global::Windows.Graphics.Imaging.ColorManagementMode.DoNotColorManage)).DetachPixelData();
+                        int ox = (cx - x0) * 256, oy = (cy - y0) * 256;
+                        for (int l = 0; l < 256 && l < dec.PixelHeight; l++)
+                            Array.Copy(px, l * (int)dec.PixelWidth * 4, tout, ((oy + l) * W + ox) * 4, Math.Min(256, (int)dec.PixelWidth) * 4);
+                    }));
+                }
+            await Task.WhenAll(taches);
+            if (cle != photoCle) return;
+            // Recadrage : carré de 2 h tuiles centré sur le lieu
+            int S = Math.Max(16, (int)Math.Round(2 * h * 256)), dx = (int)Math.Round((fx - h - x0) * 256), dy = (int)Math.Round((fy - h - y0) * 256);
+            var bmp = new WriteableBitmap(S, S);
+            var sortie = new byte[S * S * 4];
+            for (int l = 0; l < S; l++)
+            {
+                int sy = Math.Clamp(dy + l, 0, ny * 256 - 1);
+                Array.Copy(tout, (sy * W + Math.Clamp(dx, 0, W - S)) * 4, sortie, l * S * 4, S * 4);
+            }
+            using (var s = System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsStream(bmp.PixelBuffer)) s.Write(sortie, 0, sortie.Length);
+            bmp.Invalidate();
+            photoSol = bmp;
+            Dessiner();
+        }
+        catch { if (cle == photoCle) photoSol = null; }   // pas d'Internet : sol vert
     }
 
     /// Ajoute au dessin un triangle de la photo : `ecran` (repère du dessin, axe vertical vers le haut) et `plan` (m, autour du centre de la photo).
@@ -359,8 +418,9 @@ sealed class Installation3D : UserControl
     bool parking; int places = 20, files = 1; double hpP = 3, lcP = 5, eP = 5;
 
     /// Ombrière de parking : places, hauteur du poteau, porte-à-faux, entraxe, pente des panneaux, orientation, panneaux du calcul.
-    public void MettreParking(int places, int rangees, double hp, double lc, double e, double pente, string orientation, int panneaux, double surfacePanneau, string lieu = "", double latitude = 46.5)
+    public void MettreParking(int places, int rangees, double hp, double lc, double e, double pente, string orientation, int panneaux, double surfacePanneau, string lieu = "", double latitude = 46.5, (double lon, double lat)? lieuCarte = null)
     {
+        lieuP = lieuCarte;
         parking = true; batiment = null;
         (this.places, files, hpP, lcP, eP) = (Math.Clamp(places, 1, 2000), Math.Clamp(rangees, 1, 100), Math.Max(1, hp), Math.Max(0.5, lc), Math.Max(0.5, e));
         pansChoisis[0] = true; pansChoisis[1] = false;
@@ -379,15 +439,29 @@ sealed class Installation3D : UserControl
         double pasFile = D + allee, profondeur = files * D + (files - 1) * allee;
         double rot = orientation switch { "seso" => 45, "eo" => 90, _ => 0 } * Math.PI / 180;
         V R(double x, double y, double z) => new(x * Math.Cos(rot) - y * Math.Sin(rot), x * Math.Sin(rot) + y * Math.Cos(rot), z);
-        double sol = Math.Max(demiL, profondeur / 2) + 8;
+        double sol = Math.Max(demiL, profondeur / 2) + 25;
         var faces = new List<Face>
         {
             new([new V(-sol, -sol, -0.01), new V(sol, -sol, -0.01), new V(sol, sol, -0.01), new V(-sol, sol, -0.01)], Color.FromArgb(255, 150, 190, 120), false, Color.FromArgb(255, 150, 190, 120)),
         };
+        // Lieu posé sur la carte : photo satellite du lieu sous le parking (sol en 8 × 8 carreaux pour suivre la perspective)
+        if (lieuP is { } lieuSat)
+        {
+            ChargerPhotoSatellite(lieuSat.lon, lieuSat.lat, sol);
+            for (int i = 0; i < 8; i++)
+                for (int j = 0; j < 8; j++)
+                {
+                    double xa = -sol + sol * i / 4, xb = -sol + sol * (i + 1) / 4, ya = -sol + sol * j / 4, yb = -sol + sol * (j + 1) / 4;
+                    faces.Add(new([new V(xa, ya, -0.005), new V(xb, ya, -0.005), new V(xb, yb, -0.005), new V(xa, yb, -0.005)], Color.FromArgb(255, 150, 190, 120), false, null, 0, photo: true, sol: true));
+                }
+        }
+        else { photoSol = null; photoCle = ""; }
         Color enrobe = Color.FromArgb(255, 92, 96, 102), blanc = Color.FromArgb(255, 235, 235, 235);
         // Enrobé de tout le parking, allée d'accès devant la première rangée comprise
         faces.Add(new([R(-demiL - 1.5, -profondeur / 2 - allee, 0), R(demiL + 1.5, -profondeur / 2 - allee, 0), R(demiL + 1.5, profondeur / 2 + 1, 0), R(-demiL - 1.5, profondeur / 2 + 1, 0)], enrobe, false, sol: true));
         bool voitures = places * files <= 400;   // au-delà, trop de détails : structure et panneaux seulement
+        // Au plus 90 voitures dessinées (chacune compte une centaine de faces) : au-delà, une place sur `pasVoiture`
+        int pasVoiture = Math.Max(1, (int)Math.Ceiling(places * files * 0.75 / 90));
         Color[] teintes = [Color.FromArgb(255, 178, 34, 34), Color.FromArgb(255, 30, 64, 140), Color.FromArgb(255, 228, 228, 232), Color.FromArgb(255, 35, 35, 40),
                            Color.FromArgb(255, 125, 135, 145), Color.FromArgb(255, 20, 95, 70), Color.FromArgb(255, 200, 150, 40)];
         Color acier = Color.FromArgb(255, 170, 175, 182), vitre = Color.FromArgb(255, 58, 78, 98), pneu = Color.FromArgb(255, 25, 25, 28);
@@ -425,7 +499,7 @@ sealed class Installation3D : UserControl
         }
         void Roue(double xa, double xb, double yc, double ext)
         {
-            const double rr = 0.33; const int nb = 10;
+            const double rr = 0.33; const int nb = 8;
             var pr = Enumerable.Range(0, nb).Select(i => (yc + rr * Math.Cos(2 * Math.PI * i / nb), rr + rr * Math.Sin(2 * Math.PI * i / nb))).ToArray();
             Extruder(pr.Select(p => (p.Item1, p.Item2)).ToArray(), xa, xb, 0, pneu, _ => pneu);
             faces.Add(new(Enumerable.Range(0, nb).Select(i => R(ext, yc + 0.2 * Math.Cos(2 * Math.PI * i / nb), rr + 0.2 * Math.Sin(2 * Math.PI * i / nb))).ToArray(), jante, true));
@@ -444,7 +518,7 @@ sealed class Installation3D : UserControl
             var caisse = new List<(double, double)> { (0.05, 0.34), (0.0, 0.55), (0.02, 0.72), (0.12, 0.84), (0.4, 0.9), (1.0, 0.93), (1.3, 0.97), (3.0, 0.97), (3.5, 0.92), (3.95, 0.84), (4.22, 0.74), (4.3, 0.6), (4.28, 0.42), (4.2, 0.34) };
             int basDebut = caisse.Count - 1;
             foreach (var yc in new[] { 3.45, 0.85 })
-                for (int a = 0; a <= 180; a += 20)
+                for (int a = 0; a <= 180; a += 30)
                     caisse.Add((yc + 0.42 * Math.Cos(a * Math.PI / 180), 0.33 + 0.42 * Math.Sin(a * Math.PI / 180)));
             Extruder([.. caisse], x0, x1, y0, c, i => i >= basDebut ? noirMat : c);
             // Habitacle : vitres teintées (lunette, vitres latérales, pare-brise), toit couleur de caisse
@@ -483,7 +557,7 @@ sealed class Installation3D : UserControl
             if (voitures)
                 for (int k = 0; k < places; k++)
                 {
-                    if ((k + 2 * f) % 4 == 3) continue;   // quelques places libres
+                    if ((k + 2 * f) % 4 == 3 || (k + f) % pasVoiture != 0) continue;   // quelques places libres
                     double xc = -demiL + (k + 0.5) * lp;
                     Voiture(xc, yA + Math.Max(0.3, (D - 4.3) / 2), teintes[(k * 5 + f * 3 + 2) % teintes.Length]);
                 }

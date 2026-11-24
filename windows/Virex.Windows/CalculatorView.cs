@@ -550,7 +550,7 @@ sealed class CalculatorView : UserControl
             if (Ombriere)
                 vue3D.MettreParking((int)values["places"].asNumber, (int)values["rangees"].asNumber, values["hp"].asNumber, values["lc"].asNumber, values["e"].asNumber, values["pente"].asNumber, values["orient"].asText,
                                     panneauxPV, values["su"].asNumber, carte?.LieuParking is { } lp ? $"Parking à {Fmt.n(lp.lat, 2)}° N" + (dep != null ? $", {dep.nom} ({dep.code})" : "") : dep != null ? $"{dep.nom} ({dep.code})" : "",
-                                    carte?.LieuParking?.lat ?? dep?.lat ?? 0);
+                                    carte?.LieuParking?.lat ?? dep?.lat ?? 0, carte?.LieuParking);
             else vue3D.Mettre(values["orient"].asText, values[ChampTilt].asNumber, panneauxPV, values["su"].asNumber,
                          dep != null ? $"{dep.nom} ({dep.code})" : "", dep?.lat ?? 0);
             TarifsPV.Suivre(panneauxPV, values["pu"].asNumber, portiquesPV);
