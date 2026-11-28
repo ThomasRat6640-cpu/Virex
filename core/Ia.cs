@@ -170,6 +170,7 @@ public static class Ia
         - Cycles courts : chaudière surdimensionnée, débit trop faible, régulation ou hystérésis mal réglée, petit volume d'eau ; jamais « à cause de la condensation ».
         - Pompe à chaleur : meilleur COP avec un départ d'eau bas (plancher chauffant, 35 °C) ; un ballon tampon garantit son débit minimal.
         - Un circuit hydraulique fermé a un vase d'expansion, une soupape de sécurité et un clapet au refoulement de chaque pompe.
+        - Un tarage ou un réglage usuel (soupape, vase, température) s'écrit « valeur par défaut, à vérifier » ; une puissance ou une HMT ne s'invente jamais.
         Tu rends UNIQUEMENT un objet JSON avec trois clés :
         - "reponse" : ta réponse (texte, retours à la ligne permis).
         - "calculateurs" : de 0 à 3 identifiants utiles pris dans la liste ci-dessous (identifiant exact), sinon liste vide.
@@ -183,7 +184,9 @@ public static class Ia
     public static Reponse discuter(IEnumerable<(string role, string texte)> historique, string question, string? dossier = null)
     {
         var h = historique.TakeLast(12).ToList();
-        var brut = MoteurIA.demander(consignePourQuestion(question), question, json: true, jetons: 900, propose: dossier, historique: h, temperature: 0.3);
+        var texte = questionAvecSavoir(question, h);
+        // Question sur un organe connu : on veut la réponse juste, pas de la variété (le modèle brode moins à basse température).
+        var brut = MoteurIA.demander(consignePourQuestion(question), texte, json: true, jetons: 900, propose: dossier, historique: h, temperature: texte == question ? 0.3 : 0.1);
         try { return lireReponse(brut); }
         catch (Exception) when (brut.Length > 0 && !brut.TrimStart().StartsWith("{")) { return new Reponse(brut, [], ""); }   // réponse en texte simple : gardée telle quelle
     }
@@ -202,7 +205,18 @@ public static class Ia
     }
 
     public static Reponse assistant(string question, string? dossier = null) =>
-        lireReponse(MoteurIA.demander(Froid.SavoirFroid.domaines(question) is { Count: > 0 } d ? consigneAssistant + "\n" + Froid.SavoirFroid.pour(d) : consigneAssistant, question, json: true, jetons: 400, propose: dossier));
+        lireReponse(MoteurIA.demander(Froid.SavoirFroid.domaines(question) is { Count: > 0 } d ? consigneAssistant + "\n" + Froid.SavoirFroid.pour(d) : consigneAssistant, questionAvecSavoir(question), json: true, jetons: 400, propose: dossier));
+
+    /// Message envoyé au modèle : la question, puis le savoir du métier qui la concerne (rôle des organes nommés, core/IaSavoir.cs).
+    /// Le savoir va avec la question et pas dans la consigne : le petit modèle le suit mieux (il brode moins), et la consigne,
+    /// identique d'une question à l'autre, reste en cache dans le moteur. Les apps gardent la question seule dans l'historique.
+    /// Question de suite qui ne nomme rien (« et pourquoi là ? ») : le savoir du dernier message de l'utilisateur.
+    public static string questionAvecSavoir(string question, IEnumerable<(string role, string texte)>? historique = null)
+    {
+        var savoir = SavoirHydro.pourQuestion(question);
+        if (savoir == "") savoir = SavoirHydro.pourQuestion((historique ?? []).Where(m => m.role != "assistant").Select(m => m.texte).LastOrDefault() ?? "");
+        return savoir == "" ? question : question + "\n\n" + savoir;
+    }
 
     // MARK: Lecture d'un plan en mots (pour le générateur par mots)
 
