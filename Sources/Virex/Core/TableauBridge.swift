@@ -75,7 +75,7 @@ struct TableauReelR {
         t.alertes = r["alertes"] as? [String] ?? []
         t.nonCompris = r["nonCompris"] as? [String] ?? []
         t.resume = "\(Fmt.n(r["modules"] as? Double ?? 0, 0)) modules sur \(Fmt.n(r["rangees"] as? Double ?? Double(r["rangees"] as? Int ?? 0), 0)) rangée(s), \(Fmt.n(r["modulesLibres"] as? Double ?? 0, 0)) libres"
-        t.note = ElecNote(id: "tableau." + t.nom, title: "Tableau réalisé — " + t.nom, reponse: r)
+        t.note = ElecNote(id: "tableau." + t.nom, title: "Tableau réalisé - " + t.nom, reponse: r)
         return t
     }
 
@@ -98,7 +98,7 @@ struct TableauReelR {
         let largeurs = colonnes.map { max($0.tete != nil ? 110 : col, CGFloat(max(1, $0.aval.count)) * col) }
         let largeur = max(560, 2 * marge + largeurs.reduce(0, +) + ecart * CGFloat(max(0, largeurs.count - 1)))
         let me = self
-        return Figure(title: "Schéma unifilaire — \(nom)", aspect: largeur / haut) { r in
+        return Figure(title: "Schéma unifilaire - \(nom)", aspect: largeur / haut) { r in
             NSGraphicsContext.saveGraphicsState()
             let t = NSAffineTransform(); t.translateX(by: r.minX, yBy: r.minY); t.scale(by: r.width / largeur); t.concat()
             me.dessinerUnifilaire(largeurs: largeurs, largeur: largeur)
@@ -117,7 +117,7 @@ struct TableauReelR {
         Sk.arrow(P(xa, Y(nArrivee - 8)), P(xa, Y(nArrivee + 6)), Sk.ink, w: 1.1, head: 5)
         fil(xa, nArrivee, nBus)
         Sk.text("Arrivée (disjoncteur de branchement)", P(xa + 12, Y(nArrivee + 12)), size: 8, bold: true, v: .middle)
-        Sk.text("Schéma tel que relevé — les appareils sont ceux posés dans le tableau", P(xa + 12, Y(nArrivee + 24)), size: 7, color: Sk.soft, v: .middle)
+        Sk.text("Schéma tel que relevé - les appareils sont ceux posés dans le tableau", P(xa + 12, Y(nArrivee + 24)), size: 7, color: Sk.soft, v: .middle)
         var x0 = marge, xDernier = xa
         var positions: [CGFloat] = []
         for l in largeurs { positions.append(x0); xDernier = x0 + col / 2; x0 += l + ecart }
@@ -136,7 +136,7 @@ struct TableauReelR {
                 if c.aval.isEmpty { Sk.text("(rien en aval)", P(xi + 12, Y(nSousBus + 12)), size: 7, color: Sk.soft, v: .middle) }
             } else if let d = c.aval.first { depart(d, x: xi, barre: nBus) }
         }
-        Sk.text("Schéma de principe — à vérifier sur place et à faire valider par un électricien qualifié", P(largeur - marge, Y(haut - 10)), size: 7, color: Sk.soft, h: .right, v: .middle)
+        Sk.text("Schéma de principe - à vérifier sur place et à faire valider par un électricien qualifié", P(largeur - marge, Y(haut - 10)), size: 7, color: Sk.soft, h: .right, v: .middle)
     }
 
     private func depart(_ d: TableauDepartR, x: CGFloat, barre: CGFloat) {
@@ -172,7 +172,7 @@ struct TableauReelR {
         let large = max(CGFloat(modulesParRangee), CGFloat(etiquettes.map { $0.debut + $0.largeur }.max() ?? 0)) * module
         let W = large + 2 * marge + 60, H = CGFloat(rangees) * (hauteur + 18) + 2 * marge
         let me = self
-        return Figure(title: "Étiquettes — \(nom)", aspect: W / H) { r in
+        return Figure(title: "Étiquettes - \(nom)", aspect: W / H) { r in
             NSGraphicsContext.saveGraphicsState()
             let t = NSAffineTransform(); t.translateX(by: r.minX, yBy: r.minY); t.scale(by: r.width / W); t.concat()
             for n in 1...max(1, rangees) {
@@ -204,7 +204,7 @@ struct TableauReelR {
         func nouvellePage() {
             ctx.beginPDFPage(nil); NSGraphicsContext.current = gc
             y = 10
-            Sk.text("Étiquettes de repères — \(nom) — pas de \(Fmt.n(pas, 1)) mm par module", CGPoint(x: mm(10), y: Y(y + 4)), size: 9, bold: true, v: .middle)
+            Sk.text("Étiquettes de repères - \(nom) - pas de \(Fmt.n(pas, 1)) mm par module", CGPoint(x: mm(10), y: Y(y + 4)), size: 9, bold: true, v: .middle)
             y += 9
         }
         NSGraphicsContext.saveGraphicsState()

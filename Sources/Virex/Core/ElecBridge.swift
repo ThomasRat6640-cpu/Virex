@@ -57,7 +57,7 @@ struct ElecTableauR {
         let largeurs = groupes.map { max(largeurMin, CGFloat($0.lignes.count) * col) }
         let largeur = max(560, 2 * marge + largeurs.reduce(0, +) + ecart * CGFloat(max(0, largeurs.count - 1)))
         let me = self
-        return Figure(title: "Schéma unifilaire — \(nom)", aspect: largeur / haut) { r in
+        return Figure(title: "Schéma unifilaire - \(nom)", aspect: largeur / haut) { r in
             let k = r.width / largeur
             NSGraphicsContext.saveGraphicsState()
             let t = NSAffineTransform(); t.translateX(by: r.minX, yBy: r.minY); t.scale(by: k); t.concat()
@@ -106,7 +106,7 @@ struct CablageR {
                                                    puissance: l["puissance"] as? Bool ?? false) })
         }
         let alims = (res["alimentations"] as? [[String: Any]] ?? []).map { CablageAlimR(cable: $0["cable"] as? String ?? "", protection: $0["protection"] as? String ?? "") }
-        let titre = "Câblage électrique — " + s.name
+        let titre = "Câblage électrique - " + s.name
         return CablageR(titre: titre, regulateurs: regs, alimentations: alims, texteTableau: r["tableau"] as? String ?? "",
                         note: ElecNote(id: "cablage." + s.id.uuidString, title: titre, reponse: r))
     }
@@ -172,7 +172,7 @@ enum ElecDessin {
                 Sk.text(detail, P(x + 7, Y(nTexte)), size: 7.5, color: l.sectionAugmentee ? Sk.orange : Sk.soft, h: .right, v: .middle, angle: 90)
             }
         }
-        Sk.text("Schéma de principe — à faire valider par un électricien qualifié", P(largeur - marge, Y(haut - 10)), size: 7, color: Sk.soft, h: .right, v: .middle)
+        Sk.text("Schéma de principe - à faire valider par un électricien qualifié", P(largeur - marge, Y(haut - 10)), size: 7, color: Sk.soft, h: .right, v: .middle)
     }
 
     static func disjoncteur(_ c: CGPoint) {
@@ -230,6 +230,6 @@ enum ElecDessin {
         Sk.text("230 V", P(marge + 32, yl), size: 7, color: Sk.soft, v: .middle)
         Sk.line(P(marge + 70, yl), P(marge + 96, yl), Sk.blue, w: 1.1, dash: [4, 3])
         Sk.text("Très basse tension : sondes, contacts, bus (à séparer du 230 V)", P(marge + 102, yl), size: 7, color: Sk.soft, v: .middle)
-        Sk.text("Schéma de principe — à faire valider par un électricien qualifié", P(largeur - marge, Y(haut - 10)), size: 7, color: Sk.soft, h: .right, v: .middle)
+        Sk.text("Schéma de principe - à faire valider par un électricien qualifié", P(largeur - marge, Y(haut - 10)), size: 7, color: Sk.soft, h: .right, v: .middle)
     }
 }

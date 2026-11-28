@@ -43,7 +43,7 @@ enum ProjetOutils {
                 Sk.text(r.error != nil ? "impossible" : r.globalStatus.label, CGPoint(x: 545, y: y), size: 8.5, color: r.globalStatus == .fail ? Sk.red : (r.globalStatus == .warning ? Sk.orange : Sk.green), h: .right)
                 y -= 15
             }
-            Sk.text("Virex — chaque note qui suit est complète et signée de son indice.", CGPoint(x: 50, y: 40), size: 8, color: Sk.soft)
+            Sk.text("Virex - chaque note qui suit est complète et signée de son indice.", CGPoint(x: 50, y: 40), size: 8, color: Sk.soft)
             NSGraphicsContext.restoreGraphicsState()
             ctx.endPDFPage(); ctx.closePDF()
         }
@@ -84,7 +84,7 @@ struct ComparaisonSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     if let (calc, ia, ra) = ProjetOutils.calculer(a), let (_, ib, rb) = ProjetOutils.calculer(b) {
                         Text("Comparaison de variantes").font(.title2.bold())
-                        Text("\(calc.title) — les lignes surlignées diffèrent d'une variante à l'autre.").foregroundStyle(.secondary)
+                        Text("\(calc.title) - les lignes surlignées diffèrent d'une variante à l'autre.").foregroundStyle(.secondary)
                         tableau("Saisies", calc.fields.filter { calc.isVisible($0, ia) || calc.isVisible($0, ib) }.map { f in
                             (f.label, texte(ia.values[f.id] ?? f.defaultValue, f), texte(ib.values[f.id] ?? f.defaultValue, f)) })
                         let libelles = (ra.keyResults + rb.keyResults).map(\.label).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
@@ -109,8 +109,8 @@ struct ComparaisonSheet: View {
         case .bool(let b): return b ? "oui" : "non"
         }
     }
-    private func res(_ r: CalcResult, _ l: String) -> String { r.keyResults.first { $0.label == l }.map { $0.unit.isEmpty ? $0.value : "\($0.value) \($0.unit)" } ?? "—" }
-    private func ver(_ r: CalcResult, _ l: String) -> String { r.checks.first { $0.label == l }.map { "\($0.computed) — \($0.status.label)" } ?? "—" }
+    private func res(_ r: CalcResult, _ l: String) -> String { r.keyResults.first { $0.label == l }.map { $0.unit.isEmpty ? $0.value : "\($0.value) \($0.unit)" } ?? "-" }
+    private func ver(_ r: CalcResult, _ l: String) -> String { r.checks.first { $0.label == l }.map { "\($0.computed) - \($0.status.label)" } ?? "-" }
 
     private func tableau(_ titre: String, _ lignes: [(String, String, String)]) -> some View {
         VStack(alignment: .leading, spacing: 4) {

@@ -88,7 +88,7 @@ struct CalculatorView: View {
     private func pdfData() -> Data {
         let project = store.project(projectID)
         var affaire = project?.name ?? ""
-        if let c = project?.clientLine, !c.isEmpty { affaire += " — " + c }
+        if let c = project?.clientLine, !c.isEmpty { affaire += " - " + c }
         let ctx = NotePDF.Context(company: store.header, affaire: affaire, indice: indice, objet: objet, comment: comment)
         let inp = inputs
         return NotePDF.data(calculator: calculator, inputs: inp, result: calculator.compute(inp), ctx: ctx)
@@ -401,7 +401,7 @@ struct SaveSheet: View {
             }
             if !store.projects.isEmpty {
                 Picker("Projet existant", selection: $selection) {
-                    Text("—").tag(UUID?.none)
+                    Text("-").tag(UUID?.none)
                     ForEach(store.projects) { Text($0.name).tag(Optional($0.id)) }
                 }
             }

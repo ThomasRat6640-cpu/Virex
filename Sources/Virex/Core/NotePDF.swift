@@ -255,9 +255,9 @@ enum NotePDF {
             df.locale = Locale(identifier: "fr_FR")
             df.dateStyle = .medium
             let cells: [(String, String)] = [
-                ("Affaire", ctx.affaire.isEmpty ? "—" : ctx.affaire),
+                ("Affaire", ctx.affaire.isEmpty ? "-" : ctx.affaire),
                 ("Indice", ctx.indice),
-                ("Rédacteur", ctx.company.author.isEmpty ? "—" : ctx.company.author),
+                ("Rédacteur", ctx.company.author.isEmpty ? "-" : ctx.company.author),
                 ("Date", df.string(from: ctx.date))
             ]
             let w = contentW / CGFloat(cells.count)
@@ -272,7 +272,7 @@ enum NotePDF {
 
         func drawRunningHeader() {
             draw(ctx.company.name, at: CGPoint(x: margin, y: pageH - margin + 6), font: f(8.5, .semibold), color: inkSoft)
-            let t = "Note de calcul — " + title
+            let t = "Note de calcul - " + title
             let w = (t as NSString).size(withAttributes: [.font: f(8.5)]).width
             draw(t, at: CGPoint(x: pageW - margin - w, y: pageH - margin + 6), font: f(8.5), color: inkSoft)
             line(from: CGPoint(x: margin, y: pageH - margin + 1), to: CGPoint(x: pageW - margin, y: pageH - margin + 1))
@@ -281,7 +281,7 @@ enum NotePDF {
         func drawFooter() {
             let yy = margin - 14
             line(from: CGPoint(x: margin, y: yy + 12), to: CGPoint(x: pageW - margin, y: yy + 12))
-            draw("Virex — logiciel gratuit créé par Thomas RAT, Enzo DEMAILLY et Ethan DILLY", at: CGPoint(x: margin, y: yy), font: f(7.5), color: inkSoft)
+            draw("Virex - logiciel gratuit créé par Thomas RAT, Enzo DEMAILLY et Ethan DILLY", at: CGPoint(x: margin, y: yy), font: f(7.5), color: inkSoft)
             let p = "Page \(page)"
             let w = (p as NSString).size(withAttributes: [.font: f(7.5)]).width
             draw(p, at: CGPoint(x: pageW - margin - w, y: yy), font: f(7.5), color: inkSoft)
@@ -418,8 +418,8 @@ enum NotePDF {
             let text: String
             switch s {
             case .ok: text = "CONCLUSION : dimensionnement conforme aux vérifications ci-dessus"
-            case .warning: text = "CONCLUSION : conforme, mais taux d'utilisation élevé — à vérifier"
-            case .fail: text = "CONCLUSION : NON CONFORME — redimensionnement nécessaire"
+            case .warning: text = "CONCLUSION : conforme, mais taux d'utilisation élevé - à vérifier"
+            case .fail: text = "CONCLUSION : NON CONFORME - redimensionnement nécessaire"
             case .info: text = "CONCLUSION : résultats indicatifs, sans vérification normative"
             }
             let c = color(for: s)

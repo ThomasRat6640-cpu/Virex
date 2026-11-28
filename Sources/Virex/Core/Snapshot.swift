@@ -67,7 +67,7 @@ enum Snapshot {
         if let kt = args.firstIndex(of: "--tableau"), kt + 1 < args.count {
             let rangees = args[kt + 1].split(separator: ";").map { $0.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) } }
             let t = TableauReelR.depuis(CoreBridge.call(["op": "tableau.marquages", "rangees": rangees]) ?? [:])
-            print("\(t.appareils.count) appareils, \(t.colonnes.count) colonnes, \(t.etiquettes.count) étiquettes — \(t.resume)"); t.alertes.forEach { print("! " + $0) }
+            print("\(t.appareils.count) appareils, \(t.colonnes.count) colonnes, \(t.etiquettes.count) étiquettes - \(t.resume)"); t.alertes.forEach { print("! " + $0) }
             for (nom, fig) in [("tableau.png", t.unifilaire), ("etiquettes.png", t.apercuEtiquettes)] {
                 let img = NSImage(size: CGSize(width: 1600, height: 1600 / fig.aspect), flipped: false) { r in NSColor.white.setFill(); r.fill(); fig.draw(r); return true }
                 if let d = img.tiffRepresentation, let rep = NSBitmapImageRep(data: d), let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: dir.appendingPathComponent(nom)) }

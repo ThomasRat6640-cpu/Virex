@@ -71,10 +71,10 @@ struct Project: Codable, Identifiable, Equatable {
     /// Libellé client pour la note de calcul.
     var clientLine: String {
         switch kind {
-        case .particulier: return [contactName, property].filter { !$0.isEmpty }.joined(separator: " — ")
+        case .particulier: return [contactName, property].filter { !$0.isEmpty }.joined(separator: " - ")
         default:
             var s = clientCompany.isEmpty ? client : clientCompany
-            if !contactName.isEmpty { s += (s.isEmpty ? "" : " — ") + contactName + (contactRole.isEmpty ? "" : " (\(contactRole))") }
+            if !contactName.isEmpty { s += (s.isEmpty ? "" : " - ") + contactName + (contactRole.isEmpty ? "" : " (\(contactRole))") }
             return s
         }
     }

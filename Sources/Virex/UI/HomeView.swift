@@ -121,7 +121,7 @@ struct CalculatorCard: View {
     /// Début de la référence (avant le premier détail entre parenthèses ou les deux-points).
     private func shortRef(_ s: String) -> String {
         var t = s
-        for sep in [" (", " :", " §", " —", " - "] { if let r = t.range(of: sep) { t = String(t[..<r.lowerBound]) } }
+        for sep in [" (", " :", " §", " -", " - "] { if let r = t.range(of: sep) { t = String(t[..<r.lowerBound]) } }
         return t.count > 38 ? String(t.prefix(36)) + "…" : t
     }
 }

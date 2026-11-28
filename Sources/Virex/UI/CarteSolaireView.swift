@@ -91,7 +91,7 @@ struct CarteSolaireView: View {
                       contours: cont(p["contours"]), lon: p["lon"] as? Double ?? 0, lat: p["lat"] as? Double ?? 0, pays: true)
         }
         let deps = (r["departements"] as? [[String: Any]] ?? []).map { d in
-            CarteZone(id: d["code"] as? String ?? "", nom: "\(d["code"] as? String ?? "") — \(d["nom"] as? String ?? "")", h: d["h"] as? Double ?? 0, calculable: (d["h"] as? Double ?? 0) > 0,
+            CarteZone(id: d["code"] as? String ?? "", nom: "\(d["code"] as? String ?? "") - \(d["nom"] as? String ?? "")", h: d["h"] as? Double ?? 0, calculable: (d["h"] as? Double ?? 0) > 0,
                       contours: cont(d["contours"]), lon: d["lon"] as? Double ?? 0, lat: d["lat"] as? Double ?? 0, pays: false)
         }
         zones = pays + deps

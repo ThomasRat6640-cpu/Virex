@@ -451,7 +451,7 @@ enum SchemaRenderer {
             switch r { case .aller, .refoulement: n = "rouge"; case .retour: n = "orange"; case .aspiration: n = "bleu"; case .ecs: n = "rose"; case .ef: n = "vert"; case .egAller: n = "violet"; case .egRetour: n = "bleu foncé"; case .liquide: n = "orange"; case .signal: n = "pointillé gris"; case .recup: n = "vert foncé"; case .vapeur: n = "rouge sombre"; case .condensats: n = "brun"; case .huile: n = "jaune" }
             return "\(n) : \(r.rawValue.lowercased())"
         }
-        if !couleurs.isEmpty { legend.append("Traits — " + couleurs.joined(separator: " ; ") + ".") }
+        if !couleurs.isEmpty { legend.append("Traits - " + couleurs.joined(separator: " ; ") + ".") }
         return Figure(title: title, aspect: aspect, legend: legend) { cadre in
             NSColor.white.setFill(); cadre.fill()
             var page = cadre

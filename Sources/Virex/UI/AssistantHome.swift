@@ -376,7 +376,7 @@ struct AssistantPreview: View {
 struct CreditsFooter: View {
     var body: some View {
         VStack(spacing: 3) {
-            Text("Virex — " + Theme.slogan.prefix(1).lowercased() + Theme.slogan.dropFirst()).font(.caption.weight(.semibold))
+            Text("Virex - " + Theme.slogan.prefix(1).lowercased() + Theme.slogan.dropFirst()).font(.caption.weight(.semibold))
             Text("Créé par \(Credits.authors) · \(Credits.school)").font(.caption)
         }
         .foregroundStyle(.secondary)

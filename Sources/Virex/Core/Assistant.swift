@@ -106,7 +106,7 @@ enum Assistant {
         if q.contains(where: { close($0, "projet") || close($0, "project") || $0.hasPrefix("affaire") || $0.hasPrefix("client") }) {
             let kind: ProjectKind? = contains(q, "particulier") || contains(q, "maison") ? .particulier
                 : (contains(q, "commerc") || contains(q, "magasin") ? .commercial : (contains(q, "industri") || contains(q, "usine") ? .industriel : nil))
-            add(Suggestion(title: "Créer un projet" + (kind.map { " — \($0.label.lowercased())" } ?? ""),
+            add(Suggestion(title: "Créer un projet" + (kind.map { " - \($0.label.lowercased())" } ?? ""),
                            detail: "Client, site, responsable : tous vos calculs d'une affaire au même endroit",
                            symbol: "folder.badge.plus", categoryID: "", action: .newProject(kind)))
         }

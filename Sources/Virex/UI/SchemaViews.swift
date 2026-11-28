@@ -495,7 +495,7 @@ struct SchemaEditorView: View {
                 if let ta = res.ta.first(where: { $0.item.id == it.id }) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Vanne d'équilibrage proposée").font(.callout.weight(.semibold))
-                        Text("\(ta.modele) — Kvs \(Fmt.n(ta.kvs, 2)) ; Kv nécessaire \(Fmt.n(ta.kvNecessaire, 2)) ; ouverture ≈ \(Fmt.pct(ta.ouverture, 0))").font(.callout).foregroundStyle(.secondary)
+                        Text("\(ta.modele) - Kvs \(Fmt.n(ta.kvs, 2)) ; Kv nécessaire \(Fmt.n(ta.kvNecessaire, 2)) ; ouverture ≈ \(Fmt.pct(ta.ouverture, 0))").font(.callout).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -619,7 +619,7 @@ struct ControleHydro: View {
                                 Circle().fill(c.gravite == "bloquant" ? Color.red : (c.gravite == "avertissement" ? Theme.warn : (c.gravite == "impossible" ? Color.blue : Color.secondary))).frame(width: 7, height: 7)
                                 Text(c.message).font(.caption)
                                 Text(c.source).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                            }.help("\(c.regle) — \(c.source)")
+                            }.help("\(c.regle) - \(c.source)")
                         }
                     }
                 }.frame(maxHeight: 96)
@@ -671,7 +671,7 @@ struct SchemaTableSheet: View {
         let schema = store.schemas[i]
         let results = SchemaCalc.compute(schema)
         return AnyView(VStack(alignment: .leading, spacing: 0) {
-            HStack { Text("Calcul des tronçons — \(schema.name)").font(.title3.bold()); Spacer(); Button("Fermer") { dismiss() }.keyboardShortcut(.cancelAction) }.padding(16)
+            HStack { Text("Calcul des tronçons - \(schema.name)").font(.title3.bold()); Spacer(); Button("Fermer") { dismiss() }.keyboardShortcut(.cancelAction) }.padding(16)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     saisie(i)
