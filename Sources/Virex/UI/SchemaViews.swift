@@ -314,11 +314,11 @@ struct SchemaEditorView: View {
     // MARK: Barre d'outils
 
     private func toolbarRow(_ i: Int) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             Picker("", selection: $tool) { ForEach(EditTool.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-                .pickerStyle(.segmented).frame(width: 190).labelsHidden()
+                .pickerStyle(.segmented).frame(width: 160).labelsHidden()
                 .onChange(of: tool) { pipeStart = nil; if tool == .tuyau { placing = nil } }
-            Toggle("Numéros de tronçons", isOn: $afficherTroncons).toggleStyle(.checkbox)
+            Toggle("N° tronçons", isOn: $afficherTroncons).toggleStyle(.checkbox).fixedSize().help("Afficher les numéros de tronçons")
             if tool == .tuyau {
                 Picker("Type", selection: $role) { ForEach(PipeRole.pour(store.schemas[i].kind), id: \.self) { Text($0.rawValue).tag($0) } }.frame(width: 230)
                 Text(pipeStart == nil ? "Cliquez sur le premier élément" : "Cliquez sur le second élément").font(.callout).foregroundStyle(.secondary)

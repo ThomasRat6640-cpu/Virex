@@ -312,3 +312,5 @@ Résumé des séances, du plus ancien au plus récent.
 - Pas porté : vue 3D (toiture et parking), photo satellite et recherche de ville (besoin d'internet). PR 38 (vente) non prise : à décider.
 - Attention : le dossier ia/ du dépôt principal est « dataless » (retiré du disque par iCloud) ; construit avec la copie de l'app installée.
 - Le plantage à la fermeture signalé sur la PR 32 (Windows, Store.Reprendre) est repris tel quel dans cette réunion : à corriger avant toute fusion.
+
+- Suite du 28/11, vérification des écrans dans l'app installée : carte, prix et liste du matériel (Ombrière et Panneaux PV), clic sur le Vaucluse (la production change), éditeur P&ID (pose, ⌘D, ⌘Z, champ Information) : tout marche. Corrigé : la case « Numéros de tronçons » était écrasée par les nouveaux boutons (devenue « N° tronçons »). App reconstruite (65 calculateurs, 0 échec). Un schéma d'essai « Schéma vierge 38 » reste dans la liste.
