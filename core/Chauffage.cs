@@ -143,10 +143,10 @@ public static partial class ChauffageModules
         public override string summary => "Charge thermique d'un local par la méthode EN 12831 : jusqu'à 6 parois (U, A, b), ponts thermiques forfaitaires et ventilation.";
         public override List<string> references => ["NF EN 12831-1:2017 § 6.3.2 (transmission), § 6.3.3 (renouvellement d'air), § 6.3.4 (relance)", "NF EN ISO 13789 (facteur b de réduction de température)", "NF P 52-612/CN (températures extérieures de base)"];
         public override List<string> limits => ["Ponts thermiques pris forfaitairement par ΔUtb appliqué à toutes les parois saisies", "Facteur b à saisir : 1 vers l'extérieur, 0 à 1 vers un local non chauffé ou le sol", "Débit d'air pris constant (pas de calcul d'infiltration n50)"];
-        public static readonly List<(string, double, double, double)> defaults = [("Murs extérieurs", 0.36, 30, 1), ("Fenêtres", 1.6, 6, 1), ("Plafond sur combles", 0.20, 40, 0.9), ("Plancher sur vide sanitaire", 0.30, 40, 0.8), ("Paroi 5", 0, 0, 1), ("Paroi 6", 0, 0, 1), ];
+        public static readonly List<(string, double, double, double)> paroisParDefaut = [("Murs extérieurs", 0.36, 30, 1), ("Fenêtres", 1.6, 6, 1), ("Plafond sur combles", 0.20, 40, 0.9), ("Plancher sur vide sanitaire", 0.30, 40, 0.8), ("Paroi 5", 0, 0, 1), ("Paroi 6", 0, 0, 1), ];
         public override List<Field> fields { get {
                 List<Field> f = [Field.number("ti", "Température intérieure θint", unit: "°C", 20, min: 5, max: 35, group: "Températures"), Field.number("te", "Température extérieure de base θe", unit: "°C", - 7, min: - 40, max: 20, group: "Températures"), ];
-                foreach (var (k, d) in defaults.enumerated()) {
+                foreach (var (k, d) in paroisParDefaut.enumerated()) {
                     var g = $"Paroi {(k + 1)}";
                     f.append(Field.text($"nom{(k)}", "Désignation", d.Item1, group: g));
                     f.append(Field.number($"u{(k)}", "U", unit: "W/m²·K", d.Item2, min: 0, step: 0.01, group: g));
