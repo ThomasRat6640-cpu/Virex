@@ -26,6 +26,8 @@ public static class PidApi
             var n = new SchemaNote(schema(q));
             return new JsonObject { ["result"] = Api.result(n.compute(new Inputs([], []))), ["summary"] = n.summary, ["hypotheses"] = new JsonArray(n.hypotheses().Select(x => (JsonNode)strs(x)).ToArray()), ["references"] = strs(n.references), ["limits"] = strs(n.limits) };
         };
+        // Après une modification à la main : le cœur renumérote et replace repères et étiquettes (comme l'éditeur Windows)
+        Api.Extensions["pid.replacer"] = q => { var s = schema(q); Reperes.numeroter(s); Reperes.placer(s); Reperes.placerTroncons(s); return Pid.toJson(s); };
         Api.Extensions["pid.check"] = q => strs(SchemaGenerator.controler(schema(q)));
         // Vérificateur hydraulique : constats structurés (bloquants d'abord), à afficher sous le schéma
         // Froid : trois niveaux (erreur certaine → « bloquant », avertissement, « impossible » : contrôle impossible, la donnée manquante est dite)

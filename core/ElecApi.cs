@@ -79,6 +79,19 @@ public static class ElecApi
                       ["lon"] = p.lon, ["lat"] = p.lat, ["contours"] = contours(p.contours) }).ToArray()),
             };
         };
+        // Photovoltaïque et ombrière : matériel indispensable et fourchette de prix (MaterielPV). { "panneaux": 8, "puissance": 500, "portiques": 0 }
+        Api.Extensions["solaire.materiel"] = q =>
+        {
+            double N(string k) => q[k] is JsonValue v && v.TryGetValue<double>(out var x) ? x : 0;
+            var e = MaterielPV.estimer((int)N("panneaux"), N("puissance"), (int)N("portiques"));
+            return new JsonObject
+            {
+                ["panneaux"] = e.Panneaux, ["kwc"] = e.PuissanceKWc, ["bas"] = e.TotalBas, ["haut"] = e.TotalHaut, ["parWcBas"] = e.ParWcBas, ["parWcHaut"] = e.ParWcHaut,
+                ["lignes"] = new JsonArray(e.Lignes.Select(l => (JsonNode)new JsonObject
+                    { ["poste"] = l.Poste, ["designation"] = l.Designation, ["quantite"] = l.Quantite, ["unite"] = l.Unite, ["bas"] = l.PrixBas, ["haut"] = l.PrixHaut, ["remarque"] = l.Remarque }).ToArray()),
+                ["notes"] = strs(e.Notes),
+            };
+        };
         // { "op": "elec.types" } → types de circuits proposés dans la liste
         Api.Extensions["elec.types"] = _ => new JsonArray(Elec.types.Select(t => (JsonNode)new JsonObject
             { ["id"] = t.id, ["label"] = t.label, ["puissance"] = t.puissance, ["section"] = t.section, ["calibre"] = t.calibre, ["typeA"] = t.typeA }).ToArray());

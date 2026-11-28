@@ -16,7 +16,7 @@ struct CarteSolaireView: View {
 
     private var choix: String { if case .text(let s) = values["dep"] ?? .text("") { return s }; return "" }
     private var orient: String { if case .text(let s) = values["orient"] ?? .text("s") { return s }; return "s" }
-    private var tilt: Double { if case .number(let d) = values["tilt"] ?? .number(30) { return d }; return 30 }
+    private var tilt: Double { if case .number(let d) = values["tilt"] ?? values["pente"] ?? .number(30) { return d }; return 30 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {

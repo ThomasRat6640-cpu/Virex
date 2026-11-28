@@ -21,6 +21,9 @@ struct CalculatorView: View {
     @State private var collapsed: Set<String> = []
     @State private var loaded = false
 
+    /// Photovoltaïque et ombrière de parking : carte de l'ensoleillement et encadré prix et matériel.
+    private var estPV: Bool { calculator.id == "ecl.photovoltaique" || calculator.id == "ab.ombriere-pv" }
+
     private var inputs: Inputs { Inputs(values: values, fields: calculator.fields) }
 
     var body: some View {
@@ -30,14 +33,17 @@ struct CalculatorView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     // Photovoltaïque : la carte de l'ensoleillement choisit le département ou le pays (travail d'Ethan)
-                    if calculator.id == "ecl.photovoltaique" { CarteSolaireView(values: $values).padding(.leading, 20).padding(.trailing, 14).padding(.top, 20) }
+                    if estPV { CarteSolaireView(values: $values).padding(.leading, 20).padding(.trailing, 14).padding(.top, 20) }
                     InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
                         .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 20)
                 }
             }
-            .frame(width: calculator.id == "ecl.photovoltaique" ? 520 : 430)
+            .frame(width: estPV ? 520 : 430)
             ScrollView {
-                ResultColumn(calculator: calculator, result: result)
+                VStack(alignment: .leading, spacing: 14) {
+                    if estPV { TarifsPVCard(result: result, puissance: values["pu"]?.number ?? 0) }
+                    ResultColumn(calculator: calculator, result: result)
+                }
                     .padding(.leading, 10).padding(.trailing, 24).padding(.vertical, 20)
                     .frame(maxWidth: 900, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)

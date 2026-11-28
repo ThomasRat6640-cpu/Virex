@@ -208,6 +208,11 @@ struct SchemaEditorView: View {
     @State private var regenEnCours = false
     @State private var regenErreur: String?
 
+    /// Annuler (30 niveaux). Les changements rapprochés (glisser, frappe) comptent pour une seule étape.
+    @State private var historique: [Schema] = []
+    @State private var dernierChangement = Date.distantPast
+    @State private var retourEnCours = false
+
     @State private var world = CGRect(x: -200, y: -150, width: 1600, height: 1000)
 
     /// Zone de travail : le schéma plus une marge (ne rétrécit jamais pendant l'édition).
@@ -246,7 +251,15 @@ struct SchemaEditorView: View {
                 }
             }
             .onAppear { let b = SchemaGeo.bounds(s).insetBy(dx: -260, dy: -180); world = CGRect(x: b.minX, y: b.minY, width: max(b.width, 1200), height: max(b.height, 800)) }
-            .onChange(of: s) { ajusterMonde(s) }
+            .onChange(of: s) { ancien, nouveau in
+                ajusterMonde(nouveau)
+                if retourEnCours { retourEnCours = false; return }
+                if Date().timeIntervalSince(dernierChangement) > 0.8 {
+                    historique.append(ancien)
+                    if historique.count > 30 { historique.removeFirst() }
+                }
+                dernierChangement = Date()
+            }
             .sheet(isPresented: $showNote) { SchemaNoteSheet(schema: s) }
             .sheet(isPresented: $showTable) { SchemaTableSheet(schemaID: s.id).environmentObject(store) }
             .onDeleteCommand { deleteSelected(i) }
@@ -311,9 +324,11 @@ struct SchemaEditorView: View {
                 Text(pipeStart == nil ? "Cliquez sur le premier élément" : "Cliquez sur le second élément").font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
+            Button { annuler(i) } label: { Image(systemName: "arrow.uturn.backward") }.help("Annuler (⌘Z)").keyboardShortcut("z").disabled(historique.isEmpty)
+            Button { duplicateSelected(i) } label: { Image(systemName: "plus.square.on.square") }.help("Dupliquer (⌘D)").keyboardShortcut("d").disabled(selectedItem(i) == nil)
             Button { rotateSelected(i) } label: { Image(systemName: "rotate.right") }.help("Tourner de 90° (R)").keyboardShortcut("r", modifiers: [])
                 .disabled(selectedItem(i) == nil)
-            Button { if let k = selectedItemIndex(i) { store.schemas[i].items[k].mirror.toggle() } } label: { Image(systemName: "arrow.left.and.right.righttriangle.left.righttriangle.right") }
+            Button { if let k = selectedItemIndex(i) { store.schemas[i].items[k].mirror.toggle(); replacer(i) } } label: { Image(systemName: "arrow.left.and.right.righttriangle.left.righttriangle.right") }
                 .help("Retourner (miroir)").disabled(selectedItem(i) == nil)
             Button { deleteSelected(i) } label: { Image(systemName: "trash") }.help("Supprimer (⌫)").disabled(selected == nil)
             Divider().frame(height: 18)
@@ -405,15 +420,16 @@ struct SchemaEditorView: View {
     }
 
     private func dragEnded(_ i: Int, _ g: DragGesture.Value, _ size: CGSize) {
+        let deplace = drag != nil
         defer { drag = nil }
         let moved = hypot(g.translation.width, g.translation.height) > 3
-        guard !moved else { return }
+        guard !moved else { if deplace { replacer(i) }; return }
         let w = toWorld(g.location, size)
         let s = store.schemas[i]
         if let k = placing {
             var it = SchemaItem(kind: k, x: snap(w.x), y: snap(w.y), label: s.nextLabel(k), dp: k.dpDefaut, kvs: k.kvsDefaut)
             if k == .noeud { it.label = "" }
-            store.schemas[i].items.append(it); selected = it.id
+            store.schemas[i].items.append(it); selected = it.id; replacer(i)
             return
         }
         if tool == .tuyau {
@@ -423,7 +439,7 @@ struct SchemaEditorView: View {
                 var pp = SchemaPipe(from: a, fromPort: pa, to: it.id, toPort: port, label: role == .signal ? "" : s.nextPipeLabel(), role: role)
                 if s.kind == .frigorifique { pp.puissance = 5 }
                 store.schemas[i].pipes.append(pp)
-                SchemaGenerator.autoDN(&store.schemas[i])
+                SchemaGenerator.autoDN(&store.schemas[i]); replacer(i)
                 selected = pp.id; pipeStart = nil
             } else {
                 pipeStart = (it.id, port)
@@ -437,12 +453,23 @@ struct SchemaEditorView: View {
 
     private func selectedItemIndex(_ i: Int) -> Int? { store.schemas[i].items.firstIndex { $0.id == selected } }
     private func selectedItem(_ i: Int) -> SchemaItem? { selectedItemIndex(i).map { store.schemas[i].items[$0] } }
-    private func rotateSelected(_ i: Int) { if let k = selectedItemIndex(i) { store.schemas[i].items[k].rotation = (store.schemas[i].items[k].rotation + 90) % 360 } }
+    private func replacer(_ i: Int) { SchemaGenerator.replacer(&store.schemas[i]) }
+    private func annuler(_ i: Int) {
+        guard let avant = historique.popLast() else { return }
+        retourEnCours = true; store.schemas[i] = avant; selected = nil; pipeStart = nil
+    }
+    private func duplicateSelected(_ i: Int) {
+        guard let it = selectedItem(i) else { return }
+        var c = it; c.id = UUID(); c.x += 30; c.y -= 30; c.label = store.schemas[i].nextLabel(it.kind); c.repereX = nil; c.repereY = nil; c.repere = nil
+        store.schemas[i].items.append(c); selected = c.id; replacer(i)
+    }
+    private func rotateSelected(_ i: Int) { if let k = selectedItemIndex(i) { store.schemas[i].items[k].rotation = (store.schemas[i].items[k].rotation + 90) % 360; replacer(i) } }
     private func deleteSelected(_ i: Int) {
         guard let id = selected else { return }
         store.schemas[i].items.removeAll { $0.id == id }
         store.schemas[i].pipes.removeAll { $0.id == id || $0.from == id || $0.to == id }
         selected = nil
+        replacer(i)
     }
 
     // MARK: Inspecteur
@@ -455,7 +482,8 @@ struct SchemaEditorView: View {
                     Image(nsImage: symbolImage(it.kind)).resizable().frame(width: 44, height: 34)
                     VStack(alignment: .leading) { Text(it.kind.nom).font(.headline); Text(it.kind.famille.rawValue).font(.caption).foregroundStyle(.secondary) }
                 }
-                LabeledContent("Repère") { TextField("", text: $store.schemas[i].items[k].label).textFieldStyle(.roundedBorder) }
+                LabeledContent("Repère") { TextField("", text: $store.schemas[i].items[k].label).textFieldStyle(.roundedBorder).onSubmit { replacer(i) } }
+                LabeledContent("Information") { TextField("Marque, DN, réglage…", text: $store.schemas[i].items[k].info).textFieldStyle(.roundedBorder).onSubmit { replacer(i) } }
                 LabeledContent("Rotation") {
                     Picker("", selection: $store.schemas[i].items[k].rotation) { ForEach([0, 90, 180, 270], id: \.self) { Text("\($0)°").tag($0) } }.pickerStyle(.segmented).labelsHidden()
                 }
@@ -574,7 +602,7 @@ struct SchemaEditorView: View {
                 if let e = regenErreur { Text(e).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
                 Divider()
                 Text("Astuces").font(.callout.weight(.semibold))
-                Text("· Glissez un élément pour le déplacer.\n· Glissez le segment vertical d'un tuyau pour le décaler.\n· R : tourner ; ⌫ : supprimer.\n· Les tronçons du circuit indice (★) donnent la HMT de la pompe.")
+                Text("· Glissez un élément pour le déplacer.\n· ⌘Z : annuler ; ⌘D : dupliquer.\n· Glissez le segment vertical d'un tuyau pour le décaler.\n· R : tourner ; ⌫ : supprimer.\n· Les tronçons du circuit indice (★) donnent la HMT de la pompe.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
