@@ -302,3 +302,13 @@ Résumé des séances, du plus ancien au plus récent.
   (débit primaire : « température de l'eau produite » au lieu de « des départs »), sans chiffre, avec `--ia` comme en conversation.
 - Vérifié : `dotnet test core.tests` 280/280 ; `core/build_native.sh` ; build Swift ; selftest 65 calculateurs, 0 échec.
 - Reste : ajouter la nature « rôle » dans `CLAUDE.md` après la PR #30 ; calculateurs proposés parfois hors sujet (« Vase d'expansion » pour le tampon de PAC).
+
+## 28/11/2026 - Mise à jour de Virex sur Mac (branche locale claude/virex-update-mac-e45736, non poussée)
+- Demande : mettre Virex à jour sur le Mac avec les nouveautés du dépôt, proprement.
+- Fait (réunion LOCALE des PR 31, 32, 34, 35, 36, 37, 48, 50, 51 ; rien fusionné sur GitHub) : tirets « - » aussi dans l'interface Mac ;
+  tarifs et matériel PV, carte pour l'ombrière, annuler / dupliquer / information / repères replacés dans l'éditeur P&ID (op pid.replacer,
+  solaire.materiel) ; références régénérées depuis le Mac. Virex 1.3 installé.
+- Vérifié : 498 tests, selftest 65/0, --ia (bouteille de découplage juste). Écrans nouveaux NON vérifiés à l'œil.
+- Pas porté : vue 3D (toiture et parking), photo satellite et recherche de ville (besoin d'internet). PR 38 (vente) non prise : à décider.
+- Attention : le dossier ia/ du dépôt principal est « dataless » (retiré du disque par iCloud) ; construit avec la copie de l'app installée.
+- Le plantage à la fermeture signalé sur la PR 32 (Windows, Store.Reprendre) est repris tel quel dans cette réunion : à corriger avant toute fusion.
