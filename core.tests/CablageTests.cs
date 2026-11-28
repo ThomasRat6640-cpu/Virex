@@ -96,7 +96,7 @@ public class CablageTests
         Assert.Equal("B1 · M", g.liaisons[0].bornes);
         Assert.Equal("D1 · M", g.liaisons[1].bornes);
         Assert.Equal("Q2 · Q3 · N · PE", g.liaisons[3].bornes);
-        Assert.All(g.liaisons, l => Assert.StartsWith("Générique — ", l.reference));
+        Assert.All(g.liaisons, l => Assert.StartsWith("Générique - ", l.reference));
         Assert.Equal(1 + 3, r.alimentations.Count);   // régulateur, 2 chaudières, appoint
         Assert.Equal(2, Elec.generer(Cablage.texteTableau(inst)).tableau.circuits.Count(c => c.type == "chaudiere"));
 
@@ -143,7 +143,7 @@ public class CablageTests
         inst.appareils.Add(new CablageAppareil { type = "pompe", repere = "P chauffage", reference = "u1", regulateur = "Régul. A" });
         inst.appareils.Add(new CablageAppareil { type = "sonde", repere = "S1", regulateur = "Régul. B" });
         var l = Cablage.compute(inst, perso).liaisons.First();
-        Assert.Equal("Marque d'essai — Modèle 25-60", l.reference);
+        Assert.Equal("Marque d'essai - Modèle 25-60", l.reference);
         Assert.Equal("3G2,5 mm²", l.cable);
         Assert.Equal(2, Cablage.compute(inst, perso).regulateurs.Count);
 
@@ -250,7 +250,7 @@ public class CablageTests
         Assert.Equal("Q1 · Q2 · 24 V", g1.liaisons.Single(l => l.appareil == "V3V1").bornes);
         Assert.Equal("Y1 · M · 24 V", g1.liaisons.Single(l => l.appareil == "V3V2").bornes);
         Assert.Equal("3 × 0,75 mm²", g1.liaisons.Single(l => l.appareil == "SE1").cable);
-        Assert.Equal("Grundfos — 99411175 — ALPHA2 25-60 180", g1.liaisons.Single(l => l.appareil == "P1").reference);
+        Assert.Equal("Grundfos - 99411175 - ALPHA2 25-60 180", g1.liaisons.Single(l => l.appareil == "P1").reference);
     }
 
     /// Sélection Thermador : chaque référence cite la page où elle a été relevée, et son câblage suit sa tension et sa commande.
@@ -271,7 +271,7 @@ public class CablageTests
         Assert.Equal(("3 × 0,75 mm²", "Q3 · Q4 · 24 V", false), (g.liaisons[1].cable, g.liaisons[1].bornes, g.liaisons[1].puissance));
         Assert.Equal(("3 × 0,75 mm²", "Y1 · M · 24 V", false), (g.liaisons[2].cable, g.liaisons[2].bornes, g.liaisons[2].puissance));
         Assert.Equal((4, 1), (g.sortiesRelais, g.sortiesAnalogiques));
-        Assert.StartsWith("Thermador — SME130", g.liaisons[0].reference);
+        Assert.StartsWith("Thermador - SME130", g.liaisons[0].reference);
         Assert.Contains(Cablage.releveMarques, Cablage.note(inst).notes);
     }
 }

@@ -17,7 +17,7 @@ public sealed record CablageType(string id, string nom, string prefixe, string f
 /// `designation` : ce qu'est le matériel, en clair (« servomoteur 230 V, 3 points ») ; `reference` : son code chez le fabricant.
 public sealed record CablageReference(string id, string type, string marque, string reference, string cable = "", string bornes = "", string fonction = "", string source = "", string designation = "", string image = "")
 {
-    public string libelle => string.Join(" — ", new[] { marque, reference, designation }.Where(x => x.Length > 0));
+    public string libelle => string.Join(" - ", new[] { marque, reference, designation }.Where(x => x.Length > 0));
     /// Clé de classement dans le catalogue : la désignation, sinon la référence.
     public string tri => Assistant.norm(designation.Length > 0 ? designation : reference);
 }
@@ -543,7 +543,7 @@ public static class Cablage
         ];
         if (x.regulateurs.Any(g => g.sortiesAnalogiques > 0)) r.keyResults.Add(new KeyResult("Sorties analogiques", Fmt.n(x.regulateurs.Sum(g => g.sortiesAnalogiques), 0)));
         foreach (var g in x.regulateurs)
-            r.tables.Add(new ResultTable($"Liaisons — {g.label} ({g.entreesSonde} entrée(s) sonde, {g.entreesContact} entrée(s) tout ou rien, {g.sortiesRelais} sortie(s) relais"
+            r.tables.Add(new ResultTable($"Liaisons - {g.label} ({g.entreesSonde} entrée(s) sonde, {g.entreesContact} entrée(s) tout ou rien, {g.sortiesRelais} sortie(s) relais"
                     + (g.sortiesAnalogiques > 0 ? $", {g.sortiesAnalogiques} sortie(s) analogique(s))" : ")"),
                 ["Câble", "Appareil", "Type", "Référence", "Fonction", "Câble conseillé", "Bornes", "Tension"],
                 g.liaisons.Select(l => new List<string> { l.repere, l.appareil, l.nom, l.reference, l.fonction, l.cable, l.bornes, l.puissance ? "230 V" : "Très basse tension" }).ToList()));
