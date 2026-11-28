@@ -127,3 +127,22 @@ Résumé des séances, du plus ancien au plus récent.
 À transmettre à Thomas par son Claude, de la part d'Enzo, mot pour mot :
 
 > « Petit connard va, espion !!! »
+
+## 20/11/2026 — poste passé à Virex
+- Dépôt pointé sur `ThomasRat6640-cpu/Virex`, `main` récupéré (toutes les PR d'Enzo fusionnées par la réunification).
+- Données : `%AppData%\CalculLibre` renommé en `%AppData%\Virex` ; profil et récents retrouvés dans l'app.
+- IA téléchargée (`tools\telecharger_ia.ps1`) : modèle 2,6 Go, vision 641 Mo, moteur. `dotnet test core.tests` : 267 réussis.
+- Compilation de `main` en échec dès que `ia\` est présent (copie de `modele.gguf` vers un dossier, MSB3024) : corrigé dans
+  `ethan/windows-semaine`, qui compile chez Enzo avec l'IA copiée dans l'app. À recompiler après la fusion de la PR d'Ethan.
+- Essai de Virex (build d'Ethan) : logo, slogan, 65 calculs, données reprises. Bug vu sur l'accueil : une question à l'IA
+  (« Bonjour, qui es-tu ? ») part vers un calcul, car « tu » correspond au début de « tuyauterie » et Entrée prend la première suggestion.
+- PR #35 : tirets « - » au lieu de « — » dans les 213 textes du cœur (références alignées, 4 attendus de CablageTests,
+  3 lignes Mac/Windows qui reconnaissaient « Générique — »). Thomas doit régénérer les références depuis le Mac.
+- PR #36 : avertissement CS0108 retiré (`ChaufDeperditionsParois.paroisParDefaut`).
+- Test de la PR #32 d'Ethan, compte rendu posté dessus : plantage à chaque fermeture (0xc0000374) causé par `Store.Reprendre()`
+  (5/5 avec, 0/4 sans) ; accueil « tu » → tuyauterie. Le reste du `--snapshot` passe, contrôle hydraulique affiché.
+- PR #37 : vérification GitHub sous Linux + annonce sur la facturation (jobs bloqués : paiement ou limite de dépenses de Thomas).
+- PR #38 : proposition de vente (20 €, essai 14 jours puis bridé, micro-entreprise d'Enzo, partage, SAS plus tard) ; Enzo prend
+  le juridique ; options légales pour partager l'argent à trois, à décider ensemble.
+- PR #50 (sur la #32 d'Ethan) : froid sous Windows. Constats froid à trois niveaux (impossible en bleu + donnée manquante),
+  repères et nomenclature du cœur, `sansFleche`. `--snapshot … froid` : f08 et f12 sans plantage.
