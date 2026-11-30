@@ -114,7 +114,7 @@ sealed class ElecView : UserControl
         titre = ResultsView.Titre(t.name);
         sortie.Children.Add(titre);
         var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var plan = new Button { Content = "Schéma PDF" };
+        var plan = new Button { Content = "Plan PDF" };
         plan.Click += async (_, _) => await PlanPDF();
         var pdf = new Button { Content = "Note de calcul PDF" };
         pdf.Click += async (_, _) => await NotePDF();
@@ -247,7 +247,7 @@ sealed class ElecView : UserControl
         if (chemin == null) return;
         try
         {
-            NotePdf.WritePlan(chemin, tableau.name, ElecDraw.Sketch(tableau, Elec.compute(tableau)));
+            PlanDraw.Pdf(chemin, Virex.Core.Electrique.Plan.unifilaire(tableau, Elec.compute(tableau)));
             sortie.Children.Insert(0, Ui.Info(true, "Schéma enregistré", chemin, chemin));
         }
         catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }

@@ -291,7 +291,7 @@ sealed class CablageView : UserControl
         var note = Cablage.note(inst, perso);
 
         var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var plan = new Button { Content = "Schéma PDF" };
+        var plan = new Button { Content = "Plan PDF" };
         plan.Click += async (_, _) => await PlanPDF();
         var dxf = new Button { Content = "Plan AutoCAD (DXF)" };
         dxf.Click += async (_, _) => await PlanDraw.Dxf(fenetre, Titre, Virex.Core.Electrique.Plan.cablage(Titre, Cablage.compute(inst, Perso())), sortie);
@@ -543,7 +543,7 @@ sealed class CablageView : UserControl
         if (chemin == null) return;
         try
         {
-            NotePdf.WritePlan(chemin, Titre, CablageDraw.Sketch(Titre, Cablage.compute(inst, Perso())));
+            PlanDraw.Pdf(chemin, Virex.Core.Electrique.Plan.cablage(Titre, Cablage.compute(inst, Perso())));
             sortie.Children.Insert(0, Ui.Info(true, "Schéma enregistré", chemin, chemin));
         }
         catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }

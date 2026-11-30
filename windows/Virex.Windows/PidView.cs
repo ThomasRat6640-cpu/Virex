@@ -144,7 +144,7 @@ sealed class PidView : UserControl
         plan.Click += async (_, _) => await PlanPDF();
         var pdf = new Button { Content = "Note de calcul PDF" };
         pdf.Click += async (_, _) => await NotePDF();
-        var dxf = new Button { Content = "Exporter en DXF (AutoCAD)" };
+        var dxf = new Button { Content = "Plan AutoCAD (DXF)" };
         dxf.Click += async (_, _) => await ExporterDXF();
         Ui.Raccourci(pdf, global::Windows.System.VirtualKey.P);
         Ui.Raccourci(boutonEnregistrer, global::Windows.System.VirtualKey.S);

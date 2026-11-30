@@ -20,6 +20,17 @@ static class PlanDraw
         return sk;
     }
 
+    /// Un folio seul (une page de PDF).
+    public static Sk SketchFolio(Folio f)
+    {
+        var sk = new Sk(420 * k, 297 * k);
+        try { Folio(sk, f, 0); } catch (Exception) { }
+        return sk;
+    }
+
+    /// Plan PDF : une page A3 par folio, à la même place que dans le DXF.
+    public static void Pdf(string chemin, PlanElec p) => NotePdf.WritePlan(chemin, p.objet, p.folios.Select(SketchFolio).ToList());
+
     static Color Couleur(string calque) => calque switch { Plan.Lterre => Sk.green, Plan.Lpuis => Sk.red, Plan.Ltbt => Sk.blue, _ => Sk.ink };
 
     static void Folio(Sk sk, Folio f, double oy)

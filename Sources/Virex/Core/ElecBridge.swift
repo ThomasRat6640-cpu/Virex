@@ -174,3 +174,38 @@ enum PlanDessin {
         }
     }
 }
+
+// MARK: - Deux téléchargements pour chaque plan : PDF et AutoCAD
+
+enum PlanExport {
+    /// Une figure seule (schéma P&ID), sur une page A3 en paysage.
+    static func pdf(_ f: Figure, nom: String) { pages([f], nom: nom) }
+
+    /// Un plan électrique : une page A3 par folio (même mise en page que le DXF).
+    static func pdf(plan: [String: Any], nom: String) {
+        let folios = plan["folios"] as? [[String: Any]] ?? []
+        let figures = folios.map { f -> Figure in var p = plan; p["folios"] = [f]; return PlanDessin.figure(p, titre: nom) }
+        pages(figures.isEmpty ? [PlanDessin.figure(plan, titre: nom)] : figures, nom: nom)
+    }
+
+    private static func pages(_ figures: [Figure], nom: String) {
+        let p = NSSavePanel()
+        p.allowedContentTypes = [.pdf]; p.nameFieldStringValue = nom.replacingOccurrences(of: "/", with: "-") + " - plan.pdf"
+        guard p.runModal() == .OK, let u = p.url else { return }
+        let largeur: CGFloat = 1190.55, hauteur: CGFloat = 841.89   // A3 paysage, en points
+        var boite = CGRect(x: 0, y: 0, width: largeur, height: hauteur)
+        guard let ctx = CGContext(u as CFURL, mediaBox: &boite, nil) else { return }
+        for f in figures {
+            ctx.beginPDFPage(nil)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+            NSColor.white.setFill(); boite.fill()
+            let marge: CGFloat = 20, w = largeur - 2 * marge, h = hauteur - 2 * marge
+            let lw = min(w, h * f.aspect), lh = lw / f.aspect
+            f.draw(CGRect(x: (largeur - lw) / 2, y: (hauteur - lh) / 2, width: lw, height: lh))
+            NSGraphicsContext.restoreGraphicsState()
+            ctx.endPDFPage()
+        }
+        ctx.closePDF()
+    }
+}

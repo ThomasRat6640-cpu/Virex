@@ -240,7 +240,8 @@ struct SchemaEditorView: View {
             .navigationTitle(s.name)
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
-                    Button { exportDXF(s) } label: { Label("DXF AutoCAD", systemImage: "square.and.arrow.down") }.help("Exporter le schéma au format DXF (AutoCAD)")
+                    Button { PlanExport.pdf(SchemaRenderer.figure(s, title: s.name, results: res.pipes), nom: s.name) } label: { Label("Plan PDF", systemImage: "doc") }.help("Le plan seul, en PDF A3")
+                    Button { exportDXF(s) } label: { Label("Plan AutoCAD (DXF)", systemImage: "square.and.arrow.down") }.help("Le plan au format DXF (AutoCAD)")
                     Button { showTable = true } label: { Label("Tableau", systemImage: "tablecells") }.help("Tableau des pertes de charge")
                     Button { showNote = true } label: { Label("Note de calcul", systemImage: "doc.richtext").labelStyle(.titleAndIcon) }
                 }

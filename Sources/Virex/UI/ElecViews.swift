@@ -82,7 +82,7 @@ struct ElecHome: View {
             exemples(exemplesTableau) { texte = $0; dessinerTableau() }
             if let t = tableau {
                 compris(t.compris, alertes: t.alertes)
-                dessin(t.figure)
+                dessin(t.figure, pdf: { PlanExport.pdf(plan: t.plan, nom: t.nom) })
                 Button { PlanDessin.exporterDXF(["vue": "unifilaire", "tableau": t.tableau], nom: t.nom) } label: { Label("Plan AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
             }
         }
@@ -117,7 +117,7 @@ struct ElecHome: View {
             if let c = cablage {
                 if c.regulateurs.isEmpty { Text("Aucun appareil à câbler n'a été trouvé dans ce schéma.").foregroundStyle(.secondary) }
                 else {
-                    dessin(c.figure)
+                    dessin(c.figure, pdf: { PlanExport.pdf(plan: c.plan, nom: c.titre) })
                     Button { PlanDessin.exporterDXF(["vue": "cablage", "schema": c.schema], nom: c.titre) } label: { Label("Plan AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
                     if !c.texteTableau.isEmpty {
                         HStack {
@@ -169,7 +169,7 @@ struct ElecHome: View {
             if !reel.appareils.isEmpty {
                 Text(reel.resume).font(.callout).foregroundStyle(.secondary)
                 ForEach(reel.alertes, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Theme.warn) }
-                dessin(reel.unifilaire)
+                dessin(reel.unifilaire, pdf: { PlanExport.pdf(plan: reel.plan, nom: reel.nom) })
                 Button { PlanDessin.exporterDXF(["vue": "tableau", "tableau": reel.json], nom: reel.nom) } label: { Label("Plan AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
                 dessin(reel.apercuEtiquettes)
             }
@@ -247,13 +247,13 @@ struct ElecHome: View {
         }
     }
 
-    private func dessin(_ f: Figure) -> some View {
+    private func dessin(_ f: Figure, pdf: (() -> Void)? = nil) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Image(nsImage: f.image()).resizable().aspectRatio(f.aspect, contentMode: .fit)
                 .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.stroke))
             HStack {
                 Spacer()
-                Button { exporterDessin(f) } label: { Label("Schéma en PDF…", systemImage: "square.and.arrow.down") }
+                Button { if let pdf { pdf() } else { exporterDessin(f) } } label: { Label("Plan PDF…", systemImage: "doc") }
             }
         }
     }
