@@ -193,7 +193,8 @@ struct SchemasHome: View {
     private func creer() {
         let t = texte.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return }
-        let (s, _) = SchemaGenerator.generer(t, nom: String(t.prefix(60)))
+        var (s, _) = SchemaGenerator.generer(t, nom: String(t.prefix(60)))
+        s.fil = FilPlan(texte: t)
         store.schemas.append(s)
         texte = ""; apercu = nil
         open(s.id)
@@ -564,28 +565,25 @@ struct SchemaEditorView: View {
                     LabeledContent("Température moyenne") { NumberField(value: $store.schemas[i].temperature, unit: "°C", tint: Theme.brand).frame(width: 110) }
                 }
                 Divider()
-                Text("Régénérer à partir d'une description").font(.callout.weight(.semibold))
-                TextField("Ex. : 2 chaudières gaz 60 kW, bouteille, un départ radiateurs RDC (8), un plancher étage, ballon ECS 300 L", text: $regen, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(2...4)
+                Text("Fil du plan").font(.callout.weight(.semibold))
+                Text("Chaque demande ne change que ce qu'elle dit ; le reste du plan est gardé.").font(.caption).foregroundStyle(.secondary)
+                if let fil = s.fil {
+                    VStack(alignment: .leading, spacing: 6) {
+                        etapeFil(numero: 0, titre: fil.texte.isEmpty ? "Plan de départ" : fil.texte, details: [], courante: fil.etapes.isEmpty, i: i)
+                        ForEach(Array(fil.etapes.enumerated()), id: \.element.id) { k, e in
+                            etapeFil(numero: k + 1, titre: e.demande, details: e.changements, courante: k == fil.etapes.count - 1, i: i)
+                        }
+                    }
+                } else {
+                    Text("Ce plan n'a pas encore de fil : la première demande le commence.").font(.caption).foregroundStyle(.secondary)
+                }
+                TextField("Ex. : ajoute 3 radiateurs dans les combles", text: $regen, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(2...4)
                 HStack(spacing: 8) {
-                    Button(MoteurIA.disponible ? "Redessiner avec l'IA" : "Redessiner le schéma") {
-                        let id = store.schemas[i].id, nom = store.schemas[i].name, demande = regen
-                        @MainActor func poser(_ n: Schema) {
-                            guard let k = store.schemas.firstIndex(where: { $0.id == id }) else { return }
-                            store.schemas[k].items = n.items; store.schemas[k].pipes = n.pipes; store.schemas[k].kind = n.kind
-                            store.schemas[k].fluide = n.fluide; store.schemas[k].temperature = n.temperature
-                            selected = nil
-                        }
-                        guard MoteurIA.disponible else { poser(SchemaGenerator.generer(demande, nom: nom).0); return }
-                        // L'IA de l'app range la description dans une fiche, le cœur compose le schéma.
-                        regenEnCours = true; regenErreur = nil
-                        Task {
-                            do { poser(try await PlanPapier.composer(demande).0) } catch { regenErreur = error.localizedDescription }
-                            regenEnCours = false
-                        }
-                    }.disabled(regenEnCours || regen.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("Modifier le plan") { modifierFil(i) }
+                        .buttonStyle(.borderedProminent).disabled(regenEnCours || regen.trimmingCharacters(in: .whitespaces).isEmpty)
                     if regenEnCours { ProgressView().controlSize(.small) }
                 }
-                if regenEnCours { Text("L'IA compose le schéma… (10 à 30 secondes)").font(.caption).foregroundStyle(.secondary) }
+                if regenEnCours { Text("L'IA applique la modification… (10 à 30 secondes)").font(.caption).foregroundStyle(.secondary) }
                 if let e = regenErreur { Text(e).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
                 Divider()
                 Text("Astuces").font(.callout.weight(.semibold))
@@ -593,6 +591,63 @@ struct SchemaEditorView: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
+    }
+
+    // MARK: Fil du plan
+
+    @ViewBuilder private func etapeFil(numero: Int, titre: String, details: [String], courante: Bool, i: Int) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .top) {
+                Text("\(numero).").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(titre).font(.callout.weight(courante ? .semibold : .regular)).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                if !courante { Button("Revenir ici") { revenirFil(i, a: numero) }.buttonStyle(.borderless).font(.caption) }
+            }
+            ForEach(details, id: \.self) { Text("· " + $0).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+        }
+        .padding(6).background(courante ? Theme.brand.opacity(0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+    }
+
+    /// Pose le plan recomposé à la place de l'ancien (même identité, même nom).
+    private func poserFil(_ id: UUID, _ n: Schema, fil: FilPlan) {
+        guard let k = store.schemas.firstIndex(where: { $0.id == id }) else { return }
+        store.schemas[k].items = n.items; store.schemas[k].pipes = n.pipes; store.schemas[k].kind = n.kind
+        store.schemas[k].fluide = n.fluide; store.schemas[k].temperature = n.temperature; store.schemas[k].nomenclature = n.nomenclature
+        store.schemas[k].fil = fil
+        selected = nil
+    }
+
+    /// Une demande du fil : avec une fiche et l'IA, seul le changement est appliqué ; sinon le texte s'accumule.
+    private func modifierFil(_ i: Int) {
+        let s = store.schemas[i], id = s.id, nom = s.name, demande = regen.trimmingCharacters(in: .whitespacesAndNewlines)
+        var fil = s.fil ?? FilPlan(texte: "")
+        regenErreur = nil
+        if let fiche = fil.fiche, MoteurIA.disponible {
+            regenEnCours = true
+            Task {
+                do {
+                    let (n, changements, nouvelle) = try await PlanPapier.modifier(fiche: fiche, demande: demande, nom: nom)
+                    fil.etapes.append(.init(demande: demande, changements: changements, fiche: nouvelle))
+                    poserFil(id, n, fil: fil); regen = ""
+                } catch { regenErreur = error.localizedDescription }
+                regenEnCours = false
+            }
+        } else {
+            do {
+                let (n, changements) = try PlanPapier.parTexte([fil.texte] + fil.etapes.map(\.demande) + [demande], nom: nom)
+                fil.etapes.append(.init(demande: demande, changements: changements, fiche: nil))
+                poserFil(id, n, fil: fil); regen = ""
+            } catch { regenErreur = error.localizedDescription }
+        }
+    }
+
+    /// Revenir à une étape du fil : le plan est recomposé tel qu'il était, les étapes suivantes sont retirées.
+    private func revenirFil(_ i: Int, a numero: Int) {
+        let s = store.schemas[i]
+        guard var fil = s.fil else { return }
+        fil.etapes = Array(fil.etapes.prefix(numero))
+        if let fiche = fil.fiche, let n = PlanPapier.depuisFiche(fiche, nom: s.name) { poserFil(s.id, n, fil: fil); return }
+        if let (n, _) = try? PlanPapier.parTexte([fil.texte] + fil.etapes.map(\.demande), nom: s.name) { poserFil(s.id, n, fil: fil) }
     }
 
     private func exportDXF(_ s: Schema) {

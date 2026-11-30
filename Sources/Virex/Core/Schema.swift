@@ -181,6 +181,8 @@ struct Schema: Codable, Identifiable, Equatable {
     var created = Date()
     /// Lignes de la nomenclature, regroupées par le cœur (Reperes.nomenclature).
     var nomenclature: [String] = []
+    /// Fil du plan : description de départ, fiche rangée par l'IA, et chaque demande de modification (core/Fil.cs).
+    var fil: FilPlan? = nil
 
     func item(_ id: UUID) -> SchemaItem? { items.first { $0.id == id } }
 
@@ -514,4 +516,23 @@ extension Schema {
         created = try c.decodeIfPresent(Date.self, forKey: .created) ?? Date()
         nomenclature = (try? c.decodeIfPresent([String].self, forKey: .nomenclature)) ?? []
     }
+}
+
+/// Fil d'un plan : la description de départ et chaque modification demandée, dans l'ordre. Une modification ne refait pas le plan :
+/// le cœur applique seulement le changement à la fiche (core/Fil.cs). « Revenir ici » recompose le plan tel qu'il était à une étape.
+struct FilPlan: Codable, Equatable {
+    struct Etape: Codable, Equatable, Identifiable {
+        var id = UUID()
+        var demande: String
+        var changements: [String]
+        /// Fiche après cette étape (JSON) ; nil quand le plan se recompose depuis le texte.
+        var fiche: String?
+        var date = Date()
+    }
+    var texte: String
+    /// Fiche de départ rangée par l'IA (JSON) ; nil pour un plan dessiné sans l'IA ou pour le froid.
+    var ficheInitiale: String?
+    var etapes: [Etape] = []
+    /// Fiche actuelle : celle de la dernière étape, sinon celle de départ.
+    var fiche: String? { etapes.last?.fiche ?? (etapes.isEmpty ? ficheInitiale : nil) }
 }

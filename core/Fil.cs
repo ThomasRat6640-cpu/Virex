@@ -24,7 +24,8 @@ public static class Fil
     static string Decrire(JsonNode? c)
     {
         if (c is not JsonObject o) return $"« {c} »";
-        var details = new[] { N(o["emetteur"]), o["nombre"] is JsonNode nb ? nb.ToString() + " émetteur(s)" : "", o["kW"] is JsonNode k ? k + " kW" : "" }.Where(x => x.Length > 0);
+        static bool Rien(JsonNode? n) => n == null || n.ToString() is "" or "0";
+        var details = new[] { N(o["emetteur"]), Rien(o["nombre"]) ? "" : o["nombre"] + " émetteur(s)", Rien(o["kW"]) ? "" : o["kW"] + " kW" }.Where(x => x.Length > 0);
         return $"« {(o["nom"] ?? o["type"])?.ToString()} » ({string.Join(", ", details)})";
     }
 

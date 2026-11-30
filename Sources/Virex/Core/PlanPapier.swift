@@ -48,7 +48,35 @@ enum PlanPapier {
 
     /// L'IA range la description dans une fiche (générateurs, découplage, circuits, eau chaude) ; le cœur compose et trace le schéma.
     static func composer(_ description: String) async throws -> (Schema, SchemaGenerator.Comprehension) {
-        schema(try await MoteurIA.appeler("ia.composer", ["texte": description, "nom": String(description.prefix(60))]))
+        let r = try await MoteurIA.appeler("ia.composer", ["texte": description, "nom": String(description.prefix(60))])
+        var (s, c) = schema(r)
+        s.fil = FilPlan(texte: description, ficheInitiale: texteJSON(r["fiche"]))
+        return (s, c)
+    }
+
+    /// Fil du plan : la fiche actuelle et la demande → le plan modifié par le cœur, seulement ce que la demande dit.
+    static func modifier(fiche: String, demande: String, nom: String) async throws -> (Schema, [String], String?) {
+        let f = (try? JSONSerialization.jsonObject(with: Data(fiche.utf8))) ?? [String: Any]()
+        let r = try await MoteurIA.appeler("ia.modifier", ["fiche": f, "demande": demande, "nom": nom])
+        return (schema(r).0, r["changements"] as? [String] ?? [], texteJSON(r["fiche"]))
+    }
+
+    /// Sans fiche : la description et les demandes mises bout à bout (froid, plan dessiné sans l'IA).
+    static func parTexte(_ textes: [String], nom: String) throws -> (Schema, [String]) {
+        let r = CoreBridge.call(["op": "pid.filTexte", "textes": textes, "nom": nom]) ?? [:]
+        if let e = r["erreur"] as? String { throw MoteurIA.Erreur(errorDescription: e) }
+        return (schema(r).0, r["changements"] as? [String] ?? [])
+    }
+
+    /// Plan recomposé depuis une fiche gardée dans le fil (« Revenir ici »).
+    static func depuisFiche(_ fiche: String, nom: String) -> Schema? {
+        guard let f = try? JSONSerialization.jsonObject(with: Data(fiche.utf8)) as? [String: Any] else { return nil }
+        return SchemaGenerator.composer(f, nom: nom).0
+    }
+
+    static func texteJSON(_ o: Any?) -> String? {
+        guard let o, !(o is NSNull), let d = try? JSONSerialization.data(withJSONObject: o) else { return nil }
+        return String(data: d, encoding: .utf8)
     }
 
     /// Même chose depuis un plan (photo, scan, PDF) : l'IA regarde le plan, compte les générateurs et les départs, et remplit la fiche.
