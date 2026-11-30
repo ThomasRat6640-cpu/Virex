@@ -47,3 +47,16 @@ Dialogue avec l'app :
 ## Autre changement du 30/11
 Nouveau slogan, sans « IA » ni « coupée d'internet » : « Du calcul au schéma, tout le dimensionnement énergétique et fluidique ».
 Changé dans `HomeView.cs` (accueil Windows), sur Mac, dans `README.md` et `CLAUDE.md`. À vérifier à la compilation chez vous.
+
+## Mise à jour : le rendu « Google Earth » (souhait de Thomas)
+Thomas trouve la vue Apple Plans (photo en relief) bien plus belle que des volumes clairs. Sous Windows, l'équivalent est
+**Google Photorealistic 3D Tiles** (le relief de Google Earth), affiché par **CesiumJS** dans le même WebView2 :
+- rendu : villes et maisons en photo 3D, comme Apple Plans ;
+- **il faut une clé Google Maps Platform** (compte Google Cloud avec moyen de paiement ; un quota gratuit mensuel existe,
+  à vérifier sur la page des tarifs de Google avant de choisir) ; la clé ne doit pas être écrite dans le dépôt :
+  à saisir dans les réglages de l'app, gardée sur le poste ;
+- obligation d'afficher le logo Google et les attributions des données.
+Proposition : Plan 3D Windows en deux temps : MapLibre sans clé (page prête), puis CesiumJS + Google si une clé est saisie.
+Décision à prendre à trois (coût et compte Google).
+Sur Mac, la maquette a maintenant une « Vue réelle (Plans) » : panneaux ou capteurs tracés sur le plan Apple en 3D
+(bâtiment réel ou parking), la maquette dessinée reste en second onglet.

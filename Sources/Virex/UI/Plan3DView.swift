@@ -113,3 +113,44 @@ struct Plan3DView: View {
         }
     }
 }
+
+/// Vue réelle de la maquette : le plan Apple en 3D du lieu (relief, bâtiments en volume), avec les panneaux ou capteurs
+/// du calcul posés à leur place (contours tracés sur le plan) et l'emprise du bâtiment. Internet nécessaire.
+struct PlanReel3D: View {
+    /// Contours des modules (panneaux, capteurs) et de l'emprise, en degrés.
+    let modules: [[CLLocationCoordinate2D]]
+    let emprise: [CLLocationCoordinate2D]?
+    let centre: CLLocationCoordinate2D
+    let taille: Double
+    let libelle: String
+    var couleurModule = Color(red: 0.10, green: 0.18, blue: 0.45)
+    /// Cap de la caméra (°) et vue de dessus, pilotés par la page.
+    var cap: Double = -35
+    var dessus = false
+    @State private var position: MapCameraPosition = .automatic
+
+    var body: some View {
+        Map(position: $position, interactionModes: .all) {
+            if let e = emprise, e.count > 2 {
+                MapPolygon(coordinates: e).foregroundStyle(Theme.accent.opacity(0.18)).stroke(Theme.accent, lineWidth: 2).mapOverlayLevel(level: .aboveLabels)
+            }
+            ForEach(Array(modules.enumerated()), id: \.offset) { _, m in
+                MapPolygon(coordinates: m).foregroundStyle(couleurModule.opacity(0.92)).stroke(.white.opacity(0.85), lineWidth: 0.6).mapOverlayLevel(level: .aboveLabels)
+            }
+            Marker(libelle, systemImage: "sun.max.fill", coordinate: centre).tint(Theme.accent)
+        }
+        .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
+        .mapControls { MapCompass(); MapPitchToggle(); MapZoomStepper() }
+        .onAppear(perform: cadrer)
+        .onChange(of: cap) { cadrer() }
+        .onChange(of: dessus) { cadrer() }
+        .onChange(of: centre.latitude) { cadrer() }
+        .onChange(of: centre.longitude) { cadrer() }
+    }
+
+    private func cadrer() {
+        withAnimation(.easeInOut(duration: 0.7)) {
+            position = .camera(MapCamera(centerCoordinate: centre, distance: max(120, taille * 4.5), heading: cap, pitch: dessus ? 0 : 55))
+        }
+    }
+}

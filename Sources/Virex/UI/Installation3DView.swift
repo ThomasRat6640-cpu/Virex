@@ -1,4 +1,5 @@
 import SwiftUI
+import MapKit
 import AppKit
 
 // Vue en 3D de l'installation photovoltaïque (travail d'Enzo et d'Ethan, d'abord sous Windows : Installation3D.cs) :
@@ -470,6 +471,8 @@ struct Installation3DView: View {
     var limiter: ((Int) -> Void)?
     @StateObject private var m = Vue3DModele()
     @State private var pleinEcran = false
+    /// Vue réelle (plan Apple) quand le lieu est connu ; sinon la maquette dessinée.
+    @AppStorage("maquetteVueReelle") private var vueReelle = true
     @ObservedObject private var images = ImagesReseau.partage
     @State private var depart: (lacet: Double, tangage: Double, dx: Double, dy: Double, deplace: Bool)?
     @State private var zoomDepart: Double?
@@ -494,11 +497,26 @@ struct Installation3DView: View {
                 Spacer()
                 compteur(sc)
             }
+            if origine(sc) != nil {
+                Picker("", selection: $vueReelle) {
+                    Label("Vue réelle (Plans)", systemImage: "globe.europe.africa.fill").tag(true)
+                    Label("Maquette", systemImage: "cube.fill").tag(false)
+                }.pickerStyle(.segmented).labelsHidden()
+            }
             Text(p.module != "panneau" ? "Les capteurs solaires du calcul (\(p.module == "tubes" ? "tubes sous vide" : "plans vitrés")), inclinés et orientés comme saisi." : batiment != nil ? "Le bâtiment réel de l'adresse, avec les panneaux du calcul." : p.parking ? "L'ombrière du parking et les panneaux du calcul, orientés et inclinés comme saisi."
                            : "Une maison type avec les panneaux du calcul, orientés et inclinés comme saisi.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            vue(sc, course)
-                .overlay(alignment: .topTrailing) { boutonsVue.padding(8) }
+            Group {
+                if vueReelle, let o = origine(sc) {
+                    PlanReel3D(modules: modulesGeo(sc, o), emprise: empriseGeo(o), centre: geo(o, sc.adressePos.map { SIMD2($0.x, $0.y) } ?? .zero),
+                               taille: sc.rayon * 2, libelle: p.adresse?.libelle ?? "Projet",
+                               couleurModule: p.module == "panneau" ? Color(red: 0.10, green: 0.18, blue: 0.45) : Color(red: 0.05, green: 0.06, blue: 0.10),
+                               cap: m.lacet, dessus: m.tangage > 70)
+                        .frame(height: 400).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                } else {
+                    vue(sc, course).overlay(alignment: .topTrailing) { boutonsVue.padding(8) }
+                }
+            }
                 .overlay(alignment: .bottom) { barreSoleil(course).padding(8) }
             // Vues toutes faites
             HStack(spacing: 6) {
@@ -572,6 +590,26 @@ struct Installation3DView: View {
         var t = c.lever.rounded(.up)
         while t <= c.coucher { if Int(t) % 2 == 0, let (h, az) = c.position(t) { heures.append(SIMD3(t, h, az)) }; t += 1 }
         return SoleilRendu(hauteur: c.hauteur, azimut: c.azimut, arc: c.arc.map { SIMD2($0.h, $0.az) }, heures: heures)
+    }
+
+    /// Origine géographique de la scène : l'épingle du parking, ou l'adresse décalée du centre du bâtiment réel.
+    private func origine(_ sc: Scene3D) -> CLLocationCoordinate2D? {
+        if p.parking, let lp = p.lieuParking { return CLLocationCoordinate2D(latitude: lp.y, longitude: lp.x) }
+        if let a = p.adresse, a.batiment != nil, let ap = sc.adressePos {
+            return geo(CLLocationCoordinate2D(latitude: a.lat, longitude: a.lon), SIMD2(-ap.x, -ap.y))
+        }
+        return nil
+    }
+    /// Point à (x est, y nord) mètres d'une origine.
+    private func geo(_ o: CLLocationCoordinate2D, _ d: SIMD2<Double>) -> CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: o.latitude + d.y / 110_574, longitude: o.longitude + d.x / (111_320 * cos(o.latitude * .pi / 180)))
+    }
+    private func modulesGeo(_ sc: Scene3D, _ o: CLLocationCoordinate2D) -> [[CLLocationCoordinate2D]] {
+        sc.faces.filter { $0.couleur == bleuPanneau }.map { f in f.pts.map { geo(o, SIMD2($0.x, $0.y)) } }
+    }
+    private func empriseGeo(_ o: CLLocationCoordinate2D) -> [CLLocationCoordinate2D]? {
+        guard let a = p.adresse, let b = a.batiment, !p.parking else { return nil }
+        return b.emprise.map { geo(CLLocationCoordinate2D(latitude: a.lat, longitude: a.lon), SIMD2($0.x, $0.y)) }
     }
 
     /// Compteur des panneaux posés, en pastille (rouge si tout ne tient pas).
