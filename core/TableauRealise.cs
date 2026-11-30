@@ -6,6 +6,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Virex.Core.Electrique;
 
 namespace Virex.Core;
 
@@ -78,6 +79,8 @@ public sealed class TableauResultats
     /// Les appareils amont (différentiels, sectionneurs) et ce qu'ils alimentent, dans l'ordre du tableau.
     public List<(TableauDepart tete, List<TableauDepart> aval)> groupes = [];
     public List<TableauDepart> directs = [];
+    /// Constats du vérificateur (mêmes règles que l'unifilaire), erreurs d'abord.
+    public List<Constat> constats = [];
 }
 
 public static class Tableau
@@ -179,39 +182,22 @@ public static class Tableau
             r.groupes.Add((d, r.departs.Where(x => x.amont == d.appareil).ToList()));
         r.directs = r.departs.Where(d => !d.famille.amont && d.amont == null).ToList();
 
-        // Vérifications
-        foreach (var (tete, aval) in r.groupes)
-        {
-            int circuits = aval.Count(x => x.famille.id is "disjoncteur" or "disjDiff");
-            if (tete.famille.id == "interDiff" && circuits > Elec.circuitsParDifferentiel)
-                r.alertes.Add($"{tete.appareil.repere} : {circuits} circuits en aval, au plus {Elec.circuitsParDifferentiel} par interrupteur différentiel.");
-            foreach (var x in aval.Where(x => x.appareil.calibre > 0 && tete.appareil.calibre > 0 && x.appareil.calibre > tete.appareil.calibre))
-                r.alertes.Add($"{x.appareil.repere} ({Fmt.n(x.appareil.calibre, 0)} A) a un calibre plus fort que son amont {tete.appareil.repere} ({Fmt.n(tete.appareil.calibre, 0)} A).");
-        }
-        foreach (var d in r.departs.Where(d => d.famille.id == "disjoncteur" && d.protectionDiff == null))
-            r.alertes.Add($"{d.appareil.repere} {d.appareil.circuit} : aucun différentiel 30 mA en amont. À vérifier (sauf circuit volontairement non protégé).".Replace("  ", " "));
-        foreach (var d in r.departs.Where(d => d.protectionDiff is { } p && p.typeDiff == "AC" && TypeA(d.appareil.circuit)))
-            r.alertes.Add($"{d.appareil.repere} {d.appareil.circuit} : ce circuit demande un différentiel de type A, il est sous {d.protectionDiff!.repere} de type AC.");
+        // Vérifications de la norme : les règles communes (core/Elec/Regles.cs). Ici, seulement la cohérence de la saisie.
+        r.constats = Verificateur.verifier(Adaptateurs.depuis(t, r));
+        r.alertes.AddRange(r.constats.Where(c => c.Gravite != Gravite.ControleImpossible).Select(c => $"{c.Message} ({c.Regle})"));
         foreach (var g in t.appareils.Where(a => a.repere.Length > 0).GroupBy(a => a.repere).Where(g => g.Count() > 1))
             r.alertes.Add($"Repère « {g.Key} » utilisé {g.Count()} fois : chaque appareil doit avoir son propre repère.");
         return r;
     }
 
-    /// Circuits qui demandent un différentiel de type A (plaque, lave-linge, borne de recharge, pompe à chaleur…).
-    static bool TypeA(string circuit)
-    {
-        string n = Assistant.norm(circuit);
-        return new[] { "plaque", "cuisson", "lave linge", "borne", "vehicule", "pompe a chaleur", "pac", "clim" }.Any(n.Contains);
-    }
 
     // MARK: Note
 
     public const string summary = "Schéma unifilaire et étiquettes de repères d'un tableau électrique tel que réalisé : appareils posés, rangée par rangée, avec leurs références.";
     public static readonly List<string> references =
     [
-        "NF C 15-100 § 771.314 (8 circuits maximum en aval d'un DDR)",
-        "NF C 15-100 partie 7-771 (locaux d'habitation : protections différentielles, types A et AC)",
-        "NF C 15-100 § 514 (identification des circuits et des appareils de protection)",
+        "NF C 15-100-10 (août 2024), art. 10.1.7.7.3 (protections différentielles) et 10.1.8 (repérage, schéma)",
+        "Règles vérifiées et leurs sources : core/Elec/Regles.cs (docs/elec/nf-c-15-100-regles-virex.md)",
     ];
     public static readonly List<string> limits =
     [
@@ -236,6 +222,7 @@ public static class Tableau
         [
             Checks.checkGE("Réserve du tableau", x.modulesLibres / Math.Max(x.modules, 1) * 100, 20, unit: "%", decimals: 0),
             new Check("Points à vérifier", Fmt.n(x.alertes.Count, 0), "0", x.alertes.Count == 0 ? Status.ok : Status.warning),
+            Elec.ControleRegles(x.constats),
         ];
         res.tables.Add(new ResultTable("Appareils du tableau", ["Rangée", "Repère", "Appareil", "Caractéristiques", "Pôles", "Circuit", "Amont", "Référence", "Câble"],
             x.departs.Select(d => new List<string> { d.appareil.rangee.ToString(CultureInfo.InvariantCulture), d.appareil.repere, d.famille.nom, caracteristiques(d.appareil), Poles(d.appareil),
@@ -243,6 +230,7 @@ public static class Tableau
         res.tables.Add(new ResultTable("Nomenclature du matériel", ["Quantité", "Appareil", "Référence"],
             x.departs.GroupBy(d => (d.famille.nom, r: cat.FirstOrDefault(r => r.id == d.appareil.reference)?.libelle ?? "générique " + caracteristiques(d.appareil)))
                 .Select(g => new List<string> { Fmt.n(g.Count(), 0), g.Key.nom, g.Key.r }).ToList()));
+        if (x.constats.Count > 0) res.tables.Add(Elec.TableConstats(x.constats));
         res.notes.AddRange(x.alertes);
         if (x.departs.Any(d => d.appareil.reference.Length > 0 && cat.FirstOrDefault(r => r.id == d.appareil.reference)?.source.Length > 0)) res.notes.Add(releve);
         return res;

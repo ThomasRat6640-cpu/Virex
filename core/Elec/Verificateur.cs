@@ -70,16 +70,14 @@ public sealed class Installation
     public string parafoudre = "";
     /// Modules occupés et modules du coffret ; 0 = inconnus.
     public double modules, modulesCoffret;
+    /// Tableau relevé tel que posé : la puissance des circuits n'est pas connue, on ne la demande pas (VX-PUI-001 ne s'applique pas).
+    public bool releve;
 }
 
 public sealed record Constat(string Regle, Gravite Gravite, string Repere, string Message, string Source, bool ACalculer = false);
 
 public static class Verificateur
 {
-    /// Usages dont la puissance vient de la plaque signalétique du fabricant.
-    static readonly string[] Plaque = ["pac", "clim", "compresseur", "groupeFroid"];
-    static readonly string[] Specialise = ["specialise", "lavelinge", "lavevaisselle", "sechelinge", "four", "congelateur", "chauffeeau"];
-    static readonly string[] Direct = ["convecteur", "plancher", "chauffage", "irve", "chauffeeau"];
 
     public static List<Constat> verifier(Installation x)
     {
@@ -152,18 +150,18 @@ public static class Verificateur
 
     // MARK: Circuits (tableau 10-1F)
 
-    /// Section minimale pour un calibre, ligne « autres circuits » du tableau 10-1F ; null au-delà.
-    static double? Autres(double calibre) => calibre <= 16 ? 1.5 : calibre <= 20 ? 2.5 : calibre <= 25 ? 4 : calibre <= 32 ? 6 : null;
 
     static void Circuits(Installation x, Action<string, string, string, bool> C, Action<string, string, string> I)
     {
         foreach (var c in x.circuits.Where(c => !c.parafoudre))
         {
             string r = c.repere;
-            bool plaqueSig = Plaque.Contains(c.usage);
-            if (c.puissance is not > 0 && c.usage is not ("eclairage" or "prises" or "volets" or "vmc"))
+            bool plaqueSig = Normes.plaqueSignaletique.Contains(c.usage);
+            if (c.puissance is not > 0 && x.releve && c.usage is "convecteur" or "chauffage" or "plancher")
+            { I("VX-SEC-005", r, $"{Nom(c)} : puissance non relevée, section du chauffage non vérifiée."); continue; }
+            if (c.puissance is not > 0 && !x.releve && c.usage is not ("eclairage" or "prises" or "volets" or "vmc"))
             { C("VX-PUI-001", r, $"{Nom(c)} : puissance non donnée, départ à calculer.", true); continue; }
-            if (plaqueSig && !c.plaque) { C("VX-PUI-001", r, $"{Nom(c)} : puissance de la plaque signalétique non donnée, départ à calculer.", true); continue; }
+            if (plaqueSig && !c.plaque && !x.releve) { C("VX-PUI-001", r, $"{Nom(c)} : puissance de la plaque signalétique non donnée, départ à calculer.", true); continue; }
             if (c.calibre <= 0 || c.section <= 0) continue;   // le contenu du schéma (VX-SCH-001) le signale
 
             // Plaque de cuisson
@@ -176,9 +174,7 @@ public static class Verificateur
             // Convecteurs et plancher : la puissance fixe la section
             if (c.usage is "convecteur" or "chauffage" or "plancher")
             {
-                var lignes = c.usage == "plancher"
-                    ? new[] { (1700.0, 1.5, 16.0), (3400, 2.5, 25), (4200, 4, 32), (5400, 6, 40), (7500, 10, 50) }
-                    : new[] { (3500.0, 1.5, 16.0), (4500, 2.5, 20), (5750, 4, 25), (7250, 6, 32) };
+                var lignes = c.usage == "plancher" ? Normes.plancher : Normes.convecteurs;
                 var l = lignes.FirstOrDefault(z => c.puissance <= z.Item1 + 1e-9);
                 if (l == default) { C("VX-SEC-006", r, $"{Nom(c)} : {Fmt.n(c.puissance!.Value, 0)} W dépasse le tableau 10-1F, départ à calculer.", true); continue; }
                 if (c.section < l.Item2 || c.calibre > l.Item3)
@@ -199,18 +195,18 @@ public static class Verificateur
             {
                 if (c.calibre > 20) C("VX-SEC-001", r, $"{Nom(c)} : {Fmt.n(c.calibre, 0)} A sur un circuit de prises, 20 A au plus.", false);
                 else if (c.section < (c.calibre <= 16 ? 1.5 : 2.5)) C("VX-SEC-001", r, $"{Nom(c)} : {Fmt.n(c.calibre, 0)} A en {Fmt.n(c.section)} mm², il faut {(c.calibre <= 16 ? "1,5" : "2,5")} mm².", false);
-                int max = c.calibre <= 16 ? 8 : 12;
+                int max = Normes.prisesMax(c.calibre);
                 if (c.prises is int n && n > max) C("VX-SEC-004", r, $"{Nom(c)} : {n} prises sur un circuit {Fmt.n(c.calibre, 0)} A, {max} au plus.", false);
                 continue;
             }
-            double calMax = c.usage switch { "eclairage" or "volets" or "vmc" => 16, _ when Specialise.Contains(c.usage) => 20, _ => 32 };
+            double calMax = Normes.calibreMax(c.usage);
             if (c.calibre > calMax)
             {
                 if (calMax == 32) C("VX-SEC-006", r, $"{Nom(c)} : {Fmt.n(c.calibre, 0)} A dépasse le tableau 10-1F, départ à calculer.", true);
                 else C("VX-SEC-001", r, $"{Nom(c)} : {Fmt.n(c.calibre, 0)} A, {Fmt.n(calMax, 0)} A au plus pour cet usage.", false);
                 continue;
             }
-            if (Autres(c.calibre) is double mini && c.section < mini)
+            if (Normes.sectionAutres(c.calibre) is double mini && c.section < mini)
                 C("VX-SEC-001", r, $"{Nom(c)} : {Fmt.n(c.calibre, 0)} A en {Fmt.n(c.section)} mm², il faut au moins {Fmt.n(mini)} mm².", false);
         }
 
@@ -235,11 +231,11 @@ public static class Verificateur
         Ddr? De(Circuit c) => ddr.GetValueOrDefault(c.ddr);
         var trente = x.ddrs.Where(d => d.sensibilite is > 0 and <= 30).ToList();
 
-        if (trente.Count < 2) C("VX-DDR-001", "", $"{trente.Count} différentiel(s) 30 mA : il en faut au moins 2.", false);
+        if (trente.Count < Normes.ddrMini) C("VX-DDR-001", "", $"{trente.Count} différentiel(s) 30 mA : il en faut au moins {Normes.ddrMini}.", false);
         foreach (var d in x.ddrs)
         {
             int n = terminaux.Count(c => c.ddr == d.repere);
-            if (n > 8) C("VX-DDR-001", d.repere, $"{d.repere} : {n} circuits en aval, 8 au plus.", false);
+            if (n > Normes.circuitsParDdr) C("VX-DDR-001", d.repere, $"{d.repere} : {n} circuits en aval, {Normes.circuitsParDdr} au plus.", false);
         }
         foreach (var c in terminaux)
         {
@@ -249,7 +245,7 @@ public static class Verificateur
             else if (d.sensibilite > 30) C("VX-DDR-004", c.repere, $"{Nom(c)} : sous {d.repere} {Fmt.n(d.sensibilite, 0)} mA ; un 300 mA ne remplace pas le 30 mA.", false);
         }
         // Type A
-        foreach (var c in terminaux.Where(c => c.usage is "plaque" or "lavelinge" or "irve"))
+        foreach (var c in terminaux.Where(c => Normes.typeAExige(c.usage)))
         {
             var d = De(c);
             if (d == null) continue;
@@ -257,7 +253,7 @@ public static class Verificateur
             else if (d.type.ToUpperInvariant() == "AC") C("VX-DDR-002", c.repere, $"{Nom(c)} : sous {d.repere} de type AC, il faut un type A au moins.", false);
         }
         // Type F (mono) ou B (tri) en tête d'un moteur à variateur
-        foreach (var c in terminaux.Where(c => c.usage is "pac" or "clim" or "piscine"))
+        foreach (var c in terminaux.Where(c => Normes.typeFouB(c.usage)))
         {
             var d = De(c);
             if (d == null) continue;
@@ -273,7 +269,7 @@ public static class Verificateur
         {
             var aval = terminaux.Where(c => c.ddr == d.repere).ToList();
             if (aval.Count == 0 || aval.Any(c => c.calibre <= 0)) continue;
-            double somme = aval.Sum(c => (Direct.Contains(c.usage) ? 1 : 0.5) * c.calibre);
+            double somme = aval.Sum(c => (Normes.chargeDirecte.Contains(c.usage) ? 1 : 0.5) * c.calibre);
             bool parAmont = x.agcp.calibre > 0 && d.calibre >= x.agcp.calibre - 1e-9;
             if (!parAmont && d.calibre < somme - 1e-9)
                 C("VX-DDR-003", d.repere, $"{d.repere} {Fmt.n(d.calibre, 0)} A : moins que l'AGCP ({(x.agcp.calibre > 0 ? Fmt.n(x.agcp.calibre, 0) + " A" : "non dit")}) et que la somme pondérée en aval ({Fmt.n(somme, 1)} A).", false);
@@ -325,20 +321,23 @@ public static class Verificateur
 
     static void Schema(Installation x, Action<string, string, string, bool> C, Action<string, string, string> I)
     {
+        // Un constat par donnée manquante, avec la liste des circuits concernés (lisible même sur un gros tableau)
+        var manques = new Dictionary<string, List<string>>();
+        void M(string quoi, Circuit c) { if (!manques.TryGetValue(quoi, out var l)) manques[quoi] = l = []; l.Add(c.repere); }
         foreach (var c in x.circuits.Where(c => !c.parafoudre))
         {
-            var manque = new List<string>();
-            if (c.calibre <= 0) manque.Add("calibre");
-            if (c.section <= 0) manque.Add("section");
-            if (c.application.Trim().Length == 0 && c.usage == "autre") manque.Add("application");
-            if (c.pieces.Trim().Length == 0) manque.Add("pièces desservies");
-            if (x.ddrs.FirstOrDefault(d => d.repere == c.ddr) is { sensibilite: <= 0 }) manque.Add("sensibilité du différentiel");
-            if (manque.Count > 0) C("VX-SCH-001", c.repere, $"{Nom(c)} : le schéma ne donne pas {string.Join(", ", manque)}.", false);
+            if (c.calibre <= 0) M("le calibre", c);
+            if (c.section <= 0) M("la section", c);
+            if (c.application.Trim().Length == 0 && c.usage == "autre") M("l'application", c);
+            if (c.pieces.Trim().Length == 0) M("les pièces desservies", c);
+            if (x.ddrs.FirstOrDefault(d => d.repere == c.ddr) is { sensibilite: <= 0 }) M("la sensibilité du différentiel", c);
         }
+        foreach (var (quoi, l) in manques)
+            C("VX-SCH-001", l.Count == 1 ? l[0] : "", $"Le schéma ne donne pas {quoi} : {string.Join(", ", l)}.", false);
         if (x.modules > 0 && x.modulesCoffret > 0)
         {
             double libres = (x.modulesCoffret - x.modules) / x.modules * 100;
-            if (libres < 20 - 1e-9) C("VX-RES-001", "Tableau", $"Réserve de {Fmt.n(libres, 0)} % : au moins 20 % de modules libres.", false);
+            if (libres < Normes.reserveMini - 1e-9) C("VX-RES-001", "Tableau", $"Réserve de {Fmt.n(libres, 0)} % : au moins {Fmt.n(Normes.reserveMini, 0)} % de modules libres.", false);
         }
         else I("VX-RES-001", "Tableau", "Modules occupés ou taille du coffret non dits : réserve non vérifiée.");
     }

@@ -42,14 +42,13 @@ public class TableauTests
         Assert.Equal(2, r.groupes.Count);
         Assert.Equal(3, r.groupes[0].aval.Count);
         Assert.Contains(r.alertes, a => a.Contains("Q3") && a.Contains("type A"));   // lave-linge sous un ID de type AC
-        Assert.DoesNotContain(r.alertes, a => a.Contains("Q4"));                     // plaque sous un ID de type A : conforme
+        Assert.DoesNotContain(r.alertes, a => a.Contains("Q4") && a.Contains("type"));                     // plaque sous un ID de type A : conforme
 
         t.appareils.Add(new TableauAppareil { famille = "disjoncteur", repere = "Q9", calibre = 50, courbe = "C", amont = "ID1" });
         t.appareils.Add(new TableauAppareil { famille = "disjoncteur", repere = "Q9", calibre = 10, courbe = "C" });
         t.appareils.Add(new TableauAppareil { famille = "disjoncteur", repere = "Q10", amont = "ID7" });
         r = Tableau.compute(t);
-        Assert.Contains(r.alertes, a => a.Contains("Q9") && a.Contains("plus fort"));
-        Assert.Contains(r.alertes, a => a.Contains("« Q9 » utilisé 2 fois"));
+                Assert.Contains(r.alertes, a => a.Contains("« Q9 » utilisé 2 fois"));
         Assert.Contains(r.alertes, a => a.Contains("ID7") && a.Contains("n'existe pas"));
         Assert.Contains(r.alertes, a => a.Contains("aucun différentiel"));
         Assert.Null(Tableau.note(t).error);

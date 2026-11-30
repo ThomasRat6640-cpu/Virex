@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using static Virex.Core.Checks;
+using Virex.Core.Electrique;
 
 namespace Virex.Core;
 
@@ -20,6 +21,16 @@ public sealed class ElecCircuit
     /// Longueur aller du câble, en m.
     public double longueur = 15;
     public bool tri;
+    /// Pièces desservies (art. 10.1.8.2) ; vide = non dit.
+    public string pieces = "";
+    /// Puissance lue sur la plaque signalétique (exigée pour PAC, clim, compresseur, groupe froid).
+    public bool plaque;
+    /// Moteur à variateur de vitesse (PAC, clim) ; null = non dit.
+    public bool? variateur;
+    /// Borne : dispositif 6 mA continu (RDC-DD) intégré.
+    public bool rdcdd;
+    /// Nombre de socles d'un circuit de prises ; null = non dit.
+    public int? prises;
     public ElecCircuit copy() => (ElecCircuit)MemberwiseClone();
 }
 
@@ -30,6 +41,11 @@ public sealed class ElecTableau
     /// Puissance de l'abonnement, en kVA.
     public double abonnement = 9;
     public List<ElecCircuit> circuits = [];
+    /// Liaison AGCP → tableau (mm², m) ; 0 = non dite.
+    public double sectionAlim, longueurAlim;
+    /// Données du branchement et de l'annexe 10A ; null = non dit.
+    public bool? neuf, paratonnerre, ligneAerienne, aq2, securitePersonnes;
+    public double? nk;
 }
 
 /// Un circuit calculé.
@@ -50,6 +66,7 @@ public sealed class ElecGroupe
     public bool typeA, tetra;
     public double calibre;
     public List<ElecLigne> lignes = [];
+    public string type => typeA ? "A" : "AC";
 }
 
 public sealed class ElecResultats
@@ -63,6 +80,10 @@ public sealed class ElecResultats
     public List<ElecGroupe> groupes = [];
     public double modules, modulesReserve, rangees, modulesLibres;
     public List<string> alertes = [];
+    /// Parafoudre dessiné : vide = aucun, « 1 » ou « 2 ».
+    public string parafoudre = "";
+    /// Constats du vérificateur (core/Elec/Regles.cs), erreurs d'abord.
+    public List<Constat> constats = [];
     public IEnumerable<ElecLigne> lignes => groupes.SelectMany(g => g.lignes);
 }
 
@@ -74,7 +95,7 @@ public sealed class ElecComprehension
 
 public static class Elec
 {
-    public const int circuitsParDifferentiel = 8;
+    public const int circuitsParDifferentiel = Normes.circuitsParDdr;
     public const double modulesParRangee = 13;
 
     public static readonly List<ElecType> types =
@@ -194,11 +215,27 @@ public static class Elec
         r.rangees = Math.Max(1, Math.Ceiling(r.modulesReserve / modulesParRangee));
         r.modulesLibres = r.rangees * modulesParRangee - r.modules;
 
+        r.constats = Verificateur.verifier(Adaptateurs.depuis(t, r));
         double charge = r.phases.Count > 0 ? r.phases.Max() : 0;
         if (charge > r.branchement + 1e-9)
             r.alertes.Add($"Tous les circuits à pleine puissance : {Fmt.n(charge, 0)} A pour un branchement réglé à {Fmt.n(r.branchement, 0)} A. Vérifier le foisonnement (tout ne marche pas en même temps) ou l'abonnement.");
         return r;
     }
+
+    /// Une ligne de contrôle qui résume le vérificateur : en échec s'il y a une erreur, en alerte s'il y a un avertissement.
+    public static Check ControleRegles(List<Constat> c)
+    {
+        int e = c.Count(k => k.Gravite == Gravite.Erreur), a = c.Count(k => k.Gravite == Gravite.Avertissement), i = c.Count(k => k.Gravite == Gravite.ControleImpossible);
+        return new Check("Règles du logement (erreurs · avertissements · contrôles impossibles)", $"{e} · {a} · {i}", "0 erreur",
+                         e > 0 ? Status.fail : a > 0 ? Status.warning : Status.ok);
+    }
+
+    public static ResultTable TableConstats(List<Constat> c) => new("Vérification des règles", ["Règle", "Niveau", "Repère", "Constat", "Source"],
+        c.Select(k => new List<string> { k.Regle, k.ACalculer ? "À calculer" : k.Gravite switch { Gravite.Erreur => "Erreur", Gravite.Avertissement => "Avertissement", _ => "Contrôle impossible" },
+                                         k.Repere, k.Message, k.Source }).ToList());
+
+    public static JsonArray constatsJson(List<Constat> c) => new(c.Select(k => (JsonNode)new JsonObject
+        { ["regle"] = k.Regle, ["gravite"] = k.Gravite.ToString(), ["repere"] = k.Repere, ["message"] = k.Message, ["source"] = k.Source, ["aCalculer"] = k.ACalculer }).ToArray());
 
     static string Nom(ElecCircuit c, ElecType ty) => c.label.Length > 0 ? c.label : ty.label;
     public static string nom(ElecLigne l) => Nom(l.circuit, l.type);
@@ -244,11 +281,11 @@ public static class Elec
         r.checks =
         [
             checkLE($"Chute de tension la plus forte ({pire.repere} {nom(pire)})", pire.chute, pire.chuteMax, unit: "%", decimals: 1, warnAbove: 0.9),
-            checkLE("Circuits par différentiel (le plus chargé)", x.groupes.Max(g => g.lignes.Count), circuitsParDifferentiel, decimals: 0),
             checkGE("Réserve du tableau", x.modulesLibres / Math.Max(x.modules, 1) * 100, 20, unit: "%", decimals: 0),
             new Check(x.tri ? "Courant de la phase la plus chargée, tout en marche" : "Courant total, tout en marche", Fmt.u(charge, "A", 0), "≤ " + Fmt.u(x.branchement, "A", 0),
                       charge <= x.branchement ? Status.ok : Status.warning),
         ];
+        r.checks.Add(ControleRegles(x.constats));
         if (lignes.Any(l => l.calibre > 63)) r.checks.Add(new Check("Disjoncteurs modulaires", Fmt.u(lignes.Max(l => l.calibre), "A", 0), "≤ 63 A", Status.fail));
 
         var e = pire;
@@ -283,6 +320,7 @@ public static class Elec
             r.tables.Add(new ResultTable("Équilibrage des phases (tout en marche)", ["Phase", "Courant"],
                 x.phases.Select((i, k) => new List<string> { "L" + (k + 1), Fmt.u(i, "A", 1) }).ToList()));
 
+        if (x.constats.Count > 0) r.tables.Add(TableConstats(x.constats));
         r.notes.AddRange(x.alertes);
         foreach (var l in lignes.Where(l => l.sectionAugmentee))
             r.notes.Add($"{l.repere} {nom(l)} : section portée à {S(l.section)} mm² pour tenir la chute de tension sur {Fmt.n(l.circuit.longueur, 0)} m.");
@@ -414,9 +452,11 @@ public static class Elec
 
     public static JsonObject toJson(ElecTableau t) => new()
     {
-        ["name"] = t.name, ["tri"] = t.tri, ["abonnement"] = t.abonnement,
+        ["name"] = t.name, ["tri"] = t.tri, ["abonnement"] = t.abonnement, ["sectionAlim"] = t.sectionAlim, ["longueurAlim"] = t.longueurAlim,
+        ["neuf"] = t.neuf, ["paratonnerre"] = t.paratonnerre, ["ligneAerienne"] = t.ligneAerienne, ["aq2"] = t.aq2, ["securitePersonnes"] = t.securitePersonnes, ["nk"] = t.nk,
         ["circuits"] = new JsonArray(t.circuits.Select(c => (JsonNode)new JsonObject
-            { ["type"] = c.type, ["label"] = c.label, ["puissance"] = c.puissance, ["longueur"] = c.longueur, ["tri"] = c.tri }).ToArray()),
+            { ["type"] = c.type, ["label"] = c.label, ["puissance"] = c.puissance, ["longueur"] = c.longueur, ["tri"] = c.tri,
+              ["pieces"] = c.pieces, ["plaque"] = c.plaque, ["variateur"] = c.variateur, ["rdcdd"] = c.rdcdd, ["prises"] = c.prises }).ToArray()),
     };
 
     public static ElecTableau fromJson(JsonObject o)
@@ -424,10 +464,14 @@ public static class Elec
         static double D(JsonNode? n, double d) => n is JsonValue v && v.TryGetValue<double>(out var x) ? x : d;
         static bool B(JsonNode? n) => n is JsonValue v && v.TryGetValue<bool>(out var x) && x;
         static string T(JsonNode? n, string d) => n is JsonValue v && v.TryGetValue<string>(out var x) ? x : d;
-        var t = new ElecTableau { name = T(o["name"], "Tableau électrique"), tri = B(o["tri"]), abonnement = D(o["abonnement"], 9) };
+        static bool? NB(JsonNode? n) => n is JsonValue v && v.TryGetValue<bool>(out var x) ? x : null;
+        static double? ND(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var x) ? x : null;
+        var t = new ElecTableau { name = T(o["name"], "Tableau électrique"), tri = B(o["tri"]), abonnement = D(o["abonnement"], 9), sectionAlim = D(o["sectionAlim"], 0), longueurAlim = D(o["longueurAlim"], 0),
+                                  neuf = NB(o["neuf"]), paratonnerre = NB(o["paratonnerre"]), ligneAerienne = NB(o["ligneAerienne"]), aq2 = NB(o["aq2"]), securitePersonnes = NB(o["securitePersonnes"]), nk = ND(o["nk"]) };
         foreach (var n in o["circuits"] as JsonArray ?? [])
             if (n is JsonObject c)
-                t.circuits.Add(new ElecCircuit { type = type(T(c["type"], "autre")).id, label = T(c["label"], ""), puissance = D(c["puissance"], 0), longueur = D(c["longueur"], 15), tri = B(c["tri"]) });
+                t.circuits.Add(new ElecCircuit { type = type(T(c["type"], "autre")).id, label = T(c["label"], ""), puissance = D(c["puissance"], 0), longueur = D(c["longueur"], 15), tri = B(c["tri"]),
+                                                 pieces = T(c["pieces"], ""), plaque = B(c["plaque"]), variateur = NB(c["variateur"]), rdcdd = B(c["rdcdd"]), prises = ND(c["prises"]) is double np ? (int)np : null });
         return t;
     }
 
@@ -435,6 +479,7 @@ public static class Elec
     {
         ["tri"] = r.tri, ["branchement"] = r.branchement, ["puissanceInstallee"] = r.puissanceInstallee,
         ["phases"] = new JsonArray(r.phases.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
+        ["constats"] = constatsJson(r.constats), ["parafoudre"] = r.parafoudre,
         ["modules"] = r.modules, ["modulesReserve"] = r.modulesReserve, ["rangees"] = r.rangees, ["modulesLibres"] = r.modulesLibres,
         ["alertes"] = new JsonArray(r.alertes.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
         ["groupes"] = new JsonArray(r.groupes.Select(g => (JsonNode)new JsonObject

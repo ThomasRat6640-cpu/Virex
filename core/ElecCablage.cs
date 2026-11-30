@@ -557,6 +557,8 @@ public static class Cablage
             "Séparer les câbles de sonde (très basse tension) des câbles 230 V : goulottes ou conduits distincts.",
             "Le choix du régulateur se fait sur le nombre d'entrées et de sorties ci-dessus, avec une réserve.",
         ];
+        // Même vérificateur que l'unifilaire et le tableau réalisé : une chaufferie est hors du domaine vérifié (logement seul)
+        foreach (var c in Electrique.Verificateur.verifier(Electrique.Adaptateurs.depuis(inst))) r.notes.Add($"{c.Message} ({c.Regle})");
         if (x.liaisons.Any(l => l.source.Length > 0)) r.notes.Add(releveMarques);
         if (x.liaisons.Any(l => l.nom == "Aquastat")) r.notes.Add("Aquastat de plancher chauffant : il coupe directement le circulateur du plancher, sans passer par le régulateur.");
         return r;

@@ -101,7 +101,7 @@ public static class ElecApi
         }
         return new JsonObject
         {
-            ["tableau"] = Tableau.toJson(t), ["colonnes"] = colonnes, ["alertes"] = strs(r.alertes), ["modules"] = r.modules, ["rangees"] = r.rangees, ["modulesLibres"] = r.modulesLibres,
+            ["tableau"] = Tableau.toJson(t), ["colonnes"] = colonnes, ["alertes"] = strs(r.alertes), ["constats"] = Elec.constatsJson(r.constats), ["modules"] = r.modules, ["rangees"] = r.rangees, ["modulesLibres"] = r.modulesLibres,
             ["note"] = Api.result(Tableau.note(t)),
             ["summary"] = Tableau.summary, ["references"] = strs(Tableau.references), ["limits"] = strs(Tableau.limits),
             ["etiquettes"] = new JsonArray(Tableau.etiquettes(t).Select(e => (JsonNode)new JsonObject

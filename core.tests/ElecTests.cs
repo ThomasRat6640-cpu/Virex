@@ -88,7 +88,8 @@ public class ElecTests
         Assert.Equal(32, plaque.calibre);
         Assert.Equal(6, plaque.section);
         Assert.Equal(12 + 3 * 2, r.modules);
-        Assert.Equal(Status.warning, Elec.note(t).globalStatus);   // tout en marche dépasse le branchement : foisonnement à vérifier
+        Assert.Equal(Status.fail, Elec.note(t).globalStatus);      // pièces desservies non dites : schéma incomplet (VX-SCH-001)
+        Assert.Contains(r.constats, c => c.Regle == "VX-SCH-001" && c.Message.Contains("pièces"));
     }
 
     [Fact]
