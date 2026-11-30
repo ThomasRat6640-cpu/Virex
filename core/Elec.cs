@@ -253,7 +253,9 @@ public static class Elec
                     ?? Nouveau(ex);
             g.lignes.Add(l);
         }
-        groupes.RemoveAll(g => g.lignes.Count == 0 && groupes.Count > Normes.ddrMini);
+        // Différentiels restés vides : retirés, sauf s'il faut les garder pour en avoir 2 (VX-DDR-001 ; ils servent alors de réserve)
+        foreach (var vide in groupes.Where(g => g.lignes.Count == 0).ToList())
+            if (groupes.Count > Normes.ddrMini) groupes.Remove(vide);
         // Ordre du tableau : AC, A, F, B, puis les bornes ; l'ordre des circuits garde celui de la saisie
         var rang = lignes.Select((l, i) => (l, i)).ToDictionary(x => x.l, x => x.i);
         foreach (var g in groupes) g.lignes = g.lignes.OrderBy(l => rang[l]).ToList();

@@ -129,3 +129,12 @@
 - Références : régénérer avec l'app Mac ; reference.json contient aussi un écart ancien sur ecl.photovoltaique (cas en plus côté Mac) :
   ne garder que les blocs touchés (sol.cesi, sol.simulation) pour ne pas mélanger.
 - L'IA : « sans ballon tampon » doit donner "aucun" ; la consigne le dit en toutes lettres (le petit modèle ne le déduit pas seul).
+
+## Schémas électriques (30/11/2026, branche thomas/elec-regles)
+- Méthode Hydro/Froid appliquée : `core/Elec/Regles.cs` (VX-…, source, certitude ; gravité tirée de la certitude), `Verificateur.cs` (donnée absente = contrôle impossible,
+  jamais erreur), `Normes.cs` (seul endroit des valeurs 10-1F, 10-1G, 8 circuits, 2 DDR, 20 %), `Adaptateurs.cs`.
+- Namespace `Virex.Core.Electrique` (le type `Elec` existe déjà dans `Virex.Core`).
+- Plan : `Plan.cs` met en page (mm, y vers le haut, A3) ; Windows (`PlanDraw.cs`), Mac (`PlanDessin` dans `ElecBridge.swift`) et DXF le lisent sans rien calculer.
+- DXF : `DxfEcrivain` commun ; un DXF par folio ; régénérer les références : `VIREX_REGENERER_ELEC=<chemin>/core.tests/reference/elec dotnet test core.tests`.
+- Pièges du texte : « plaque » d'une PAC = plaque signalétique ; « pas de… », « sans… » ignorés ; ballon tampon ou ECS sans résistance : pas de circuit.
+- Restent « non couverts » ou « à calculer » : tertiaire, chaufferie, départs hors 10-1F, Iz hors méthode A1, chute de tension (seuils non lus).

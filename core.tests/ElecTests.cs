@@ -112,6 +112,17 @@ public class ElecTests
     }
 
     [Fact]
+    public void DeuxDifferentielsMemeAvecUnSeulCircuit()
+    {
+        foreach (var texte in new[] { "Tableau mono 9 kVA, éclairage séjour", "Tableau mono 12 kVA, borne 7,4 kW garage", "Tableau mono 9 kVA, PAC 4 kW plaque inverter extérieur" })
+        {
+            var r = C(texte);
+            Assert.Equal(2, r.groupes.Count);
+            Assert.DoesNotContain(r.constats, k => k.Regle == "VX-DDR-001");
+        }
+    }
+
+    [Fact]
     public void HuitCircuitsParDifferentiel()
     {
         var t = new ElecTableau { abonnement = 12 };
