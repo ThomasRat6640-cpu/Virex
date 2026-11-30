@@ -56,3 +56,52 @@ public class SourceUniqueTests
         Assert.StartsWith("2 ", (string)res["keyResults"]![1]!["value"]!);
     }
 }
+
+public class AuditLot1Lot2Tests
+{
+    [Fact]
+    public void A6_LaPhotoNInventeRien()
+    {
+        var (t, _) = Tableau.depuisLecture("""{"appareils":[{"rangee":1,"famille":"interDiff","calibre":0,"sensibilite":0},{"rangee":1,"famille":"disjoncteur","calibre":0,"courbe":""}]}""");
+        Assert.Equal(0, t.appareils[0].sensibilite);
+        Assert.Equal("", t.appareils[1].courbe);
+        var (m, _) = Tableau.depuisMarquages(new[] { new[] { "40A type AC interrupteur" } });
+        Assert.All(m.appareils, a => Assert.Equal(0, a.sensibilite));
+        // La sensibilité non lue ne passe pas pour 30 mA
+        Assert.Contains(Tableau.compute(t).constats, c => c.Regle is "VX-DDR-004" or "VX-SCH-001");
+    }
+
+    [Fact]
+    public void A7_ChaufferieSansProtectionInventee()
+    {
+        var inst = new CablageInstallation { appareils = [new() { type = "groupeFroid", repere = "GF 150 kW" }, new() { type = "pac", repere = "PAC1" }] };
+        Assert.All(Cablage.compute(inst).alimentations, a => Assert.Equal("à calculer", a.protection));
+    }
+
+    [Fact]
+    public void B7_RangeeTropPleine()
+    {
+        var t = new TableauReel();
+        for (int k = 0; k < 14; k++) Tableau.ajouter(t, "disjoncteur");
+        Assert.Contains(Tableau.compute(t).alertes, a => a.StartsWith("Rangée 1 : 14 modules pour 13"));
+    }
+
+    [Fact]
+    public void B8_BoucleDAmont()
+    {
+        var t = new TableauReel { appareils = [new() { famille = "interDiff", repere = "ID1", amont = "ID2" }, new() { famille = "interDiff", repere = "ID2", amont = "ID1" }] };
+        Assert.Contains(Tableau.compute(t).alertes, a => a.Contains("boucle d'amont"));
+    }
+
+    [Fact]
+    public void B9_LienChaufferieTableau()
+    {
+        var inst = new CablageInstallation { appareils = [new() { type = "pac" }, new() { type = "compresseur" }, new() { type = "groupeFroid" }] };
+        string texte = Cablage.texteTableau(inst);
+        Assert.DoesNotContain("kVA", texte);
+        var (t, _) = Elec.generer(texte);
+        Assert.Single(t.circuits, c => c.type == "pac");                       // le compresseur de la PAC n'est pas compté deux fois
+        Assert.Equal(0, t.abonnement);
+        Assert.All(Elec.compute(t).lignes.Where(l => l.type.id is "pac" or "moteur"), l => Assert.NotNull(l.aCalculer));
+    }
+}

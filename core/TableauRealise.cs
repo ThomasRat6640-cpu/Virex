@@ -182,6 +182,18 @@ public static class Tableau
             r.groupes.Add((d, r.departs.Where(x => x.amont == d.appareil).ToList()));
         r.directs = r.departs.Where(d => !d.famille.amont && d.amont == null).ToList();
 
+        // Cohérence de la saisie : boucle d'amont (audit B8), rangée trop pleine (audit B7)
+        foreach (var d in r.departs)
+        {
+            var vus = new HashSet<TableauAppareil>();
+            for (var x = d.appareil; x != null; x = r.departs.First(y => y.appareil == x).amont)
+                if (!vus.Add(x)) { r.alertes.Add($"{d.appareil.repere} : boucle d'amont ({string.Join(" → ", vus.Select(v => v.repere))} → {x.repere}). Chaque appareil doit remonter jusqu'à l'arrivée."); break; }
+        }
+        foreach (var rg in r.departs.GroupBy(d => d.appareil.rangee).OrderBy(g => g.Key))
+        {
+            double m = rg.Sum(d => d.modules);
+            if (m > parRangee + 1e-9) r.alertes.Add($"Rangée {rg.Key} : {Fmt.n(m, 1)} modules pour {parRangee} places. Passer des appareils sur la rangée suivante.");
+        }
         // Vérifications de la norme : les règles communes (core/Elec/Regles.cs). Ici, seulement la cohérence de la saisie.
         r.constats = Verificateur.verifier(Adaptateurs.depuis(t, r));
         r.alertes.AddRange(r.constats.Where(c => c.Gravite != Gravite.ControleImpossible).Select(c => $"{c.Message} ({c.Regle})"));
@@ -311,6 +323,7 @@ public static class Tableau
                 var lu = lireMarquage(texte);
                 if (lu == null) { if (texte.Trim().Length > 1) reste.Add(texte.Trim()); continue; }
                 var a = ajouter(t, lu.famille);
+                a.courbe = ""; a.sensibilite = 0;   // rien d'inventé : seul ce qui est lu sur la photo est repris (audit A6)
                 a.rangee = numero;
                 if (lu.poles.Length > 0) a.poles = lu.poles;
                 if (lu.calibre > 0) a.calibre = lu.calibre;
@@ -355,6 +368,7 @@ public static class Tableau
             string fam = S(x["famille"]);
             if (!familles.Any(f => f.id == fam)) { if (fam.Length > 0) verifier.Add($"Appareil non reconnu : {fam}"); continue; }
             var a = ajouter(t, fam);
+            a.courbe = ""; a.sensibilite = 0;   // rien d'inventé : seul ce que l'IA a lu est repris (audit A6)
             a.rangee = Math.Clamp((int)D(x["rangee"]), 1, 20);
             string p = S(x["poles"]).ToUpperInvariant().Replace(" ", "");
             if (famille(fam).poles.Contains(p)) a.poles = p;

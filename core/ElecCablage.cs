@@ -497,17 +497,16 @@ public static class Cablage
             }
         }
 
-        // Alimentations depuis le tableau : mêmes valeurs usuelles que pour le schéma unifilaire (Elec.types).
-        var regul = Elec.type("regulation");
+        // Alimentations depuis le tableau : aucune valeur par défaut (décision du 30/11/2026). La puissance vient de la notice ou de la plaque signalétique,
+        // et une chaufferie n'est pas couverte par les règles du logement (VX-DOM-001) : chaque protection est « à calculer ».
         foreach (var rg in r.regulateurs)
-            r.alimentations.Add(new($"{rg.label} (régulateur)", $"3G{Fmt.n(regul.section)} mm²", $"Disjoncteur {Fmt.n(regul.calibre, 0)} A", "Alimente aussi les circulateurs et les vannes par ses sorties relais"));
+            r.alimentations.Add(new($"{rg.label} (régulateur)", "à calculer", "à calculer", "Puissance de la notice du régulateur ; il alimente aussi les circulateurs et les vannes par ses sorties relais"));
         foreach (var a in inst.appareils)
         {
             var ty = type(a.type);
             if (ty.alim.Length == 0) continue;
-            var t = Elec.type(ty.alim);
-            r.alimentations.Add(new(a.repere.Length > 0 ? a.repere : ty.nom, $"3G{Fmt.n(t.section)} mm²", $"Disjoncteur {Fmt.n(t.calibre, 0)} A",
-                                    ty.alim == "chaudiere" ? "Circuit spécialisé" : "À vérifier sur la plaque signalétique (intensité maximale)"));
+            r.alimentations.Add(new(a.repere.Length > 0 ? a.repere : ty.nom, "à calculer", "à calculer",
+                                    ty.alim == "chaudiere" ? "Puissance électrique de la notice du générateur" : "Puissance absorbée de la plaque signalétique (intensité maximale, calibre conseillé)"));
         }
         return r;
     }
@@ -571,12 +570,16 @@ public static class Cablage
 
     public static string texteTableau(CablageInstallation inst)
     {
-        var mots = new List<string> { "Tableau mono 9 kVA" };
+        // Pas d'abonnement ni de puissance inventés : le tableau les demandera (audit B9).
+        // Un compresseur n'est compté à part que s'il n'y a pas de PAC (souvent le compresseur de la PAC elle-même).
+        var mots = new List<string> { "Tableau" };
+        bool pac = inst.appareils.Any(a => a.type == "pac");
         foreach (var a in inst.appareils)
         {
-            if (a.type == "chaudiere") mots.Add("chaudière");
-            else if (a.type is "pac" or "groupeFroid" or "compresseur") mots.Add("pompe à chaleur");
-            else if (a.type == "appoint") mots.Add("chauffe-eau");
+            if (a.type == "chaudiere") mots.Add("chaudière chaufferie");
+            else if (a.type == "pac") mots.Add("pompe à chaleur");
+            else if (a.type == "groupeFroid" || a.type == "compresseur" && !pac) mots.Add("compresseur");
+            else if (a.type == "appoint") mots.Add("chauffe-eau électrique chaufferie");
         }
         int pompes = inst.appareils.Count(a => a.type == "pompe");
         if (pompes > 0) mots.Add($"{pompes} circulateur{(pompes > 1 ? "s" : "")}");
