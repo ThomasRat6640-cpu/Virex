@@ -43,7 +43,7 @@ static class TableauDraw
     public static void EtiquettesPdf(string chemin, TableauReel t, List<Tableau.Etiquette> etiquettes, double pas, double hauteur = 14)
     {
         var doc = new PdfDocument();
-        doc.Info.Title = "Étiquettes — " + t.name;
+        doc.Info.Title = "Étiquettes - " + t.name;
         doc.Info.Creator = "Virex";
         static double Mm(double mm) => XUnit.FromMillimeter(mm).Point;
         var noir = XBrushes.Black;
@@ -60,7 +60,7 @@ static class TableauDraw
             g = XGraphics.FromPdfPage(page);
             largeurUtile = page.Width.Millimeter - 20;
             y = 10;
-            g.DrawString($"Étiquettes de repères — {t.name} — pas de {Fmt.n(pas, 1)} mm par module", PdfFonts.Get(9, true), noir, Mm(10), Mm(y) + 9);
+            g.DrawString($"Étiquettes de repères - {t.name} - pas de {Fmt.n(pas, 1)} mm par module", PdfFonts.Get(9, true), noir, Mm(10), Mm(y) + 9);
             y += 9;
         }
         NouvellePage();

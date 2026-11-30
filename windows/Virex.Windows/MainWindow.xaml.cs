@@ -90,6 +90,8 @@ public sealed partial class MainWindow : Window
         var chercher = new Microsoft.UI.Xaml.Input.KeyboardAccelerator { Key = global::Windows.System.VirtualKey.F, Modifiers = global::Windows.System.VirtualKeyModifiers.Control };
         chercher.Invoked += (_, e) => { Recherche.Focus(FocusState.Keyboard); e.Handled = true; };
         Nav.KeyboardAccelerators.Add(chercher);
+        // Sans ça, l'infobulle « Ctrl+F » s'affiche dès que la souris s'arrête sur n'importe quel endroit de la fenêtre
+        Nav.KeyboardAcceleratorPlacementMode = Microsoft.UI.Xaml.Input.KeyboardAcceleratorPlacementMode.Hidden;
 
         Recherche.TextChanged += (box, e) =>
         {
