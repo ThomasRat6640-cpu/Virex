@@ -12,6 +12,10 @@ struct CarteSolaireView: View {
     @Binding var values: [String: Value]
     /// Ombrière : un clic pose l'épingle du parking (et choisit son département) ; nil = page photovoltaïque.
     var parking: Binding<CGPoint?>? = nil
+    /// Adresse tapée sous la carte (épingle, bâtiment réel pour la vue 3D).
+    var adresse: Binding<AdresseChoisie?>? = nil
+    @AppStorage("carteSatellite") private var satellite = false
+    @ObservedObject private var images = ImagesReseau.partage
     @State private var villes: [CarteVille] = []
     @State private var zoom = 1.0
     @State private var centre: CGPoint?
@@ -27,13 +31,14 @@ struct CarteSolaireView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            Text("Carte de l'ensoleillement").font(.callout.weight(.semibold))
             HStack {
-                Text("Carte de l'ensoleillement").font(.callout.weight(.semibold))
-                Spacer()
                 Picker("", selection: $zoomFrance) { Text("France").tag(true); Text("Europe").tag(false) }.pickerStyle(.segmented).labelsHidden().frame(width: 160)
                     .onChange(of: zoomFrance) { zoom = 1; centre = nil }
+                Toggle("Satellite", isOn: $satellite).toggleStyle(.button).help("Fond satellite (Esri World Imagery, internet nécessaire)")
                 Button { zoom = max(1, zoom / 1.6); if zoom == 1 { centre = nil } } label: { Image(systemName: "minus.magnifyingglass") }.help("Dézoomer la carte")
-                Button { zoom = min(12, zoom * 1.6) } label: { Image(systemName: "plus.magnifyingglass") }.help("Zoomer la carte")
+                Button { zoom = min(600, zoom * 1.6) } label: { Image(systemName: "plus.magnifyingglass") }.help("Zoomer la carte")
+                Spacer()
             }
             GeometryReader { geo in
                 let vue = vueZoom
@@ -41,16 +46,19 @@ struct CarteSolaireView: View {
                 let sx = geo.size.width / ((vue.1 - vue.0) * kx), sy = geo.size.height / (vue.3 - vue.2), s = min(sx, sy)
                 let proj: (Double, Double) -> CGPoint = { lon, lat in CGPoint(x: (lon - vue.0) * kx * s, y: (vue.3 - lat) * s) }
                 let (hMin, hMax) = bornes
-                Canvas { ctx, _ in
+                Canvas { ctx, size in
+                    if satellite { dessinerTuiles(&ctx, size: size, vue: vue, proj: proj) }
                     for z in zones {
                         var p = Path()
                         for c in z.contours where c.count > 2 { p.move(to: proj(c[0].x, c[0].y)); c.dropFirst().forEach { p.addLine(to: proj($0.x, $0.y)) }; p.closeSubpath() }
                         let couleur: Color = z.calculable ? teinte((z.h - hMin) / max(1, hMax - hMin)) : Color(white: 0.92)
-                        ctx.fill(p, with: .color(z.id == choix ? Color(red: 0.69, green: 0.48, blue: 0.29) : (z.id == survol ? couleur.opacity(0.75) : couleur)))
+                        let c0 = z.id == choix ? Color(red: 0.69, green: 0.48, blue: 0.29) : (z.id == survol ? couleur.opacity(0.75) : couleur)
+                        // Satellite : couleurs estompées (de plus en plus en zoomant), pour voir la photo dessous
+                        ctx.fill(p, with: .color(satellite ? c0.opacity(zoom > 20 ? 0.0 : zoom > 4 ? 0.25 : 0.5) : c0))
                         ctx.stroke(p, with: .color(.white), lineWidth: z.pays ? 0.8 : 0.4)
                     }
                     // Inclinaison optimale au centre de chaque département (vue France, assez grand)
-                    if zoomFrance && s * kx > 15 {
+                    if zoomFrance && s * kx > 15 && zoom < 6 {
                         for z in zones where !z.pays && z.pente > 0 && !["92", "93", "94", "75"].contains(z.id) {
                             ctx.draw(Text("\(Fmt.n(z.pente, 0))°").font(.system(size: 7.5)).foregroundColor(Color(red: 0.24, green: 0.16, blue: 0.08)), at: proj(z.lon, z.lat))
                         }
@@ -62,8 +70,8 @@ struct CarteSolaireView: View {
                         ctx.fill(pt, with: .color(Color(white: 0.12))); ctx.stroke(pt, with: .color(.white), lineWidth: 1)
                         ctx.draw(Text(v.nom).font(.system(size: v.capitale ? 9.5 : 8.5, weight: v.capitale ? .semibold : .regular)).foregroundColor(Color(white: 0.08)), at: CGPoint(x: q.x + r + 2, y: q.y), anchor: .leading)
                     }
-                    // Épingle du parking
-                    if let e = parking?.wrappedValue {
+                    // Épingle : parking (ombrière) ou adresse tapée
+                    if let e = parking?.wrappedValue ?? adresse?.wrappedValue.map({ CGPoint(x: $0.lon, y: $0.lat) }) {
                         let q = proj(e.x, e.y)
                         var tige = Path(); tige.move(to: q); tige.addLine(to: CGPoint(x: q.x, y: q.y - 16))
                         ctx.stroke(tige, with: .color(Color(red: 0.35, green: 0.08, blue: 0.08)), lineWidth: 1.6)
@@ -90,10 +98,39 @@ struct CarteSolaireView: View {
             Text(z.map { "\($0.nom) : \(Fmt.n($0.h, 0)) kWh/m²/an sur les panneaux (orientation et inclinaison choisies)\($0.id == choix ? " - choisi pour le calcul" : " - cliquer pour le choisir")" }
                  ?? (parking != nil ? "Clique sur la carte à l'endroit du parking : une épingle s'y pose et son département est choisi (zoome pour être plus précis)." : "Cliquer sur un département, une ville ou un pays pour le choisir. Le nombre sur chaque département est son inclinaison optimale. Couleurs : plus c'est chaud, plus il y a de soleil."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if satellite { Text("Fond satellite : Esri World Imagery (internet nécessaire). Zoome jusqu'à voir les rues et les parkings.").font(.caption2).foregroundStyle(.secondary) }
+            if let adresse {
+                AdresseChamps(adresse: adresse, parking: parking != nil) { a in
+                    if !a.departement.isEmpty { values["dep"] = .text(a.departement); values["region"] = .text(a.region) }
+                    parking?.wrappedValue = CGPoint(x: a.lon, y: a.lat)
+                    if a.enFrance { zoomFrance = true }
+                    centre = CGPoint(x: a.lon, y: a.lat); zoom = 60; satellite = true
+                }
+                .padding(.top, 6)
+            }
         }
         .onAppear(perform: charger)
         .onChange(of: orient) { charger() }
         .onChange(of: tilt) { charger() }
+    }
+
+    /// Fond satellite : tuiles Esri (Web Mercator) posées dans le cadre de la carte ; leur niveau suit le zoom.
+    private func dessinerTuiles(_ ctx: inout GraphicsContext, size: CGSize, vue: (Double, Double, Double, Double), proj: (Double, Double) -> CGPoint) {
+        let largeur = max(1e-6, vue.1 - vue.0)
+        let z = min(19, max(2, Int(log2(360 / largeur * Double(size.width) / 256).rounded(.up))))
+        let n = Double(1 << z)
+        func tx(_ lon: Double) -> Int { Int(((lon + 180) / 360 * n).rounded(.down)) }
+        func ty(_ lat: Double) -> Int { let r = lat * .pi / 180; return Int(((1 - log(tan(r) + 1 / cos(r)) / .pi) / 2 * n).rounded(.down)) }
+        func lonDe(_ x: Int) -> Double { Double(x) / n * 360 - 180 }
+        func latDe(_ y: Int) -> Double { atan(sinh(.pi * (1 - 2 * Double(y) / n))) * 180 / .pi }
+        let x0 = tx(vue.0), x1 = tx(vue.1), y0 = ty(vue.3), y1 = ty(vue.2)
+        guard (x1 - x0 + 1) * (y1 - y0 + 1) <= 80 else { return }
+        for x in x0...x1 { for y in y0...y1 {
+            let url = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/\(z)/\(y)/\(x)"
+            guard let img = images.image(url) else { continue }
+            let a = proj(lonDe(x), latDe(y)), b = proj(lonDe(x + 1), latDe(y + 1))
+            ctx.draw(Image(nsImage: img), in: CGRect(x: a.x, y: a.y, width: b.x - a.x + 0.5, height: b.y - a.y + 0.5))
+        } }
     }
 
     private var vueCadre: (Double, Double, Double, Double) { zoomFrance ? (-5.5, 10.0, 41.2, 51.4) : cadre }

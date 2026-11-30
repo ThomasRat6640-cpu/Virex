@@ -25,6 +25,7 @@ struct CalculatorView: View {
     private var estPV: Bool { calculator.id == "ecl.photovoltaique" || calculator.id == "ab.ombriere-pv" }
     private var estOmbriere: Bool { calculator.id == "ab.ombriere-pv" }
     @State private var lieuParking: CGPoint?
+    @State private var adresse: AdresseChoisie?
 
     /// Ce que la vue 3D dessine : panneaux du calcul (cœur), orientation, inclinaison, lieu choisi sur la carte.
     private func parametres3D(_ r: CalcResult) -> Parametres3D {
@@ -42,7 +43,8 @@ struct CalculatorView: View {
             guard let d = (r["departements"] as? [[String: Any]])?.first(where: { $0["code"] as? String == code }) else { return nil }
             return ("\(d["nom"] as? String ?? "") (\(code))", d["lat"] as? Double ?? 46.5)
         }
-        p.lieu = lieu?.0 ?? ""; p.latitude = lieuParking.map { Double($0.y) } ?? lieu?.1 ?? 46.5
+        p.lieu = lieu?.0 ?? ""; p.latitude = lieuParking.map { Double($0.y) } ?? adresse?.lat ?? lieu?.1 ?? 46.5
+        p.adresse = adresse; p.lieuParking = lieuParking
         if let lp = lieuParking { p.lieu = "Parking à \(Fmt.n(lp.y, 2))° N" + (lieu.map { ", " + $0.0 } ?? "") }
         p.places = Int(num("places", 20)); p.files = Int(num("rangees", 1))
         p.hp = num("hp", 3); p.lc = num("lc", 5); p.e = num("e", 5)
@@ -60,8 +62,8 @@ struct CalculatorView: View {
                     // Photovoltaïque : la carte de l'ensoleillement choisit le département ou le pays (travail d'Ethan)
                     if estPV {
                         VStack(alignment: .leading, spacing: 14) {
-                            CarteSolaireView(values: $values, parking: estOmbriere ? $lieuParking : nil)
-                            Installation3DView(p: parametres3D(result), limiter: estOmbriere ? nil : { n in
+                            CarteSolaireView(values: $values, parking: estOmbriere ? $lieuParking : nil, adresse: $adresse)
+                            Installation3DView(p: parametres3D(result), orientationDuToit: { o in values["orient"] = .text(o) }, limiter: estOmbriere ? nil : { n in
                                 // Toit plein : puissance visée ramenée à ce qui tient (arrondie vers le bas au centième de kWc)
                                 values["pvise"] = .number((Double(n) * (values["pu"]?.number ?? 425) / 10).rounded(.down) / 100)
                             })
@@ -84,6 +86,9 @@ struct CalculatorView: View {
             }
         }
         .background(Theme.page)
+        .onChange(of: values["dep"]) { _, nv in
+            if let a = adresse, !a.departement.isEmpty, case .text(let d) = nv ?? .text(""), d != a.departement { adresse = nil }
+        }
         .navigationTitle(calculator.title)
         .navigationSubtitle(calculator.category.name)
         .toolbar {

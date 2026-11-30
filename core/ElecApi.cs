@@ -89,6 +89,56 @@ public static class ElecApi
                 }).ToArray()),
             };
         };
+        // ——— Adresse précise (carte du photovoltaïque, app Mac) : le cœur donne les adresses des services et lit leurs réponses ;
+        // l'interface fait les appels réseau (AdresseSolaire n'accède jamais au réseau).
+        static JsonObject adresseJson(AdresseTrouvee a) => new()
+        {
+            ["libelle"] = a.libelle, ["lon"] = a.lon, ["lat"] = a.lat, ["departement"] = a.departement, ["pays"] = a.pays, ["enFrance"] = a.enFrance,
+            ["region"] = !a.enFrance && a.departement.Length > 0 ? CarteSolaire.regionEn(a.lon, a.lat)?.id ?? "" : "",
+        };
+        static double Nb(JsonObject q, string k, double d = 0) => q[k] is JsonValue v && v.TryGetValue<double>(out var x) ? x : d;
+        static string Tx(JsonObject q, string k) => q[k] is JsonValue v && v.TryGetValue<string>(out var x) ? x : "";
+        // { "texte": "..." } → adresses des services de recherche
+        Api.Extensions["adresse.urls"] = q => new JsonObject
+        {
+            ["france"] = AdresseSolaire.urlRecherche(Tx(q, "texte")), ["monde"] = AdresseSolaire.urlRechercheMonde(Tx(q, "texte"), 5),
+            ["suggestions"] = AdresseSolaire.urlSuggestionsMonde(Tx(q, "texte")),
+        };
+        // { "mode": "fr" | "monde" | "photon", "json": "<réponse>" } → adresses trouvées
+        Api.Extensions["adresse.lire"] = q =>
+        {
+            string j = Tx(q, "json");
+            var l = Tx(q, "mode") switch { "monde" => AdresseSolaire.lireAdressesMonde(j), "photon" => AdresseSolaire.lireAdressesPhoton(j), _ => AdresseSolaire.lireAdresses(j) };
+            return new JsonObject { ["adresses"] = new JsonArray(l.Select(a => (JsonNode)adresseJson(a)).ToArray()) };
+        };
+        // { "lon", "lat", "pays", "demi", "pixels" } → adresses des bâtiments (IGN, OpenStreetMap) et de la photo aérienne
+        Api.Extensions["adresse.urlsBatiment"] = q =>
+        {
+            double lon = Nb(q, "lon"), lat = Nb(q, "lat");
+            var (photo, source) = AdresseSolaire.photoPays(Tx(q, "pays") is { Length: 2 } p ? p : "FR", lon, lat, Nb(q, "demi", 30), (int)Nb(q, "pixels", 1024));
+            return new JsonObject
+            {
+                ["ign"] = AdresseSolaire.urlBatiments(lon, lat), ["osmApi"] = AdresseSolaire.urlBatimentsOsmApi(lon, lat),
+                ["overpass"] = new JsonArray(AdresseSolaire.serveursOverpass.Select(x => (JsonNode)x).ToArray()), ["requeteOverpass"] = AdresseSolaire.requeteBatimentsOsm(lon, lat),
+                ["photo"] = photo, ["sourcePhoto"] = source, ["source"] = AdresseSolaire.source, ["sourceOsm"] = AdresseSolaire.sourceOsm,
+            };
+        };
+        // { "mode": "ign" | "osm" | "osmxml", "texte": "<réponse>", "lon", "lat" } → bâtiment (mètres autour de l'adresse), ou { "aucun": true }
+        // Faîtage deviné le long des grands murs ; « tourne » : faîtage tourné de 90° (bouton « Inverser le sens du toit »).
+        Api.Extensions["adresse.batiment"] = q =>
+        {
+            string t = Tx(q, "texte"); double lon = Nb(q, "lon"), lat = Nb(q, "lat");
+            var b = Tx(q, "mode") switch { "osm" => AdresseSolaire.lireBatimentOsm(t, lon, lat), "osmxml" => AdresseSolaire.lireBatimentOsmXml(t, lon, lat), _ => AdresseSolaire.lireBatiment(t, lon, lat) };
+            if (b == null) return new JsonObject { ["aucun"] = true };
+            JsonObject toit(double f) { double az = AdresseSolaire.azimutPanExpose(f); return new JsonObject { ["faitage"] = f, ["azimut"] = az, ["orientation"] = AdresseSolaire.orientationProche(az) }; }
+            double f0 = AdresseSolaire.directionFaitage(b);
+            return new JsonObject
+            {
+                ["emprise"] = new JsonArray(b.emprise.Select(p => (JsonNode)new JsonArray(p.x, p.y)).ToArray()), ["hauteur"] = b.hauteur, ["etages"] = b.etages,
+                ["usage"] = b.usage, ["dedans"] = b.dedans, ["surface"] = b.surface, ["deuxPans"] = AdresseSolaire.toitDeuxPans(b),
+                ["toit"] = toit(f0), ["toitTourne"] = toit((f0 + 90) % 180),
+            };
+        };
         // Département sous un point de la carte (épingle du parking). { "lon": 2.3, "lat": 48.8 }
         Api.Extensions["solaire.lieu"] = q =>
         {

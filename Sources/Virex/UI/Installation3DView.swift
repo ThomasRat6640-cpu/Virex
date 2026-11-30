@@ -19,6 +19,9 @@ struct Parametres3D: Equatable {
     // Ombrière : places par rangée, rangées, hauteur du poteau, console, entraxe des portiques
     var places = 20, files = 1
     var hp = 3.0, lc = 5.0, e = 5.0
+    /// Adresse tapée sous la carte (bâtiment réel) et lieu du parking posé sur la carte (photo satellite) : options avec internet.
+    var adresse: AdresseChoisie?
+    var lieuParking: CGPoint?
 }
 
 /// État de la vue (partagé entre la page et le plein écran).
@@ -32,6 +35,8 @@ final class Vue3DModele: ObservableObject {
     @Published var heure = 12.0
     @Published var pans = [true, false]
     @Published var anime = false
+    /// Faîtage tourné de 90° (bouton « Inverser le sens du toit »).
+    @Published var faitageTourne = false
     var minuterie: Timer?
     func recentrer() { zoom = 1; decalX = 0; decalY = 0; tangage = 28 }
 }
@@ -54,7 +59,7 @@ private let bleuPanneau = Coul(32, 52, 110)
 /// `toiture` : dessinée après les murs ; `sol` : morceau du sol, dessiné en premier.
 private struct Face {
     var pts: [V3]; var couleur: Coul; var ombree = true; var trait: Coul? = nil; var epaisseur = 0.6
-    var support = -1; var toiture = false; var sol = false
+    var support = -1; var toiture = false; var sol = false; var photo = false
 }
 
 /// Scène calculée : faces, panneaux posés, place disponible, cadrage.
@@ -63,6 +68,9 @@ private struct Scene3D {
     var poses = 0, capacite = 0
     var pente = 0.0
     var centreZ = 2.5, recul = 34.0, rayon = 7.5
+    /// Photo aérienne plaquée au sol (internet) : adresse de l'image et demi-côté couvert (m).
+    var photo: String?; var photoDemi = 0.0
+    var forme = ""; var adressePos: V3?
 }
 
 private let W = 620.0, H = 380.0
@@ -138,6 +146,12 @@ private func sceneParking(_ p: Parametres3D) -> Scene3D {
     func R(_ x: Double, _ y: Double, _ z: Double) -> V3 { v(x * cos(rot) - y * sin(rot), x * sin(rot) + y * cos(rot), z) }
     let sol = max(demiL, profondeur / 2) + 25
     var f: [Face] = [Face(pts: [v(-sol, -sol, -0.01), v(sol, -sol, -0.01), v(sol, sol, -0.01), v(-sol, sol, -0.01)], couleur: Coul(150, 190, 120), ombree: false, trait: Coul(150, 190, 120))]
+    if let lp = p.lieuParking {   // lieu posé sur la carte : photo satellite sous le parking, sol en 8 × 8 carreaux
+        // Photo aérienne du pays (IGN en France, source nationale ou mosaïque Copernicus ailleurs), comme pour un bâtiment
+        let u = CoreBridge.call(["op": "adresse.urlsBatiment", "lon": Double(lp.x), "lat": Double(lp.y), "pays": p.adresse?.pays ?? "FR", "demi": sol, "pixels": 1024]) ?? [:]
+        sc.photo = u["photo"] as? String; sc.photoDemi = sol
+        f += carreauxPhoto(sol)
+    }
     let enrobe = Coul(92, 96, 102), blanc = Coul(235, 235, 235)
     f.append(Face(pts: [R(-demiL - 1.5, -profondeur / 2 - allee, 0), R(demiL + 1.5, -profondeur / 2 - allee, 0), R(demiL + 1.5, profondeur / 2 + 1, 0), R(-demiL - 1.5, profondeur / 2 + 1, 0)], couleur: enrobe, ombree: false, sol: true))
     let voitures = places * files <= 400          // au-delà, trop de détails : structure et panneaux seulement
@@ -234,6 +248,156 @@ private func sceneParking(_ p: Parametres3D) -> Scene3D {
     return sc
 }
 
+/// Sol découpé en 8 × 8 carreaux recouverts de la photo aérienne (chaque carreau suit bien la perspective).
+private func carreauxPhoto(_ sol: Double) -> [Face] {
+    var f: [Face] = []
+    for i in 0..<8 { for j in 0..<8 {
+        let xa = -sol + sol * Double(i) / 4, xb = -sol + sol * Double(i + 1) / 4, ya = -sol + sol * Double(j) / 4, yb = -sol + sol * Double(j + 1) / 4
+        f.append(Face(pts: [v(xa, ya, -0.005), v(xb, ya, -0.005), v(xb, yb, -0.005), v(xa, yb, -0.005)], couleur: Coul(150, 190, 120), ombree: false, epaisseur: 0, sol: true, photo: true))
+    } }
+    return f
+}
+
+private func contient(_ c: [CGPoint], _ x: Double, _ y: Double) -> Bool {
+    var d = false; var j = c.count - 1
+    for i in 0..<c.count { if (c[i].y > y) != (c[j].y > y) && x < (c[j].x - c[i].x) * (y - c[i].y) / (c[j].y - c[i].y) + c[i].x { d.toggle() }; j = i }
+    return d
+}
+private func distanceBord(_ c: [CGPoint], _ x: Double, _ y: Double) -> Double {
+    var d = Double.greatestFiniteMagnitude; var j = c.count - 1
+    for i in 0..<c.count {
+        let dx = c[i].x - c[j].x, dy = c[i].y - c[j].y, l2 = dx * dx + dy * dy
+        let k = l2 > 0 ? min(max(((x - c[j].x) * dx + (y - c[j].y) * dy) / l2, 0), 1) : 0
+        d = min(d, hypot(c[j].x + k * dx - x, c[j].y + k * dy - y)); j = i
+    }
+    return d
+}
+
+/// Scène du bâtiment réel (BD TOPO ou OpenStreetMap) : murs sur l'emprise, hauteur réelle, façades types ;
+/// bâtiment bas : toit à deux pans (pente = inclinaison saisie), panneaux sur les pans cochés ;
+/// bâtiment haut ou grand : toit-terrasse, rangées inclinées tournées selon l'orientation saisie.
+private func sceneBatiment(_ p: Parametres3D, _ b: Batiment3D, _ a: AdresseChoisie, pans: [Bool], tourne: Bool) -> Scene3D {
+    var sc = Scene3D()
+    let cx = b.emprise.map(\.x).reduce(0, +) / Double(b.emprise.count), cy = b.emprise.map(\.y).reduce(0, +) / Double(b.emprise.count)
+    let plan = b.emprise.map { CGPoint(x: $0.x - cx, y: $0.y - cy) }
+    sc.adressePos = v(-cx, -cy, 0)
+    sc.rayon = max(7.5, plan.map { hypot($0.x, $0.y) }.max() ?? 7.5)
+    let murs = max(2.5, b.hauteur)
+    let pente = min(max(p.inclinaison, 0), 60); sc.pente = pente
+    let t = tan(pente * .pi / 180)
+    let mur = Coul(238, 228, 210), toit = Coul(176, 92, 70), terrasse = Coul(170, 170, 165), cadre = Coul(200, 210, 225)
+    let sol = sc.rayon * 1.5
+    // Photo aérienne du pays, centrée sur le centre du bâtiment
+    let kx = 111_320 * cos(a.lat * .pi / 180), ky = 110_574.0
+    let u0 = CoreBridge.call(["op": "adresse.urlsBatiment", "lon": a.lon + cx / kx, "lat": a.lat + cy / ky, "pays": a.pays, "demi": sol, "pixels": 1024]) ?? [:]
+    sc.photo = u0["photo"] as? String; sc.photoDemi = sol
+    var f: [Face] = [Face(pts: [v(-sol, -sol, -0.01), v(sol, -sol, -0.01), v(sol, sol, -0.01), v(-sol, sol, -0.01)], couleur: Coul(150, 190, 120), ombree: false, trait: Coul(150, 190, 120))]
+    f += carreauxPhoto(sol)
+    let l = 1.13, h = p.surfacePanneau / l, marge = 0.4, jeu = 0.03
+    func libre(_ q: CGPoint) -> Bool { contient(plan, q.x, q.y) && distanceBord(plan, q.x, q.y) >= marge }
+    var porteFaite = false
+    // Façade type d'un mur (a → c) : fenêtres à chaque niveau, porte sur le mur long tourné vers le sud
+    func facade(_ a: CGPoint, _ c: CGPoint) {
+        let support = f.count - 1
+        let dx = c.x - a.x, dy = c.y - a.y, lg = hypot(dx, dy)
+        if lg < 2.2 { return }
+        let u = v(dx / lg, dy / lg, 0), dehors = v(u.y, -u.x, 0) * 0.04
+        let niveaux = b.etages > 0 ? b.etages : max(1, Int((murs / 2.8).rounded()))
+        let hn = murs / Double(niveaux), nb = max(1, Int((lg - 1.2) / 3)), pas = lg / Double(nb)
+        func pt(_ s: Double, _ z: Double) -> V3 { v(a.x, a.y, 0) + u * s + v(0, 0, z) + dehors }
+        for j in 0..<niveaux {
+            let z0 = Double(j) * hn + min(0.9, hn * 0.32), hf = min(1.35, hn * 0.48)
+            if z0 + hf > murs - 0.2 { continue }
+            for i in 0..<nb {
+                let s = (Double(i) + 0.5) * pas, lf = min(1.15, pas * 0.45)
+                f.append(Face(pts: [pt(s - lf / 2, z0), pt(s + lf / 2, z0), pt(s + lf / 2, z0 + hf), pt(s - lf / 2, z0 + hf)], couleur: Coul(96, 128, 150), trait: Coul(245, 245, 240), epaisseur: 1.1, support: support))
+            }
+        }
+        if lg >= 5 && u.x > 0.7 && !porteFaite {
+            porteFaite = true
+            let s = lg * 0.3, z = min(2.15, hn * 0.8)
+            f.append(Face(pts: [pt(s - 0.5, 0), pt(s + 0.5, 0), pt(s + 0.5, z), pt(s - 0.5, z)], couleur: Coul(110, 78, 56), trait: Coul(70, 50, 36), epaisseur: 0.8, support: support))
+        }
+    }
+    if b.deuxPans {
+        sc.forme = "toit à deux pans"
+        let ang = (tourne ? b.toitTourne : b.toit).faitage * .pi / 180
+        let u = CGPoint(x: cos(ang), y: sin(ang)), n = CGPoint(x: -sin(ang), y: cos(ang))
+        func S(_ q: CGPoint) -> Double { q.x * n.x + q.y * n.y }
+        func A(_ q: CGPoint) -> Double { q.x * u.x + q.y * u.y }
+        let smin = plan.map(S).min()!, smax = plan.map(S).max()!, sr = (smin + smax) / 2, D = (smax - smin) / 2
+        func Z(_ q: CGPoint) -> Double { murs + t * max(0, D - abs(S(q) - sr)) }
+        var pts: [CGPoint] = []
+        for i in 0..<plan.count {
+            let a = plan[i], c = plan[(i + 1) % plan.count]
+            pts.append(a)
+            let da = S(a) - sr, dc = S(c) - sr
+            if da * dc < 0 { let k = da / (da - dc); pts.append(CGPoint(x: a.x + k * (c.x - a.x), y: a.y + k * (c.y - a.y))) }
+        }
+        for i in 0..<pts.count {
+            let a = pts[i], c = pts[(i + 1) % pts.count]
+            f.append(Face(pts: [v(a.x, a.y, 0), v(c.x, c.y, 0), v(c.x, c.y, Z(c)), v(a.x, a.y, Z(a))], couleur: mur))
+            facade(a, c)
+        }
+        var sens = n.y < 0 ? 1.0 : -1.0
+        if abs(n.y) < 1e-6 { sens = n.x < 0 ? 1 : -1 }
+        var indicePan = [-1, -1]
+        for (cote, i) in [(sens, 0), (-sens, 1)] {
+            let pan = pts.filter { cote * (S($0) - sr) >= -1e-6 }.map { v($0.x, $0.y, Z($0)) }
+            if pan.count < 3 { continue }
+            indicePan[i] = f.count
+            f.append(Face(pts: pan, couleur: toit, toiture: true))
+        }
+        let cosp = cos(pente * .pi / 180), sinp = sin(pente * .pi / 180)
+        let amin = plan.map(A).min()!, amax = plan.map(A).max()!, rampant = D / max(cosp, 0.05)
+        var places: [([V3], Int)] = []
+        for (cote, i) in [(sens, 0), (-sens, 1)] where pans[i] && indicePan[i] >= 0 {
+            func P(_ a: Double, _ m: Double) -> CGPoint { let s = sr + cote * (D - m * cosp); return CGPoint(x: a * u.x + s * n.x, y: a * u.y + s * n.y) }
+            func Sur(_ a: Double, _ m: Double) -> V3 { let q = P(a, m); return v(q.x, q.y, murs + m * sinp + 0.08) }
+            var m = marge
+            while m + h <= rampant - marge + 1e-6 {
+                var a = amin + marge
+                while a + l <= amax - marge + 1e-6 {
+                    if [P(a, m), P(a + l, m), P(a + l, m + h), P(a, m + h)].allSatisfy(libre) { places.append(([Sur(a, m), Sur(a + l, m), Sur(a + l, m + h), Sur(a, m + h)], indicePan[i])) }
+                    a += l + jeu
+                }
+                m += h + jeu
+            }
+        }
+        sc.capacite = places.count; sc.poses = min(p.panneaux, sc.capacite)
+        for (coins, support) in places.prefix(sc.poses) { f.append(Face(pts: coins, couleur: bleuPanneau, trait: cadre, epaisseur: 0.8, support: support)) }
+        sc.centreZ = (murs + t * D) / 2
+    } else {
+        sc.forme = "toit-terrasse"
+        for i in 0..<plan.count {
+            let a = plan[i], c = plan[(i + 1) % plan.count]
+            f.append(Face(pts: [v(a.x, a.y, 0), v(c.x, c.y, 0), v(c.x, c.y, murs), v(a.x, a.y, murs)], couleur: mur))
+            facade(a, c)
+        }
+        let dessus = f.count
+        f.append(Face(pts: plan.map { v($0.x, $0.y, murs) }, couleur: terrasse, toiture: true))
+        let rot = rotationDe(p.orientation)
+        func R(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * cos(rot) - y * sin(rot), y: x * sin(rot) + y * cos(rot)) }
+        let sinp = sin(pente * .pi / 180), cosp = cos(pente * .pi / 180), pas = h * cosp + 2 * h * sinp + 0.3
+        var places: [(Double, Double)] = []
+        var y = -sc.rayon
+        while y <= sc.rayon {
+            var x = -sc.rayon
+            while x <= sc.rayon { if [R(x, y), R(x + l, y), R(x + l, y + h * cosp), R(x, y + h * cosp)].allSatisfy(libre) { places.append((x, y)) }; x += l + jeu }
+            y += pas
+        }
+        sc.capacite = places.count; sc.poses = min(p.panneaux, sc.capacite)
+        func P3(_ x: Double, _ y: Double, _ z: Double) -> V3 { let q = R(x, y); return v(q.x, q.y, z) }
+        for (x, y) in places.prefix(sc.poses) {
+            f.append(Face(pts: [P3(x, y, murs + 0.15), P3(x + l, y, murs + 0.15), P3(x + l, y + h * cosp, murs + 0.15 + h * sinp), P3(x, y + h * cosp, murs + 0.15 + h * sinp)], couleur: bleuPanneau, trait: cadre, epaisseur: 0.8, support: dessus))
+        }
+        sc.centreZ = murs / 2
+    }
+    sc.recul = 34 * sc.rayon / 7.5 + max(0, sc.centreZ - 2.5) * 1.5
+    sc.faces = f
+    return sc
+}
+
 /// Enveloppe convexe (chaîne monotone).
 private func enveloppe(_ pts: [(Double, Double)]) -> [(Double, Double)] {
     var vus = Set<String>(); var p: [(Double, Double)] = []
@@ -285,6 +449,7 @@ private struct Dessin3D: View {
     @ObservedObject var m: Vue3DModele
     let sc: Scene3D
     let course: Course
+    @ObservedObject private var images = ImagesReseau.partage
 
     var body: some View {
         Canvas { ctx, size in
@@ -362,7 +527,28 @@ private struct Dessin3D: View {
                 let r = pow(max(0, n.dot(soleil)), 3) * 0.55
                 c = Coul(c.r + (150 - c.r) * r, c.g + (185 - c.g) * r, c.b + (240 - c.b) * r)
             }
-            let pa = chemin(f.pts.map(proj))
+            let ecran = f.pts.map(proj)
+            let pa = chemin(ecran)
+            if f.photo {
+                // Photo aérienne : pose affine exacte sur trois coins du carreau, découpée au carreau
+                guard let url = sc.photo, let img = images.image(url), ecran.count >= 3 else { continue }
+                let d = sc.photoDemi
+                func uv(_ q: V3) -> CGPoint { CGPoint(x: 0.5 + q.x / (2 * d), y: 0.5 - q.y / (2 * d)) }
+                let (p0, p1, p2) = (uv(f.pts[0]), uv(f.pts[1]), uv(f.pts[3]))
+                let (s0, s1, s2) = (ecran[0], ecran[1], ecran[3])
+                let du1 = p1.x - p0.x, dv1 = p1.y - p0.y, du2 = p2.x - p0.x, dv2 = p2.y - p0.y, det = du1 * dv2 - du2 * dv1
+                guard abs(det) > 1e-12 else { continue }
+                let dx1 = s1.x - s0.x, dy1 = s1.y - s0.y, dx2 = s2.x - s0.x, dy2 = s2.y - s0.y
+                let a = (dx1 * dv2 - dx2 * dv1) / det, cc = (du1 * dx2 - du2 * dx1) / det
+                let b = (dy1 * dv2 - dy2 * dv1) / det, dd = (du1 * dy2 - du2 * dy1) / det
+                let m = CGAffineTransform(a: a, b: b, c: cc, d: dd, tx: s0.x - a * p0.x - cc * p0.y, ty: s0.y - b * p0.x - dd * p0.y)
+                ctx.drawLayer { l in
+                    l.clip(to: pa.strokedPath(StrokeStyle(lineWidth: 1.2)).union(pa))
+                    l.concatenate(m)
+                    l.draw(Image(nsImage: img), in: CGRect(x: 0, y: 0, width: 1, height: 1))
+                }
+                continue
+            }
             ctx.fill(pa, with: .color(col(c)))
             ctx.stroke(pa, with: .color(col(f.trait ?? Coul(60, 60, 60))), lineWidth: f.epaisseur)
         }
@@ -373,6 +559,13 @@ private struct Dessin3D: View {
         ctx.stroke(chemin([proj(c0 + v(-1.2, 0, 0) * e), proj(c0 + v(1.2, 0, 0) * e)], ferme: false), with: .color(.gray), lineWidth: 0.8)
         for (lettre, d) in [("N", v(0, 1.6, 0)), ("S", v(0, -1.6, 0)), ("E", v(1.6, 0, 0)), ("O", v(-1.6, 0, 0))] {
             ctx.draw(Text(lettre).font(.system(size: lettre == "S" ? 11 : 9, weight: lettre == "S" ? .bold : .regular)).foregroundColor(lettre == "S" ? .red : .black), at: proj(c0 + d * e))
+        }
+        // Épingle rouge sur le point exact de l'adresse
+        if let ap = sc.adressePos {
+            let pied = proj(ap), tete = proj(ap + v(0, 0, 2.2 * e))
+            ctx.stroke(chemin([pied, tete], ferme: false), with: .color(Color(red: 0.35, green: 0.08, blue: 0.08)), lineWidth: 1.4)
+            let t = Path(ellipseIn: CGRect(x: tete.x - 4.5, y: tete.y - 4.5, width: 9, height: 9))
+            ctx.fill(t, with: .color(Color(red: 0.84, green: 0.16, blue: 0.16))); ctx.stroke(t, with: .color(.white), lineWidth: 1)
         }
         // Course du soleil : arc pointillé, heures paires, soleil à l'heure choisie
         let rs = 9.5 * e, orange = Color(red: 240 / 255, green: 150 / 255, blue: 20 / 255)
@@ -431,14 +624,22 @@ private struct Dessin3D: View {
 struct Installation3DView: View {
     let p: Parametres3D
     /// Bouton « Limiter le calcul » (toit plein) : nombre de panneaux qui tiennent.
+    /// Bouton « Prendre l'orientation de ce toit » (bâtiment réel) : orientation du calculateur (s, seso, eo).
+    var orientationDuToit: ((String) -> Void)?
     var limiter: ((Int) -> Void)?
     @StateObject private var m = Vue3DModele()
     @State private var pleinEcran = false
     @State private var depart: (lacet: Double, tangage: Double, dx: Double, dy: Double, deplace: Bool)?
     @State private var zoomDepart: Double?
 
-    private var sc: Scene3D { p.parking ? sceneParking(p) : sceneMaison(p, pans: m.pans) }
-    private var azPan: Double { azimutDe(p.orientation) }
+    private var batiment: Batiment3D? { p.parking ? nil : p.adresse?.batiment }
+    private var sc: Scene3D {
+        if p.parking { return sceneParking(p) }
+        if let b = batiment, let a = p.adresse { return sceneBatiment(p, b, a, pans: m.pans, tourne: m.faitageTourne) }
+        return sceneMaison(p, pans: m.pans)
+    }
+    private var toitReel: Batiment3D.Toit? { batiment.map { m.faitageTourne ? $0.toitTourne : $0.toit } }
+    private var azPan: Double { if let t = toitReel, batiment?.deuxPans == true { return t.azimut }; return azimutDe(p.orientation) }
 
     var body: some View {
         let sc = self.sc
@@ -446,7 +647,7 @@ struct Installation3DView: View {
         let course = Course(latitude: p.latitude, mois: m.mois, heure: m.heure, pente: sc.pente, azimuts: azPans)
         VStack(alignment: .leading, spacing: 8) {
             Text("Installation en 3D").font(.callout.weight(.semibold))
-            Text(p.parking ? "L'ombrière du parking avec les panneaux du calcul, orientée et inclinée comme saisi. Fais glisser l'image ou utilise le curseur pour tourner autour."
+            Text(batiment != nil ? "Le bâtiment réel à l'adresse tapée sous la carte (épingle rouge), avec les panneaux du calcul. Fais glisser l'image ou utilise le curseur pour tourner autour." : p.parking ? "L'ombrière du parking avec les panneaux du calcul, orientée et inclinée comme saisi. Fais glisser l'image ou utilise le curseur pour tourner autour."
                            : "Une maison simple avec les panneaux du calcul, orientée et inclinée comme saisi. Fais glisser l'image ou utilise le curseur pour tourner autour.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             vue(sc, course)
@@ -458,7 +659,13 @@ struct Installation3DView: View {
             }
             Text("Glisser : tourner et monter / descendre. Maj + glisser : se déplacer. Pincer le pavé tactile : zoom.").font(.caption).foregroundStyle(.secondary)
             legende
-            if !p.parking { choixPans(azPans) }
+            if !p.parking && (batiment == nil || batiment?.deuxPans == true) { choixPans(azPans) }
+            if let b = batiment, b.deuxPans, let t = toitReel {
+                HStack(spacing: 8) {
+                    if t.orientation != p.orientation, let orientationDuToit { Button("Prendre l'orientation de ce toit pour le calcul") { orientationDuToit(t.orientation) } }
+                    Button("Inverser le sens du toit (pente pas dans le bon sens)") { m.faitageTourne.toggle() }
+                }
+            }
             alerte(sc)
             soleilCommandes(course)
             Text(flux(course, sc: sc, azPans: azPans)).font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
@@ -473,6 +680,7 @@ struct Installation3DView: View {
             Text(info(sc)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .sheet(isPresented: $pleinEcran) { pleinEcranVue }
+        .onChange(of: p.adresse?.libelle) { m.faitageTourne = false; m.pans = [true, false] }
         .onDisappear { arreterAnimation() }
     }
 
@@ -578,6 +786,15 @@ struct Installation3DView: View {
     private func info(_ sc: Scene3D) -> String {
         let nomOrient = p.orientation == "seso" ? "sud-est / sud-ouest" : p.orientation == "eo" ? "est / ouest" : "sud"
         let ou = p.lieu.isEmpty ? "Aucun lieu choisi : soleil d'une latitude moyenne de France. " : "\(p.lieu) (latitude \(Fmt.n(p.latitude, 1))°). "
+        if let b = batiment, let a = p.adresse {
+            let t = toitReel ?? Batiment3D.Toit()
+            let nomProche = t.orientation == "seso" ? "sud-est / sud-ouest" : t.orientation == "eo" ? "est / ouest" : "sud"
+            let sens = abs(t.azimut) < 0.5 ? "plein sud" : "\(Fmt.n(abs(t.azimut), 0))° vers l'\(t.azimut < 0 ? "est" : "ouest") depuis le sud"
+            return "\(a.libelle). Bâtiment réel : \(Fmt.n(b.surface, 0)) m² au sol, \(Fmt.n(b.hauteur, 1)) m de haut, \(sc.forme). "
+                + (b.deuxPans ? "Pan le mieux exposé tourné \(sens) (orientation du calcul la plus proche : \(nomProche)). " : "")
+                + "\(sc.poses) panneau(x) dessiné(s) sur \(p.panneaux)" + (sc.poses < p.panneaux ? " : ils ne tiennent pas tous sur ce toit." : ".")
+                + " Forme au sol réelle ; pente du toit = inclinaison saisie (la vraie pente n'est pas connue). Ombre portée : celle du bâtiment seul. Photo aérienne : IGN en France, source nationale ou Copernicus ailleurs."
+        }
         if p.parking {
             let files = max(1, p.files), places = max(1, p.places)
             return ou + "\(files > 1 ? "\(files) ombrières de \(places) places" : "Ombrière de \(places) places") (\(Fmt.n(Double(places) * LargeurPlace, 1)) m), poteaux de \(Fmt.n(p.hp, 1)) m, console de \(Fmt.n(p.lc, 2)) m, panneaux inclinés à \(Fmt.n(sc.pente, 0))° vers le \(nomOrient). \(sc.poses) panneau(x) dessiné(s) sur \(p.panneaux). Illustration seulement : places de 2,5 × 5 m, ombre portée de l'ombrière."
