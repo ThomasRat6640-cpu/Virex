@@ -1,0 +1,115 @@
+import SwiftUI
+import MapKit
+
+// Plan en 3D du lieu (Apple Plans) : photo satellite avec le relief et les bâtiments en volume, vue penchée que l'on peut
+// tourner. On y pose l'épingle du projet, l'emprise du bâtiment trouvé à l'adresse, et l'ombrière (rangées de panneaux)
+// à l'échelle. Il faut internet (comme le fond satellite) ; sans connexion, la carte de l'ensoleillement reste disponible.
+
+struct Plan3DView: View {
+    @Binding var values: [String: Value]
+    var adresse: AdresseChoisie?
+    var parking: Binding<CGPoint?>?
+    /// Ombrière : places par rangée, rangées, console (m) ; nil hors ombrière.
+    var ombriere: (places: Int, rangees: Int, lc: Double)?
+    var orientation: String = "s"
+    /// Lieu choisi sur la carte de l'ensoleillement (département) quand il n'y a pas d'adresse.
+    var lieuDepartement: CLLocationCoordinate2D?
+
+    @State private var position: MapCameraPosition = .automatic
+    @State private var cap = 20.0
+    @State private var vueDessus = false
+
+    private var point: CLLocationCoordinate2D? {
+        if let p = parking?.wrappedValue { return CLLocationCoordinate2D(latitude: p.y, longitude: p.x) }
+        if let a = adresse { return CLLocationCoordinate2D(latitude: a.lat, longitude: a.lon) }
+        return nil
+    }
+
+    /// Point à `x` m vers l'est et `y` m vers le nord d'un point donné.
+    private func decale(_ c: CLLocationCoordinate2D, _ x: Double, _ y: Double) -> CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: c.latitude + y / 110_574, longitude: c.longitude + x / (111_320 * cos(c.latitude * .pi / 180)))
+    }
+
+    /// Rangées de l'ombrière (une par rangée de places), tournées selon l'orientation, centrées sur l'épingle.
+    private func rangees(_ c: CLLocationCoordinate2D) -> [[CLLocationCoordinate2D]] {
+        guard let o = ombriere else { return [] }
+        let L = Double(max(1, o.places)) * 2.5, D = max(0.5, o.lc), allee = 6.0, files = max(1, o.rangees)
+        let profondeur = Double(files) * D + Double(files - 1) * allee
+        let rot = (orientation == "seso" ? 45.0 : orientation == "eo" ? 90 : 0) * .pi / 180
+        func R(_ x: Double, _ y: Double) -> CLLocationCoordinate2D { decale(c, x * cos(rot) - y * sin(rot), x * sin(rot) + y * cos(rot)) }
+        return (0..<files).map { f in
+            let yA = -profondeur / 2 + Double(f) * (D + allee)
+            return [R(-L / 2, yA), R(L / 2, yA), R(L / 2, yA + D), R(-L / 2, yA + D)]
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            MapReader { proxy in
+                Map(position: $position, interactionModes: .all) {
+                    if let c = point {
+                        Marker(adresse?.libelle ?? "Projet", systemImage: ombriere != nil ? "car.fill" : "house.fill", coordinate: c).tint(Theme.accent)
+                        if let b = adresse?.batiment, ombriere == nil, let a = adresse {
+                            let base = CLLocationCoordinate2D(latitude: a.lat, longitude: a.lon)
+                            MapPolygon(coordinates: b.emprise.map { decale(base, $0.x, $0.y) })
+                                .foregroundStyle(Theme.accent.opacity(0.45)).stroke(Theme.accent, lineWidth: 2)
+                                .mapOverlayLevel(level: .aboveLabels)
+                        }
+                        ForEach(Array(rangees(c).enumerated()), id: \.offset) { _, r in
+                            MapPolygon(coordinates: r).foregroundStyle(Color(red: 0.13, green: 0.22, blue: 0.48).opacity(0.8)).stroke(.white, lineWidth: 1)
+                                .mapOverlayLevel(level: .aboveLabels)
+                        }
+                    }
+                }
+                .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
+                .mapControls { MapCompass(); MapPitchToggle(); MapZoomStepper(); MapScaleView() }
+                .onTapGesture { pt in
+                    // Ombrière : un clic sur le plan pose l'épingle du parking et choisit son département
+                    guard let parking, let c = proxy.convert(pt, from: .local) else { return }
+                    parking.wrappedValue = CGPoint(x: c.longitude, y: c.latitude)
+                    let r = CoreBridge.call(["op": "solaire.lieu", "lon": c.longitude, "lat": c.latitude]) ?? [:]
+                    if let d = r["dep"] as? String, !d.isEmpty { values["dep"] = .text(d); values["region"] = .text("") }
+                }
+            }
+            .frame(height: 380)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(alignment: .topLeading) {
+                if point == nil {
+                    Label(ombriere != nil ? "Clique sur le plan à l'endroit du parking, ou tape son adresse" : "Tape l'adresse du projet pour voir le bâtiment en 3D", systemImage: "hand.tap")
+                        .font(.callout.weight(.medium)).padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(.ultraThinMaterial, in: Capsule()).padding(10)
+                }
+            }
+            HStack(spacing: 8) {
+                Picker("", selection: $vueDessus) { Label("Vue 3D", systemImage: "view.3d").tag(false); Label("Vue de dessus", systemImage: "map").tag(true) }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 230)
+                Button { cap -= 45; cadrer() } label: { Image(systemName: "rotate.left") }.help("Tourner à gauche")
+                Button { cap += 45; cadrer() } label: { Image(systemName: "rotate.right") }.help("Tourner à droite")
+                Button { cadrer() } label: { Label("Recentrer", systemImage: "scope") }
+                Spacer()
+            }
+            Text("Plan Apple : relief et bâtiments en volume. Glisser pour se déplacer, ⌥ + glisser pour tourner et pencher. Internet nécessaire.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .onAppear(perform: cadrer)
+        .onChange(of: vueDessus) { cadrer() }
+        .onChange(of: point?.latitude) { cadrer() }
+        .onChange(of: point?.longitude) { cadrer() }
+    }
+
+    private func cadrer() {
+        let distance: Double
+        let centre: CLLocationCoordinate2D
+        if let c = point {
+            centre = c
+            var taille = 20.0
+            if let o = ombriere { taille = Double(o.places) * 2.5 + Double(o.rangees) * 11 }
+            else if let b = adresse?.batiment { taille = b.surface.squareRoot() }
+            distance = max(220, taille * 6)
+        } else if let d = lieuDepartement { centre = d; distance = 90_000 }
+        else { centre = CLLocationCoordinate2D(latitude: 46.6, longitude: 2.4); distance = 1_600_000 }
+        withAnimation(.easeInOut(duration: 0.8)) {
+            position = .camera(MapCamera(centerCoordinate: centre, distance: distance, heading: cap, pitch: vueDessus || point == nil ? 0 : 62))
+        }
+    }
+}

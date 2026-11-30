@@ -62,7 +62,7 @@ struct CalculatorView: View {
                     // Photovoltaïque : la carte de l'ensoleillement choisit le département ou le pays (travail d'Ethan)
                     if estPV {
                         VStack(alignment: .leading, spacing: 14) {
-                            CarteSolaireView(values: $values, parking: estOmbriere ? $lieuParking : nil, adresse: $adresse)
+                            CarteSolaireView(values: $values, parking: estOmbriere ? $lieuParking : nil, adresse: $adresse, ombriere: estOmbriere ? (Int(values["places"]?.number ?? 20), Int(values["rangees"]?.number ?? 1), values["lc"]?.number ?? 5) : nil)
                             Installation3DView(p: parametres3D(result), orientationDuToit: { o in values["orient"] = .text(o) }, limiter: estOmbriere ? nil : { n in
                                 // Toit plein : puissance visée ramenée à ce qui tient (arrondie vers le bas au centième de kWc)
                                 values["pvise"] = .number((Double(n) * (values["pu"]?.number ?? 425) / 10).rounded(.down) / 100)

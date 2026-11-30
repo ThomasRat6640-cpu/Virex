@@ -459,8 +459,19 @@ private struct Dessin3D: View {
             dessiner(&ctx)
         }
         .aspectRatio(W / H, contentMode: .fit)
-        .background(Color(red: 214 / 255, green: 233 / 255, blue: 248 / 255), in: RoundedRectangle(cornerRadius: 8))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .background(ciel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.stroke))
+    }
+
+    /// Ciel selon la hauteur du soleil : bleu le jour, orangé au lever et au coucher, bleu nuit la nuit.
+    private var ciel: LinearGradient {
+        let h = course.hauteur
+        let haut: Color, bas: Color
+        if h <= 0 { haut = Color(red: 0.08, green: 0.12, blue: 0.25); bas = Color(red: 0.22, green: 0.27, blue: 0.42) }
+        else if h < 12 { haut = Color(red: 0.42, green: 0.60, blue: 0.85); bas = Color(red: 0.98, green: 0.78, blue: 0.58) }
+        else { haut = Color(red: 0.38, green: 0.64, blue: 0.93); bas = Color(red: 0.86, green: 0.93, blue: 0.99) }
+        return LinearGradient(colors: [haut, bas], startPoint: .top, endPoint: .bottom)
     }
 
     private func col(_ c: Coul, _ a: Double = 1) -> Color { Color(red: c.r / 255, green: c.g / 255, blue: c.b / 255, opacity: a) }
@@ -609,13 +620,6 @@ private struct Dessin3D: View {
             ctx.fill(disque, with: .color(Color(red: 1, green: 226 / 255, blue: 90 / 255)))
             ctx.stroke(disque, with: .color(Color(red: 245 / 255, green: 170 / 255, blue: 30 / 255)), lineWidth: 1.4)
         }
-        // Compteur : panneaux posés / panneaux du calcul (rouge si plus de place)
-        let plein = p.panneaux > sc.capacite
-        let texte = Text("\(sc.poses) / \(p.panneaux) panneaux").font(.system(size: 13, weight: .bold))
-            .foregroundColor(plein ? Color(red: 0.78, green: 0.12, blue: 0.12) : Color(red: 0.08, green: 0.35, blue: 0.16))
-        let r = ctx.resolve(texte), t = r.measure(in: CGSize(width: 400, height: 40))
-        ctx.fill(Path(roundedRect: CGRect(x: 8, y: 6, width: t.width + 8, height: t.height + 4), cornerRadius: 3), with: .color(.white.opacity(0.88)))
-        ctx.draw(r, at: CGPoint(x: 12, y: 8), anchor: .topLeading)
     }
 }
 
@@ -645,40 +649,50 @@ struct Installation3DView: View {
         let sc = self.sc
         let azPans = [azPan, normaliser(azPan + 180)]
         let course = Course(latitude: p.latitude, mois: m.mois, heure: m.heure, pente: sc.pente, azimuts: azPans)
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Installation en 3D").font(.callout.weight(.semibold))
-            Text(batiment != nil ? "Le bâtiment réel à l'adresse tapée sous la carte (épingle rouge), avec les panneaux du calcul. Fais glisser l'image ou utilise le curseur pour tourner autour." : p.parking ? "L'ombrière du parking avec les panneaux du calcul, orientée et inclinée comme saisi. Fais glisser l'image ou utilise le curseur pour tourner autour."
-                           : "Une maison simple avec les panneaux du calcul, orientée et inclinée comme saisi. Fais glisser l'image ou utilise le curseur pour tourner autour.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            vue(sc, course)
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Button("Plein écran") { pleinEcran = true }
-                Button { m.zoom = max(0.4, m.zoom / 1.3) } label: { Image(systemName: "minus.magnifyingglass") }.help("Dézoomer la vue 3D")
-                Button { m.zoom = min(8, m.zoom * 1.3) } label: { Image(systemName: "plus.magnifyingglass") }.help("Zoomer la vue 3D")
-                Button("Recentrer la vue") { m.recentrer() }
+                Image(systemName: p.parking ? "car.side.fill" : "house.fill").foregroundStyle(Theme.accent)
+                Text("Maquette en 3D").font(.headline)
+                Spacer()
+                compteur(sc)
             }
-            Text("Glisser : tourner et monter / descendre. Maj + glisser : se déplacer. Pincer le pavé tactile : zoom.").font(.caption).foregroundStyle(.secondary)
-            legende
+            Text(batiment != nil ? "Le bâtiment réel de l'adresse, avec les panneaux du calcul." : p.parking ? "L'ombrière du parking et les panneaux du calcul, orientés et inclinés comme saisi."
+                           : "Une maison type avec les panneaux du calcul, orientés et inclinés comme saisi.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            vue(sc, course)
+                .overlay(alignment: .topTrailing) { boutonsVue.padding(8) }
+                .overlay(alignment: .bottom) { barreSoleil(course).padding(8) }
+            // Vues toutes faites
+            HStack(spacing: 6) {
+                ForEach([("Sud", 0.0), ("Trois quarts", -35.0), ("Côté", -90.0)], id: \.0) { nom, a in
+                    Button(nom) { withAnimation(.easeInOut(duration: 0.4)) { m.lacet = a } }.buttonStyle(.bordered).controlSize(.small)
+                }
+                Slider(value: $m.lacet, in: -180...180) { Text("Tourner") }.controlSize(.small)
+            }
+            Label(flux(course, sc: sc, azPans: azPans), systemImage: course.hauteur > 0 ? "sun.max.fill" : "moon.stars.fill")
+                .font(.callout).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.yellow.opacity(course.hauteur > 0 ? 0.10 : 0.0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            alerte(sc)
             if !p.parking && (batiment == nil || batiment?.deuxPans == true) { choixPans(azPans) }
             if let b = batiment, b.deuxPans, let t = toitReel {
                 HStack(spacing: 8) {
-                    if t.orientation != p.orientation, let orientationDuToit { Button("Prendre l'orientation de ce toit pour le calcul") { orientationDuToit(t.orientation) } }
-                    Button("Inverser le sens du toit (pente pas dans le bon sens)") { m.faitageTourne.toggle() }
+                    if t.orientation != p.orientation, let orientationDuToit {
+                        Button { orientationDuToit(t.orientation) } label: { Label("Prendre l'orientation de ce toit", systemImage: "location.north.line") }.buttonStyle(.borderedProminent).tint(Theme.brand)
+                    }
+                    Button { m.faitageTourne.toggle() } label: { Label("Inverser le sens du toit", systemImage: "arrow.left.arrow.right") }
                 }
             }
-            alerte(sc)
-            soleilCommandes(course)
-            Text(flux(course, sc: sc, azPans: azPans)).font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack { Text("Tourner la vue").font(.caption); Slider(value: $m.lacet, in: -180...180).frame(width: 240) }
-                HStack(spacing: 8) {
-                    Button("Vue du sud") { m.lacet = 0 }
-                    Button("Vue de trois quarts") { m.lacet = -35 }
-                    Button("Vue de côté") { m.lacet = -90 }
-                }
+            DisclosureGroup("Légende et détails") {
+                VStack(alignment: .leading, spacing: 8) {
+                    legende
+                    Text(info(sc)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text("Glisser : tourner et pencher. Maj + glisser : se déplacer. Pincer le pavé tactile : zoom.").font(.caption).foregroundStyle(.secondary)
+                }.padding(.top, 6)
             }
-            Text(info(sc)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            .font(.callout)
         }
+        .card(padding: 14)
         .sheet(isPresented: $pleinEcran) { pleinEcranVue }
         .onChange(of: p.adresse?.libelle) { m.faitageTourne = false; m.pans = [true, false] }
         .onDisappear { arreterAnimation() }
@@ -698,6 +712,42 @@ struct Installation3DView: View {
             .simultaneousGesture(MagnifyGesture()
                 .onChanged { g in if zoomDepart == nil { zoomDepart = m.zoom }; m.zoom = min(max((zoomDepart ?? 1) * g.magnification, 0.4), 8) }
                 .onEnded { _ in zoomDepart = nil })
+    }
+
+    /// Compteur des panneaux posés, en pastille (rouge si tout ne tient pas).
+    private func compteur(_ sc: Scene3D) -> some View {
+        let plein = p.panneaux > sc.capacite
+        return Label("\(sc.poses) / \(p.panneaux) panneaux", systemImage: plein ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+            .font(.caption.weight(.semibold)).foregroundStyle(plein ? Theme.fail : Theme.ok)
+            .padding(.horizontal, 8).padding(.vertical, 4).background((plein ? Theme.fail : Theme.ok).opacity(0.12), in: Capsule())
+    }
+
+    /// Boutons posés sur la maquette : zoom, recentrer, plein écran.
+    private var boutonsVue: some View {
+        HStack(spacing: 2) {
+            Button { m.zoom = max(0.4, m.zoom / 1.3) } label: { Image(systemName: "minus").frame(width: 22, height: 20) }.help("Dézoomer")
+            Button { m.zoom = min(8, m.zoom * 1.3) } label: { Image(systemName: "plus").frame(width: 22, height: 20) }.help("Zoomer")
+            Button { withAnimation { m.recentrer() } } label: { Image(systemName: "scope").frame(width: 22, height: 20) }.help("Recentrer la vue")
+            Button { pleinEcran = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 22, height: 20) }.help("Plein écran")
+        }
+        .buttonStyle(.borderless)
+        .padding(4).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+    }
+
+    /// Barre du soleil posée en bas de la maquette : jour, heure, animation.
+    private func barreSoleil(_ course: Course) -> some View {
+        HStack(spacing: 8) {
+            Button { basculerAnimation(course) } label: { Image(systemName: m.anime ? "pause.fill" : "play.fill").frame(width: 18) }
+                .buttonStyle(.borderless).help(m.anime ? "Pause" : "Animer la journée")
+            Picker("", selection: $m.mois) { ForEach(1...12, id: \.self) { Text("21 \(nomsMois[$0 - 1])").tag($0) } }.labelsHidden().frame(width: 120)
+            Image(systemName: "sunrise.fill").foregroundStyle(.orange).font(.caption)
+            Slider(value: $m.heure, in: 4...20, step: 0.25)
+            Image(systemName: "sunset.fill").foregroundStyle(.orange).font(.caption)
+            Text(course.heureTexte).font(.caption.monospacedDigit().weight(.semibold)).frame(width: 52, alignment: .trailing)
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .background(.regularMaterial, in: Capsule())
     }
 
     private var legende: some View {
@@ -736,9 +786,9 @@ struct Installation3DView: View {
         let plein = p.panneaux > sc.capacite
         Text(plein ? "\(p.parking ? "Ombrière pleine" : "Toit plein") : le calcul demande \(p.panneaux) panneaux, seuls \(sc.capacite) tiennent. Les \(p.panneaux - sc.capacite) autres ne sont pas posés : réduis la puissance visée."
                    : "\(p.panneaux) panneau(x) du calcul posé(s) \(p.parking ? "sur l'ombrière" : "sur le toit") ; place restante pour \(sc.capacite - p.panneaux) panneau(x) de plus (\(sc.capacite) au maximum).")
-            .font(.callout.weight(.semibold)).foregroundStyle(plein ? Color.red : Color.green).fixedSize(horizontal: false, vertical: true)
+            .font(.callout).foregroundStyle(plein ? Theme.fail : .secondary).fixedSize(horizontal: false, vertical: true)
         if plein && sc.capacite > 0, let limiter {
-            Button("Limiter le calcul à \(sc.capacite) panneaux (ce qui tient sur le toit)") { limiter(sc.capacite) }
+            Button { limiter(sc.capacite) } label: { Label("Limiter le calcul à \(sc.capacite) panneaux", systemImage: "arrow.down.right.circle") }.buttonStyle(.borderedProminent).tint(Theme.fail)
         }
     }
 

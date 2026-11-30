@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import MapKit
 
 // Carte de l'ensoleillement pour le calculateur photovoltaïque (travail d'Ethan, d'abord sous Windows) : départements de
 // France et pays d'Europe colorés selon l'irradiation reçue par les panneaux ; un clic choisit le lieu du calcul (champ « dep »).
@@ -24,22 +25,53 @@ struct CarteSolaireView: View {
     @State private var cadre: (Double, Double, Double, Double) = (-11, 30, 35, 61)
     @State private var survol: String?
     @State private var zoomFrance = true
+    /// Ombrière (places, rangées, console) pour le plan 3D ; nil hors ombrière.
+    var ombriere: (places: Int, rangees: Int, lc: Double)? = nil
+    /// Onglet : carte de l'ensoleillement ou plan 3D (Apple Plans).
+    @AppStorage("cartePlan3D") private var plan3D = false
 
     private var choix: String { if case .text(let s) = values["dep"] ?? .text("") { return s }; return "" }
     private var orient: String { if case .text(let s) = values["orient"] ?? .text("s") { return s }; return "s" }
     private var tilt: Double { if case .number(let d) = values["tilt"] ?? values["pente"] ?? .number(30) { return d }; return 30 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Carte de l'ensoleillement").font(.callout.weight(.semibold))
-            HStack {
-                Picker("", selection: $zoomFrance) { Text("France").tag(true); Text("Europe").tag(false) }.pickerStyle(.segmented).labelsHidden().frame(width: 160)
-                    .onChange(of: zoomFrance) { zoom = 1; centre = nil }
-                Toggle("Satellite", isOn: $satellite).toggleStyle(.button).help("Fond satellite (Esri World Imagery, internet nécessaire)")
-                Button { zoom = max(1, zoom / 1.6); if zoom == 1 { centre = nil } } label: { Image(systemName: "minus.magnifyingglass") }.help("Dézoomer la carte")
-                Button { zoom = min(600, zoom * 1.6) } label: { Image(systemName: "plus.magnifyingglass") }.help("Zoomer la carte")
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "mappin.and.ellipse").foregroundStyle(Theme.accent)
+                Text("Lieu du projet").font(.headline)
                 Spacer()
+                Picker("", selection: $plan3D) {
+                    Label("Ensoleillement", systemImage: "sun.max.fill").tag(false)
+                    Label("Plan 3D", systemImage: "view.3d").tag(true)
+                }
+                .pickerStyle(.segmented).labelsHidden().frame(width: 240)
             }
+            if plan3D {
+                Plan3DView(values: $values, adresse: adresse?.wrappedValue, parking: parking, ombriere: ombriere, orientation: orient,
+                           lieuDepartement: zones.first { $0.id == choix && $0.lat != 0 }.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) })
+            } else {
+                carteEnsoleillement
+            }
+            if let adresse {
+                Divider().padding(.vertical, 2)
+                AdresseChamps(adresse: adresse, parking: parking != nil) { a in
+                    if !a.departement.isEmpty { values["dep"] = .text(a.departement); values["region"] = .text(a.region) }
+                    parking?.wrappedValue = CGPoint(x: a.lon, y: a.lat)
+                    if a.enFrance { zoomFrance = true }
+                    centre = CGPoint(x: a.lon, y: a.lat); zoom = 60; satellite = true
+                    plan3D = true
+                }
+            }
+        }
+        .card(padding: 14)
+        .onAppear(perform: charger)
+        .onChange(of: orient) { charger() }
+        .onChange(of: tilt) { charger() }
+    }
+
+    /// Carte de l'ensoleillement (départements et pays colorés selon le soleil reçu), commandes posées sur la carte.
+    private var carteEnsoleillement: some View {
+        VStack(alignment: .leading, spacing: 6) {
             GeometryReader { geo in
                 let vue = vueZoom
                 let kx = cos((vue.2 + vue.3) / 2 * .pi / 180)
@@ -92,26 +124,38 @@ struct CarteSolaireView: View {
                 }.onEnded { _ in glisse = nil })
             }
             .aspectRatio(zoomFrance ? 1.05 : 1.25, contentMode: .fit)
-            .background(Color(red: 0.93, green: 0.96, blue: 0.99), in: RoundedRectangle(cornerRadius: 8))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .background(Color(red: 0.86, green: 0.92, blue: 0.97), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(alignment: .topTrailing) {
+                HStack(spacing: 6) {
+                    Picker("", selection: $zoomFrance) { Text("France").tag(true); Text("Europe").tag(false) }.pickerStyle(.segmented).labelsHidden().frame(width: 140)
+                        .onChange(of: zoomFrance) { zoom = 1; centre = nil }
+                    Toggle(isOn: $satellite) { Image(systemName: "globe.europe.africa.fill") }.toggleStyle(.button).help("Fond satellite (internet nécessaire)")
+                    Button { zoom = max(1, zoom / 1.6); if zoom == 1 { centre = nil } } label: { Image(systemName: "minus") }.help("Dézoomer la carte")
+                    Button { zoom = min(600, zoom * 1.6) } label: { Image(systemName: "plus") }.help("Zoomer la carte")
+                }
+                .controlSize(.small)
+                .padding(6).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(8)
+            }
+            .overlay(alignment: .bottomLeading) { legendeCouleurs.padding(8) }
             let z = zones.first { $0.id == (survol ?? choix) }
             Text(z.map { "\($0.nom) : \(Fmt.n($0.h, 0)) kWh/m²/an sur les panneaux (orientation et inclinaison choisies)\($0.id == choix ? " - choisi pour le calcul" : " - cliquer pour le choisir")" }
                  ?? (parking != nil ? "Clique sur la carte à l'endroit du parking : une épingle s'y pose et son département est choisi (zoome pour être plus précis)." : "Cliquer sur un département, une ville ou un pays pour le choisir. Le nombre sur chaque département est son inclinaison optimale. Couleurs : plus c'est chaud, plus il y a de soleil."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if satellite { Text("Fond satellite : Esri World Imagery (internet nécessaire). Zoome jusqu'à voir les rues et les parkings.").font(.caption2).foregroundStyle(.secondary) }
-            if let adresse {
-                AdresseChamps(adresse: adresse, parking: parking != nil) { a in
-                    if !a.departement.isEmpty { values["dep"] = .text(a.departement); values["region"] = .text(a.region) }
-                    parking?.wrappedValue = CGPoint(x: a.lon, y: a.lat)
-                    if a.enFrance { zoomFrance = true }
-                    centre = CGPoint(x: a.lon, y: a.lat); zoom = 60; satellite = true
-                }
-                .padding(.top, 6)
-            }
         }
-        .onAppear(perform: charger)
-        .onChange(of: orient) { charger() }
-        .onChange(of: tilt) { charger() }
+    }
+
+    /// Légende : du moins ensoleillé au plus ensoleillé (kWh/m²/an sur les panneaux).
+    private var legendeCouleurs: some View {
+        let (a, b) = bornes
+        return HStack(spacing: 6) {
+            Text("\(Fmt.n(a, 0))").font(.caption2.monospacedDigit())
+            LinearGradient(colors: (0...4).map { teinte(Double($0) / 4) }, startPoint: .leading, endPoint: .trailing)
+                .frame(width: 90, height: 8).clipShape(Capsule())
+            Text("\(Fmt.n(b, 0)) kWh/m²/an").font(.caption2.monospacedDigit())
+        }
+        .padding(.horizontal, 8).padding(.vertical, 5).background(.regularMaterial, in: Capsule())
     }
 
     /// Fond satellite : tuiles Esri (Web Mercator) posées dans le cadre de la carte ; leur niveau suit le zoom.
