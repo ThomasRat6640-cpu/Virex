@@ -24,6 +24,8 @@ struct CalculatorView: View {
     /// Photovoltaïque et ombrière de parking : carte de l'ensoleillement et encadré prix et matériel.
     private var estPV: Bool { calculator.id == "ecl.photovoltaique" || calculator.id == "ab.ombriere-pv" }
     private var estOmbriere: Bool { calculator.id == "ab.ombriere-pv" }
+    /// Solaire thermique (chauffe-eau solaire, simulation) : plan 3D du lieu et maquette avec les capteurs.
+    private var estThermique: Bool { calculator.id == "sol.cesi" || calculator.id == "sol.simulation" }
     @State private var lieuParking: CGPoint?
     @State private var adresse: AdresseChoisie?
 
@@ -33,6 +35,20 @@ struct CalculatorView: View {
         func num(_ id: String, _ d: Double) -> Double { values[id]?.number ?? calculator.defaults[id]?.number ?? d }
         func txt(_ id: String) -> String { if case .text(let t) = values[id] ?? calculator.defaults[id] ?? .text("") { return t }; return "" }
         var p = Parametres3D()
+        if estThermique {
+            // Nombre et type de capteurs : cœur (surface saisie / surface d'un capteur du type choisi)
+            var q: [String: Any] = ["op": "solaire.thermique", "surface": num("surface", 4.6), "capteur": txt("capteur"), "site": txt("site")]
+            if let a = adresse { q["lon"] = a.lon; q["lat"] = a.lat }
+            let r = CoreBridge.call(q) ?? [:]
+            p.module = r["tubes"] as? Bool == true ? "tubes" : "capteur"
+            p.panneaux = (r["nombre"] as? NSNumber)?.intValue ?? 2
+            p.surfacePanneau = r["surfaceUnitaire"] as? Double ?? 2.3
+            p.inclinaison = num("pente", 45); p.azimut = num("azimut", 0)
+            p.adresse = adresse
+            p.latitude = adresse?.lat ?? r["latSite"] as? Double ?? 46.5
+            p.lieu = adresse == nil ? (r["nomSite"] as? String ?? "") : ""
+            return p
+        }
         p.parking = estOmbriere
         p.orientation = txt("orient").isEmpty ? "s" : txt("orient")
         p.inclinaison = estOmbriere ? num("pente", 7) : num("tilt", 30)
@@ -60,6 +76,13 @@ struct CalculatorView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     // Photovoltaïque : la carte de l'ensoleillement choisit le département ou le pays (travail d'Ethan)
+                    if estThermique {
+                        VStack(alignment: .leading, spacing: 14) {
+                            CarteSolaireView(values: $values, adresse: $adresse, thermique: true)
+                            Installation3DView(p: parametres3D(result))
+                        }
+                        .padding(.leading, 20).padding(.trailing, 14).padding(.top, 20)
+                    }
                     if estPV {
                         VStack(alignment: .leading, spacing: 14) {
                             CarteSolaireView(values: $values, parking: estOmbriere ? $lieuParking : nil, adresse: $adresse, ombriere: estOmbriere ? (Int(values["places"]?.number ?? 20), Int(values["rangees"]?.number ?? 1), values["lc"]?.number ?? 5) : nil)
@@ -74,7 +97,7 @@ struct CalculatorView: View {
                         .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 20)
                 }
             }
-            .frame(width: estPV ? 520 : 430)
+            .frame(width: estPV || estThermique ? 520 : 430)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if estPV { TarifsPVCard(result: result, puissance: values["pu"]?.number ?? 0) }

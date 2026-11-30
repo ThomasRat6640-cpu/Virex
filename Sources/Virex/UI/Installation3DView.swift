@@ -22,6 +22,21 @@ struct Parametres3D: Equatable {
     /// Adresse tapée sous la carte (bâtiment réel) et lieu du parking posé sur la carte (photo satellite) : options avec internet.
     var adresse: AdresseChoisie?
     var lieuParking: CGPoint?
+    /// Modules posés : « panneau » (photovoltaïque), « capteur » (thermique plan vitré) ou « tubes » (tubes sous vide).
+    var module = "panneau"
+    /// Écart d'orientation saisi en degrés (solaire thermique, vers l'est) ; nil = orientation s / seso / eo.
+    var azimut: Double?
+    var nomModule: String { module == "panneau" ? "panneaux" : "capteurs" }
+}
+
+/// Rotation de la scène (rad) et azimut du pan exposé (° depuis le sud, négatif à l'est).
+private func rotationDe(_ p: Parametres3D) -> Double { p.azimut.map { $0 * .pi / 180 } ?? rotationDe(p.orientation) }
+private func azimutDe(_ p: Parametres3D) -> Double { p.azimut.map { -$0 } ?? azimutDe(p.orientation) }
+/// Largeur et hauteur d'un module : panneau photovoltaïque ou capteur plan en portrait (≈ 1,13 m de large), tubes sous vide ≈ 2 m de haut.
+private func dimensions(_ p: Parametres3D) -> (Double, Double) {
+    if p.module == "tubes" { let h = 2.0; return (p.surfacePanneau / h, h) }
+    let l = p.module == "capteur" ? 1.15 : 1.13
+    return (l, p.surfacePanneau / l)
 }
 
 /// État de la vue (partagé entre la page et le plein écran).
@@ -37,8 +52,11 @@ final class Vue3DModele: ObservableObject {
     @Published var anime = false
     /// Faîtage tourné de 90° (bouton « Inverser le sens du toit »).
     @Published var faitageTourne = false
+    /// Compteur des vues toutes faites (chaque appui replace la caméra).
+    @Published var vueN = 0
     var minuterie: Timer?
-    func recentrer() { zoom = 1; decalX = 0; decalY = 0; tangage = 28 }
+    func recentrer() { lacet = -35; tangage = 28; vueN += 1 }
+    func vue(_ l: Double, _ t: Double = 28) { lacet = l; tangage = t; vueN += 1 }
 }
 
 private struct V3 {
@@ -92,7 +110,7 @@ private func sceneMaison(_ p: Parametres3D, pans: [Bool]) -> Scene3D {
     var sc = Scene3D()
     let pente = min(max(p.inclinaison, 0), 60); sc.pente = pente
     let t = tan(pente * .pi / 180), demi = Profondeur / 2, faitage = Murs + demi * t
-    let rot = rotationDe(p.orientation)
+    let rot = rotationDe(p)
     func R(_ x: Double, _ y: Double, _ z: Double) -> V3 { v(x * cos(rot) - y * sin(rot), x * sin(rot) + y * cos(rot), z) }
     let L = Longueur / 2
     var f: [Face] = [Face(pts: [v(-11, -11, -0.01), v(11, -11, -0.01), v(11, 11, -0.01), v(-11, 11, -0.01)], couleur: Coul(150, 190, 120), ombree: false, trait: Coul(150, 190, 120))]
@@ -108,7 +126,7 @@ private func sceneMaison(_ p: Parametres3D, pans: [Bool]) -> Scene3D {
     f.append(Face(pts: [R(-3.2, -demi - 0.02, 0), R(-2.2, -demi - 0.02, 0), R(-2.2, -demi - 0.02, 2.1), R(-3.2, -demi - 0.02, 2.1)], couleur: Coul(120, 84, 60), support: facade))
     f.append(Face(pts: [R(0.5, -demi - 0.02, 1), R(2.0, -demi - 0.02, 1), R(2.0, -demi - 0.02, 2.2), R(0.5, -demi - 0.02, 2.2)], couleur: Coul(170, 205, 230), support: facade))
     // Panneaux en portrait (1,13 m de large), rangées du bas du pan vers le faîtage ; pan exposé d'abord, puis l'autre s'il est coché
-    let l = 1.13, h = p.surfacePanneau / l, marge = 0.4, jeu = 0.03
+    let (l, h) = dimensions(p); let marge = 0.4, jeu = 0.03
     let cp = cos(pente * .pi / 180), sp = sin(pente * .pi / 180), rampant = demi / cp
     let colonnes = max(0, Int((Longueur - 2 * marge + jeu) / (l + jeu))), rangees = max(0, Int((rampant - 2 * marge + jeu) / (h + jeu)))
     let cotes = [1.0, -1.0].enumerated().filter { pans[$0.offset] }.map(\.element)
@@ -142,7 +160,7 @@ private func sceneParking(_ p: Parametres3D) -> Scene3D {
     let hpP = max(1, p.hp), D = max(0.5, p.lc), eP = max(0.5, p.e)
     let t = tan(pente * .pi / 180), L = Double(places) * LargeurPlace, demiL = L / 2
     let allee = 6.0, pasFile = D + allee, profondeur = Double(files) * D + Double(files - 1) * allee
-    let rot = rotationDe(p.orientation)
+    let rot = rotationDe(p)
     func R(_ x: Double, _ y: Double, _ z: Double) -> V3 { v(x * cos(rot) - y * sin(rot), x * sin(rot) + y * cos(rot), z) }
     let sol = max(demiL, profondeur / 2) + 25
     var f: [Face] = [Face(pts: [v(-sol, -sol, -0.01), v(sol, -sol, -0.01), v(sol, sol, -0.01), v(-sol, sol, -0.01)], couleur: Coul(150, 190, 120), ombree: false, trait: Coul(150, 190, 120))]
@@ -158,7 +176,7 @@ private func sceneParking(_ p: Parametres3D) -> Scene3D {
     let pasVoiture = max(1, Int((Double(places * files) * 0.75 / 90).rounded(.up)))   // au plus 90 voitures
     let teintes = [Coul(178, 34, 34), Coul(30, 64, 140), Coul(228, 228, 232), Coul(35, 35, 40), Coul(125, 135, 145), Coul(20, 95, 70), Coul(200, 150, 40)]
     let acier = Coul(170, 175, 182), vitre = Coul(58, 78, 98), pneu = Coul(25, 25, 28), jante = Coul(190, 194, 200), noirMat = Coul(40, 42, 46)
-    let l = 1.13, h = p.surfacePanneau / l, jeu = 0.02, cp = cos(pente * .pi / 180), sp = sin(pente * .pi / 180)
+    let (l, h) = dimensions(p); let jeu = 0.02, cp = cos(pente * .pi / 180), sp = sin(pente * .pi / 180)
     let rampant = D / cp
     let colonnes = max(0, Int(((L + jeu) / (l + jeu)).rounded(.down))), rangees = max(0, Int(((rampant + jeu) / (h + jeu)).rounded(.down)))
     let parOmbriere = colonnes * rangees
@@ -293,7 +311,7 @@ private func sceneBatiment(_ p: Parametres3D, _ b: Batiment3D, _ a: AdresseChois
     sc.photo = u0["photo"] as? String; sc.photoDemi = sol
     var f: [Face] = [Face(pts: [v(-sol, -sol, -0.01), v(sol, -sol, -0.01), v(sol, sol, -0.01), v(-sol, sol, -0.01)], couleur: Coul(150, 190, 120), ombree: false, trait: Coul(150, 190, 120))]
     f += carreauxPhoto(sol)
-    let l = 1.13, h = p.surfacePanneau / l, marge = 0.4, jeu = 0.03
+    let (l, h) = dimensions(p); let marge = 0.4, jeu = 0.03
     func libre(_ q: CGPoint) -> Bool { contient(plan, q.x, q.y) && distanceBord(plan, q.x, q.y) >= marge }
     var porteFaite = false
     // Façade type d'un mur (a → c) : fenêtres à chaque niveau, porte sur le mur long tourné vers le sud
@@ -376,7 +394,7 @@ private func sceneBatiment(_ p: Parametres3D, _ b: Batiment3D, _ a: AdresseChois
         }
         let dessus = f.count
         f.append(Face(pts: plan.map { v($0.x, $0.y, murs) }, couleur: terrasse, toiture: true))
-        let rot = rotationDe(p.orientation)
+        let rot = rotationDe(p)
         func R(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * cos(rot) - y * sin(rot), y: x * sin(rot) + y * cos(rot)) }
         let sinp = sin(pente * .pi / 180), cosp = cos(pente * .pi / 180), pas = h * cosp + 2 * h * sinp + 0.3
         var places: [(Double, Double)] = []
@@ -442,187 +460,6 @@ private struct Course {
     }
 }
 
-// MARK: Dessin
-
-private struct Dessin3D: View {
-    let p: Parametres3D
-    @ObservedObject var m: Vue3DModele
-    let sc: Scene3D
-    let course: Course
-    @ObservedObject private var images = ImagesReseau.partage
-
-    var body: some View {
-        Canvas { ctx, size in
-            let k0 = min(size.width / W, size.height / H)
-            ctx.scaleBy(x: k0, y: k0)
-            ctx.clip(to: Path(CGRect(x: 0, y: 0, width: W, height: H)))
-            dessiner(&ctx)
-        }
-        .aspectRatio(W / H, contentMode: .fit)
-        .background(ciel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.stroke))
-    }
-
-    /// Ciel selon la hauteur du soleil : bleu le jour, orangé au lever et au coucher, bleu nuit la nuit.
-    private var ciel: LinearGradient {
-        let h = course.hauteur
-        let haut: Color, bas: Color
-        if h <= 0 { haut = Color(red: 0.08, green: 0.12, blue: 0.25); bas = Color(red: 0.22, green: 0.27, blue: 0.42) }
-        else if h < 12 { haut = Color(red: 0.42, green: 0.60, blue: 0.85); bas = Color(red: 0.98, green: 0.78, blue: 0.58) }
-        else { haut = Color(red: 0.38, green: 0.64, blue: 0.93); bas = Color(red: 0.86, green: 0.93, blue: 0.99) }
-        return LinearGradient(colors: [haut, bas], startPoint: .top, endPoint: .bottom)
-    }
-
-    private func col(_ c: Coul, _ a: Double = 1) -> Color { Color(red: c.r / 255, green: c.g / 255, blue: c.b / 255, opacity: a) }
-
-    private func dessiner(_ ctx: inout GraphicsContext) {
-        let faces = sc.faces
-        let a = m.lacet * .pi / 180, b = m.tangage * .pi / 180
-        let oeil = v(sin(a) * cos(b), -cos(a) * cos(b), sin(b))
-        let droite = v(cos(a), sin(a), 0)
-        let haut = oeil.cross(droite).unit
-        let focale = 820.0, distance = sc.recul, centreZ = sc.centreZ, zoom = m.zoom, dx = m.decalX, dy = m.decalY
-        func proj(_ p: V3) -> CGPoint {
-            let q = p - v(0, 0, centreZ)
-            let k = focale * zoom / max(distance - q.dot(oeil), 1)
-            return CGPoint(x: W / 2 + dx + q.dot(droite) * k, y: H * 0.64 + dy - q.dot(haut) * k)
-        }
-        func chemin(_ pts: [CGPoint], ferme: Bool = true) -> Path { var pa = Path(); if let f = pts.first { pa.move(to: f); pts.dropFirst().forEach { pa.addLine(to: $0) }; if ferme { pa.closeSubpath() } }; return pa }
-
-        let soleil = Course.direction(course.hauteur, course.azimut)
-        let jour = soleil.z > 0
-        let lumiere = jour ? soleil : v(0, 0, 1)
-        let centreScene = v(0, 0, centreZ)
-        func centre(_ f: Face) -> V3 { let n = Double(f.pts.count); return f.pts.reduce(v(0, 0, 0), +) * (1 / n) }
-        func vueDeFace(_ f: Face) -> Bool {
-            var n = (f.pts[1] - f.pts[0]).cross(f.pts[2] - f.pts[0])
-            if n.dot(centre(f) - centreScene) < 0 { n = n * -1 }
-            return n.dot(oeil) > 0
-        }
-        // Ordre du peintre : sol, puis le reste du plus loin au plus proche, toitures après les murs ; chaque face posée suit son support
-        var surSupport: [Int: [Face]] = [:]
-        for f in faces where f.support >= 0 { surSupport[f.support, default: []].append(f) }
-        let libres = faces.enumerated().filter { $0.element.support < 0 }
-        let tries = libres.sorted { x, y in
-            func cle(_ e: (offset: Int, element: Face)) -> Int { e.offset == 0 ? -1 : e.element.sol ? 0 : e.element.toiture ? 2 : 1 }
-            let cx = cle(x), cy = cle(y)
-            if cx != cy { return cx < cy }
-            return centre(x.element).dot(oeil) < centre(y.element).dot(oeil)
-        }
-        var ordre: [(Face, Bool)] = []   // (face, est le fond)
-        for (k, f) in tries {
-            ordre.append((f, k == 0))
-            if vueDeFace(f) { ordre += (surSupport[k] ?? []).map { ($0, false) } }
-        }
-        // Ombre portée : sommets projetés au sol selon les rayons du soleil, puis leur enveloppe
-        var ombreFaite = false
-        func ombre(_ ctx: inout GraphicsContext) {
-            ombreFaite = true
-            guard jour, soleil.z >= 0.03 else { return }
-            let pts = faces.enumerated().filter { $0.offset > 0 && !$0.element.sol && $0.element.support < 0 }.flatMap { $0.element.pts }
-                .map { p -> (Double, Double) in let q = p.z > 0.01 ? p - soleil * (p.z / soleil.z) : p; return (q.x, q.y) }
-            let env = enveloppe(pts)
-            if env.count >= 3 {
-                let alpha = min(max(120 * soleil.z + 50, 50), 120) / 255
-                ctx.fill(chemin(env.map { proj(v($0.0, $0.1, 0.01)) }), with: .color(Color(red: 10 / 255, green: 20 / 255, blue: 40 / 255, opacity: alpha)))
-            }
-        }
-        for (f, fond) in ordre {
-            if !ombreFaite && !fond && !f.sol { ombre(&ctx) }
-            var n = (f.pts[1] - f.pts[0]).cross(f.pts[2] - f.pts[0]).unit
-            if n.dot(oeil) < 0 { n = n * -1 }
-            let lum = f.ombree ? (jour ? 0.5 + 0.5 * max(0, n.dot(lumiere)) : 0.45) : 1
-            var c = Coul(f.couleur.r * lum, f.couleur.g * lum, f.couleur.b * lum)
-            if jour && f.couleur == bleuPanneau {   // reflet bleu clair quand le soleil frappe le panneau de face
-                let r = pow(max(0, n.dot(soleil)), 3) * 0.55
-                c = Coul(c.r + (150 - c.r) * r, c.g + (185 - c.g) * r, c.b + (240 - c.b) * r)
-            }
-            let ecran = f.pts.map(proj)
-            let pa = chemin(ecran)
-            if f.photo {
-                // Photo aérienne : pose affine exacte sur trois coins du carreau, découpée au carreau
-                guard let url = sc.photo, let img = images.image(url), ecran.count >= 3 else { continue }
-                let d = sc.photoDemi
-                func uv(_ q: V3) -> CGPoint { CGPoint(x: 0.5 + q.x / (2 * d), y: 0.5 - q.y / (2 * d)) }
-                let (p0, p1, p2) = (uv(f.pts[0]), uv(f.pts[1]), uv(f.pts[3]))
-                let (s0, s1, s2) = (ecran[0], ecran[1], ecran[3])
-                let du1 = p1.x - p0.x, dv1 = p1.y - p0.y, du2 = p2.x - p0.x, dv2 = p2.y - p0.y, det = du1 * dv2 - du2 * dv1
-                guard abs(det) > 1e-12 else { continue }
-                let dx1 = s1.x - s0.x, dy1 = s1.y - s0.y, dx2 = s2.x - s0.x, dy2 = s2.y - s0.y
-                let a = (dx1 * dv2 - dx2 * dv1) / det, cc = (du1 * dx2 - du2 * dx1) / det
-                let b = (dy1 * dv2 - dy2 * dv1) / det, dd = (du1 * dy2 - du2 * dy1) / det
-                let m = CGAffineTransform(a: a, b: b, c: cc, d: dd, tx: s0.x - a * p0.x - cc * p0.y, ty: s0.y - b * p0.x - dd * p0.y)
-                ctx.drawLayer { l in
-                    l.clip(to: pa.strokedPath(StrokeStyle(lineWidth: 1.2)).union(pa))
-                    l.concatenate(m)
-                    l.draw(Image(nsImage: img), in: CGRect(x: 0, y: 0, width: 1, height: 1))
-                }
-                continue
-            }
-            ctx.fill(pa, with: .color(col(c)))
-            ctx.stroke(pa, with: .color(col(f.trait ?? Coul(60, 60, 60))), lineWidth: f.epaisseur)
-        }
-        // Rose des vents au sol
-        let e = sc.rayon / 7.5
-        let c0 = v(sc.rayon * 0.73 + 3.5 * e, -sc.rayon * 0.53 - 4 * e, 0)
-        ctx.stroke(chemin([proj(c0 + v(0, -1.2, 0) * e), proj(c0 + v(0, 1.2, 0) * e)], ferme: false), with: .color(.gray), lineWidth: 0.8)
-        ctx.stroke(chemin([proj(c0 + v(-1.2, 0, 0) * e), proj(c0 + v(1.2, 0, 0) * e)], ferme: false), with: .color(.gray), lineWidth: 0.8)
-        for (lettre, d) in [("N", v(0, 1.6, 0)), ("S", v(0, -1.6, 0)), ("E", v(1.6, 0, 0)), ("O", v(-1.6, 0, 0))] {
-            ctx.draw(Text(lettre).font(.system(size: lettre == "S" ? 11 : 9, weight: lettre == "S" ? .bold : .regular)).foregroundColor(lettre == "S" ? .red : .black), at: proj(c0 + d * e))
-        }
-        // Épingle rouge sur le point exact de l'adresse
-        if let ap = sc.adressePos {
-            let pied = proj(ap), tete = proj(ap + v(0, 0, 2.2 * e))
-            ctx.stroke(chemin([pied, tete], ferme: false), with: .color(Color(red: 0.35, green: 0.08, blue: 0.08)), lineWidth: 1.4)
-            let t = Path(ellipseIn: CGRect(x: tete.x - 4.5, y: tete.y - 4.5, width: 9, height: 9))
-            ctx.fill(t, with: .color(Color(red: 0.84, green: 0.16, blue: 0.16))); ctx.stroke(t, with: .color(.white), lineWidth: 1)
-        }
-        // Course du soleil : arc pointillé, heures paires, soleil à l'heure choisie
-        let rs = 9.5 * e, orange = Color(red: 240 / 255, green: 150 / 255, blue: 20 / 255)
-        let arc = course.arc.map { proj(Course.direction($0.h, $0.az) * rs) }
-        if arc.count > 1 { ctx.stroke(chemin(arc, ferme: false), with: .color(orange), style: StrokeStyle(lineWidth: 1.4, dash: [5, 4])) }
-        var tt = course.lever.rounded(.up)
-        while tt <= course.coucher {
-            if Int(tt) % 2 == 0, let (hh, az) = course.position(tt) {
-                let pt = proj(Course.direction(hh, az) * rs)
-                ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 2.2, y: pt.y - 2.2, width: 4.4, height: 4.4)), with: .color(orange))
-                ctx.draw(Text("\(Int(tt)) h").font(.system(size: 9)).foregroundColor(Color(red: 150 / 255, green: 80 / 255, blue: 0)), at: CGPoint(x: pt.x, y: pt.y - 9))
-            }
-            tt += 1
-        }
-        if jour {
-            let spt = proj(soleil * rs)
-            // Rayons parallèles du ciel vers les panneaux, plus lumineux à l'impact et quand ils arrivent de face
-            let aPanneaux = faces.contains { $0.couleur == bleuPanneau }
-            var impacts: [(V3, Double)] = []
-            for pf in faces where pf.couleur == bleuPanneau || (pf.toiture && !aPanneaux) {
-                var nf = (pf.pts[1] - pf.pts[0]).cross(pf.pts[2] - pf.pts[0]).unit
-                if nf.z < 0 { nf = nf * -1 }
-                let cosI = nf.dot(soleil)
-                if cosI > 0.02 { impacts.append((centre(pf), cosI)) }
-            }
-            let saut = max(1, impacts.count / 16), lr = rs * 1.1
-            for i in stride(from: 0, to: impacts.count, by: saut) {
-                let (cible, cosI) = impacts[i]
-                for t in 0..<4 {
-                    let p0 = cible + soleil * (lr * (1 - Double(t) / 4)), p1 = cible + soleil * (lr * (1 - Double(t + 1) / 4))
-                    let alpha = (40 + 50 * Double(t) * (0.4 + 0.6 * cosI)) / 255
-                    ctx.stroke(chemin([proj(p0), proj(p1)], ferme: false), with: .color(Color(red: 1, green: 214 / 255, blue: 110 / 255, opacity: alpha)), lineWidth: 0.9 + 0.5 * Double(t))
-                }
-                let pi = proj(cible), r = 1.5 + 3 * cosI
-                ctx.fill(Path(ellipseIn: CGRect(x: pi.x - r, y: pi.y - r, width: 2 * r, height: 2 * r)), with: .color(Color(red: 1, green: 236 / 255, blue: 160 / 255, opacity: (60 + 110 * cosI) / 255)))
-            }
-            for (rh, ah) in [(34.0, 30.0), (24.0, 50.0), (17.0, 80.0)] {
-                ctx.fill(Path(ellipseIn: CGRect(x: spt.x - rh, y: spt.y - rh, width: 2 * rh, height: 2 * rh)), with: .color(Color(red: 1, green: 220 / 255, blue: 90 / 255, opacity: ah / 255)))
-            }
-            let disque = Path(ellipseIn: CGRect(x: spt.x - 12, y: spt.y - 12, width: 24, height: 24))
-            ctx.fill(disque, with: .color(Color(red: 1, green: 226 / 255, blue: 90 / 255)))
-            ctx.stroke(disque, with: .color(Color(red: 245 / 255, green: 170 / 255, blue: 30 / 255)), lineWidth: 1.4)
-        }
-    }
-}
-
 // MARK: Vue complète
 
 struct Installation3DView: View {
@@ -633,6 +470,7 @@ struct Installation3DView: View {
     var limiter: ((Int) -> Void)?
     @StateObject private var m = Vue3DModele()
     @State private var pleinEcran = false
+    @ObservedObject private var images = ImagesReseau.partage
     @State private var depart: (lacet: Double, tangage: Double, dx: Double, dy: Double, deplace: Bool)?
     @State private var zoomDepart: Double?
 
@@ -643,7 +481,7 @@ struct Installation3DView: View {
         return sceneMaison(p, pans: m.pans)
     }
     private var toitReel: Batiment3D.Toit? { batiment.map { m.faitageTourne ? $0.toitTourne : $0.toit } }
-    private var azPan: Double { if let t = toitReel, batiment?.deuxPans == true { return t.azimut }; return azimutDe(p.orientation) }
+    private var azPan: Double { if let t = toitReel, batiment?.deuxPans == true { return t.azimut }; return azimutDe(p) }
 
     var body: some View {
         let sc = self.sc
@@ -656,7 +494,7 @@ struct Installation3DView: View {
                 Spacer()
                 compteur(sc)
             }
-            Text(batiment != nil ? "Le bâtiment réel de l'adresse, avec les panneaux du calcul." : p.parking ? "L'ombrière du parking et les panneaux du calcul, orientés et inclinés comme saisi."
+            Text(p.module != "panneau" ? "Les capteurs solaires du calcul (\(p.module == "tubes" ? "tubes sous vide" : "plans vitrés")), inclinés et orientés comme saisi." : batiment != nil ? "Le bâtiment réel de l'adresse, avec les panneaux du calcul." : p.parking ? "L'ombrière du parking et les panneaux du calcul, orientés et inclinés comme saisi."
                            : "Une maison type avec les panneaux du calcul, orientés et inclinés comme saisi.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             vue(sc, course)
@@ -664,10 +502,11 @@ struct Installation3DView: View {
                 .overlay(alignment: .bottom) { barreSoleil(course).padding(8) }
             // Vues toutes faites
             HStack(spacing: 6) {
-                ForEach([("Sud", 0.0), ("Trois quarts", -35.0), ("Côté", -90.0)], id: \.0) { nom, a in
-                    Button(nom) { withAnimation(.easeInOut(duration: 0.4)) { m.lacet = a } }.buttonStyle(.bordered).controlSize(.small)
+                ForEach([("Vue du sud", 0.0), ("Trois quarts", -35.0), ("De côté", -90.0), ("De l'ouest", 60.0)], id: \.0) { nom, a in
+                    Button(nom) { m.vue(a) }.buttonStyle(.bordered).controlSize(.small)
                 }
-                Slider(value: $m.lacet, in: -180...180) { Text("Tourner") }.controlSize(.small)
+                Spacer()
+                Text("Glisser pour tourner, pincer ou molette pour zoomer").font(.caption2).foregroundStyle(.secondary)
             }
             Label(flux(course, sc: sc, azPans: azPans), systemImage: course.hauteur > 0 ? "sun.max.fill" : "moon.stars.fill")
                 .font(.callout).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
@@ -699,25 +538,46 @@ struct Installation3DView: View {
     }
 
     private func vue(_ sc: Scene3D, _ course: Course) -> some View {
-        Dessin3D(p: p, m: m, sc: sc, course: course)
-            .gesture(DragGesture(minimumDistance: 1)
-                .onChanged { g in
-                    if depart == nil { depart = (m.lacet, m.tangage, m.decalX, m.decalY, NSEvent.modifierFlags.contains(.shift)) }
-                    guard let d = depart else { return }
-                    if d.deplace { m.decalX = d.dx + g.translation.width; m.decalY = d.dy + g.translation.height; return }
-                    m.tangage = min(max(d.tangage + g.translation.height * 0.3, 8), 85)
-                    m.lacet = normaliser(d.lacet + g.translation.width * 0.6)
-                }
-                .onEnded { _ in depart = nil })
-            .simultaneousGesture(MagnifyGesture()
-                .onChanged { g in if zoomDepart == nil { zoomDepart = m.zoom }; m.zoom = min(max((zoomDepart ?? 1) * g.magnification, 0.4), 8) }
-                .onEnded { _ in zoomDepart = nil })
+        Maquette3DRendu(faces: facesRendu(sc), cle: "\(p)|\(m.pans)|\(m.faitageTourne)", centreZ: sc.centreZ, rayon: sc.rayon,
+                        soleil: soleilRendu(course), photo: sc.photo.flatMap { images.image($0) }, photoDemi: sc.photoDemi,
+                        vue: (m.lacet, m.tangage, m.vueN))
+            .aspectRatio(W / H, contentMode: .fit)
+            .background(Color.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.stroke))
+    }
+
+    /// Faces de la scène avec leur matière (repérée par la couleur de la scène) et, pour les modules et la photo, leurs coordonnées de texture.
+    private func facesRendu(_ sc: Scene3D) -> [FaceRendu] {
+        func cle(_ c: Coul) -> String { "\(Int(c.r))-\(Int(c.g))-\(Int(c.b))" }
+        let matieres: [String: String] = ["176-92-70": "tuiles", "238-228-210": "mur", "170-170-165": "terrasse", "92-96-102": "enrobe",
+            "96-128-150": "vitre", "170-205-230": "vitre", "58-78-98": "vitre", "170-175-182": "acier", "25-25-28": "pneu", "150-190-120": "herbe",
+            "178-34-34": "carrosserie", "30-64-140": "carrosserie", "228-228-232": "carrosserie", "35-35-40": "carrosserie", "125-135-145": "carrosserie",
+            "20-95-70": "carrosserie", "200-150-40": "carrosserie"]
+        return sc.faces.map { f in
+            let pts = f.pts.map { SIMD3($0.x, $0.y, $0.z) }
+            var r = FaceRendu(pts: pts, matiere: matieres[cle(f.couleur)] ?? "", couleur: (f.couleur.r, f.couleur.g, f.couleur.b))
+            if f.photo {
+                r.matiere = "photo"; let d = max(1, sc.photoDemi)
+                r.uv = f.pts.map { CGPoint(x: 0.5 + $0.x / (2 * d), y: 0.5 - $0.y / (2 * d)) }
+            } else if f.couleur == bleuPanneau {
+                r.matiere = p.module
+                if f.pts.count == 4 { r.uv = [CGPoint(x: 0, y: 1), CGPoint(x: 1, y: 1), CGPoint(x: 1, y: 0), CGPoint(x: 0, y: 0)] }
+            }
+            return r
+        }
+    }
+
+    private func soleilRendu(_ c: Course) -> SoleilRendu {
+        var heures: [SIMD3<Double>] = []
+        var t = c.lever.rounded(.up)
+        while t <= c.coucher { if Int(t) % 2 == 0, let (h, az) = c.position(t) { heures.append(SIMD3(t, h, az)) }; t += 1 }
+        return SoleilRendu(hauteur: c.hauteur, azimut: c.azimut, arc: c.arc.map { SIMD2($0.h, $0.az) }, heures: heures)
     }
 
     /// Compteur des panneaux posés, en pastille (rouge si tout ne tient pas).
     private func compteur(_ sc: Scene3D) -> some View {
         let plein = p.panneaux > sc.capacite
-        return Label("\(sc.poses) / \(p.panneaux) panneaux", systemImage: plein ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+        return Label("\(sc.poses) / \(p.panneaux) \(p.nomModule)", systemImage: plein ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
             .font(.caption.weight(.semibold)).foregroundStyle(plein ? Theme.fail : Theme.ok)
             .padding(.horizontal, 8).padding(.vertical, 4).background((plein ? Theme.fail : Theme.ok).opacity(0.12), in: Capsule())
     }
@@ -725,9 +585,8 @@ struct Installation3DView: View {
     /// Boutons posés sur la maquette : zoom, recentrer, plein écran.
     private var boutonsVue: some View {
         HStack(spacing: 2) {
-            Button { m.zoom = max(0.4, m.zoom / 1.3) } label: { Image(systemName: "minus").frame(width: 22, height: 20) }.help("Dézoomer")
-            Button { m.zoom = min(8, m.zoom * 1.3) } label: { Image(systemName: "plus").frame(width: 22, height: 20) }.help("Zoomer")
-            Button { withAnimation { m.recentrer() } } label: { Image(systemName: "scope").frame(width: 22, height: 20) }.help("Recentrer la vue")
+            Button { m.vue(-35, 75) } label: { Image(systemName: "square.dashed").frame(width: 22, height: 20) }.help("Vue de dessus")
+            Button { m.recentrer() } label: { Image(systemName: "scope").frame(width: 22, height: 20) }.help("Recentrer la vue")
             Button { pleinEcran = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 22, height: 20) }.help("Plein écran")
         }
         .buttonStyle(.borderless)
@@ -784,8 +643,8 @@ struct Installation3DView: View {
 
     @ViewBuilder private func alerte(_ sc: Scene3D) -> some View {
         let plein = p.panneaux > sc.capacite
-        Text(plein ? "\(p.parking ? "Ombrière pleine" : "Toit plein") : le calcul demande \(p.panneaux) panneaux, seuls \(sc.capacite) tiennent. Les \(p.panneaux - sc.capacite) autres ne sont pas posés : réduis la puissance visée."
-                   : "\(p.panneaux) panneau(x) du calcul posé(s) \(p.parking ? "sur l'ombrière" : "sur le toit") ; place restante pour \(sc.capacite - p.panneaux) panneau(x) de plus (\(sc.capacite) au maximum).")
+        Text(plein ? "\(p.parking ? "Ombrière pleine" : "Toit plein") : le calcul demande \(p.panneaux) \(p.nomModule), seuls \(sc.capacite) tiennent. Les \(p.panneaux - sc.capacite) autres ne sont pas posés : réduis la puissance visée."
+                   : "\(p.panneaux) \(p.module == "panneau" ? "panneau(x)" : "capteur(s)") du calcul posé(s) \(p.parking ? "sur l'ombrière" : "sur le toit") ; place restante pour \(sc.capacite - p.panneaux) panneau(x) de plus (\(sc.capacite) au maximum).")
             .font(.callout).foregroundStyle(plein ? Theme.fail : .secondary).fixedSize(horizontal: false, vertical: true)
         if plein && sc.capacite > 0, let limiter {
             Button { limiter(sc.capacite) } label: { Label("Limiter le calcul à \(sc.capacite) panneaux", systemImage: "arrow.down.right.circle") }.buttonStyle(.borderedProminent).tint(Theme.fail)
@@ -862,8 +721,6 @@ struct Installation3DView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 soleilCommandes(course)
-                Button { m.zoom = max(0.4, m.zoom / 1.3) } label: { Image(systemName: "minus.magnifyingglass") }
-                Button { m.zoom = min(8, m.zoom * 1.3) } label: { Image(systemName: "plus.magnifyingglass") }
                 Button("Recentrer") { m.recentrer() }
                 Spacer()
                 Button("Fermer") { pleinEcran = false }.keyboardShortcut(.cancelAction)

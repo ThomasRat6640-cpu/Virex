@@ -139,6 +139,27 @@ public static class ElecApi
                 ["toit"] = toit(f0), ["toitTourne"] = toit((f0 + 90) % 180),
             };
         };
+        // Solaire thermique (carte et maquette 3D) : site de calcul le plus proche d'une adresse (villes de référence des sites,
+        // « Altitude » jamais choisi d'office) et nombre de capteurs du type choisi pour la surface saisie (arrondi au-dessus).
+        // { "lon", "lat", "surface", "capteur" } → { site, nomSite, nombre, surfaceUnitaire, tubes }
+        Api.Extensions["solaire.thermique"] = q =>
+        {
+            double N(string k, double d = 0) => q[k] is JsonValue v && v.TryGetValue<double>(out var x) ? x : d;
+            string T(string k) => q[k] is JsonValue v && v.TryGetValue<string>(out var x) ? x : "";
+            (string id, double lon, double lat)[] villes = [("lille", 3.06, 50.63), ("paris", 2.35, 48.86), ("strasbourg", 7.75, 48.58), ("rennes", -1.68, 48.11),
+                ("lyon", 4.84, 45.76), ("bordeaux", -0.58, 44.84), ("toulouse", 1.44, 43.60), ("marseille", 5.37, 43.30)];
+            double lon = N("lon"), lat = N("lat"), k = Math.Cos(lat * Math.PI / 180);
+            var proche = villes.OrderBy(v => Math.Pow((v.lon - lon) * k, 2) + Math.Pow(v.lat - lat, 2)).First();
+            // Site déjà choisi dans le calcul (sans adresse) : on rend son nom et sa latitude
+            var site = SolaireModules.sitesSol.FirstOrDefault(s => s.id == (q["lon"] == null && T("site").Length > 0 ? T("site") : proche.id));
+            var c = SolaireModules.capteurs.FirstOrDefault(x => x.id == T("capteur")) ?? SolaireModules.capteurs[0];
+            double su = Math.Max(0.5, c.surface);
+            return new JsonObject
+            {
+                ["site"] = site?.id ?? proche.id, ["nomSite"] = site?.nom ?? proche.id, ["latSite"] = site?.lat ?? 46.5,
+                ["nombre"] = (int)Math.Ceiling(Math.Max(0, N("surface")) / su - 1e-9), ["surfaceUnitaire"] = su, ["tubes"] = c.id.StartsWith("tsv"),
+            };
+        };
         // Département sous un point de la carte (épingle du parking). { "lon": 2.3, "lat": 48.8 }
         Api.Extensions["solaire.lieu"] = q =>
         {

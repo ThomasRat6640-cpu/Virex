@@ -27,6 +27,8 @@ struct CarteSolaireView: View {
     @State private var zoomFrance = true
     /// Ombrière (places, rangées, console) pour le plan 3D ; nil hors ombrière.
     var ombriere: (places: Int, rangees: Int, lc: Double)? = nil
+    /// Solaire thermique : seulement le plan 3D et l'adresse ; l'adresse choisit le site de calcul le plus proche.
+    var thermique = false
     /// Onglet : carte de l'ensoleillement ou plan 3D (Apple Plans).
     @AppStorage("cartePlan3D") private var plan3D = false
 
@@ -40,13 +42,13 @@ struct CarteSolaireView: View {
                 Image(systemName: "mappin.and.ellipse").foregroundStyle(Theme.accent)
                 Text("Lieu du projet").font(.headline)
                 Spacer()
-                Picker("", selection: $plan3D) {
+                if !thermique { Picker("", selection: $plan3D) {
                     Label("Ensoleillement", systemImage: "sun.max.fill").tag(false)
                     Label("Plan 3D", systemImage: "view.3d").tag(true)
                 }
-                .pickerStyle(.segmented).labelsHidden().frame(width: 240)
+                .pickerStyle(.segmented).labelsHidden().frame(width: 240) }
             }
-            if plan3D {
+            if plan3D || thermique {
                 Plan3DView(values: $values, adresse: adresse?.wrappedValue, parking: parking, ombriere: ombriere, orientation: orient,
                            lieuDepartement: zones.first { $0.id == choix && $0.lat != 0 }.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) })
             } else {
@@ -55,7 +57,10 @@ struct CarteSolaireView: View {
             if let adresse {
                 Divider().padding(.vertical, 2)
                 AdresseChamps(adresse: adresse, parking: parking != nil) { a in
-                    if !a.departement.isEmpty { values["dep"] = .text(a.departement); values["region"] = .text(a.region) }
+                    if thermique {
+                        let r = CoreBridge.call(["op": "solaire.thermique", "lon": a.lon, "lat": a.lat]) ?? [:]
+                        if let s = r["site"] as? String { values["site"] = .text(s) }
+                    } else if !a.departement.isEmpty { values["dep"] = .text(a.departement); values["region"] = .text(a.region) }
                     parking?.wrappedValue = CGPoint(x: a.lon, y: a.lat)
                     if a.enFrance { zoomFrance = true }
                     centre = CGPoint(x: a.lon, y: a.lat); zoom = 60; satellite = true
@@ -64,7 +69,7 @@ struct CarteSolaireView: View {
             }
         }
         .card(padding: 14)
-        .onAppear(perform: charger)
+        .onAppear { if !thermique { charger() } }
         .onChange(of: orient) { charger() }
         .onChange(of: tilt) { charger() }
     }
