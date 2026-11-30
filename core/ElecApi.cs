@@ -79,9 +79,27 @@ public static class ElecApi
                       ["lon"] = p.lon, ["lat"] = p.lat, ["contours"] = contours(p.contours) }).ToArray()),
             };
         };
+        // { "op": "elec.plan", "vue": "unifilaire" | "cablage" | "tableau", + "tableau" / "installation" / "schema" } → plan en folios (mise en page du cœur)
+        Api.Extensions["elec.plan"] = q => Electrique.Plan.json(plan(q));
+        // { "op": "elec.dxf", même entrée } → [ texte DXF d'un folio, … ]
+        Api.Extensions["elec.dxf"] = q => new JsonArray(Electrique.DxfElec.folios(plan(q)).Select(d => (JsonNode)JsonValue.Create(d)!).ToArray());
         // { "op": "elec.types" } → types de circuits proposés dans la liste
         Api.Extensions["elec.types"] = _ => new JsonArray(Elec.types.Select(t => (JsonNode)new JsonObject
             { ["id"] = t.id, ["label"] = t.label, ["puissance"] = t.puissance, ["section"] = t.section, ["calibre"] = t.calibre, ["typeA"] = t.typeA }).ToArray());
+    }
+
+    /// Plan d'une vue, depuis la même entrée que son calcul.
+    static Electrique.PlanElec plan(JsonObject q)
+    {
+        string vue = q["vue"]?.GetValue<string>() ?? "unifilaire";
+        if (vue == "tableau") { var t = Tableau.fromJson(q["tableau"] as JsonObject ?? new JsonObject()); return Electrique.Plan.tableauRealise(t, Tableau.compute(t)); }
+        if (vue == "cablage")
+        {
+            var inst = q["installation"] is JsonObject i ? Cablage.fromJson(i) : Cablage.depuisSchema(Pid.fromJson(q["schema"] as JsonObject ?? new JsonObject()));
+            return Electrique.Plan.cablage(inst, Cablage.compute(inst, Cablage.referencesFromJson(q["catalogue"])));
+        }
+        var e = Elec.fromJson(q["tableau"] as JsonObject ?? new JsonObject());
+        return Electrique.Plan.unifilaire(e, Elec.compute(e));
     }
 
     /// Tableau calculé : le tableau, ses départs rangés pour le dessin (têtes et aval), la note et les étiquettes.

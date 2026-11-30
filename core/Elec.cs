@@ -455,11 +455,12 @@ public static class Elec
             if (Electrique.Normes.plaqueSignaletique.Contains(usage) && p != null && !plaque)
                 c.questions.Add($"{ty.label} : {Fmt.n(p.Value / 1000)} kW, est-ce la puissance absorbée de la plaque signalétique ? Sans elle, le départ est à calculer (écrire « {Fmt.n(p.Value / 1000)} kW plaque »).");
             string pieces = Pieces(seg);
+            bool rdc = Regex.IsMatch(seg, @"\b(rdc dd|rdcdd|rdc|6 ma)\b");
             if (tri) t.tri = true;
 
             for (int k = 0; k < circuits; k++)
                 t.circuits.Add(new ElecCircuit { type = ty.id, label = circuits > 1 ? $"{label} {k + 1}" : label, puissance = parCircuit, tri = tri,
-                                                 longueur = longueur.Success ? Nombre(longueur.Groups[1].Value) : 15, pieces = pieces, plaque = plaque, variateur = variateur,
+                                                 longueur = longueur.Success ? Nombre(longueur.Groups[1].Value) : 15, pieces = pieces, plaque = plaque, variateur = variateur, rdcdd = rdc,
                                                  prises = ty.id == "prises" && nb.Success && !enCircuits ? (int)Math.Ceiling(n / (double)circuits) : null });
             c.lignes.Add($"{circuits} × {label}{(parCircuit > 0 ? $" : {Fmt.n(parCircuit, 0)} W" : "")}{(tri ? " en triphasé" : "")}{(pieces.Length > 0 ? " (" + pieces + ")" : "")}");
         }

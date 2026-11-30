@@ -32,6 +32,8 @@ public sealed class CablageAppareil
     public string regulateur = "Régulation";
     /// Identifiant de l'organe dans le schéma P&ID d'origine ; vide si l'appareil a été ajouté à la main.
     public string itemId = "";
+    /// Aquastat : repère du circulateur qu'il coupe (câblé en série sur son alimentation) ; vide = à préciser.
+    public string serieDe = "";
     public CablageAppareil copy() => (CablageAppareil)MemberwiseClone();
 }
 
@@ -49,6 +51,8 @@ public sealed class CablageLiaison
     public string source = "";
     /// Vrai : liaison en 230 V. Faux : très basse tension (sonde, contact, bus, signal).
     public bool puissance;
+    /// Aquastat : repère du circulateur sur le câble duquel il est posé en série ; vide sinon.
+    public string serieDe = "";
     /// Ordre d'affichage : 0 sondes, 1 contacts, 2 sorties, 3 générateurs.
     public int rang;
 }
@@ -226,6 +230,13 @@ public static class Cablage
             foreach (var p in s.pipes.Where(p => p.role == PipeRole.signal && (p.from == it.id || p.to == it.id)))
                 if (regs.TryGetValue(p.from == it.id ? p.to : p.from, out var relie)) { reg = relie; break; }
             inst.appareils.Add(new CablageAppareil { type = ty, repere = it.label.Length > 0 ? it.label : it.kind.prefixe, regulateur = reg, itemId = it.id });
+        }
+        // Aquastat : il coupe le circulateur le plus proche sur le schéma (audit C3)
+        foreach (var aq in inst.appareils.Where(a => a.type == "aquastat"))
+        {
+            var it = s.items.First(i => i.id == aq.itemId);
+            var pompe = s.items.Where(i => i.kind == SymbolKind.pompe || i.kind == SymbolKind.pompeDouble).OrderBy(i => Math.Abs(i.x - it.x) + Math.Abs(i.y - it.y)).FirstOrDefault();
+            if (pompe != null) aq.serieDe = inst.appareils.First(a => a.itemId == pompe.id).repere;
         }
         return inst;
     }
@@ -467,6 +478,9 @@ public static class Cablage
                 itemId = a.itemId, appareil = a.repere.Length > 0 ? a.repere : ty.prefixe, nom = ty.nom, reference = rf?.libelle ?? "", source = rf?.source ?? "",
                 fonction = rf != null && rf.fonction.Length > 0 ? rf.fonction : ty.fonction, cable = rf != null && rf.cable.Length > 0 ? rf.cable : ty.cable,
                 rang = ty.rang,
+                // Aquastat sans circulateur dit : s'il n'y en a qu'un, c'est lui
+                serieDe = ty.id != "aquastat" ? "" : a.serieDe.Length > 0 ? a.serieDe
+                        : inst.appareils.Count(x => x.type == "pompe") == 1 ? inst.appareils.First(x => x.type == "pompe").repere : "",
             };
             l.puissance = mode is "relais" or "relais2" or "serie" or "relais+analog" || l.cable.Contains('G');   // « 3G… » : câble avec terre, donc 230 V
             modes[l] = mode;
@@ -559,7 +573,9 @@ public static class Cablage
         // Même vérificateur que l'unifilaire et le tableau réalisé : une chaufferie est hors du domaine vérifié (logement seul)
         foreach (var c in Electrique.Verificateur.verifier(Electrique.Adaptateurs.depuis(inst))) r.notes.Add($"{c.Message} ({c.Regle})");
         if (x.liaisons.Any(l => l.source.Length > 0)) r.notes.Add(releveMarques);
-        if (x.liaisons.Any(l => l.nom == "Aquastat")) r.notes.Add("Aquastat de plancher chauffant : il coupe directement le circulateur du plancher, sans passer par le régulateur.");
+        foreach (var aq in x.liaisons.Where(l => l.nom == "Aquastat"))
+            r.notes.Add(aq.serieDe.Length > 0 ? $"Aquastat {aq.appareil} : câblé en série sur l'alimentation du circulateur {aq.serieDe}, il le coupe directement, sans passer par le régulateur."
+                                              : $"Aquastat {aq.appareil} : circulateur coupé à préciser (câblé en série sur son alimentation).");
         return r;
     }
 
@@ -594,7 +610,7 @@ public static class Cablage
     {
         ["name"] = inst.name,
         ["appareils"] = new JsonArray(inst.appareils.Select(a => (JsonNode)new JsonObject
-            { ["type"] = a.type, ["repere"] = a.repere, ["reference"] = a.reference, ["regulateur"] = a.regulateur, ["item"] = a.itemId }).ToArray()),
+            { ["type"] = a.type, ["repere"] = a.repere, ["reference"] = a.reference, ["regulateur"] = a.regulateur, ["item"] = a.itemId, ["serieDe"] = a.serieDe }).ToArray()),
     };
 
     static string T(JsonNode? n, string d) => n is JsonValue v && v.TryGetValue<string>(out var x) ? x : d;
@@ -605,7 +621,7 @@ public static class Cablage
         foreach (var n in o["appareils"] as JsonArray ?? [])
             if (n is JsonObject a)
                 inst.appareils.Add(new CablageAppareil { type = type(T(a["type"], "sonde")).id, repere = T(a["repere"], ""), reference = T(a["reference"], ""),
-                                                         regulateur = T(a["regulateur"], "Régulation"), itemId = T(a["item"], "") });
+                                                         regulateur = T(a["regulateur"], "Régulation"), itemId = T(a["item"], ""), serieDe = T(a["serieDe"], "") });
         return inst;
     }
 
@@ -632,7 +648,7 @@ public static class Cablage
             ["liaisons"] = new JsonArray(g.liaisons.Select(l => (JsonNode)new JsonObject
             {
                 ["repere"] = l.repere, ["item"] = l.itemId, ["appareil"] = l.appareil, ["nom"] = l.nom, ["reference"] = l.reference, ["fonction"] = l.fonction, ["cable"] = l.cable,
-                ["bornes"] = l.bornes, ["puissance"] = l.puissance, ["rang"] = l.rang,
+                ["bornes"] = l.bornes, ["puissance"] = l.puissance, ["rang"] = l.rang, ["serieDe"] = l.serieDe,
             }).ToArray()),
         }).ToArray()),
         ["alimentations"] = new JsonArray(r.alimentations.Select(a => (JsonNode)new JsonObject

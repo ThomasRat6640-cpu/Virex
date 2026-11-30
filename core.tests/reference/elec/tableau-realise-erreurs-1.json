@@ -1,0 +1,270 @@
+[
+  {
+    "bloc": "ELEC_ARRIVEE",
+    "attributs": {
+      "RESEAU": "Réseau 230/400 V"
+    }
+  },
+  {
+    "bloc": "ELEC_INTERRUPTEUR",
+    "attributs": {
+      "REPERE": "Arrivée",
+      "TEXTE": "AGCP non relevé (à compléter)"
+    }
+  },
+  {
+    "bloc": "ELEC_DIFFERENTIEL",
+    "attributs": {
+      "CALIBRE": "40 A",
+      "FAMILLE": "Interrupteur différentiel",
+      "POLES": "2P",
+      "REPERE": "ID1",
+      "SENSIBILITE": "300 mA",
+      "TEXTE": "40 A 300 mA type AC",
+      "TYPE": "AC"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "20 A",
+      "COURBE": "C",
+      "FAMILLE": "Disjoncteur",
+      "POLES": "1P+N",
+      "REPERE": "Q1",
+      "TEXTE": "C20"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CIRCUIT": "Prises séjour",
+      "DETAIL": "C20 - 1,5 mm²",
+      "LIBELLE": "Q1  Prises séjour",
+      "REPERE": "Q1",
+      "SECTION": "1,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "16 A",
+      "COURBE": "C",
+      "FAMILLE": "Disjoncteur",
+      "POLES": "1P+N",
+      "REPERE": "Q2",
+      "TEXTE": "C16"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CIRCUIT": "Éclairage séjour",
+      "DETAIL": "C16 - 1,5 mm²",
+      "LIBELLE": "Q2  Éclairage séjour",
+      "REPERE": "Q2",
+      "SECTION": "1,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DIFFERENTIEL",
+    "attributs": {
+      "CALIBRE": "40 A",
+      "FAMILLE": "Interrupteur différentiel",
+      "POLES": "2P",
+      "REPERE": "ID2",
+      "SENSIBILITE": "30 mA",
+      "TEXTE": "40 A 30 mA type AC",
+      "TYPE": "AC"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "32 A",
+      "COURBE": "C",
+      "FAMILLE": "Disjoncteur",
+      "POLES": "1P+N",
+      "REPERE": "Q3",
+      "TEXTE": "C32"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CIRCUIT": "Plaque de cuisson",
+      "DETAIL": "C32 - 6 mm²",
+      "LIBELLE": "Q3  Plaque de cuisson",
+      "REPERE": "Q3",
+      "SECTION": "6 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "40 A",
+      "COURBE": "C",
+      "FAMILLE": "Disjoncteur",
+      "POLES": "1P+N",
+      "REPERE": "Q4",
+      "TEXTE": "C40"
+    }
+  },
+  {
+    "bloc": "ELEC_BORNE_IRVE",
+    "attributs": {
+      "CIRCUIT": "Borne garage",
+      "DETAIL": "C40 - 10 mm²",
+      "LIBELLE": "Q4  Borne garage",
+      "REPERE": "Q4",
+      "SECTION": "10 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "16 A",
+      "COURBE": "C",
+      "FAMILLE": "Disjoncteur",
+      "POLES": "1P+N",
+      "REPERE": "Q5",
+      "TEXTE": "C16"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CIRCUIT": "Prises chambre 1",
+      "DETAIL": "C16 - 1,5 mm²",
+      "LIBELLE": "Q5  Prises chambre 1",
+      "REPERE": "Q5",
+      "SECTION": "1,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "16 A",
+      "COURBE": "C",
+      "FAMILLE": "Disjoncteur",
+      "POLES": "1P+N",
+      "REPERE": "Q6",
+      "TEXTE": "C16"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CIRCUIT": "Prises chambre 2",
+      "DETAIL": "C16 - 1,5 mm²",
+      "LIBELLE": "Q6  Prises chambre 2",
+      "REPERE": "Q6",
+      "SECTION": "1,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "16 A",
+      "COURBE": "C",
+      "FAMILLE": "Disjoncteur",
+      "POLES": "1P+N",
+      "REPERE": "Q7",
+      "TEXTE": "C16"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CIRCUIT": "Prises chambre 3",
+      "DETAIL": "C16 - 1,5 mm²",
+      "LIBELLE": "Q7  Prises chambre 3",
+      "REPERE": "Q7",
+      "SECTION": "1,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "16 A",
+      "COURBE": "C",
+      "FAMILLE": "Disjoncteur",
+      "POLES": "1P+N",
+      "REPERE": "Q8",
+      "TEXTE": "C16"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CIRCUIT": "Prises chambre 4",
+      "DETAIL": "C16 - 1,5 mm²",
+      "LIBELLE": "Q8  Prises chambre 4",
+      "REPERE": "Q8",
+      "SECTION": "1,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "16 A",
+      "COURBE": "C",
+      "FAMILLE": "Disjoncteur",
+      "POLES": "1P+N",
+      "REPERE": "Q9",
+      "TEXTE": "C16"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CIRCUIT": "Prises chambre 5",
+      "DETAIL": "C16 - 1,5 mm²",
+      "LIBELLE": "Q9  Prises chambre 5",
+      "REPERE": "Q9",
+      "SECTION": "1,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "16 A",
+      "COURBE": "C",
+      "FAMILLE": "Disjoncteur",
+      "POLES": "1P+N",
+      "REPERE": "Q10",
+      "TEXTE": "C16"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CIRCUIT": "Prises chambre 6",
+      "DETAIL": "C16 - 1,5 mm²",
+      "LIBELLE": "Q10  Prises chambre 6",
+      "REPERE": "Q10",
+      "SECTION": "1,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "16 A",
+      "COURBE": "C",
+      "FAMILLE": "Disjoncteur",
+      "POLES": "1P+N",
+      "REPERE": "Q11",
+      "TEXTE": "C16"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CIRCUIT": "Prises chambre 7",
+      "DETAIL": "C16 - 1,5 mm²",
+      "LIBELLE": "Q11  Prises chambre 7",
+      "REPERE": "Q11",
+      "SECTION": "1,5 mm²"
+    }
+  }
+]

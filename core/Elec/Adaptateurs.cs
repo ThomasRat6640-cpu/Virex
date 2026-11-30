@@ -18,7 +18,7 @@ public static class Adaptateurs
             repere = l.repere, usage = Normes.usageDe(l.type.id), application = Elec.nom(l), pieces = l.circuit.pieces,
             puissance = l.circuit.puissance > 0 ? l.circuit.puissance : null, plaque = l.circuit.plaque, tri = l.circuit.tri,
             calibre = l.calibre, section = l.section, courbe = l.courbe, ddr = g.repere, variateur = l.circuit.variateur,
-            mode = l.type.id == "ve" ? "3" : "", rdcdd = l.circuit.rdcdd,
+            mode = l.type.id == "ve" ? "3" : "", rdcdd = l.circuit.rdcdd ? true : null,
             prises = l.type.id == "prises" ? l.circuit.prises : null,
         })).ToList(),
     };

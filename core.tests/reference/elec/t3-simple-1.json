@@ -1,0 +1,279 @@
+[
+  {
+    "bloc": "ELEC_ARRIVEE",
+    "attributs": {
+      "RESEAU": "Réseau 230/400 V"
+    }
+  },
+  {
+    "bloc": "ELEC_AGCP",
+    "attributs": {
+      "ABONNEMENT": "9 kVA",
+      "CALIBRE": "45 A",
+      "REPERE": "AGCP",
+      "SENSIBILITE": "500 mA",
+      "TEXTE": "45 A - 500 mA type S - monophasé 230 V - abonnement 9 kVA",
+      "TYPE": "S"
+    }
+  },
+  {
+    "bloc": "ELEC_TERRE",
+    "attributs": {
+      "REPERE": "PE",
+      "TEXTE": "Prise de terre, barrette principale"
+    }
+  },
+  {
+    "bloc": "ELEC_DIFFERENTIEL",
+    "attributs": {
+      "CALIBRE": "63 A",
+      "POLES": "2P",
+      "REPERE": "ID1",
+      "SENSIBILITE": "30 mA",
+      "TEXTE": "30 mA - type AC - 2P",
+      "TYPE": "AC"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "16 A",
+      "COURBE": "C",
+      "REPERE": "Q1"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CABLE": "3G1,5",
+      "CIRCUIT": "Éclairage 1",
+      "DETAIL": "16 A C - 3G1,5 mm²",
+      "LIBELLE": "Q1  Éclairage 1 — Séjour",
+      "PIECES": "Séjour",
+      "REPERE": "Q1",
+      "SECTION": "1,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "20 A",
+      "COURBE": "C",
+      "REPERE": "Q2"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CABLE": "3G2,5",
+      "CIRCUIT": "Prises de courant 1",
+      "DETAIL": "20 A C - 3G2,5 mm²",
+      "LIBELLE": "Q2  Prises de courant 1 — Séjour",
+      "PIECES": "Séjour",
+      "REPERE": "Q2",
+      "SECTION": "2,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "20 A",
+      "COURBE": "C",
+      "REPERE": "Q3"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CABLE": "3G2,5",
+      "CIRCUIT": "Lave-vaisselle",
+      "DETAIL": "20 A C - 3G2,5 mm²",
+      "LIBELLE": "Q3  Lave-vaisselle — Cuisine",
+      "PIECES": "Cuisine",
+      "REPERE": "Q3",
+      "SECTION": "2,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "20 A",
+      "COURBE": "C",
+      "REPERE": "Q4"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CABLE": "3G2,5",
+      "CIRCUIT": "Chauffe-eau électrique",
+      "DETAIL": "20 A C - 3G2,5 mm²",
+      "LIBELLE": "Q4  Chauffe-eau électrique — Cellier",
+      "PIECES": "Cellier",
+      "REPERE": "Q4",
+      "SECTION": "2,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DIFFERENTIEL",
+    "attributs": {
+      "CALIBRE": "40 A",
+      "POLES": "2P",
+      "REPERE": "ID2",
+      "SENSIBILITE": "30 mA",
+      "TEXTE": "30 mA - type AC - 2P",
+      "TYPE": "AC"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "16 A",
+      "COURBE": "C",
+      "REPERE": "Q5"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CABLE": "3G1,5",
+      "CIRCUIT": "Éclairage 2",
+      "DETAIL": "16 A C - 3G1,5 mm²",
+      "LIBELLE": "Q5  Éclairage 2 — Chambres",
+      "PIECES": "Chambres",
+      "REPERE": "Q5",
+      "SECTION": "1,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "20 A",
+      "COURBE": "C",
+      "REPERE": "Q6"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CABLE": "3G2,5",
+      "CIRCUIT": "Prises de courant 2",
+      "DETAIL": "20 A C - 3G2,5 mm²",
+      "LIBELLE": "Q6  Prises de courant 2 — Chambres",
+      "PIECES": "Chambres",
+      "REPERE": "Q6",
+      "SECTION": "2,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "20 A",
+      "COURBE": "C",
+      "REPERE": "Q7"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CABLE": "3G2,5",
+      "CIRCUIT": "Four",
+      "DETAIL": "20 A C - 3G2,5 mm²",
+      "LIBELLE": "Q7  Four — Cuisine",
+      "PIECES": "Cuisine",
+      "REPERE": "Q7",
+      "SECTION": "2,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "2 A",
+      "COURBE": "C",
+      "REPERE": "Q8"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CABLE": "3G1,5",
+      "CIRCUIT": "VMC",
+      "DETAIL": "2 A C - 3G1,5 mm²",
+      "LIBELLE": "Q8  VMC — Cellier",
+      "PIECES": "Cellier",
+      "REPERE": "Q8",
+      "SECTION": "1,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DIFFERENTIEL",
+    "attributs": {
+      "CALIBRE": "40 A",
+      "POLES": "2P",
+      "REPERE": "ID3",
+      "SENSIBILITE": "30 mA",
+      "TEXTE": "30 mA - type A - 2P",
+      "TYPE": "A"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "20 A",
+      "COURBE": "C",
+      "REPERE": "Q9"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CABLE": "3G2,5",
+      "CIRCUIT": "Prises de courant 3",
+      "DETAIL": "20 A C - 3G2,5 mm²",
+      "LIBELLE": "Q9  Prises de courant 3 — Cuisine",
+      "PIECES": "Cuisine",
+      "REPERE": "Q9",
+      "SECTION": "2,5 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "32 A",
+      "COURBE": "C",
+      "REPERE": "Q10"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CABLE": "3G6",
+      "CIRCUIT": "Plaque de cuisson",
+      "DETAIL": "32 A C - 3G6 mm²",
+      "LIBELLE": "Q10  Plaque de cuisson — Cuisine",
+      "PIECES": "Cuisine",
+      "REPERE": "Q10",
+      "SECTION": "6 mm²"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "20 A",
+      "COURBE": "C",
+      "REPERE": "Q11"
+    }
+  },
+  {
+    "bloc": "ELEC_DEPART",
+    "attributs": {
+      "CABLE": "3G2,5",
+      "CIRCUIT": "Lave-linge",
+      "DETAIL": "20 A C - 3G2,5 mm²",
+      "LIBELLE": "Q11  Lave-linge — Salle de bain",
+      "PIECES": "Salle de bain",
+      "REPERE": "Q11",
+      "SECTION": "2,5 mm²"
+    }
+  }
+]

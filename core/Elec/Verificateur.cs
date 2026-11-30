@@ -43,7 +43,8 @@ public sealed class Circuit
     public int? prises;
     /// Borne : mode de charge (« 1 », « 2 », « 3 », vide = inconnu), RDC-DD 6 mA présent.
     public string mode = "";
-    public bool rdcdd;
+    /// RDC-DD 6 mA présent (souvent intégré à la borne) ; null = non dit.
+    public bool? rdcdd;
     /// Moteur à variateur de vitesse (PAC, clim, piscine) : null = inconnu.
     public bool? variateur;
     /// Méthode de référence de pose (A1, B1…) et facteur de correction K ; vide = non dit.
@@ -290,7 +291,9 @@ public static class Verificateur
             if (autres > 0) C("VX-IRVE-001", c.repere, $"{Nom(c)} : {d.repere} protège aussi {autres} autre(s) circuit(s) ; un différentiel dédié par point de charge.", false);
             if (d.type.ToUpperInvariant() == "AC") C("VX-IRVE-001", c.repere, $"{Nom(c)} : {d.repere} de type AC, type A au moins.", false);
             if (c.mode.Length == 0) I("VX-IRVE-002", c.repere, $"{Nom(c)} : mode de charge non dit ; en mode 3, type B ou type A avec RDC-DD 6 mA.");
-            else if (c.mode == "3" && d.type.ToUpperInvariant() != "B" && !c.rdcdd)
+            else if (c.mode == "3" && d.type.ToUpperInvariant() != "B" && c.rdcdd == null)
+                I("VX-IRVE-002", c.repere, $"{Nom(c)} en mode 3 sous {d.repere} de type {(d.type.Length > 0 ? d.type : "non dit")} : dispositif 6 mA continu (RDC-DD) non dit, à vérifier sur la notice de la borne.");
+            else if (c.mode == "3" && d.type.ToUpperInvariant() != "B" && c.rdcdd == false)
                 C("VX-IRVE-002", c.repere, $"{Nom(c)} en mode 3 : {d.repere} de type {(d.type.Length > 0 ? d.type : "non dit")} sans RDC-DD 6 mA ; il faut un type B, ou un dispositif 6 mA continu.", false);
         }
     }
