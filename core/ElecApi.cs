@@ -77,6 +77,41 @@ public static class ElecApi
                 ["pays"] = new JsonArray(CarteSolaire.pays.Select(p => (JsonNode)new JsonObject
                     { ["choix"] = p.choix, ["nom"] = p.nom, ["calculable"] = p.europe && p.hOptimale > 0, ["h"] = p.hOptimale > 0 ? CarteSolaire.irradiationDepartement(p.choix, o, t) : 0,
                       ["lon"] = p.lon, ["lat"] = p.lat, ["contours"] = contours(p.contours) }).ToArray()),
+                // Grandes villes : repères cliquables ; `choix` = département (France) ou pays calculable, `region` = région du pays
+                ["villes"] = new JsonArray(CarteSolaire.villesEurope.Select(v =>
+                {
+                    string choix = "", region = "";
+                    if (v.pays == "FRA") choix = CarteSolaire.departementEn(v.lon, v.lat)?.code ?? "";
+                    else if (CarteSolaire.pays.FirstOrDefault(p => p.code == v.pays && p.europe && p.hOptimale > 0) is { } pa)
+                    { choix = pa.choix; if (CarteSolaire.regionEn(v.lon, v.lat) is { } rg && rg.pays == pa.code) region = rg.id; }
+                    return (JsonNode)new JsonObject { ["nom"] = v.nom, ["lon"] = v.lon, ["lat"] = v.lat, ["population"] = v.population, ["capitale"] = v.capitale,
+                                                      ["choix"] = choix, ["region"] = region };
+                }).ToArray()),
+            };
+        };
+        // Département sous un point de la carte (épingle du parking). { "lon": 2.3, "lat": 48.8 }
+        Api.Extensions["solaire.lieu"] = q =>
+        {
+            double N(string k) => q[k] is JsonValue v && v.TryGetValue<double>(out var x) ? x : 0;
+            return new JsonObject { ["dep"] = CarteSolaire.departementEn(N("lon"), N("lat"))?.code ?? "" };
+        };
+        // Course du soleil pour la vue 3D (Soleil) : { "lat": 46.5, "mois": 6, "heure": 12, "pente": 30, "az": [0, 180] }
+        // → lever, coucher, position à l'heure, arc du lever au coucher (pas de 15 min), éclairement par ciel clair sur chaque azimut.
+        Api.Extensions["solaire.soleil"] = q =>
+        {
+            double N(string k, double d) => q[k] is JsonValue v && v.TryGetValue<double>(out var x) ? x : d;
+            double lat = N("lat", 46.5), heure = N("heure", 12), pente = N("pente", 30);
+            int jour = Soleil.jour21((int)N("mois", 6));
+            var (lever, coucher) = Soleil.leverCoucher(lat, jour);
+            var (h, az) = Soleil.position(lat, jour, heure);
+            var arc = new JsonArray();
+            for (double t = lever; t <= coucher + 1e-6; t += 0.25) { double tt = Math.Min(t, coucher); var (ht, at) = Soleil.position(lat, jour, tt); arc.Add(new JsonArray(tt, ht, at)); }
+            var azs = (q["az"] as JsonArray)?.Select(x => x!.GetValue<double>()).ToList() ?? [0];
+            return new JsonObject
+            {
+                ["lever"] = lever, ["coucher"] = coucher, ["hauteur"] = h, ["azimut"] = az, ["arc"] = arc,
+                ["eclairement"] = new JsonArray(azs.Select(a => (JsonNode)Soleil.eclairement(h, az, pente, a)).ToArray()),
+                ["heureTexte"] = Soleil.heureTexte(heure), ["leverTexte"] = Soleil.heureTexte(lever), ["coucherTexte"] = Soleil.heureTexte(coucher),
             };
         };
         // Photovoltaïque et ombrière : matériel indispensable et fourchette de prix (MaterielPV). { "panneaux": 8, "puissance": 500, "portiques": 0 }

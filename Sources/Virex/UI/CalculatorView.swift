@@ -23,6 +23,31 @@ struct CalculatorView: View {
 
     /// Photovoltaïque et ombrière de parking : carte de l'ensoleillement et encadré prix et matériel.
     private var estPV: Bool { calculator.id == "ecl.photovoltaique" || calculator.id == "ab.ombriere-pv" }
+    private var estOmbriere: Bool { calculator.id == "ab.ombriere-pv" }
+    @State private var lieuParking: CGPoint?
+
+    /// Ce que la vue 3D dessine : panneaux du calcul (cœur), orientation, inclinaison, lieu choisi sur la carte.
+    private func parametres3D(_ r: CalcResult) -> Parametres3D {
+        func nombre(_ label: String) -> Int { Int(r.keyResults.first { $0.label == label }?.value.filter(\.isNumber) ?? "") ?? 0 }
+        func num(_ id: String, _ d: Double) -> Double { values[id]?.number ?? calculator.defaults[id]?.number ?? d }
+        func txt(_ id: String) -> String { if case .text(let t) = values[id] ?? calculator.defaults[id] ?? .text("") { return t }; return "" }
+        var p = Parametres3D()
+        p.parking = estOmbriere
+        p.orientation = txt("orient").isEmpty ? "s" : txt("orient")
+        p.inclinaison = estOmbriere ? num("pente", 7) : num("tilt", 30)
+        p.panneaux = nombre("Nombre de panneaux")
+        p.surfacePanneau = num("su", 1.95)
+        let lieu = CoreBridge.call(["op": "solaire.carte", "orient": p.orientation, "tilt": p.inclinaison]).flatMap { r -> (String, Double)? in
+            let code = txt("dep")
+            guard let d = (r["departements"] as? [[String: Any]])?.first(where: { $0["code"] as? String == code }) else { return nil }
+            return ("\(d["nom"] as? String ?? "") (\(code))", d["lat"] as? Double ?? 46.5)
+        }
+        p.lieu = lieu?.0 ?? ""; p.latitude = lieuParking.map { Double($0.y) } ?? lieu?.1 ?? 46.5
+        if let lp = lieuParking { p.lieu = "Parking à \(Fmt.n(lp.y, 2))° N" + (lieu.map { ", " + $0.0 } ?? "") }
+        p.places = Int(num("places", 20)); p.files = Int(num("rangees", 1))
+        p.hp = num("hp", 3); p.lc = num("lc", 5); p.e = num("e", 5)
+        return p
+    }
 
     private var inputs: Inputs { Inputs(values: values, fields: calculator.fields) }
 
@@ -33,7 +58,16 @@ struct CalculatorView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     // Photovoltaïque : la carte de l'ensoleillement choisit le département ou le pays (travail d'Ethan)
-                    if estPV { CarteSolaireView(values: $values).padding(.leading, 20).padding(.trailing, 14).padding(.top, 20) }
+                    if estPV {
+                        VStack(alignment: .leading, spacing: 14) {
+                            CarteSolaireView(values: $values, parking: estOmbriere ? $lieuParking : nil)
+                            Installation3DView(p: parametres3D(result), limiter: estOmbriere ? nil : { n in
+                                // Toit plein : puissance visée ramenée à ce qui tient (arrondie vers le bas au centième de kWc)
+                                values["pvise"] = .number((Double(n) * (values["pu"]?.number ?? 425) / 10).rounded(.down) / 100)
+                            })
+                        }
+                        .padding(.leading, 20).padding(.trailing, 14).padding(.top, 20)
+                    }
                     InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
                         .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 20)
                 }

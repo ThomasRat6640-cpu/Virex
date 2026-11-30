@@ -314,3 +314,10 @@ Résumé des séances, du plus ancien au plus récent.
 - Le plantage à la fermeture signalé sur la PR 32 (Windows, Store.Reprendre) est repris tel quel dans cette réunion : à corriger avant toute fusion.
 
 - Suite du 28/11, vérification des écrans dans l'app installée : carte, prix et liste du matériel (Ombrière et Panneaux PV), clic sur le Vaucluse (la production change), éditeur P&ID (pose, ⌘D, ⌘Z, champ Information) : tout marche. Corrigé : la case « Numéros de tronçons » était écrasée par les nouveaux boutons (devenue « N° tronçons »). App reconstruite (65 calculateurs, 0 échec). Un schéma d'essai « Schéma vierge 38 » reste dans la liste.
+
+## 30/11/2026 - Mac : maquette 3D et options de la carte (travail d'Enzo et Ethan porté)
+- Demande : « il manque la maquette des ombrières et les voitures, les petites options d'Ethan et Enzo ».
+- Fait : vue 3D sur Mac (`Sources/Virex/UI/Installation3DView.swift`, d'après `windows/.../Installation3D.cs`) : maison type ou ombrière avec voitures, ombre portée, course du soleil (jour, heure, animation), rayons, rotation, zoom, vues toutes faites, plein écran, pans équipés, alerte toit plein et « Limiter le calcul ».
+- Carte : zoom +/−, glisser pour se déplacer, villes cliquables, pente optimale sur chaque département, épingle du parking (ombrière : le clic pose l'épingle, choisit le département et donne la latitude du soleil).
+- Cœur : API sans calcul nouveau : `solaire.soleil` (Soleil), `solaire.lieu` (département sous un point), villes dans `solaire.carte`. 498 tests réussis, selftest 65/0, vérifié à l'écran.
+- Pas porté (internet) : photo satellite, recherche d'adresse ou de ville, bâtiment réel de la BD TOPO.
