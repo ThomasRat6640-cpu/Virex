@@ -13,6 +13,8 @@ struct FaceRendu {
     var matiere: String
     var couleur: (Double, Double, Double)
     var uv: [CGPoint]? = nil
+    /// Arête tracée en trait fin (volumes bâtis) : rendu net de maquette d'architecte.
+    var arete = false
 }
 
 /// Ce qui change sans reconstruire la scène : le soleil.
@@ -109,22 +111,36 @@ struct Maquette3DRendu: NSViewRepresentable {
             racine.addChildNode(nd)
         }
         scene.rootNode.addChildNode(racine)
+        // Arêtes : un trait fin gris foncé sur le contour de chaque face bâtie (une seule géométrie de lignes)
+        var lignes: [SCNVector3] = []; var li: [Int32] = []
+        for f in faces where f.arete && f.pts.count >= 3 {
+            let base = Int32(lignes.count)
+            lignes += f.pts.map(versSCN)
+            for k in 0..<f.pts.count { li += [base + Int32(k), base + Int32((k + 1) % f.pts.count)] }
+        }
+        if !lignes.isEmpty {
+            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: lignes)], elements: [SCNGeometryElement(indices: li, primitiveType: .line)])
+            let m = SCNMaterial(); m.diffuse.contents = NSColor(white: 0.25, alpha: 0.7); m.lightingModel = .constant
+            g.materials = [m]
+            let n = SCNNode(geometry: g); n.castsShadow = false; n.renderingOrder = 10
+            scene.rootNode.addChildNode(n)
+        }
         // Grand sol d'herbe autour, pour que la scène ne flotte pas
         // Grand sol clair autour (plan de 4 km), pour que la scène ne flotte pas
         let sol = SCNPlane(width: 4000, height: 4000)
-        let ms = SCNMaterial(); ms.diffuse.contents = NSColor(red: 0.80, green: 0.84, blue: 0.76, alpha: 1); ms.lightingModel = .lambert; ms.name = "herbe"
+        let ms = SCNMaterial(); ms.diffuse.contents = NSColor(red: 0.88, green: 0.89, blue: 0.86, alpha: 1); ms.lightingModel = .lambert; ms.name = "herbe"
         sol.materials = [ms]
         let nsol = SCNNode(geometry: sol); nsol.eulerAngles = SCNVector3(-Double.pi / 2, 0, 0); nsol.position = SCNVector3(0, -0.03, 0); nsol.castsShadow = false
         scene.rootNode.addChildNode(nsol)
         // Lumières : soleil (ombres douces) et lumière du ciel
         let soleilL = SCNLight(); soleilL.type = .directional; soleilL.castsShadow = true
         soleilL.shadowMapSize = CGSize(width: 4096, height: 4096); soleilL.shadowSampleCount = 16; soleilL.shadowRadius = 2.5
-        soleilL.shadowMode = .deferred; soleilL.shadowColor = NSColor(white: 0, alpha: 0.42)
+        soleilL.shadowMode = .deferred; soleilL.shadowColor = NSColor(white: 0, alpha: 0.32); soleilL.shadowBias = 6
         soleilL.orthographicScale = rayon * 2.6; soleilL.zNear = 1; soleilL.zFar = rayon * 20 + 200
         let nl = SCNNode(); nl.light = soleilL; scene.rootNode.addChildNode(nl); c.lumiere = nl
         let amb = SCNLight(); amb.type = .ambient; let na = SCNNode(); na.light = amb; scene.rootNode.addChildNode(na); c.ambiante = amb
         // Soleil visible et sa course
-        let astre = SCNNode(geometry: SCNSphere(radius: rayon * 0.09))
+        let astre = SCNNode(geometry: SCNSphere(radius: rayon * 0.05))
         let ma = SCNMaterial(); ma.emission.contents = NSColor(red: 1, green: 0.85, blue: 0.35, alpha: 1); ma.diffuse.contents = NSColor.black; ma.lightingModel = .constant
         astre.geometry?.materials = [ma]; astre.castsShadow = false
         scene.rootNode.addChildNode(astre); c.astre = astre
@@ -132,10 +148,10 @@ struct Maquette3DRendu: NSViewRepresentable {
         boussole(scene)
         // Caméra
         let cam = SCNCamera(); cam.fieldOfView = 38; cam.zNear = 0.3; cam.zFar = rayon * 40 + 500
-        cam.wantsHDR = true; cam.bloomIntensity = 0.6; cam.bloomThreshold = 0.9; cam.bloomBlurRadius = 10
+        cam.wantsHDR = false
         cam.exposureOffset = 0.15; cam.minimumExposure = -1; cam.maximumExposure = 1; cam.wantsExposureAdaptation = false
         // Occlusion ambiante : les angles et les dessous s'assombrissent doucement (rendu de maquette d'architecte)
-        cam.screenSpaceAmbientOcclusionIntensity = 1.1; cam.screenSpaceAmbientOcclusionRadius = 0.6
+        cam.screenSpaceAmbientOcclusionIntensity = 0; cam.screenSpaceAmbientOcclusionRadius = 0.6
         cam.screenSpaceAmbientOcclusionNormalThreshold = 0.3; cam.screenSpaceAmbientOcclusionDepthThreshold = 0.25
         cam.vignettingIntensity = 0.25; cam.vignettingPower = 0.6
         let nc = SCNNode(); nc.camera = cam; scene.rootNode.addChildNode(nc); c.camera = nc
@@ -167,10 +183,10 @@ struct Maquette3DRendu: NSViewRepresentable {
             nl.position = versSCN(dir * (rayon * 8))
             nl.look(at: SCNVector3(0, 0, 0), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
             let doux = min(1, max(0, soleil.hauteur / 25))
-            nl.light?.intensity = jour ? 300 + 900 * doux : 0
+            nl.light?.intensity = jour ? 250 + 650 * doux : 0
             nl.light?.color = NSColor(red: 1, green: 0.80 + 0.17 * doux, blue: 0.62 + 0.33 * doux, alpha: 1)
         }
-        c.ambiante?.intensity = jour ? 420 : 180
+        c.ambiante?.intensity = jour ? 330 : 160
         c.ambiante?.color = jour ? NSColor(red: 0.80, green: 0.86, blue: 1, alpha: 1) : NSColor(red: 0.35, green: 0.42, blue: 0.65, alpha: 1)
         c.astre?.isHidden = !jour
         c.astre?.position = versSCN(dir * rs + SIMD3(0, 0, 0))
@@ -187,8 +203,8 @@ struct Maquette3DRendu: NSViewRepresentable {
         for p in soleil.heures {
             let d = SIMD3<Double>(-cos(p.y * .pi / 180) * sin(p.z * .pi / 180), -cos(p.y * .pi / 180) * cos(p.z * .pi / 180), sin(p.y * .pi / 180))
             let t = SCNText(string: "\(Int(p.x)) h", extrusionDepth: 0); t.font = NSFont.systemFont(ofSize: 1, weight: .semibold); t.flatness = 0.05
-            let mt = SCNMaterial(); mt.diffuse.contents = NSColor(red: 0.55, green: 0.3, blue: 0.0, alpha: 1); mt.lightingModel = .constant; t.materials = [mt]
-            let n = SCNNode(geometry: t); let k = rayon * 0.06
+            let mt = SCNMaterial(); mt.diffuse.contents = NSColor(red: 0.62, green: 0.42, blue: 0.18, alpha: 0.85); mt.lightingModel = .constant; t.materials = [mt]
+            let n = SCNNode(geometry: t); let k = rayon * 0.032
             n.scale = SCNVector3(k, k, k); n.position = versSCN(d * rs + SIMD3(0, 0, rayon * 0.05)); n.castsShadow = false
             n.constraints = [SCNBillboardConstraint()]
             c.course?.addChildNode(n)
@@ -223,9 +239,9 @@ struct Maquette3DRendu: NSViewRepresentable {
         case "panneau": m.diffuse.contents = Textures.panneau; m.roughness.contents = 0.25; m.metalness.contents = 0.2
         case "capteur": m.diffuse.contents = Textures.capteurPlan; m.roughness.contents = 0.18; m.metalness.contents = 0.15
         case "tubes": m.diffuse.contents = Textures.capteurTubes; m.roughness.contents = 0.2; m.metalness.contents = 0.2
-        case "photo": m.diffuse.contents = photo ?? couleur; m.lightingModel = .lambert
+        case "photo": m.diffuse.contents = photo.map(Textures.fondu) ?? couleur; m.lightingModel = .lambert; m.transparencyMode = .aOne; m.writesToDepthBuffer = false
         case "tuiles": repeter(Textures.tuiles); m.roughness.contents = 0.7
-        case "mur": m.diffuse.contents = NSColor(white: 0.965, alpha: 1); m.roughness.contents = 0.9
+        case "mur": m.diffuse.contents = NSColor(red: 0.95, green: 0.93, blue: 0.89, alpha: 1); m.roughness.contents = 0.9; m.lightingModel = .lambert
         case "cadre": m.diffuse.contents = NSColor(red: 0.78, green: 0.80, blue: 0.83, alpha: 1); m.roughness.contents = 0.35; m.metalness.contents = 0.9
         case "terrasse": repeter(Textures.gravier)
         case "enrobe": repeter(Textures.enrobe); m.roughness.contents = 0.95
@@ -233,7 +249,8 @@ struct Maquette3DRendu: NSViewRepresentable {
         case "vitre": m.diffuse.contents = NSColor(red: 0.30, green: 0.42, blue: 0.52, alpha: 1); m.roughness.contents = 0.08; m.metalness.contents = 0.4
         case "carrosserie": m.roughness.contents = 0.22; m.metalness.contents = 0.55
         case "acier": m.roughness.contents = 0.4; m.metalness.contents = 0.8
-        case "maquette": m.diffuse.contents = NSColor(white: 0.94, alpha: 1); m.roughness.contents = 0.95
+        case "maquette": m.diffuse.contents = NSColor(red: 0.84, green: 0.85, blue: 0.86, alpha: 1); m.roughness.contents = 0.95; m.lightingModel = .lambert
+        case "obstacle": m.diffuse.contents = NSColor(red: 0.78, green: 0.76, blue: 0.73, alpha: 1); m.lightingModel = .lambert
         case "arbre": m.roughness.contents = 0.95
         case "pneu": m.roughness.contents = 0.9
         default: break
@@ -366,6 +383,19 @@ enum Textures {
         c.setFillColor(cg(0.44, 0.60, 0.32)); c.fill(r)
         for k in 0..<300 { let x = Double((k * 23) % 64), y = Double((k * 41) % 64); let g = 0.52 + 0.002 * Double(k % 60); c.setFillColor(cg(0.36, g, 0.27, 0.7)); c.fill(CGRect(x: x, y: y, width: 1, height: 2)) }
     }
+    /// Photo du sol dont les bords se fondent dans le sol clair (pas de carré qui flotte).
+    static func fondu(_ img: NSImage) -> NSImage {
+        let n = 1024.0
+        return NSImage(size: NSSize(width: n, height: n), flipped: false) { r in
+            guard let c = NSGraphicsContext.current?.cgContext else { return false }
+            img.draw(in: r)
+            c.setBlendMode(.destinationIn)
+            let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [CGColor(gray: 0, alpha: 1), CGColor(gray: 0, alpha: 1), CGColor(gray: 0, alpha: 0)] as CFArray, locations: [0, 0.62, 1])!
+            c.drawRadialGradient(g, startCenter: CGPoint(x: n / 2, y: n / 2), startRadius: 0, endCenter: CGPoint(x: n / 2, y: n / 2), endRadius: n / 2, options: [])
+            return true
+        }
+    }
+
     /// Ciel en dégradé selon la hauteur du soleil.
     static func ciel(hauteur h: Double) -> NSImage {
         image(4, 256) { c, r in

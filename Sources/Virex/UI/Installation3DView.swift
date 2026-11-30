@@ -51,7 +51,7 @@ final class Vue3DModele: ObservableObject {
     var cacheScene: (String, Scene3DCache)?
 
     @Published var lacet = -35.0
-    @Published var tangage = 28.0
+    @Published var tangage = 40.0
     @Published var zoom = 1.0
     @Published var decalX = 0.0
     @Published var decalY = 0.0
@@ -68,7 +68,7 @@ final class Vue3DModele: ObservableObject {
     @Published var lectureEtat = ""
     @Published var lectureEnCours = false
     var minuterie: Timer?
-    func recentrer() { lacet = -35; tangage = 28; vueN += 1 }
+    func recentrer() { lacet = -35; tangage = 40; vueN += 1 }
     func vue(_ l: Double, _ t: Double = 28) { lacet = l; tangage = t; vueN += 1 }
 }
 
@@ -497,7 +497,7 @@ private func sceneLidar(_ r: ReliefLidar, photo: String?, emprise: [CGPoint] = [
         let z = r.h(i, j); return z > 1 ? z : r.hauteurBatiment
     }
     // Toit : un polygone net par pan, posé sur son plan
-    for pan in r.pans where pan.pente <= 70 && pan.surface >= 1 {
+    for pan in r.pans where pan.pente <= 60 && pan.surface >= 1.5 {
         guard let c = r.contours[pan.id], c.count >= 3 else { continue }
         f.append(Face(pts: c.map { v($0.x, $0.y, pan.a * $0.x + pan.b * $0.y + pan.c) }, couleur: pan.pente < 6 ? terrasse : toit, toiture: true))
     }
@@ -516,7 +516,8 @@ private func sceneLidar(_ r: ReliefLidar, photo: String?, emprise: [CGPoint] = [
         }
     }
     // Obstacles du toit : cheminées, édicules
-    for o in r.obstacles {
+    // Seuls les obstacles nets (≥ 0,5 m de haut, ≥ 0,25 m²), les 12 plus gros : un toit lisible
+    for o in r.obstacles.filter({ $0.haut - $0.bas >= 0.6 && 4 * $0.dx * $0.dy >= 0.25 }).sorted(by: { $0.dx * $0.dy > $1.dx * $1.dy }).prefix(12) {
         prisme([SIMD2(o.x - o.dx, o.y - o.dy), SIMD2(o.x + o.dx, o.y - o.dy), SIMD2(o.x + o.dx, o.y + o.dy), SIMD2(o.x - o.dx, o.y + o.dy)], bas: o.bas, haut: o.haut, dessus: obstacle, cote: obstacle)
     }
     // Alentours : bâtiments voisins en blocs blancs (BD TOPO si connue, sinon relief LiDAR), arbres en couronnes
@@ -526,16 +527,18 @@ private func sceneLidar(_ r: ReliefLidar, photo: String?, emprise: [CGPoint] = [
         prisme(vz.contour, bas: 0, haut: vz.haut, dessus: voisin, cote: voisin)
     }
     for a in r.arbres where !dansParking(a.x, a.y) {
-        let rc = a.r, zc = max(rc + 0.8, a.haut - rc), seg = 8
+        let rc = min(3.0, max(1.0, a.r)), zc = max(rc + 1.2, a.haut - rc), seg = 12
         let tr = 0.18
         prisme([SIMD2(a.x - tr, a.y - tr), SIMD2(a.x + tr, a.y - tr), SIMD2(a.x + tr, a.y + tr), SIMD2(a.x - tr, a.y + tr)], bas: 0, haut: zc, dessus: tronc, cote: tronc)
-        // Couronne : double pyramide à 8 pans, aplatie
-        let anneau = (0..<seg).map { k -> V3 in let t = Double(k) / Double(seg) * 2 * .pi; return v(a.x + rc * cos(t), a.y + rc * sin(t), zc) }
-        let sommet = v(a.x, a.y, a.haut), dessous = v(a.x, a.y, max(0.8, zc - rc * 0.7))
+        // Couronne arrondie : trois anneaux (bas, milieu, haut) entre un dessous et un sommet
+        func anneau(_ z: Double, _ rr: Double) -> [V3] { (0..<seg).map { k in let t = Double(k) / Double(seg) * 2 * .pi; return v(a.x + rr * cos(t), a.y + rr * sin(t), z) } }
+        let couches = [anneau(zc - rc * 0.55, rc * 0.8), anneau(zc, rc), anneau(zc + rc * 0.55, rc * 0.8)]
+        let dessous = v(a.x, a.y, zc - rc * 0.8), sommet = v(a.x, a.y, zc + rc * 0.85)
         for k in 0..<seg {
-            let p = anneau[k], q = anneau[(k + 1) % seg]
-            f.append(Face(pts: [p, q, sommet], couleur: feuillage))
-            f.append(Face(pts: [q, p, dessous], couleur: feuillage))
+            let k2 = (k + 1) % seg
+            f.append(Face(pts: [couches[0][k2], couches[0][k], dessous], couleur: feuillage))
+            for c in 0..<2 { f.append(Face(pts: [couches[c][k], couches[c][k2], couches[c + 1][k2], couches[c + 1][k]], couleur: feuillage)) }
+            f.append(Face(pts: [couches[2][k], couches[2][k2], sommet], couleur: feuillage))
         }
     }
     for m in r.modules where m.count == 4 {
@@ -787,12 +790,13 @@ struct Installation3DView: View {
     private func facesRendu(_ sc: Scene3D) -> [FaceRendu] {
         func cle(_ c: Coul) -> String { "\(Int(c.r))-\(Int(c.g))-\(Int(c.b))" }
         let matieres: [String: String] = ["176-92-70": "tuiles", "238-228-210": "mur", "170-170-165": "terrasse", "92-96-102": "enrobe",
-            "96-128-150": "vitre", "110-150-92": "arbre", "236-236-231": "maquette", "170-205-230": "vitre", "58-78-98": "vitre", "170-175-182": "acier", "25-25-28": "pneu", "150-190-120": "herbe",
+            "96-128-150": "vitre", "110-150-92": "arbre", "236-236-231": "maquette", "205-200-194": "obstacle", "170-205-230": "vitre", "58-78-98": "vitre", "170-175-182": "acier", "25-25-28": "pneu", "150-190-120": "herbe",
             "178-34-34": "carrosserie", "30-64-140": "carrosserie", "228-228-232": "carrosserie", "35-35-40": "carrosserie", "125-135-145": "carrosserie",
             "20-95-70": "carrosserie", "200-150-40": "carrosserie"]
         return sc.faces.map { f -> [FaceRendu] in
             let pts = f.pts.map { SIMD3($0.x, $0.y, $0.z) }
             var r = FaceRendu(pts: pts, matiere: matieres[cle(f.couleur)] ?? "", couleur: (f.couleur.r, f.couleur.g, f.couleur.b))
+            r.arete = ["mur", "tuiles", "terrasse", "maquette", "obstacle"].contains(r.matiere)
             if f.photo {
                 r.matiere = "photo"; let d = max(1, sc.photoDemi)
                 r.uv = f.pts.map { CGPoint(x: 0.5 + $0.x / (2 * d), y: 0.5 - $0.y / (2 * d)) }
