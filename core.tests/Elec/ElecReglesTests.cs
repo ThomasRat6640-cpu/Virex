@@ -54,8 +54,9 @@ public class ElecReglesTests
     {
         Piege("VX-PUI-001", x => x.circuits.Add(new() { repere = "Q8", usage = "pac", application = "PAC", pieces = "Extérieur", puissance = 3000, plaque = true, variateur = false, calibre = 16, section = 1.5, ddr = "ID2" }),
               x => x.circuits.Add(new() { repere = "Q8", usage = "pac", application = "PAC", pieces = "Extérieur", puissance = 3000, calibre = 16, section = 1.5, ddr = "ID2" }));
-        Piege("VX-PUI-001", null, x => Q(x, "Q7").puissance = null);
-        var x = Base(); Q(x, "Q7").puissance = null;
+        Circuit Pompe(double? p) => new() { repere = "Q8", usage = "moteur", application = "Pompe", pieces = "Garage", puissance = p, calibre = 10, section = 1.5, ddr = "ID1" };
+        Piege("VX-PUI-001", x => { Q(x, "Q7").puissance = null; x.circuits.Add(Pompe(800)); }, x => x.circuits.Add(Pompe(null)));   // chauffe-eau : ligne fixe du 10-1F, puissance non exigée
+        var x = Base(); x.circuits.Add(Pompe(null));
         Assert.True(V(x).Single(c => c.Regle == "VX-PUI-001").ACalculer);
     }
 

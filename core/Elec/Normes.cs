@@ -32,6 +32,34 @@ public static class Normes
     public static readonly (double p, double s, double i)[] convecteurs = [(3500, 1.5, 16), (4500, 2.5, 20), (5750, 4, 25), (7250, 6, 32)];
     public static readonly (double p, double s, double i)[] plancher = [(1700, 1.5, 16), (3400, 2.5, 25), (4200, 4, 32), (5400, 6, 40), (7500, 10, 50)];
 
+    /// Usages dont le tableau 10-1F fixe la protection sans regarder la puissance (la puissance n'est donc pas exigée).
+    public static bool ligneFixe(string usage) => usage is "eclairage" or "prises" or "volets" or "vmc" or "plaque" || specialises.Contains(usage);
+
+    /// Calibres normalisés pris pour la ligne « autres circuits ».
+    static readonly double[] calibresAutres = [10, 16, 20, 25, 32];
+
+    /// Protection et section d'un départ de logement, d'après le tableau 10-1F seulement.
+    /// Rend un motif (et calibre = section = 0) quand le départ est « à calculer » : puissance absente, plaque signalétique absente, hors tableau.
+    public static (double calibre, double section, string? aCalculer) dimensionner(string usage, bool tri, double? puissance, double ib, bool plaque)
+    {
+        if (usage is "eclairage" or "volets") return (16, 1.5, null);
+        if (usage == "vmc") return (2, 1.5, null);
+        if (usage == "prises") return (20, 2.5, null);
+        if (usage == "plaque") return tri ? (20, 2.5, null) : (32, 6, null);
+        if (specialises.Contains(usage)) return (20, 2.5, null);
+        if (puissance is not > 0) return (0, 0, "puissance non donnée");
+        if (plaqueSignaletique.Contains(usage) && !plaque) return (0, 0, "puissance de la plaque signalétique non donnée");
+        if (usage is "convecteur" or "chauffage" or "plancher")
+        {
+            var l = (usage == "plancher" ? plancher : convecteurs).FirstOrDefault(z => puissance <= z.p + 1e-9);
+            return l == default ? (0, 0, "au-delà du tableau 10-1F") : (l.i, l.s, null);
+        }
+        // Borne : courant assigné 16 ou 32 A ; les puissances nominales (3,7 / 7,4 / 11 / 22 kW) donnent 16,1 ou 32,2 A, d'où la tolérance d'un demi-ampère
+        if (usage == "irve") return ib <= 16.5 ? (20, 2.5, null) : ib <= 32.5 ? (40, 10, null) : (0, 0, "au-delà du tableau 10-1F");
+        double c = calibresAutres.FirstOrDefault(x => x >= ib - 1e-9);
+        return c == 0 ? (0, 0, "au-delà du tableau 10-1F") : (c, sectionAutres(c)!.Value, null);
+    }
+
     /// Usage du vérificateur pour un type de circuit de l'unifilaire (Elec.types).
     public static string usageDe(string typeElec) => typeElec switch
     {

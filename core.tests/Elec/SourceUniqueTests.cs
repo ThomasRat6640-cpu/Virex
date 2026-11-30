@@ -11,7 +11,7 @@ public class SourceUniqueTests
     {
         var (t, _) = Elec.generer("Tableau mono 9 kVA, éclairage, 4 prises");
         var r = Elec.compute(t);
-        Assert.Contains(r.constats, c => c.Regle == "VX-DDR-001");                       // un seul différentiel : 2 au moins
+        Assert.Contains(r.constats, c => c.Regle == "VX-SCH-001" && c.Message.Contains("pièces"));   // pièces non dites
         Assert.Contains(Elec.note(t).tables, x => x.title == "Vérification des règles");
         Assert.NotNull(Elec.resultsJson(r)["constats"]);
     }

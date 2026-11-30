@@ -159,7 +159,7 @@ public static class Verificateur
             bool plaqueSig = Normes.plaqueSignaletique.Contains(c.usage);
             if (c.puissance is not > 0 && x.releve && c.usage is "convecteur" or "chauffage" or "plancher")
             { I("VX-SEC-005", r, $"{Nom(c)} : puissance non relevée, section du chauffage non vérifiée."); continue; }
-            if (c.puissance is not > 0 && !x.releve && c.usage is not ("eclairage" or "prises" or "volets" or "vmc"))
+            if (c.puissance is not > 0 && !x.releve && !Normes.ligneFixe(c.usage))
             { C("VX-PUI-001", r, $"{Nom(c)} : puissance non donnée, départ à calculer.", true); continue; }
             if (plaqueSig && !c.plaque && !x.releve) { C("VX-PUI-001", r, $"{Nom(c)} : puissance de la plaque signalétique non donnée, départ à calculer.", true); continue; }
             if (c.calibre <= 0 || c.section <= 0) continue;   // le contenu du schéma (VX-SCH-001) le signale
