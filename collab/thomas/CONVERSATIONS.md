@@ -290,3 +290,15 @@ Résumé des séances, du plus ancien au plus récent.
 - `Ia.froidSansIa` : une demande de froid écrite se dessine sans l'IA (les briques la lisent) ; test sur les 15 fiches.
 - CLAUDE.md : section « Froid : règles, états et vérificateur », 479 tests ; TABLEAU ; annonce `collab/annonces/2026-11-20-froid.md` pour Windows.
 - 479 tests réussis, selftest 0 échec.
+
+### 30/11/2026 — Schémas électriques fiables (branche thomas/elec-regles)
+- Audit des schémas électriques (`collab/thomas/AUDIT-ELEC.md`) puis recherche normative (`docs/elec/nf-c-15-100-regles-virex.md`, série août 2024).
+- Décisions de Thomas : logement seul ; gravité selon la certitude (confirmé = erreur, probable = avertissement, non confirmé = contrôle impossible) ;
+  aucune valeur par défaut (puissance, plaque signalétique, hors tableau 10-1F : « à calculer ») ; pas de seuil en m² pour les différentiels.
+- `core/Elec/` : 26 règles VX sourcées (`Regles.cs`), vérificateur à 3 niveaux, valeurs de la norme en un seul endroit (`Normes.cs`), adaptateurs :
+  unifilaire, tableau réalisé, câblage et calculateur « Tableau électrique » passent par les mêmes règles.
+- Audit corrigé : A1-A7, B1-B9 (chacun son test), C1-C3 par l'arbre d'amont et la mise en page du cœur (`Plan.cs`, folios A3, cartouche, terre, AGCP, parafoudre).
+- Export AutoCAD : écrivain DXF commun (`core/Dxf.cs`, DXF des P&ID inchangé à l'octet), `DxfElec.cs` (blocs ELEC_*, valeurs en attributs, calques ELEC-*).
+- Références : `core.tests/reference/elec/` (T3, maison borne + PAC, tableau réalisé à erreurs) ; `tools/elec/verifier_dxf.py` relit les DXF avec ezdxf : OK.
+- Windows et Mac dessinent le plan du cœur et exportent le DXF des 3 vues. Mac compilé, selftest 0 échec, images vérifiées ; Windows non compilé (Ethan).
+- 534 tests réussis. Référence `elec.tableau` régénérée par le cœur (champ surface retiré) : à confirmer depuis l'app Mac (`Virex --reference`).

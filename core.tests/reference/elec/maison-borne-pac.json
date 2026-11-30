@@ -1,0 +1,2168 @@
+{
+  "plan": {
+    "titre": "SCHÉMA UNIFILAIRE DE TABLEAU",
+    "vue": "Unifilaire",
+    "objet": "Maison avec borne et PAC",
+    "alertes": [],
+    "symboles": {
+      "Arrivee": [
+        {
+          "type": "line",
+          "p": [
+            0,
+            5,
+            0,
+            -3
+          ],
+          "r": 0
+        },
+        {
+          "type": "solid",
+          "p": [
+            -1.3,
+            -2,
+            1.3,
+            -2,
+            0,
+            -5
+          ],
+          "r": 0
+        }
+      ],
+      "Agcp": [
+        {
+          "type": "line",
+          "p": [
+            0,
+            5,
+            0,
+            2.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -2.5,
+            -2.5,
+            2
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -2.5,
+            0,
+            -5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            -1,
+            1.5,
+            1,
+            3.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            -1,
+            3.5,
+            1,
+            1.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "circle",
+          "p": [
+            0,
+            -3.6
+          ],
+          "r": 1.1
+        },
+        {
+          "type": "dash",
+          "p": [
+            -1.1,
+            -3.6,
+            -3.6,
+            -3.6,
+            -3.6,
+            -3.6,
+            -3.6,
+            0,
+            -3.6,
+            0,
+            -1.3,
+            0
+          ],
+          "r": 0
+        }
+      ],
+      "Differentiel": [
+        {
+          "type": "line",
+          "p": [
+            0,
+            5,
+            0,
+            2.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -2.5,
+            -2.5,
+            2
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -2.5,
+            0,
+            -5
+          ],
+          "r": 0
+        },
+        {
+          "type": "circle",
+          "p": [
+            0,
+            -3.6
+          ],
+          "r": 1.1
+        },
+        {
+          "type": "dash",
+          "p": [
+            -1.1,
+            -3.6,
+            -3.6,
+            -3.6,
+            -3.6,
+            -3.6,
+            -3.6,
+            0,
+            -3.6,
+            0,
+            -1.3,
+            0
+          ],
+          "r": 0
+        }
+      ],
+      "Disjoncteur": [
+        {
+          "type": "line",
+          "p": [
+            0,
+            5,
+            0,
+            2.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -2.5,
+            -2.5,
+            2
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -2.5,
+            0,
+            -5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            -1,
+            1.5,
+            1,
+            3.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            -1,
+            3.5,
+            1,
+            1.5
+          ],
+          "r": 0
+        }
+      ],
+      "DisjDiff": [
+        {
+          "type": "line",
+          "p": [
+            0,
+            5,
+            0,
+            2.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -2.5,
+            -2.5,
+            2
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -2.5,
+            0,
+            -5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            -1,
+            1.5,
+            1,
+            3.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            -1,
+            3.5,
+            1,
+            1.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "circle",
+          "p": [
+            0,
+            -3.6
+          ],
+          "r": 1.1
+        },
+        {
+          "type": "dash",
+          "p": [
+            -1.1,
+            -3.6,
+            -3.6,
+            -3.6,
+            -3.6,
+            -3.6,
+            -3.6,
+            0,
+            -3.6,
+            0,
+            -1.3,
+            0
+          ],
+          "r": 0
+        }
+      ],
+      "Interrupteur": [
+        {
+          "type": "line",
+          "p": [
+            0,
+            5,
+            0,
+            2.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -2.5,
+            -2.5,
+            2
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -2.5,
+            0,
+            -5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            -1,
+            2.5,
+            1,
+            2.5
+          ],
+          "r": 0
+        }
+      ],
+      "Parafoudre": [
+        {
+          "type": "line",
+          "p": [
+            0,
+            5,
+            0,
+            3
+          ],
+          "r": 0
+        },
+        {
+          "type": "rect",
+          "p": [
+            -1.5,
+            -3,
+            3,
+            6
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            2,
+            0,
+            -1.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "solid",
+          "p": [
+            -0.8,
+            -0.8,
+            0.8,
+            -0.8,
+            0,
+            -2
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -3,
+            0,
+            -5
+          ],
+          "r": 0
+        }
+      ],
+      "Terre": [
+        {
+          "type": "line",
+          "p": [
+            0,
+            5,
+            0,
+            0
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            -2.5,
+            0,
+            2.5,
+            0
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            -1.6,
+            -1,
+            1.6,
+            -1
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            -0.7,
+            -2,
+            0.7,
+            -2
+          ],
+          "r": 0
+        }
+      ],
+      "Depart": [
+        {
+          "type": "line",
+          "p": [
+            0,
+            5,
+            0,
+            0
+          ],
+          "r": 0
+        },
+        {
+          "type": "solid",
+          "p": [
+            -1,
+            1,
+            1,
+            1,
+            0,
+            -1
+          ],
+          "r": 0
+        }
+      ],
+      "Borne": [
+        {
+          "type": "line",
+          "p": [
+            0,
+            5,
+            0,
+            3.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "rect",
+          "p": [
+            -3,
+            -3.5,
+            6,
+            7
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            -1.8,
+            1.5,
+            0,
+            -1.5
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -1.5,
+            1.8,
+            1.5
+          ],
+          "r": 0
+        }
+      ],
+      "Boite": [
+        {
+          "type": "line",
+          "p": [
+            0,
+            5,
+            0,
+            3
+          ],
+          "r": 0
+        },
+        {
+          "type": "rect",
+          "p": [
+            -3,
+            -3,
+            6,
+            6
+          ],
+          "r": 0
+        },
+        {
+          "type": "line",
+          "p": [
+            0,
+            -3,
+            0,
+            -5
+          ],
+          "r": 0
+        }
+      ],
+      "Appareil": [
+        {
+          "type": "rect",
+          "p": [
+            -6,
+            -4,
+            12,
+            8
+          ],
+          "r": 0
+        }
+      ]
+    },
+    "folios": [
+      {
+        "numero": 1,
+        "total": 1,
+        "largeur": 420,
+        "hauteur": 297,
+        "traits": [
+          {
+            "x1": 34,
+            "y1": 277,
+            "x2": 34,
+            "y2": 271,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 34,
+            "y1": 261,
+            "x2": 34,
+            "y2": 250,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 20,
+            "y1": 235,
+            "x2": 20,
+            "y2": 246,
+            "calque": "ELEC-TERRE",
+            "pointille": true,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 20,
+            "y1": 246,
+            "x2": 32,
+            "y2": 246,
+            "calque": "ELEC-TERRE",
+            "pointille": true,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 34,
+            "y1": 250,
+            "x2": 186,
+            "y2": 250,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.7
+          },
+          {
+            "x1": 52,
+            "y1": 250,
+            "x2": 52,
+            "y2": 243,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 52,
+            "y1": 233,
+            "x2": 52,
+            "y2": 203,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 66,
+            "y1": 250,
+            "x2": 66,
+            "y2": 243,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 66,
+            "y1": 233,
+            "x2": 66,
+            "y2": 226,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 66,
+            "y1": 226,
+            "x2": 86,
+            "y2": 226,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.7
+          },
+          {
+            "x1": 66,
+            "y1": 226,
+            "x2": 66,
+            "y2": 219,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 66,
+            "y1": 209,
+            "x2": 66,
+            "y2": 203,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 76,
+            "y1": 226,
+            "x2": 76,
+            "y2": 219,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 76,
+            "y1": 209,
+            "x2": 76,
+            "y2": 203,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 86,
+            "y1": 226,
+            "x2": 86,
+            "y2": 219,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 86,
+            "y1": 209,
+            "x2": 86,
+            "y2": 203,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 104,
+            "y1": 250,
+            "x2": 104,
+            "y2": 243,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 104,
+            "y1": 233,
+            "x2": 104,
+            "y2": 226,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 104,
+            "y1": 226,
+            "x2": 134,
+            "y2": 226,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.7
+          },
+          {
+            "x1": 104,
+            "y1": 226,
+            "x2": 104,
+            "y2": 219,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 104,
+            "y1": 209,
+            "x2": 104,
+            "y2": 203,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 114,
+            "y1": 226,
+            "x2": 114,
+            "y2": 219,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 114,
+            "y1": 209,
+            "x2": 114,
+            "y2": 203,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 124,
+            "y1": 226,
+            "x2": 124,
+            "y2": 219,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 124,
+            "y1": 209,
+            "x2": 124,
+            "y2": 203,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 134,
+            "y1": 226,
+            "x2": 134,
+            "y2": 219,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 134,
+            "y1": 209,
+            "x2": 134,
+            "y2": 203,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 148,
+            "y1": 250,
+            "x2": 148,
+            "y2": 243,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 148,
+            "y1": 233,
+            "x2": 148,
+            "y2": 226,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 148,
+            "y1": 226,
+            "x2": 148,
+            "y2": 226,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.7
+          },
+          {
+            "x1": 148,
+            "y1": 226,
+            "x2": 148,
+            "y2": 219,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 148,
+            "y1": 209,
+            "x2": 148,
+            "y2": 203,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 186,
+            "y1": 250,
+            "x2": 186,
+            "y2": 243,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 186,
+            "y1": 233,
+            "x2": 186,
+            "y2": 226,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 186,
+            "y1": 226,
+            "x2": 186,
+            "y2": 226,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.7
+          },
+          {
+            "x1": 186,
+            "y1": 226,
+            "x2": 186,
+            "y2": 219,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 186,
+            "y1": 209,
+            "x2": 186,
+            "y2": 203,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 10,
+            "y1": 10,
+            "x2": 410,
+            "y2": 10,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 410,
+            "y1": 10,
+            "x2": 410,
+            "y2": 287,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 410,
+            "y1": 287,
+            "x2": 10,
+            "y2": 287,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 10,
+            "y1": 287,
+            "x2": 10,
+            "y2": 10,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 10,
+            "y1": 54,
+            "x2": 410,
+            "y2": 54,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 230,
+            "y1": 10,
+            "x2": 230,
+            "y2": 54,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 230,
+            "y1": 43,
+            "x2": 410,
+            "y2": 43,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 230,
+            "y1": 28,
+            "x2": 410,
+            "y2": 28,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 230,
+            "y1": 19,
+            "x2": 275,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 275,
+            "y1": 19,
+            "x2": 275,
+            "y2": 28,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 275,
+            "y1": 28,
+            "x2": 230,
+            "y2": 28,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 230,
+            "y1": 28,
+            "x2": 230,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 275,
+            "y1": 19,
+            "x2": 320,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 320,
+            "y1": 19,
+            "x2": 320,
+            "y2": 28,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 320,
+            "y1": 28,
+            "x2": 275,
+            "y2": 28,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 275,
+            "y1": 28,
+            "x2": 275,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 320,
+            "y1": 19,
+            "x2": 365,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 365,
+            "y1": 19,
+            "x2": 365,
+            "y2": 28,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 365,
+            "y1": 28,
+            "x2": 320,
+            "y2": 28,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 320,
+            "y1": 28,
+            "x2": 320,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 365,
+            "y1": 19,
+            "x2": 410,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 410,
+            "y1": 19,
+            "x2": 410,
+            "y2": 28,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 410,
+            "y1": 28,
+            "x2": 365,
+            "y2": 28,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 365,
+            "y1": 28,
+            "x2": 365,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 230,
+            "y1": 10,
+            "x2": 275,
+            "y2": 10,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 275,
+            "y1": 10,
+            "x2": 275,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 275,
+            "y1": 19,
+            "x2": 230,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 230,
+            "y1": 19,
+            "x2": 230,
+            "y2": 10,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 275,
+            "y1": 10,
+            "x2": 320,
+            "y2": 10,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 320,
+            "y1": 10,
+            "x2": 320,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 320,
+            "y1": 19,
+            "x2": 275,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 275,
+            "y1": 19,
+            "x2": 275,
+            "y2": 10,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 320,
+            "y1": 10,
+            "x2": 365,
+            "y2": 10,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 365,
+            "y1": 10,
+            "x2": 365,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 365,
+            "y1": 19,
+            "x2": 320,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 320,
+            "y1": 19,
+            "x2": 320,
+            "y2": 10,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 365,
+            "y1": 10,
+            "x2": 410,
+            "y2": 10,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 410,
+            "y1": 10,
+            "x2": 410,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 410,
+            "y1": 19,
+            "x2": 365,
+            "y2": 19,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 365,
+            "y1": 19,
+            "x2": 365,
+            "y2": 10,
+            "calque": "ELEC-CARTOUCHE",
+            "pointille": false,
+            "epaisseur": 0.35
+          }
+        ],
+        "textes": [
+          {
+            "t": "SCHÉMA UNIFILAIRE DE TABLEAU",
+            "x": 320,
+            "y": 46,
+            "h": 3.5,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 1,
+            "angle": 0,
+            "gras": true
+          },
+          {
+            "t": "Objet",
+            "x": 231.2,
+            "y": 39.6,
+            "h": 1.3,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Maison avec borne et PAC",
+            "x": 320,
+            "y": 32.5,
+            "h": 3,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 1,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Installation",
+            "x": 231.2,
+            "y": 25.6,
+            "h": 1.3,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Logement, basse tensi…",
+            "x": 231.2,
+            "y": 20.6,
+            "h": 2.2,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Vue",
+            "x": 276.2,
+            "y": 25.6,
+            "h": 1.3,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Unifilaire",
+            "x": 276.2,
+            "y": 20.6,
+            "h": 2.2,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Format",
+            "x": 321.2,
+            "y": 25.6,
+            "h": 1.3,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "A3",
+            "x": 321.2,
+            "y": 20.6,
+            "h": 2.2,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Échelle",
+            "x": 366.2,
+            "y": 25.6,
+            "h": 1.3,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Sans (schéma)",
+            "x": 366.2,
+            "y": 20.6,
+            "h": 2.2,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Date",
+            "x": 231.2,
+            "y": 16.6,
+            "h": 1.3,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "30/11/2026",
+            "x": 231.2,
+            "y": 11.6,
+            "h": 2.2,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Dessiné avec",
+            "x": 276.2,
+            "y": 16.6,
+            "h": 1.3,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Virex",
+            "x": 276.2,
+            "y": 11.6,
+            "h": 2.2,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "N° de plan",
+            "x": 321.2,
+            "y": 16.6,
+            "h": 1.3,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "ELEC-01",
+            "x": 321.2,
+            "y": 11.6,
+            "h": 2.2,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Indice / Folio",
+            "x": 366.2,
+            "y": 16.6,
+            "h": 1.3,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "A - 1/1",
+            "x": 366.2,
+            "y": 11.6,
+            "h": 2.2,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          },
+          {
+            "t": "Schéma de principe proposé, à valider par un électricien qualifié avant exécution.",
+            "x": 14,
+            "y": 13,
+            "h": 1.6,
+            "calque": "ELEC-CARTOUCHE",
+            "align": 0,
+            "angle": 0,
+            "gras": false
+          }
+        ],
+        "objets": [
+          {
+            "symbole": "Arrivee",
+            "x": 34,
+            "y": 282,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "RESEAU": "Réseau 230/400 V"
+            },
+            "etiquettes": [
+              {
+                "texte": "Réseau 230/400 V",
+                "dx": 3,
+                "dy": 1,
+                "h": 2,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Agcp",
+            "x": 34,
+            "y": 266,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "AGCP",
+              "CALIBRE": "60 A",
+              "SENSIBILITE": "500 mA",
+              "TYPE": "S",
+              "ABONNEMENT": "12 kVA",
+              "TEXTE": "60 A · 500 mA type S · monophasé 230 V · abonnement 12 kVA"
+            },
+            "etiquettes": [
+              {
+                "texte": "AGCP",
+                "dx": 4,
+                "dy": 1.5,
+                "h": 2.2,
+                "align": 0,
+                "angle": 0,
+                "gras": true
+              },
+              {
+                "texte": "60 A · 500 mA type S · monophasé 230 V · abonnement 12 kVA",
+                "dx": 4,
+                "dy": -2,
+                "h": 1.8,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Terre",
+            "x": 20,
+            "y": 230,
+            "calque": "ELEC-TERRE",
+            "attributs": {
+              "REPERE": "PE",
+              "TEXTE": "Prise de terre, barrette principale"
+            },
+            "etiquettes": [
+              {
+                "texte": "Prise de terre, barrette principale",
+                "dx": -3,
+                "dy": -6,
+                "h": 1.6,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Parafoudre",
+            "x": 52,
+            "y": 238,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "F1",
+              "TYPE": "Type 2",
+              "CIRCUIT": "Parafoudre"
+            },
+            "etiquettes": []
+          },
+          {
+            "symbole": "Terre",
+            "x": 52,
+            "y": 198,
+            "calque": "ELEC-TERRE",
+            "attributs": {
+              "REPERE": "F1",
+              "CIRCUIT": "Parafoudre type 2"
+            },
+            "etiquettes": [
+              {
+                "texte": "Parafoudre type 2",
+                "dx": -0.8,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": true
+              }
+            ]
+          },
+          {
+            "symbole": "Differentiel",
+            "x": 66,
+            "y": 238,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "ID1",
+              "CALIBRE": "40 A",
+              "SENSIBILITE": "30 mA",
+              "TYPE": "AC",
+              "POLES": "2P",
+              "TEXTE": "30 mA · type AC · 2P"
+            },
+            "etiquettes": [
+              {
+                "texte": "ID1",
+                "dx": 4,
+                "dy": 1.5,
+                "h": 2.2,
+                "align": 0,
+                "angle": 0,
+                "gras": true
+              },
+              {
+                "texte": "40 A",
+                "dx": 9.808,
+                "dy": 1.5,
+                "h": 2.2,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              },
+              {
+                "texte": "30 mA · type AC · 2P",
+                "dx": 4,
+                "dy": -2,
+                "h": 1.8,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Disjoncteur",
+            "x": 66,
+            "y": 214,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q1",
+              "CALIBRE": "16 A",
+              "COURBE": "C"
+            },
+            "etiquettes": []
+          },
+          {
+            "symbole": "Depart",
+            "x": 66,
+            "y": 198,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q1",
+              "CIRCUIT": "Éclairage 1",
+              "PIECES": "Séjour",
+              "SECTION": "1,5 mm²",
+              "CABLE": "3G1,5",
+              "DETAIL": "16 A C · 3G1,5 mm²",
+              "LIBELLE": "Q1  Éclairage 1 — Séjour"
+            },
+            "etiquettes": [
+              {
+                "texte": "Q1  Éclairage 1 — Séjour",
+                "dx": -0.8,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": true
+              },
+              {
+                "texte": "16 A C · 3G1,5 mm²",
+                "dx": 2.5999999999999996,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Disjoncteur",
+            "x": 76,
+            "y": 214,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q2",
+              "CALIBRE": "20 A",
+              "COURBE": "C"
+            },
+            "etiquettes": []
+          },
+          {
+            "symbole": "Depart",
+            "x": 76,
+            "y": 198,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q2",
+              "CIRCUIT": "Prises de courant 1",
+              "PIECES": "Séjour",
+              "SECTION": "2,5 mm²",
+              "CABLE": "3G2,5",
+              "DETAIL": "20 A C · 3G2,5 mm²",
+              "LIBELLE": "Q2  Prises de courant 1 — Séjour"
+            },
+            "etiquettes": [
+              {
+                "texte": "Q2  Prises de courant 1 — Séjour",
+                "dx": -0.8,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": true
+              },
+              {
+                "texte": "20 A C · 3G2,5 mm²",
+                "dx": 2.5999999999999996,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Disjoncteur",
+            "x": 86,
+            "y": 214,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q3",
+              "CALIBRE": "20 A",
+              "COURBE": "C"
+            },
+            "etiquettes": []
+          },
+          {
+            "symbole": "Depart",
+            "x": 86,
+            "y": 198,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q3",
+              "CIRCUIT": "Chauffe-eau électrique",
+              "PIECES": "Cellier",
+              "SECTION": "2,5 mm²",
+              "CABLE": "3G2,5",
+              "DETAIL": "20 A C · 3G2,5 mm²",
+              "LIBELLE": "Q3  Chauffe-eau électrique — Cellier"
+            },
+            "etiquettes": [
+              {
+                "texte": "Q3  Chauffe-eau électrique — Cellier",
+                "dx": -0.8,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": true
+              },
+              {
+                "texte": "20 A C · 3G2,5 mm²",
+                "dx": 2.5999999999999996,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Differentiel",
+            "x": 104,
+            "y": 238,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "ID2",
+              "CALIBRE": "63 A",
+              "SENSIBILITE": "30 mA",
+              "TYPE": "A",
+              "POLES": "2P",
+              "TEXTE": "30 mA · type A · 2P"
+            },
+            "etiquettes": [
+              {
+                "texte": "ID2",
+                "dx": 4,
+                "dy": 1.5,
+                "h": 2.2,
+                "align": 0,
+                "angle": 0,
+                "gras": true
+              },
+              {
+                "texte": "63 A",
+                "dx": 9.808,
+                "dy": 1.5,
+                "h": 2.2,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              },
+              {
+                "texte": "30 mA · type A · 2P",
+                "dx": 4,
+                "dy": -2,
+                "h": 1.8,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Disjoncteur",
+            "x": 104,
+            "y": 214,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q4",
+              "CALIBRE": "16 A",
+              "COURBE": "C"
+            },
+            "etiquettes": []
+          },
+          {
+            "symbole": "Depart",
+            "x": 104,
+            "y": 198,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q4",
+              "CIRCUIT": "Éclairage 2",
+              "PIECES": "Chambres",
+              "SECTION": "1,5 mm²",
+              "CABLE": "3G1,5",
+              "DETAIL": "16 A C · 3G1,5 mm²",
+              "LIBELLE": "Q4  Éclairage 2 — Chambres"
+            },
+            "etiquettes": [
+              {
+                "texte": "Q4  Éclairage 2 — Chambres",
+                "dx": -0.8,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": true
+              },
+              {
+                "texte": "16 A C · 3G1,5 mm²",
+                "dx": 2.5999999999999996,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Disjoncteur",
+            "x": 114,
+            "y": 214,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q5",
+              "CALIBRE": "20 A",
+              "COURBE": "C"
+            },
+            "etiquettes": []
+          },
+          {
+            "symbole": "Depart",
+            "x": 114,
+            "y": 198,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q5",
+              "CIRCUIT": "Prises de courant 2",
+              "PIECES": "Chambres",
+              "SECTION": "2,5 mm²",
+              "CABLE": "3G2,5",
+              "DETAIL": "20 A C · 3G2,5 mm²",
+              "LIBELLE": "Q5  Prises de courant 2 — Chambres"
+            },
+            "etiquettes": [
+              {
+                "texte": "Q5  Prises de courant 2 — Chambres",
+                "dx": -0.8,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": true
+              },
+              {
+                "texte": "20 A C · 3G2,5 mm²",
+                "dx": 2.5999999999999996,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Disjoncteur",
+            "x": 124,
+            "y": 214,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q6",
+              "CALIBRE": "32 A",
+              "COURBE": "C"
+            },
+            "etiquettes": []
+          },
+          {
+            "symbole": "Depart",
+            "x": 124,
+            "y": 198,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q6",
+              "CIRCUIT": "Plaque de cuisson",
+              "PIECES": "Cuisine",
+              "SECTION": "6 mm²",
+              "CABLE": "3G6",
+              "DETAIL": "32 A C · 3G6 mm²",
+              "LIBELLE": "Q6  Plaque de cuisson — Cuisine"
+            },
+            "etiquettes": [
+              {
+                "texte": "Q6  Plaque de cuisson — Cuisine",
+                "dx": -0.8,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": true
+              },
+              {
+                "texte": "32 A C · 3G6 mm²",
+                "dx": 2.5999999999999996,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Disjoncteur",
+            "x": 134,
+            "y": 214,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q7",
+              "CALIBRE": "20 A",
+              "COURBE": "C"
+            },
+            "etiquettes": []
+          },
+          {
+            "symbole": "Depart",
+            "x": 134,
+            "y": 198,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q7",
+              "CIRCUIT": "Lave-linge",
+              "PIECES": "Cellier",
+              "SECTION": "2,5 mm²",
+              "CABLE": "3G2,5",
+              "DETAIL": "20 A C · 3G2,5 mm²",
+              "LIBELLE": "Q7  Lave-linge — Cellier"
+            },
+            "etiquettes": [
+              {
+                "texte": "Q7  Lave-linge — Cellier",
+                "dx": -0.8,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": true
+              },
+              {
+                "texte": "20 A C · 3G2,5 mm²",
+                "dx": 2.5999999999999996,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Differentiel",
+            "x": 148,
+            "y": 238,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "ID3",
+              "CALIBRE": "25 A",
+              "SENSIBILITE": "30 mA",
+              "TYPE": "F",
+              "POLES": "2P",
+              "TEXTE": "30 mA · type F · 2P"
+            },
+            "etiquettes": [
+              {
+                "texte": "ID3",
+                "dx": 4,
+                "dy": 1.5,
+                "h": 2.2,
+                "align": 0,
+                "angle": 0,
+                "gras": true
+              },
+              {
+                "texte": "25 A",
+                "dx": 9.808,
+                "dy": 1.5,
+                "h": 2.2,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              },
+              {
+                "texte": "30 mA · type F · 2P",
+                "dx": 4,
+                "dy": -2,
+                "h": 1.8,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Disjoncteur",
+            "x": 148,
+            "y": 214,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q8",
+              "CALIBRE": "20 A",
+              "COURBE": "C"
+            },
+            "etiquettes": []
+          },
+          {
+            "symbole": "Depart",
+            "x": 148,
+            "y": 198,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q8",
+              "CIRCUIT": "Pompe à chaleur",
+              "PIECES": "Extérieur",
+              "SECTION": "2,5 mm²",
+              "CABLE": "3G2,5",
+              "DETAIL": "20 A C · 3G2,5 mm²",
+              "LIBELLE": "Q8  Pompe à chaleur — Extérieur"
+            },
+            "etiquettes": [
+              {
+                "texte": "Q8  Pompe à chaleur — Extérieur",
+                "dx": -0.8,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": true
+              },
+              {
+                "texte": "20 A C · 3G2,5 mm²",
+                "dx": 2.5999999999999996,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Differentiel",
+            "x": 186,
+            "y": 238,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "ID4",
+              "CALIBRE": "40 A",
+              "SENSIBILITE": "30 mA",
+              "TYPE": "A",
+              "POLES": "2P",
+              "TEXTE": "30 mA · type A · 2P"
+            },
+            "etiquettes": [
+              {
+                "texte": "ID4",
+                "dx": 4,
+                "dy": 1.5,
+                "h": 2.2,
+                "align": 0,
+                "angle": 0,
+                "gras": true
+              },
+              {
+                "texte": "40 A",
+                "dx": 9.808,
+                "dy": 1.5,
+                "h": 2.2,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              },
+              {
+                "texte": "30 mA · type A · 2P",
+                "dx": 4,
+                "dy": -2,
+                "h": 1.8,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Disjoncteur",
+            "x": 186,
+            "y": 214,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q9",
+              "CALIBRE": "40 A",
+              "COURBE": "C"
+            },
+            "etiquettes": []
+          },
+          {
+            "symbole": "Borne",
+            "x": 186,
+            "y": 198,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q9",
+              "CIRCUIT": "Borne de recharge VE",
+              "PIECES": "Garage",
+              "SECTION": "10 mm²",
+              "CABLE": "3G10",
+              "DETAIL": "40 A C · 3G10 mm²",
+              "MODE": "Mode 3 : RDC-DD 6 mA à vérifier",
+              "LIBELLE": "Q9  Borne de recharge VE — Garage"
+            },
+            "etiquettes": [
+              {
+                "texte": "Q9  Borne de recharge VE — Garage",
+                "dx": -0.8,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": true
+              },
+              {
+                "texte": "40 A C · 3G10 mm²",
+                "dx": 2.5999999999999996,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "constats": [
+    {
+      "regle": "VX-IRVE-002",
+      "gravite": "ControleImpossible",
+      "repere": "Q9",
+      "message": "Q9 Borne de recharge VE en mode 3 sous ID4 de type A : dispositif 6 mA continu (RDC-DD) non dit, à vérifier sur la notice de la borne.",
+      "aCalculer": false
+    }
+  ]
+}

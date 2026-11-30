@@ -255,7 +255,9 @@ sealed class TableauReelView : UserControl
         etiquettes.Click += async (_, _) => await EtiquettesPdf();
         var note = new Button { Content = "Note PDF" };
         note.Click += async (_, _) => await NotePdf_();
-        foreach (var b in new[] { schema, etiquettes, note }) boutons.Children.Add(b);
+        var dxf = new Button { Content = "Plan AutoCAD (DXF)" };
+        dxf.Click += async (_, _) => await PlanDraw.Dxf(fenetre, tableau.name, Virex.Core.Electrique.Plan.tableauRealise(tableau, Tableau.compute(tableau)), sortie);
+        foreach (var b in new[] { schema, etiquettes, note, dxf }) boutons.Children.Add(b);
         sortie.Children.Add(boutons);
 
         var bloc = new StackPanel { Spacing = 6 };

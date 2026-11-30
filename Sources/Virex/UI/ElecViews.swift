@@ -83,6 +83,7 @@ struct ElecHome: View {
             if let t = tableau {
                 compris(t.compris, alertes: t.alertes)
                 dessin(t.figure)
+                Button { PlanDessin.exporterDXF(["vue": "unifilaire", "tableau": t.tableau], nom: t.nom) } label: { Label("Plan AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
             }
         }
     }
@@ -117,6 +118,7 @@ struct ElecHome: View {
                 if c.regulateurs.isEmpty { Text("Aucun appareil à câbler n'a été trouvé dans ce schéma.").foregroundStyle(.secondary) }
                 else {
                     dessin(c.figure)
+                    Button { PlanDessin.exporterDXF(["vue": "cablage", "schema": c.schema], nom: c.titre) } label: { Label("Plan AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
                     if !c.texteTableau.isEmpty {
                         HStack {
                             Text("Tableau électrique qui alimente cette chaufferie : « \(c.texteTableau) »").font(.callout).foregroundStyle(.secondary)
@@ -168,6 +170,7 @@ struct ElecHome: View {
                 Text(reel.resume).font(.callout).foregroundStyle(.secondary)
                 ForEach(reel.alertes, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Theme.warn) }
                 dessin(reel.unifilaire)
+                Button { PlanDessin.exporterDXF(["vue": "tableau", "tableau": reel.json], nom: reel.nom) } label: { Label("Plan AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
                 dessin(reel.apercuEtiquettes)
             }
         }
@@ -176,7 +179,7 @@ struct ElecHome: View {
         .onChange(of: reel.modulesParRangee) { recalculer() }
     }
 
-    private func recalculer() { let r = reel.calcule(); if r.appareils == reel.appareils { reel.colonnes = r.colonnes; reel.etiquettes = r.etiquettes; reel.alertes = r.alertes; reel.resume = r.resume; reel.note = r.note; note = r.note } }
+    private func recalculer() { let r = reel.calcule(); if r.appareils == reel.appareils { reel.colonnes = r.colonnes; reel.etiquettes = r.etiquettes; reel.alertes = r.alertes; reel.resume = r.resume; reel.note = r.note; reel.plan = r.plan; note = r.note } }
 
     private func ligneAppareil(_ a: Binding<TableauAppareilR>) -> some View {
         let f = TableauJSON.famille(a.wrappedValue.famille)
