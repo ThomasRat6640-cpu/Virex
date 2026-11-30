@@ -102,6 +102,8 @@ final class Store: ObservableObject {
     @Published var recents: [String] = [] { didSet { save() } }
     @Published var profile = Profile() { didSet { save() } }
     @Published var schemas: [Schema] = [] { didSet { save() } }
+    /// Plans électriques enregistrés (unifilaire, câblage, tableau réalisé) : leur entrée, recalculée par le cœur à l'ouverture.
+    @Published var plansElec: [PlanElecSauve] = [] { didSet { save() } }
 
     /// Société imprimée en tête des notes : l'entreprise si renseignée, sinon la personne.
     var header: Company {
@@ -126,8 +128,9 @@ final class Store: ObservableObject {
         var recents: [String]?
         var profile: Profile?
         var schemas: [Schema]?
-        init(company: Company, projects: [Project], favorites: [String]?, recents: [String]?, profile: Profile?, schemas: [Schema]?) {
-            self.company = company; self.projects = projects; self.favorites = favorites; self.recents = recents; self.profile = profile; self.schemas = schemas
+        var plansElec: [PlanElecSauve]?
+        init(company: Company, projects: [Project], favorites: [String]?, recents: [String]?, profile: Profile?, schemas: [Schema]?, plansElec: [PlanElecSauve]? = nil) {
+            self.company = company; self.projects = projects; self.favorites = favorites; self.recents = recents; self.profile = profile; self.schemas = schemas; self.plansElec = plansElec
         }
         /// Lecture tolérante : une partie illisible (ancien format) ne fait jamais perdre les autres.
         init(from d: Decoder) throws {
@@ -138,6 +141,7 @@ final class Store: ObservableObject {
             recents = try? c.decodeIfPresent([String].self, forKey: .recents)
             profile = try? c.decodeIfPresent(Profile.self, forKey: .profile)
             schemas = try? c.decodeIfPresent([Schema].self, forKey: .schemas)
+            plansElec = try? c.decodeIfPresent([PlanElecSauve].self, forKey: .plansElec)
         }
     }
     private var loading = false
@@ -160,6 +164,7 @@ final class Store: ObservableObject {
             recents = s.recents ?? []
             profile = s.profile ?? Profile()
             schemas = s.schemas ?? []
+            plansElec = s.plansElec ?? []
         }
         loading = false
     }
@@ -168,7 +173,7 @@ final class Store: ObservableObject {
         guard !loading, persistent else { return }
         let enc = JSONEncoder()
         enc.outputFormatting = .prettyPrinted
-        if let d = try? enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile, schemas: schemas)) {
+        if let d = try? enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile, schemas: schemas, plansElec: plansElec)) {
             try? d.write(to: url, options: .atomic)
         }
     }
@@ -206,4 +211,15 @@ final class Store: ObservableObject {
         r.insert(id, at: 0)
         recents = Array(r.prefix(6))
     }
+}
+
+/// Un plan électrique enregistré : sa vue et son entrée (JSON du cœur), recalculée à l'ouverture.
+struct PlanElecSauve: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var nom: String
+    /// « unifilaire », « cablage » ou « tableau ».
+    var vue: String
+    /// Entrée de la vue : texte décrit (unifilaire, câblage) ou tableau JSON (tableau réalisé).
+    var entree: String
+    var date = Date()
 }

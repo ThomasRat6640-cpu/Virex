@@ -77,6 +77,8 @@ public static class PidApi
             var (s, c) = Ia.composer(txt(q, "texte"), img, txt(q, "nom"), txt(q, "dossier"));
             return new JsonObject { ["schema"] = Pid.toJson(s), ["comprehension"] = comprehension(c) };
         });
+        // { "op": "pid.rubrique", "schema": {...} } → "eauChaude" | "eauGlacee" | "mixte" | "frigo"
+        Api.Extensions["pid.rubrique"] = q => JsonValue.Create(Rubriques.de(schema(q)))!;
         Api.Extensions["pid.dxf"] = q => JsonValue.Create(DXFExport.data(schema(q), modele: modele(q)))!;
     }
 

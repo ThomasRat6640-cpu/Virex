@@ -6,7 +6,11 @@ import UniformTypeIdentifiers
 
 struct SchemasHome: View {
     @EnvironmentObject var store: Store
+    /// Rubrique de la page : plans hydrauliques ou plans frigo.
+    var rubrique: SchemaKind = .hydraulique
     var open: (UUID) -> Void
+    /// Filtre de la rubrique Hydraulique : tous, eau chaude, eau glacée (un plan mixte est sous les deux).
+    @State private var filtre = "tous"
     @State private var texte = ""
     @State private var apercu: SchemaGenerator.Comprehension?
     // Lecture d'un plan papier, ou reformulation du texte, par l'IA locale
@@ -30,7 +34,7 @@ struct SchemasHome: View {
                 HStack(spacing: 16) {
                     IconTile(symbol: "point.3.connected.trianglepath.dotted", tint: Theme.brand, size: 58)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Schémas P&ID").font(.system(size: 28, weight: .bold, design: .rounded))
+                        Text(rubrique == .frigorifique ? "Plans frigo" : "Plans hydrauliques").font(.system(size: 28, weight: .bold, design: .rounded))
                         Text("Décrivez votre installation : l'assistant dessine le schéma, puis calcule les pertes de charge et la pompe.")
                             .font(.callout).foregroundStyle(.secondary)
                     }
@@ -89,15 +93,25 @@ struct SchemasHome: View {
                     }
                 }
                 HStack {
-                    Text("Mes schémas").font(.title3.weight(.semibold))
+                    Text("Mes plans").font(.title3.weight(.semibold))
+                    if rubrique == .hydraulique {
+                        Picker("", selection: $filtre) { Text("Tous").tag("tous"); Text("Eau chaude").tag("eauChaude"); Text("Eau glacée").tag("eauGlacee") }
+                            .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 320)
+                    }
                     Spacer()
                     Button { let s = Schema(name: "Schéma vierge \(store.schemas.count + 1)"); store.schemas.append(s); open(s.id) } label: { Label("Schéma vierge", systemImage: "plus") }
                 }
-                if store.schemas.isEmpty {
-                    Text("Aucun schéma pour l'instant.").foregroundStyle(.secondary)
+                let mes = store.schemas.filter { s in
+                    guard s.kind == rubrique else { return false }
+                    if rubrique == .frigorifique || filtre == "tous" { return true }
+                    let r = (CoreBridge.callAny(["op": "pid.rubrique", "schema": PidJSON.encode(s)]) as? String) ?? "eauChaude"
+                    return r == filtre || r == "mixte"
+                }
+                if mes.isEmpty {
+                    Text("Aucun plan pour l'instant.").foregroundStyle(.secondary)
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 280, maximum: 420), spacing: 14)], spacing: 14) {
-                        ForEach(store.schemas) { s in
+                        ForEach(mes) { s in
                             HoverCard(tint: Theme.brand, action: { open(s.id) }) {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Image(nsImage: SchemaRenderer.image(s, size: CGSize(width: 360, height: 200)))
