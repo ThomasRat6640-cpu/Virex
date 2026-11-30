@@ -11,7 +11,10 @@ public static class DxfElec
         Symbole.DisjDiff => "DISJONCTEUR_DIFF", Symbole.Interrupteur => "INTERRUPTEUR", Symbole.Parafoudre => "PARAFOUDRE", Symbole.Terre => "TERRE",
         Symbole.Depart => "DEPART", Symbole.Borne => "BORNE_IRVE", Symbole.Boite => "APPAREIL_MODULAIRE",
         Symbole.ContactKM => "CONTACTEUR", Symbole.RelaisThermique => "RELAIS_THERMIQUE", Symbole.Moteur => "MOTEUR", Symbole.Fusible => "FUSIBLE",
-        Symbole.ContactNO => "CONTACT_NO", Symbole.ContactNF => "CONTACT_NF", Symbole.Bobine => "BOBINE", Symbole.Bornier => "BORNIER", _ => "APPAREIL",
+        Symbole.ContactNO => "CONTACT_NO", Symbole.ContactNF => "CONTACT_NF", Symbole.Bobine => "BOBINE", Symbole.Bornier => "BORNIER",
+        Symbole.Disj3 => "DISJONCTEUR_3P", Symbole.Disj2 => "DISJONCTEUR_1PN", Symbole.KM3 => "CONTACTEUR_3P", Symbole.KM2 => "CONTACTEUR_2P",
+        Symbole.Th3 => "RELAIS_THERMIQUE_3P", Symbole.Th2 => "RELAIS_THERMIQUE_2P", Symbole.Bornes4 => "BORNIER_3P_PE", Symbole.Bornes3 => "BORNIER_LN_PE",
+        Symbole.Moteur3 => "MOTEUR_3", Symbole.Moteur1 => "MOTEUR_1", Symbole.Charge2 => "CHARGE_1P", _ => "APPAREIL",
     };
 
     static void Primitives(DxfEcrivain w, List<Prim> prims, double ox, double oy, string layer)
@@ -25,6 +28,7 @@ public static class DxfElec
                 case "dash": for (int k = 0; k + 3 < q.Length; k += 2) w.Dash(ox + q[k], oy + q[k + 1], ox + q[k + 2], oy + q[k + 3], layer, 0.6, 0.4); break;
                 case "circle": w.Circle(ox + q[0], oy + q[1], p.r, layer); break;
                 case "solid": w.Solid3(ox + q[0], oy + q[1], ox + q[2], oy + q[3], ox + q[4], oy + q[5], layer); break;
+                case "text": w.Text(p.t, ox + q[0], oy + q[1], p.r, layer, 1); break;
                 case "rect":
                     double x = ox + q[0], y = oy + q[1], wd = q[2], h = q[3];
                     w.L(x, y, x + wd, y, layer); w.L(x + wd, y, x + wd, y + h, layer); w.L(x + wd, y + h, x, y + h, layer); w.L(x, y + h, x, y, layer); break;

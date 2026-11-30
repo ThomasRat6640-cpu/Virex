@@ -50,6 +50,7 @@ static class PlanDraw
                     case "dash": sk.path(Enumerable.Range(0, q.Length / 2).Select(i => Pt(o.x + q[2 * i], o.y + q[2 * i + 1])), c, w: 0.7, dash: [2, 1.5]); break;
                     case "circle": sk.circle(Pt(o.x + q[0], o.y + q[1]), pr.r * k, null, c, 1); break;
                     case "solid": sk.path([Pt(o.x + q[0], o.y + q[1]), Pt(o.x + q[2], o.y + q[3]), Pt(o.x + q[4], o.y + q[5])], null, close: true, fill: c); break;
+                    case "text": Texte(sk, pr.t, Pt(o.x + q[0], o.y + q[1]), pr.r, 1, 0, false, c); break;
                     case "rect": var a = Pt(o.x + q[0], o.y + q[1]); sk.rect(new R(a.x, a.y, q[2] * k, q[3] * k), Sk.white, c, 1); break;
                 }
             }

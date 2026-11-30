@@ -7,10 +7,13 @@ namespace Virex.Core.Electrique;
 
 public enum Symbole { Arrivee, Agcp, Differentiel, Disjoncteur, DisjDiff, Interrupteur, Parafoudre, Terre, Depart, Borne, Boite, Appareil,
     // Schéma développé (folios puissance et commande)
-    ContactKM, RelaisThermique, Moteur, Fusible, ContactNO, ContactNF, Bobine, Bornier }
+    ContactKM, RelaisThermique, Moteur, Fusible, ContactNO, ContactNF, Bobine, Bornier,
+    // Multifilaire (folio puissance) : 3 = tripolaire (L1 L2 L3), 2 = phase + neutre ; pôles espacés de 4 mm
+    Disj3, Disj2, KM3, KM2, Th3, Th2, Bornes4, Bornes3, Moteur3, Moteur1, Charge2 }
 
 /// Primitive de dessin en mm, repère y vers le haut. type : line, dash, circle, solid (triangle plein), rect.
-public sealed record Prim(string type, double[] p, double r = 0);
+/// Pour « text » : p = position (ligne de base), r = hauteur, t = le texte (numéros de bornes dans les blocs).
+public sealed record Prim(string type, double[] p, double r = 0, string t = "");
 
 /// Texte d'un attribut : nom de l'attribut, décalage depuis l'objet, hauteur (mm), alignement (0 gauche, 1 centre, 2 droite), angle (degrés).
 public sealed record Etiquette(string attribut, double dx, double dy, double h, int align = 0, double angle = 0, bool gras = false);
@@ -92,8 +95,43 @@ public static partial class Plan
         Symbole.ContactNF => [Li(0, 5, 0, 2.5), Li(0, 2.5, 2.2, 2.5), Li(2.2, 2.5, -0.6, -2.5), Li(0, -2.5, 0, -5)],
         Symbole.Bobine => [Li(0, 5, 0, 2.5), new("rect", [-3, -2.5, 6, 5]), Li(0, -2.5, 0, -5)],
         Symbole.Bornier => [new("circle", [0, 0], 1)],
+        Symbole.Disj3 => Poles([-4, 0, 4], "disj", ["1", "3", "5"], ["2", "4", "6"]),
+        Symbole.Disj2 => Poles([-2, 2], "disj", ["1", "N"], ["2", "N"]),
+        Symbole.KM3 => Poles([-4, 0, 4], "km", ["1", "3", "5"], ["2", "4", "6"]),
+        Symbole.KM2 => Poles([-2, 2], "km", ["1", "3"], ["2", "4"]),
+        Symbole.Th3 => Poles([-4, 0, 4], "th", ["1", "3", "5"], ["2", "4", "6"]),
+        Symbole.Th2 => Poles([-2, 2], "th", ["1", "3"], ["2", "4"]),
+        Symbole.Bornes4 => [.. new[] { -4.0, 0, 4, 10 }.SelectMany(x => new Prim[] { Li(x, 5, x, 1), new("circle", [x, 0], 1), Li(x, -1, x, -5) })],
+        Symbole.Bornes3 => [.. new[] { -2.0, 2, 10 }.SelectMany(x => new Prim[] { Li(x, 5, x, 1), new("circle", [x, 0], 1), Li(x, -1, x, -5) })],
+        Symbole.Moteur3 => [Li(-4, 5, -3, -0.5), Li(0, 5, 0, 1), Li(4, 5, 3, -0.5), new("circle", [0, -4], 5), new("text", [0, -3.6], 2.2, "M"), new("text", [0, -6.6], 1.6, "3~"),
+                            Li(10, 5, 10, -4), Li(10, -4, 5, -4), new("text", [-5.5, 3.2], 1.2, "U1"), new("text", [-1.5, 3.2], 1.2, "V1"), new("text", [5.5, 3.2], 1.2, "W1"), new("text", [11.5, 1], 1.2, "PE")],
+        Symbole.Moteur1 => [Li(-2, 5, -1.6, 1.6), Li(2, 5, 1.6, 1.6), new("circle", [0, -2], 4), new("text", [0, -1.6], 2.2, "M"), new("text", [0, -4.4], 1.5, "1~"),
+                            Li(10, 5, 10, -2), Li(10, -2, 4, -2), new("text", [11.5, 1], 1.2, "PE")],
+        Symbole.Charge2 => [Li(-2, 5, -2, 2), Li(2, 5, 2, 2), new("rect", [-4, -4, 8, 6]), new("text", [0, -2], 2, "R"), Li(10, 5, 10, -1), Li(10, -1, 4, -1), new("text", [11.5, 1], 1.2, "PE")],
         _ => [],
     };
+
+    /// Appareil multipolaire : un contact par pôle, liaison mécanique en pointillé, numéros de bornes (haut impair, bas pair).
+    /// genre : disj (croix du pouvoir de coupure), km (demi-cercle du contacteur), th (élément thermique).
+    static List<Prim> Poles(double[] xs, string genre, string[] haut, string[] bas)
+    {
+        var l = new List<Prim>();
+        for (int k = 0; k < xs.Length; k++)
+        {
+            double x = xs[k];
+            if (genre == "th") { l.AddRange([Li(x, 5, x, 2.5), Li(x, 2.5, x + 1.2, 2.5), Li(x + 1.2, 2.5, x + 1.2, -2.5), Li(x + 1.2, -2.5, x, -2.5), Li(x, -2.5, x, -5)]); }
+            else
+            {
+                l.AddRange([Li(x, 5, x, 2.5), Li(x, -2.5, x - 2.2, 2), Li(x, -2.5, x, -5)]);
+                if (genre == "disj") l.AddRange([Li(x - 0.8, 1.7, x + 0.8, 3.3), Li(x - 0.8, 3.3, x + 0.8, 1.7)]); else l.Add(new("circle", [x, 2.9], 0.45));
+            }
+            l.Add(new("text", [x - 1.4, 3.6], 1.2, haut[k]));
+            l.Add(new("text", [x - 1.4, -4.6], 1.2, bas[k]));
+        }
+        if (genre == "th") l.Add(new("rect", [xs[0] - 1.5, -3.2, xs[^1] - xs[0] + 4, 6.4]));
+        else l.Add(new("dash", [xs[0] - 1.1, -0.2, xs[^1] - 1.1, -0.2]));
+        return l;
+    }
 
     static Objet O(Symbole s, string calque = Lapp, params (string k, string v)[] att) => new() { symbole = s, calque = calque, attributs = att.Where(a => a.v.Length > 0).ToDictionary(a => a.k, a => a.v) };
 
@@ -428,7 +466,7 @@ public static partial class Plan
         ["titre"] = p.titre, ["vue"] = p.vue, ["objet"] = p.objet,
         ["alertes"] = new JsonArray(p.alertes.Select(a => (JsonNode)JsonValue.Create(a)!).ToArray()),
         ["symboles"] = new JsonObject(Enum.GetValues<Symbole>().Select(s => KeyValuePair.Create(s.ToString(), (JsonNode?)new JsonArray(symbole(s).Select(pr =>
-            (JsonNode)new JsonObject { ["type"] = pr.type, ["p"] = new JsonArray(pr.p.Select(v => (JsonNode)JsonValue.Create(v)!).ToArray()), ["r"] = pr.r }).ToArray())))),
+            (JsonNode)new JsonObject { ["type"] = pr.type, ["p"] = new JsonArray(pr.p.Select(v => (JsonNode)JsonValue.Create(v)!).ToArray()), ["r"] = pr.r, ["t"] = pr.t }).ToArray())))),
         ["folios"] = new JsonArray(p.folios.Select(f => (JsonNode)new JsonObject
         {
             ["numero"] = f.numero, ["total"] = f.total, ["largeur"] = f.largeur, ["hauteur"] = f.hauteur,

@@ -151,6 +151,7 @@ enum PlanDessin {
                 case "dash": Sk.path(stride(from: 0, to: q.count - 1, by: 2).map { P(x + q[$0], y + q[$0 + 1]) }, stroke: c, w: 0.7, dash: [2, 1.5])
                 case "circle": Sk.circle(P(x + q[0], y + q[1]), r: d(pr, "r") * k, fill: nil, stroke: c, w: 1)
                 case "solid": Sk.path([P(x + q[0], y + q[1]), P(x + q[2], y + q[3]), P(x + q[4], y + q[5])], close: true, fill: c, stroke: nil)
+                case "text": texte(pr["t"] as? String ?? "", P(x + q[0], y + q[1]), h: d(pr, "r"), align: 1, angle: 0, gras: false, k: k, c: c)
                 case "rect": let a = P(x + q[0], y + q[1]); Sk.rect(CGRect(x: a.x, y: a.y, width: q[2] * k, height: q[3] * k), fill: .white, stroke: c, w: 1)
                 default: break
                 }

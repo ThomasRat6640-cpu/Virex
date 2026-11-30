@@ -1,193 +1,232 @@
 [
   {
-    "bloc": "ELEC_BORNIER",
-    "attributs": {}
-  },
-  {
-    "bloc": "ELEC_DISJONCTEUR",
+    "bloc": "ELEC_DISJONCTEUR_1PN",
     "attributs": {
       "CALIBRE": "à calculer",
-      "REPERE": "Q1"
+      "REPERE": "-Q1",
+      "TEXTE": "à calculer"
     }
   },
   {
-    "bloc": "ELEC_CONTACTEUR",
+    "bloc": "ELEC_CONTACTEUR_2P",
     "attributs": {
-      "RENVOI": "bobine /2.1",
-      "REPERE": "KM1"
+      "RENVOI": "/2.1",
+      "REPERE": "-KM1",
+      "TEXTE": "bobine /2.1"
     }
   },
   {
-    "bloc": "ELEC_RELAIS_THERMIQUE",
+    "bloc": "ELEC_RELAIS_THERMIQUE_2P",
     "attributs": {
-      "RENVOI": "contact 95-96 /2.1",
-      "REPERE": "F1"
+      "RENVOI": "/2.1",
+      "REPERE": "-F1",
+      "TEXTE": "95-96 /2.1"
     }
   },
   {
-    "bloc": "ELEC_MOTEUR",
+    "bloc": "ELEC_BORNIER_LN_PE",
+    "attributs": {
+      "BORNES": "1 2 PE",
+      "REPERE": "-X1",
+      "TEXTE": "1 2 PE"
+    }
+  },
+  {
+    "bloc": "ELEC_MOTEUR_1",
     "attributs": {
       "CABLE": "à calculer",
-      "LIBELLE": "P prim - câble à calculer",
-      "REPERE": "P prim",
-      "SIGLE": "M"
+      "LIBELLE": "câble à calculer",
+      "REPERE": "-M1",
+      "TEXTE": "P prim"
     }
   },
   {
-    "bloc": "ELEC_BORNIER",
-    "attributs": {}
-  },
-  {
-    "bloc": "ELEC_DISJONCTEUR",
+    "bloc": "ELEC_DISJONCTEUR_1PN",
     "attributs": {
       "CALIBRE": "à calculer",
-      "REPERE": "Q2"
+      "REPERE": "-Q2",
+      "TEXTE": "à calculer"
     }
   },
   {
-    "bloc": "ELEC_CONTACTEUR",
+    "bloc": "ELEC_CONTACTEUR_2P",
     "attributs": {
-      "RENVOI": "bobine /2.2",
-      "REPERE": "KM2"
+      "RENVOI": "/2.2",
+      "REPERE": "-KM2",
+      "TEXTE": "bobine /2.2"
     }
   },
   {
-    "bloc": "ELEC_RELAIS_THERMIQUE",
+    "bloc": "ELEC_RELAIS_THERMIQUE_2P",
     "attributs": {
-      "RENVOI": "contact 95-96 /2.2",
-      "REPERE": "F2"
+      "RENVOI": "/2.2",
+      "REPERE": "-F2",
+      "TEXTE": "95-96 /2.2"
     }
   },
   {
-    "bloc": "ELEC_MOTEUR",
+    "bloc": "ELEC_BORNIER_LN_PE",
+    "attributs": {
+      "BORNES": "1 2 PE",
+      "REPERE": "-X2",
+      "TEXTE": "1 2 PE"
+    }
+  },
+  {
+    "bloc": "ELEC_MOTEUR_1",
     "attributs": {
       "CABLE": "à calculer",
-      "LIBELLE": "P rad 1 - câble à calculer",
-      "REPERE": "P rad 1",
-      "SIGLE": "M"
+      "LIBELLE": "câble à calculer",
+      "REPERE": "-M2",
+      "TEXTE": "P rad 1"
     }
   },
   {
-    "bloc": "ELEC_BORNIER",
-    "attributs": {}
-  },
-  {
-    "bloc": "ELEC_DISJONCTEUR",
+    "bloc": "ELEC_DISJONCTEUR_1PN",
     "attributs": {
       "CALIBRE": "à calculer",
-      "REPERE": "Q3"
+      "REPERE": "-Q3",
+      "TEXTE": "à calculer"
     }
   },
   {
-    "bloc": "ELEC_CONTACTEUR",
+    "bloc": "ELEC_CONTACTEUR_2P",
     "attributs": {
-      "RENVOI": "bobine /2.3",
-      "REPERE": "KM3"
+      "RENVOI": "/2.3",
+      "REPERE": "-KM3",
+      "TEXTE": "bobine /2.3"
     }
   },
   {
-    "bloc": "ELEC_RELAIS_THERMIQUE",
+    "bloc": "ELEC_RELAIS_THERMIQUE_2P",
     "attributs": {
-      "RENVOI": "contact 95-96 /2.3",
-      "REPERE": "F3"
+      "RENVOI": "/2.3",
+      "REPERE": "-F3",
+      "TEXTE": "95-96 /2.3"
     }
   },
   {
-    "bloc": "ELEC_MOTEUR",
+    "bloc": "ELEC_BORNIER_LN_PE",
+    "attributs": {
+      "BORNES": "1 2 PE",
+      "REPERE": "-X3",
+      "TEXTE": "1 2 PE"
+    }
+  },
+  {
+    "bloc": "ELEC_MOTEUR_1",
     "attributs": {
       "CABLE": "à calculer",
-      "LIBELLE": "P rad 2 - câble à calculer",
-      "REPERE": "P rad 2",
-      "SIGLE": "M"
+      "LIBELLE": "câble à calculer",
+      "REPERE": "-M3",
+      "TEXTE": "P rad 2"
     }
   },
   {
-    "bloc": "ELEC_BORNIER",
-    "attributs": {}
-  },
-  {
-    "bloc": "ELEC_DISJONCTEUR",
+    "bloc": "ELEC_DISJONCTEUR_1PN",
     "attributs": {
       "CALIBRE": "à calculer",
-      "REPERE": "Q4"
+      "REPERE": "-Q4",
+      "TEXTE": "à calculer"
     }
   },
   {
-    "bloc": "ELEC_CONTACTEUR",
+    "bloc": "ELEC_CONTACTEUR_2P",
     "attributs": {
-      "RENVOI": "bobine /2.6",
-      "REPERE": "KM4"
+      "RENVOI": "/2.5",
+      "REPERE": "-KM4",
+      "TEXTE": "bobine /2.5"
     }
   },
   {
-    "bloc": "ELEC_RELAIS_THERMIQUE",
+    "bloc": "ELEC_RELAIS_THERMIQUE_2P",
     "attributs": {
-      "RENVOI": "contact 95-96 /2.6",
-      "REPERE": "F4"
+      "RENVOI": "/2.5",
+      "REPERE": "-F4",
+      "TEXTE": "95-96 /2.5"
     }
   },
   {
-    "bloc": "ELEC_MOTEUR",
+    "bloc": "ELEC_BORNIER_LN_PE",
+    "attributs": {
+      "BORNES": "1 2 PE",
+      "REPERE": "-X4",
+      "TEXTE": "1 2 PE"
+    }
+  },
+  {
+    "bloc": "ELEC_MOTEUR_1",
     "attributs": {
       "CABLE": "à calculer",
-      "LIBELLE": "P PC1 - câble à calculer",
-      "REPERE": "P PC1",
-      "SIGLE": "M"
+      "LIBELLE": "câble à calculer",
+      "REPERE": "-M4",
+      "TEXTE": "P PC1"
     }
   },
   {
-    "bloc": "ELEC_BORNIER",
-    "attributs": {}
-  },
-  {
-    "bloc": "ELEC_DISJONCTEUR",
+    "bloc": "ELEC_DISJONCTEUR_1PN",
     "attributs": {
       "CALIBRE": "à calculer",
-      "REPERE": "Q5"
+      "REPERE": "-Q5",
+      "TEXTE": "à calculer"
     }
   },
   {
-    "bloc": "ELEC_CONTACTEUR",
+    "bloc": "ELEC_CONTACTEUR_2P",
     "attributs": {
-      "RENVOI": "bobine /2.7",
-      "REPERE": "KM5"
+      "RENVOI": "/2.6",
+      "REPERE": "-KM5",
+      "TEXTE": "bobine /2.6"
     }
   },
   {
-    "bloc": "ELEC_RELAIS_THERMIQUE",
+    "bloc": "ELEC_RELAIS_THERMIQUE_2P",
     "attributs": {
-      "RENVOI": "contact 95-96 /2.7",
-      "REPERE": "F5"
+      "RENVOI": "/2.6",
+      "REPERE": "-F5",
+      "TEXTE": "95-96 /2.6"
     }
   },
   {
-    "bloc": "ELEC_MOTEUR",
+    "bloc": "ELEC_BORNIER_LN_PE",
+    "attributs": {
+      "BORNES": "1 2 PE",
+      "REPERE": "-X5",
+      "TEXTE": "1 2 PE"
+    }
+  },
+  {
+    "bloc": "ELEC_MOTEUR_1",
     "attributs": {
       "CABLE": "à calculer",
-      "LIBELLE": "P ECS - câble à calculer",
-      "REPERE": "P ECS",
-      "SIGLE": "M"
+      "LIBELLE": "câble à calculer",
+      "REPERE": "-M5",
+      "TEXTE": "P ECS"
     }
   },
   {
-    "bloc": "ELEC_BORNIER",
-    "attributs": {}
-  },
-  {
-    "bloc": "ELEC_DISJONCTEUR",
+    "bloc": "ELEC_DISJONCTEUR_1PN",
     "attributs": {
       "CALIBRE": "à calculer",
-      "REPERE": "Q6"
+      "REPERE": "-Q6",
+      "TEXTE": "à calculer"
     }
   },
   {
-    "bloc": "ELEC_APPAREIL_MODULAIRE",
+    "bloc": "ELEC_BORNIER_LN_PE",
+    "attributs": {
+      "BORNES": "1 2 PE",
+      "REPERE": "-X6",
+      "TEXTE": "1 2 PE"
+    }
+  },
+  {
+    "bloc": "ELEC_CHARGE_1P",
     "attributs": {
       "CABLE": "à calculer",
-      "LIBELLE": "Chaudière 24 kW - câble à calculer",
-      "PREFIXE": "G",
-      "REPERE": "Chaudière 24 kW",
-      "SIGLE": "G"
+      "LIBELLE": "câble à calculer",
+      "REPERE": "-G6",
+      "TEXTE": "Chaudière 24 kW"
     }
   }
 ]

@@ -2,180 +2,209 @@
   {
     "bloc": "ELEC_FUSIBLE",
     "attributs": {
-      "REPERE": "F0",
-      "TEXTE": "protection de la commande"
+      "REPERE": "-F0",
+      "TEXTE": "commande 230 V"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NO",
     "attributs": {
-      "REPERE": "RÉG",
-      "TEXTE": "sortie Q1"
+      "B1": "Q1",
+      "REPERE": "-A1",
+      "TEXTE": "régulateur, sortie Q1"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NF",
     "attributs": {
-      "REPERE": "F1",
-      "TEXTE": "95-96 /1.1"
+      "B1": "95",
+      "B2": "96",
+      "REPERE": "-F1",
+      "TEXTE": "relais thermique /1.1"
     }
   },
   {
     "bloc": "ELEC_BOBINE",
     "attributs": {
-      "RENVOI": "contacts 1-2 3-4 5-6 /1.1",
-      "REPERE": "KM1",
+      "B1": "A1",
+      "B2": "A2",
+      "RENVOI": "contacts 1-2 3-4 /1.1",
+      "REPERE": "-KM1",
       "TEXTE": "P prim"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NO",
     "attributs": {
-      "REPERE": "RÉG",
-      "TEXTE": "sortie Q2"
+      "B1": "Q2",
+      "REPERE": "-A1",
+      "TEXTE": "régulateur, sortie Q2"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NF",
     "attributs": {
-      "REPERE": "F2",
-      "TEXTE": "95-96 /1.2"
+      "B1": "95",
+      "B2": "96",
+      "REPERE": "-F2",
+      "TEXTE": "relais thermique /1.2"
     }
   },
   {
     "bloc": "ELEC_BOBINE",
     "attributs": {
-      "RENVOI": "contacts 1-2 3-4 5-6 /1.2",
-      "REPERE": "KM2",
+      "B1": "A1",
+      "B2": "A2",
+      "RENVOI": "contacts 1-2 3-4 /1.2",
+      "REPERE": "-KM2",
       "TEXTE": "P rad 1"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NO",
     "attributs": {
-      "REPERE": "RÉG",
-      "TEXTE": "sortie Q3"
+      "B1": "Q3",
+      "REPERE": "-A1",
+      "TEXTE": "régulateur, sortie Q3"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NF",
     "attributs": {
-      "REPERE": "F3",
-      "TEXTE": "95-96 /1.3"
+      "B1": "95",
+      "B2": "96",
+      "REPERE": "-F3",
+      "TEXTE": "relais thermique /1.3"
     }
   },
   {
     "bloc": "ELEC_BOBINE",
     "attributs": {
-      "RENVOI": "contacts 1-2 3-4 5-6 /1.3",
-      "REPERE": "KM3",
+      "B1": "A1",
+      "B2": "A2",
+      "RENVOI": "contacts 1-2 3-4 /1.3",
+      "REPERE": "-KM3",
       "TEXTE": "P rad 2"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NO",
     "attributs": {
-      "REPERE": "RÉG",
+      "B1": "Q4",
+      "REPERE": "-A1",
       "TEXTE": "Q4 ouverture"
     }
   },
   {
     "bloc": "ELEC_BOBINE",
     "attributs": {
-      "REPERE": "V3V 1",
-      "TEXTE": "servomoteur, ouverture"
+      "REPERE": "-MV3V1",
+      "TEXTE": "ouverture"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NO",
     "attributs": {
-      "REPERE": "RÉG",
+      "B1": "Q5",
+      "REPERE": "-A1",
       "TEXTE": "Q5 fermeture"
     }
   },
   {
     "bloc": "ELEC_BOBINE",
     "attributs": {
-      "REPERE": "V3V 1",
-      "TEXTE": "servomoteur, fermeture"
+      "REPERE": "-MV3V1",
+      "TEXTE": "fermeture"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NO",
     "attributs": {
-      "REPERE": "RÉG",
-      "TEXTE": "sortie Q6"
+      "B1": "Q6",
+      "REPERE": "-A1",
+      "TEXTE": "régulateur, sortie Q6"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NF",
     "attributs": {
-      "REPERE": "AQ1",
-      "TEXTE": "aquastat, en série"
+      "B1": "1",
+      "B2": "2",
+      "REPERE": "-AQ1",
+      "TEXTE": "aquastat de sécurité"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NF",
     "attributs": {
-      "REPERE": "F4",
-      "TEXTE": "95-96 /1.4"
+      "B1": "95",
+      "B2": "96",
+      "REPERE": "-F4",
+      "TEXTE": "relais thermique /1.4"
     }
   },
   {
     "bloc": "ELEC_BOBINE",
     "attributs": {
-      "RENVOI": "contacts 1-2 3-4 5-6 /1.4",
-      "REPERE": "KM4",
+      "B1": "A1",
+      "B2": "A2",
+      "RENVOI": "contacts 1-2 3-4 /1.4",
+      "REPERE": "-KM4",
       "TEXTE": "P PC1"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NO",
     "attributs": {
-      "REPERE": "RÉG",
-      "TEXTE": "sortie Q7"
+      "B1": "Q7",
+      "REPERE": "-A1",
+      "TEXTE": "régulateur, sortie Q7"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NF",
     "attributs": {
-      "REPERE": "F5",
-      "TEXTE": "95-96 /1.5"
+      "B1": "95",
+      "B2": "96",
+      "REPERE": "-F5",
+      "TEXTE": "relais thermique /1.5"
     }
   },
   {
     "bloc": "ELEC_BOBINE",
     "attributs": {
-      "RENVOI": "contacts 1-2 3-4 5-6 /1.5",
-      "REPERE": "KM5",
+      "B1": "A1",
+      "B2": "A2",
+      "RENVOI": "contacts 1-2 3-4 /1.5",
+      "REPERE": "-KM5",
       "TEXTE": "P ECS"
+    }
+  },
+  {
+    "bloc": "ELEC_BORNIER",
+    "attributs": {
+      "REPERE": "-X6:1"
     }
   },
   {
     "bloc": "ELEC_CONTACT_NO",
     "attributs": {
-      "REPERE": "RÉG",
+      "REPERE": "-A1",
       "TEXTE": "Q8 (contact sec)"
     }
   },
   {
     "bloc": "ELEC_BORNIER",
     "attributs": {
-      "REPERE": "X1"
-    }
-  },
-  {
-    "bloc": "ELEC_BORNIER",
-    "attributs": {
-      "REPERE": "X2"
+      "REPERE": "-X6:2"
     }
   },
   {
     "bloc": "ELEC_APPAREIL_MODULAIRE",
     "attributs": {
       "PREFIXE": "G",
-      "REPERE": "Chaudière 24 kW",
-      "TEXTE": "demande de marche"
+      "REPERE": "-G6",
+      "TEXTE": "Chaudière 24 kW : demande de marche"
     }
   }
 ]

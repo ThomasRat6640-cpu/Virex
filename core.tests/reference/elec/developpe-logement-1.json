@@ -1,66 +1,78 @@
 [
   {
-    "bloc": "ELEC_BORNIER",
-    "attributs": {}
-  },
-  {
-    "bloc": "ELEC_DISJONCTEUR",
+    "bloc": "ELEC_DISJONCTEUR_1PN",
     "attributs": {
       "CALIBRE": "20 A",
-      "REPERE": "Q2"
+      "REPERE": "-Q2",
+      "TEXTE": "20 A"
     }
   },
   {
-    "bloc": "ELEC_CONTACTEUR",
+    "bloc": "ELEC_CONTACTEUR_2P",
     "attributs": {
-      "RENVOI": "bobine /2.1",
-      "REPERE": "KM2"
+      "RENVOI": "/2.1",
+      "REPERE": "-KM2",
+      "TEXTE": "bobine /2.1"
     }
   },
   {
-    "bloc": "ELEC_APPAREIL_MODULAIRE",
+    "bloc": "ELEC_BORNIER_LN_PE",
+    "attributs": {
+      "BORNES": "1 2 PE",
+      "REPERE": "-X2",
+      "TEXTE": "1 2 PE"
+    }
+  },
+  {
+    "bloc": "ELEC_CHARGE_1P",
     "attributs": {
       "CABLE": "3G2,5",
-      "LIBELLE": "Chauffe-eau électrique — Cellier - câble 3G2,5",
+      "LIBELLE": "câble 3G2,5 — Cellier",
       "PIECES": "Cellier",
-      "PREFIXE": "R",
-      "REPERE": "Chauffe-eau électrique",
-      "SIGLE": "R"
+      "REPERE": "-E2",
+      "TEXTE": "Chauffe-eau électrique"
     }
   },
   {
-    "bloc": "ELEC_BORNIER",
-    "attributs": {}
-  },
-  {
-    "bloc": "ELEC_DISJONCTEUR",
+    "bloc": "ELEC_DISJONCTEUR_1PN",
     "attributs": {
       "CALIBRE": "10 A",
-      "REPERE": "Q4"
+      "REPERE": "-Q4",
+      "TEXTE": "10 A"
     }
   },
   {
-    "bloc": "ELEC_CONTACTEUR",
+    "bloc": "ELEC_CONTACTEUR_2P",
     "attributs": {
-      "RENVOI": "bobine /2.2",
-      "REPERE": "KM4"
+      "RENVOI": "/2.2",
+      "REPERE": "-KM4",
+      "TEXTE": "bobine /2.2"
     }
   },
   {
-    "bloc": "ELEC_RELAIS_THERMIQUE",
+    "bloc": "ELEC_RELAIS_THERMIQUE_2P",
     "attributs": {
-      "RENVOI": "contact 95-96 /2.2",
-      "REPERE": "F4"
+      "RENVOI": "/2.2",
+      "REPERE": "-F4",
+      "TEXTE": "95-96 /2.2"
     }
   },
   {
-    "bloc": "ELEC_MOTEUR",
+    "bloc": "ELEC_BORNIER_LN_PE",
+    "attributs": {
+      "BORNES": "1 2 PE",
+      "REPERE": "-X4",
+      "TEXTE": "1 2 PE"
+    }
+  },
+  {
+    "bloc": "ELEC_MOTEUR_1",
     "attributs": {
       "CABLE": "3G1,5",
-      "LIBELLE": "Pompe — Garage - câble 3G1,5",
+      "LIBELLE": "câble 3G1,5 — Garage",
       "PIECES": "Garage",
-      "REPERE": "Pompe",
-      "SIGLE": "M"
+      "REPERE": "-M4",
+      "TEXTE": "Pompe"
     }
   }
 ]
