@@ -19,7 +19,8 @@ public static class ElecApi
         Api.Extensions["elec.compute"] = q =>
         {
             var t = Elec.fromJson(q["tableau"] as JsonObject ?? new JsonObject());
-            return new JsonObject { ["results"] = Elec.resultsJson(Elec.compute(t)), ["note"] = Api.result(Elec.note(t)), ["summary"] = Elec.summary,
+            var res = Elec.compute(t);
+            return new JsonObject { ["results"] = Elec.resultsJson(res), ["plan"] = Electrique.Plan.json(Electrique.Plan.unifilaire(t, res)), ["note"] = Api.result(Elec.note(t)), ["summary"] = Elec.summary,
                                     ["references"] = strs(Elec.references), ["limits"] = strs(Elec.limits) };
         };
         // { "op": "elec.cablage", "schema": {...schéma P&ID...} } → câblage de la chaufferie + note + texte du tableau électrique
@@ -28,7 +29,8 @@ public static class ElecApi
             // Soit la liste d'appareils ("installation", avec les références de l'utilisateur dans "catalogue"), soit un schéma P&ID ("schema")
             var inst = q["installation"] is JsonObject i ? Cablage.fromJson(i) : Cablage.depuisSchema(Pid.fromJson(q["schema"] as JsonObject ?? new JsonObject()));
             var perso = Cablage.referencesFromJson(q["catalogue"]);
-            return new JsonObject { ["installation"] = Cablage.toJson(inst), ["results"] = Cablage.resultsJson(Cablage.compute(inst, perso)), ["note"] = Api.result(Cablage.note(inst, perso)),
+            var cr = Cablage.compute(inst, perso);
+            return new JsonObject { ["installation"] = Cablage.toJson(inst), ["results"] = Cablage.resultsJson(cr), ["plan"] = Electrique.Plan.json(Electrique.Plan.cablage(inst, cr)), ["note"] = Api.result(Cablage.note(inst, perso)),
                                     ["summary"] = Cablage.summary, ["references"] = strs(Cablage.references), ["limits"] = strs(Cablage.limits), ["tableau"] = Cablage.texteTableau(inst) };
         };
         // { "op": "elec.cablageCatalogue" } → types d'appareils câblables et références génériques du catalogue chaufferie
@@ -119,7 +121,7 @@ public static class ElecApi
         }
         return new JsonObject
         {
-            ["tableau"] = Tableau.toJson(t), ["colonnes"] = colonnes, ["alertes"] = strs(r.alertes), ["constats"] = Elec.constatsJson(r.constats), ["modules"] = r.modules, ["rangees"] = r.rangees, ["modulesLibres"] = r.modulesLibres,
+            ["tableau"] = Tableau.toJson(t), ["colonnes"] = colonnes, ["plan"] = Electrique.Plan.json(Electrique.Plan.tableauRealise(t, r)), ["alertes"] = strs(r.alertes), ["constats"] = Elec.constatsJson(r.constats), ["modules"] = r.modules, ["rangees"] = r.rangees, ["modulesLibres"] = r.modulesLibres,
             ["note"] = Api.result(Tableau.note(t)),
             ["summary"] = Tableau.summary, ["references"] = strs(Tableau.references), ["limits"] = strs(Tableau.limits),
             ["etiquettes"] = new JsonArray(Tableau.etiquettes(t).Select(e => (JsonNode)new JsonObject

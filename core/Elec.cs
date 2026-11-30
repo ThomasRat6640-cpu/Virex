@@ -115,7 +115,7 @@ public static class Elec
         new("vmc", "VMC", 50, 1, 1.5, 2, false, 5, ["vmc", "ventilation"]),
         new("chauffeeau", "Chauffe-eau électrique", 3000, 1, 2.5, 20, false, 5, ["chauffe eau", "cumulus", "ballon electrique"]),
         new("chauffage", "Chauffage électrique", 2000, 1, 2.5, 20, false, 5, ["radiateur electrique", "radiateurs electriques", "convecteur", "chauffage electrique", "seche serviette", "seche serviettes", "panneau rayonnant", "panneaux rayonnants"]),
-        new("plaque", "Plaque de cuisson", 7200, 1, 6, 32, true, 5, ["plaque", "cuisiniere"]),
+        new("plaque", "Plaque de cuisson", 7200, 1, 6, 32, true, 5, ["plaque", "table de cuisson", "table induction", "cuisiniere", "induction"]),
         new("four", "Four", 3000, 1, 2.5, 20, false, 5, ["four"]),
         new("lavelinge", "Lave-linge", 2500, 1, 2.5, 20, true, 5, ["lave linge", "machine a laver"]),
         new("lavevaisselle", "Lave-vaisselle", 2500, 1, 2.5, 20, false, 5, ["lave vaisselle"]),
@@ -408,7 +408,9 @@ public static class Elec
                 seg = Regex.Replace(seg, @"(\d+(?:\.\d+)?)\s*kva\b", " ");
             }
 
-            var trouve = motsCles.FirstOrDefault(m => Regex.IsMatch(seg, $@"\b{Regex.Escape(m.mot)}s?\b"));
+            // « PAC 4 kW plaque » : le mot « plaque » parle alors de la plaque signalétique, pas d'une plaque de cuisson
+            bool machine = Regex.IsMatch(seg, @"\b(pac|pompes? a chaleur|clim\w*|split|compresseur)\b");
+            var trouve = motsCles.FirstOrDefault(m => !(machine && m.type.id == "plaque") && Regex.IsMatch(seg, $@"\b{Regex.Escape(m.mot)}s?\b"));
             var puissance = Regex.Match(seg, @"(\d+(?:\.\d+)?)\s*(kw|w)\b");
             var longueur = Regex.Match(seg, @"(\d+(?:\.\d+)?)\s*m(etres?)?\b");
             ElecType? ty = trouve.type;

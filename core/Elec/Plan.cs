@@ -345,10 +345,12 @@ public static class Plan
 
     // MARK: Câblage de chaufferie
 
-    public static PlanElec cablage(CablageInstallation inst, CablageResultats r, string? date = null)
+    public static PlanElec cablage(CablageInstallation inst, CablageResultats r, string? date = null) => cablage(inst.name, r, date);
+
+    public static PlanElec cablage(string nom, CablageResultats r, string? date = null)
     {
         const double col = 16, yRegHaut = 272, yRegBas = 248, yApp = 150;
-        var p = new PlanElec { titre = "SCHÉMA DE CÂBLAGE DE CHAUFFERIE", vue = "Câblage", objet = inst.name };
+        var p = new PlanElec { titre = "SCHÉMA DE CÂBLAGE DE CHAUFFERIE", vue = "Câblage", objet = nom };
         // Colonnes : une par liaison, sauf l'aquastat qui se pose en série sur le câble de son circulateur (audit C3)
         var colonnes = new List<(CablageRegulateur reg, List<CablageLiaison> lia)>();
         foreach (var g in r.regulateurs)
@@ -401,7 +403,7 @@ public static class Plan
             }
             f.traits.Add(new(xDebut, 70, xDebut + 14, 70, Lpuis)); f.textes.Add(new("230 V", xDebut + 16, 69.4, 1.8, Lrep));
             f.traits.Add(new(xDebut + 40, 70, xDebut + 54, 70, Ltbt, true)); f.textes.Add(new("Très basse tension : sondes, contacts, bus (à séparer du 230 V)", xDebut + 56, 69.4, 1.8, Lrep));
-            Cadre(f, p.titre, inst.name, casesCartouche("Câblage", jour, i + 1, folios.Count, "ELEC-02", "Chaufferie (non vérifiée)"));
+            Cadre(f, p.titre, nom, casesCartouche("Câblage", jour, i + 1, folios.Count, "ELEC-02", "Chaufferie (non vérifiée)"));
             p.folios.Add(f);
         }
         p.alertes.AddRange(r.liaisons.Where(l => l.nom == "Aquastat" && l.serieDe.Length == 0).Select(l => $"{l.appareil} : circulateur coupé par l'aquastat à préciser."));

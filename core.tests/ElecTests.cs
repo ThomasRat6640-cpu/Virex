@@ -93,6 +93,9 @@ public class ElecTests
         Assert.Equal("A", g.type);
         Assert.Equal((40.0, 10.0), (borne.calibre, borne.section));        // 32 A : 10 mm² / 40 A
         Assert.DoesNotContain(r.constats, k => k.Regle == "VX-IRVE-001");
+        // « PAC 3 kW plaque » : la PAC avec sa puissance de plaque signalétique, pas une plaque de cuisson
+        Assert.Single(r.lignes, l => l.type.id == "pac" && l.aCalculer == null && l.circuit.plaque);
+        Assert.Single(r.lignes, l => l.type.id == "plaque");
     }
 
     [Fact]

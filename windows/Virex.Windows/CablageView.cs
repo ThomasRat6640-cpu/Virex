@@ -293,12 +293,15 @@ sealed class CablageView : UserControl
         var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var plan = new Button { Content = "Schéma PDF" };
         plan.Click += async (_, _) => await PlanPDF();
+        var dxf = new Button { Content = "Plan AutoCAD (DXF)" };
+        dxf.Click += async (_, _) => await PlanDraw.Dxf(fenetre, Titre, Virex.Core.Electrique.Plan.cablage(Titre, Cablage.compute(inst, Perso())), sortie);
         var pdf = new Button { Content = "Note de calcul PDF" };
         pdf.Click += async (_, _) => await NotePDF();
         var tableau = new Button { Content = "Faire le tableau électrique" };
         tableau.Click += (_, _) => fenetre.MontrerSchemasElectriques(Cablage.texteTableau(inst));
         boutons.Children.Add(plan);
         boutons.Children.Add(pdf);
+        boutons.Children.Add(dxf);
         boutons.Children.Add(tableau);
         if (origine.Length > 0)
         {

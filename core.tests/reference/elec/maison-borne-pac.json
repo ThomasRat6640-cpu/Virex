@@ -590,7 +590,7 @@
           {
             "x1": 34,
             "y1": 250,
-            "x2": 158,
+            "x2": 186,
             "y2": 250,
             "calque": "ELEC-CONDUCTEURS",
             "pointille": false,
@@ -716,7 +716,7 @@
           {
             "x1": 104,
             "y1": 226,
-            "x2": 144,
+            "x2": 134,
             "y2": 226,
             "calque": "ELEC-CONDUCTEURS",
             "pointille": false,
@@ -795,63 +795,90 @@
             "epaisseur": 0.35
           },
           {
-            "x1": 144,
-            "y1": 226,
-            "x2": 144,
-            "y2": 219,
-            "calque": "ELEC-CONDUCTEURS",
-            "pointille": false,
-            "epaisseur": 0.35
-          },
-          {
-            "x1": 144,
-            "y1": 209,
-            "x2": 144,
-            "y2": 203,
-            "calque": "ELEC-CONDUCTEURS",
-            "pointille": false,
-            "epaisseur": 0.35
-          },
-          {
-            "x1": 158,
+            "x1": 148,
             "y1": 250,
-            "x2": 158,
+            "x2": 148,
             "y2": 243,
             "calque": "ELEC-CONDUCTEURS",
             "pointille": false,
             "epaisseur": 0.35
           },
           {
-            "x1": 158,
+            "x1": 148,
             "y1": 233,
-            "x2": 158,
+            "x2": 148,
             "y2": 226,
             "calque": "ELEC-CONDUCTEURS",
             "pointille": false,
             "epaisseur": 0.35
           },
           {
-            "x1": 158,
+            "x1": 148,
             "y1": 226,
-            "x2": 158,
+            "x2": 148,
             "y2": 226,
             "calque": "ELEC-CONDUCTEURS",
             "pointille": false,
             "epaisseur": 0.7
           },
           {
-            "x1": 158,
+            "x1": 148,
             "y1": 226,
-            "x2": 158,
+            "x2": 148,
             "y2": 219,
             "calque": "ELEC-CONDUCTEURS",
             "pointille": false,
             "epaisseur": 0.35
           },
           {
-            "x1": 158,
+            "x1": 148,
             "y1": 209,
-            "x2": 158,
+            "x2": 148,
+            "y2": 203,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 186,
+            "y1": 250,
+            "x2": 186,
+            "y2": 243,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 186,
+            "y1": 233,
+            "x2": 186,
+            "y2": 226,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 186,
+            "y1": 226,
+            "x2": 186,
+            "y2": 226,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.7
+          },
+          {
+            "x1": 186,
+            "y1": 226,
+            "x2": 186,
+            "y2": 219,
+            "calque": "ELEC-CONDUCTEURS",
+            "pointille": false,
+            "epaisseur": 0.35
+          },
+          {
+            "x1": 186,
+            "y1": 209,
+            "x2": 186,
             "y2": 203,
             "calque": "ELEC-CONDUCTEURS",
             "pointille": false,
@@ -1763,7 +1790,7 @@
             "calque": "ELEC-APPAREILS",
             "attributs": {
               "REPERE": "Q4",
-              "CALIBRE": "32 A",
+              "CALIBRE": "16 A",
               "COURBE": "C"
             },
             "etiquettes": []
@@ -1775,63 +1802,16 @@
             "calque": "ELEC-APPAREILS",
             "attributs": {
               "REPERE": "Q4",
-              "CIRCUIT": "Plaque de cuisson 1",
-              "PIECES": "Extérieur",
-              "SECTION": "6 mm²",
-              "CABLE": "3G6",
-              "DETAIL": "32 A C · 3G6 mm²",
-              "LIBELLE": "Q4  Plaque de cuisson 1 — Extérieur"
-            },
-            "etiquettes": [
-              {
-                "texte": "Q4  Plaque de cuisson 1 — Extérieur",
-                "dx": -0.8,
-                "dy": -7,
-                "h": 2,
-                "align": 2,
-                "angle": 90,
-                "gras": true
-              },
-              {
-                "texte": "32 A C · 3G6 mm²",
-                "dx": 2.5999999999999996,
-                "dy": -7,
-                "h": 2,
-                "align": 2,
-                "angle": 90,
-                "gras": false
-              }
-            ]
-          },
-          {
-            "symbole": "Disjoncteur",
-            "x": 114,
-            "y": 214,
-            "calque": "ELEC-APPAREILS",
-            "attributs": {
-              "REPERE": "Q5",
-              "CALIBRE": "16 A",
-              "COURBE": "C"
-            },
-            "etiquettes": []
-          },
-          {
-            "symbole": "Depart",
-            "x": 114,
-            "y": 198,
-            "calque": "ELEC-APPAREILS",
-            "attributs": {
-              "REPERE": "Q5",
               "CIRCUIT": "Éclairage 2",
               "PIECES": "Chambres",
               "SECTION": "1,5 mm²",
               "CABLE": "3G1,5",
               "DETAIL": "16 A C · 3G1,5 mm²",
-              "LIBELLE": "Q5  Éclairage 2 — Chambres"
+              "LIBELLE": "Q4  Éclairage 2 — Chambres"
             },
             "etiquettes": [
               {
-                "texte": "Q5  Éclairage 2 — Chambres",
+                "texte": "Q4  Éclairage 2 — Chambres",
                 "dx": -0.8,
                 "dy": -7,
                 "h": 2,
@@ -1852,11 +1832,11 @@
           },
           {
             "symbole": "Disjoncteur",
-            "x": 124,
+            "x": 114,
             "y": 214,
             "calque": "ELEC-APPAREILS",
             "attributs": {
-              "REPERE": "Q6",
+              "REPERE": "Q5",
               "CALIBRE": "20 A",
               "COURBE": "C"
             },
@@ -1864,21 +1844,21 @@
           },
           {
             "symbole": "Depart",
-            "x": 124,
+            "x": 114,
             "y": 198,
             "calque": "ELEC-APPAREILS",
             "attributs": {
-              "REPERE": "Q6",
+              "REPERE": "Q5",
               "CIRCUIT": "Prises de courant 2",
               "PIECES": "Chambres",
               "SECTION": "2,5 mm²",
               "CABLE": "3G2,5",
               "DETAIL": "20 A C · 3G2,5 mm²",
-              "LIBELLE": "Q6  Prises de courant 2 — Chambres"
+              "LIBELLE": "Q5  Prises de courant 2 — Chambres"
             },
             "etiquettes": [
               {
-                "texte": "Q6  Prises de courant 2 — Chambres",
+                "texte": "Q5  Prises de courant 2 — Chambres",
                 "dx": -0.8,
                 "dy": -7,
                 "h": 2,
@@ -1899,11 +1879,11 @@
           },
           {
             "symbole": "Disjoncteur",
-            "x": 134,
+            "x": 124,
             "y": 214,
             "calque": "ELEC-APPAREILS",
             "attributs": {
-              "REPERE": "Q7",
+              "REPERE": "Q6",
               "CALIBRE": "32 A",
               "COURBE": "C"
             },
@@ -1911,21 +1891,21 @@
           },
           {
             "symbole": "Depart",
-            "x": 134,
+            "x": 124,
             "y": 198,
             "calque": "ELEC-APPAREILS",
             "attributs": {
-              "REPERE": "Q7",
-              "CIRCUIT": "Plaque de cuisson 2",
+              "REPERE": "Q6",
+              "CIRCUIT": "Plaque de cuisson",
               "PIECES": "Cuisine",
               "SECTION": "6 mm²",
               "CABLE": "3G6",
               "DETAIL": "32 A C · 3G6 mm²",
-              "LIBELLE": "Q7  Plaque de cuisson 2 — Cuisine"
+              "LIBELLE": "Q6  Plaque de cuisson — Cuisine"
             },
             "etiquettes": [
               {
-                "texte": "Q7  Plaque de cuisson 2 — Cuisine",
+                "texte": "Q6  Plaque de cuisson — Cuisine",
                 "dx": -0.8,
                 "dy": -7,
                 "h": 2,
@@ -1946,11 +1926,11 @@
           },
           {
             "symbole": "Disjoncteur",
-            "x": 144,
+            "x": 134,
             "y": 214,
             "calque": "ELEC-APPAREILS",
             "attributs": {
-              "REPERE": "Q8",
+              "REPERE": "Q7",
               "CALIBRE": "20 A",
               "COURBE": "C"
             },
@@ -1958,21 +1938,21 @@
           },
           {
             "symbole": "Depart",
-            "x": 144,
+            "x": 134,
             "y": 198,
             "calque": "ELEC-APPAREILS",
             "attributs": {
-              "REPERE": "Q8",
+              "REPERE": "Q7",
               "CIRCUIT": "Lave-linge",
               "PIECES": "Cellier",
               "SECTION": "2,5 mm²",
               "CABLE": "3G2,5",
               "DETAIL": "20 A C · 3G2,5 mm²",
-              "LIBELLE": "Q8  Lave-linge — Cellier"
+              "LIBELLE": "Q7  Lave-linge — Cellier"
             },
             "etiquettes": [
               {
-                "texte": "Q8  Lave-linge — Cellier",
+                "texte": "Q7  Lave-linge — Cellier",
                 "dx": -0.8,
                 "dy": -7,
                 "h": 2,
@@ -1993,11 +1973,101 @@
           },
           {
             "symbole": "Differentiel",
-            "x": 158,
+            "x": 148,
             "y": 238,
             "calque": "ELEC-APPAREILS",
             "attributs": {
               "REPERE": "ID3",
+              "CALIBRE": "25 A",
+              "SENSIBILITE": "30 mA",
+              "TYPE": "F",
+              "POLES": "2P",
+              "TEXTE": "30 mA · type F · 2P"
+            },
+            "etiquettes": [
+              {
+                "texte": "ID3",
+                "dx": 4,
+                "dy": 1.5,
+                "h": 2.2,
+                "align": 0,
+                "angle": 0,
+                "gras": true
+              },
+              {
+                "texte": "25 A",
+                "dx": 9.808,
+                "dy": 1.5,
+                "h": 2.2,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              },
+              {
+                "texte": "30 mA · type F · 2P",
+                "dx": 4,
+                "dy": -2,
+                "h": 1.8,
+                "align": 0,
+                "angle": 0,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Disjoncteur",
+            "x": 148,
+            "y": 214,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q8",
+              "CALIBRE": "20 A",
+              "COURBE": "C"
+            },
+            "etiquettes": []
+          },
+          {
+            "symbole": "Depart",
+            "x": 148,
+            "y": 198,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "Q8",
+              "CIRCUIT": "Pompe à chaleur",
+              "PIECES": "Extérieur",
+              "SECTION": "2,5 mm²",
+              "CABLE": "3G2,5",
+              "DETAIL": "20 A C · 3G2,5 mm²",
+              "LIBELLE": "Q8  Pompe à chaleur — Extérieur"
+            },
+            "etiquettes": [
+              {
+                "texte": "Q8  Pompe à chaleur — Extérieur",
+                "dx": -0.8,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": true
+              },
+              {
+                "texte": "20 A C · 3G2,5 mm²",
+                "dx": 2.5999999999999996,
+                "dy": -7,
+                "h": 2,
+                "align": 2,
+                "angle": 90,
+                "gras": false
+              }
+            ]
+          },
+          {
+            "symbole": "Differentiel",
+            "x": 186,
+            "y": 238,
+            "calque": "ELEC-APPAREILS",
+            "attributs": {
+              "REPERE": "ID4",
               "CALIBRE": "40 A",
               "SENSIBILITE": "30 mA",
               "TYPE": "A",
@@ -2006,7 +2076,7 @@
             },
             "etiquettes": [
               {
-                "texte": "ID3",
+                "texte": "ID4",
                 "dx": 4,
                 "dy": 1.5,
                 "h": 2.2,
@@ -2036,7 +2106,7 @@
           },
           {
             "symbole": "Disjoncteur",
-            "x": 158,
+            "x": 186,
             "y": 214,
             "calque": "ELEC-APPAREILS",
             "attributs": {
@@ -2048,7 +2118,7 @@
           },
           {
             "symbole": "Borne",
-            "x": 158,
+            "x": 186,
             "y": 198,
             "calque": "ELEC-APPAREILS",
             "attributs": {
@@ -2091,7 +2161,7 @@
       "regle": "VX-IRVE-002",
       "gravite": "ControleImpossible",
       "repere": "Q9",
-      "message": "Q9 Borne de recharge VE en mode 3 sous ID3 de type A : dispositif 6 mA continu (RDC-DD) non dit, à vérifier sur la notice de la borne.",
+      "message": "Q9 Borne de recharge VE en mode 3 sous ID4 de type A : dispositif 6 mA continu (RDC-DD) non dit, à vérifier sur la notice de la borne.",
       "aCalculer": false
     }
   ]

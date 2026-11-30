@@ -120,6 +120,9 @@ sealed class ElecView : UserControl
         pdf.Click += async (_, _) => await NotePDF();
         boutons.Children.Add(plan);
         boutons.Children.Add(pdf);
+        var dxf = new Button { Content = "Plan AutoCAD (DXF)" };
+        dxf.Click += async (_, _) => { if (tableau != null) await PlanDraw.Dxf(fenetre, tableau.name, Virex.Core.Electrique.Plan.unifilaire(tableau, Elec.compute(tableau)), sortie); };
+        boutons.Children.Add(dxf);
         sortie.Children.Add(boutons);
 
         sortie.Children.Add(Ui.Card(blocPlan, 12));
