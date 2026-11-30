@@ -52,6 +52,8 @@ public sealed class Circuit
     public double k = 1;
     /// Circuit du parafoudre (seule exception au 30 mA).
     public bool parafoudre;
+    /// Départ que Virex n'a pas dimensionné, avec le motif (« puissance non donnée », « au-delà du tableau 10-1F ») ; null sinon.
+    public string? aCalculer;
 }
 
 public sealed class Installation
@@ -157,6 +159,11 @@ public static class Verificateur
         foreach (var c in x.circuits.Where(c => !c.parafoudre))
         {
             string r = c.repere;
+            if (c.aCalculer != null)
+            {
+                C(c.aCalculer.Contains("tableau") ? "VX-SEC-006" : "VX-PUI-001", r, $"{Nom(c)} : {c.aCalculer}, départ à calculer.", true);
+                continue;
+            }
             bool plaqueSig = Normes.plaqueSignaletique.Contains(c.usage);
             if (c.puissance is not > 0 && x.releve && c.usage is "convecteur" or "chauffage" or "plancher")
             { I("VX-SEC-005", r, $"{Nom(c)} : puissance non relevée, section du chauffage non vérifiée."); continue; }
@@ -329,8 +336,8 @@ public static class Verificateur
         void M(string quoi, Circuit c) { if (!manques.TryGetValue(quoi, out var l)) manques[quoi] = l = []; l.Add(c.repere); }
         foreach (var c in x.circuits.Where(c => !c.parafoudre))
         {
-            if (c.calibre <= 0) M("le calibre", c);
-            if (c.section <= 0) M("la section", c);
+            if (c.calibre <= 0 && c.aCalculer == null) M("le calibre", c);
+            if (c.section <= 0 && c.aCalculer == null) M("la section", c);
             if (c.application.Trim().Length == 0 && c.usage == "autre") M("l'application", c);
             if (c.pieces.Trim().Length == 0) M("les pièces desservies", c);
             if (x.ddrs.FirstOrDefault(d => d.repere == c.ddr) is { sensibilite: <= 0 }) M("la sensibilité du différentiel", c);

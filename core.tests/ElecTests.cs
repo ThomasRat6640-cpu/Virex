@@ -81,6 +81,8 @@ public class ElecTests
         Assert.Equal("à calculer", pompe.cable);
         Assert.Equal(20, L(r, "four").calibre);                            // four : circuit spécialisé 2,5 mm² / 20 A
         Assert.DoesNotContain(r.lignes, l => l.section == 50);
+        Assert.Contains(r.constats, k => k.Regle == "VX-SEC-006" && k.ACalculer && k.Repere == pompe.repere);   // à calculer, pas « schéma incomplet »
+        Assert.DoesNotContain(r.constats, k => k.Regle == "VX-SCH-001" && k.Message.Contains("calibre"));
     }
 
     [Fact]
