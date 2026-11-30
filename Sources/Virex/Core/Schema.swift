@@ -441,11 +441,12 @@ enum SchemaRenderer {
         return CGRect(x: r.minX + 4, y: box.maxY + 4, width: r.width - 8, height: r.height - h - 8)
     }
 
-    static func figure(_ s: Schema, title: String = "Schéma de principe", results: [UUID: PipeResult] = [:], cartouche: Bool = true) -> Figure {
+    /// `paysage` : feuille A3 couchée (plan PDF et aperçu), cartouche en bas à droite.
+    static func figure(_ s: Schema, title: String = "Schéma de principe", results: [UUID: PipeResult] = [:], cartouche: Bool = true, paysage: Bool = false) -> Figure {
         let b = SchemaGeo.bounds(s).insetBy(dx: -10, dy: -10)
         // Un schéma large est couché sur une pleine page (bas du plan à droite), comme un plan dans un dossier : il reste lisible.
-        let couche = cartouche && b.width / max(b.height, 1) > 1.5
-        let aspect = couche ? 0.78 : max(1.1, min(2.4, b.width / max(b.height, 1)))
+        let couche = !paysage && cartouche && b.width / max(b.height, 1) > 1.5
+        let aspect = paysage ? 420.0 / 297.0 : couche ? 0.78 : max(1.1, min(2.4, b.width / max(b.height, 1)))
         var legend: [String] = []
         let roles = Set(s.pipes.map(\.role))
         let couleurs = PipeRole.allCases.filter { roles.contains($0) }.map { r -> String in

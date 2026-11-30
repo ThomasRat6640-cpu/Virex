@@ -224,6 +224,8 @@ struct SchemaEditorView: View {
     @State private var regenErreur: String?
     /// Question de l'IA quand la demande est floue (le plan n'a pas changé).
     @State private var questionIA: String?
+    /// Aperçu du plan sur sa feuille A3 (cadre et cartouche du cœur).
+    @State private var apercuA3 = false
 
     @State private var world = CGRect(x: -200, y: -150, width: 1600, height: 1000)
 
@@ -257,7 +259,8 @@ struct SchemaEditorView: View {
             .navigationTitle(s.name)
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
-                    Button { PlanExport.pdf(SchemaRenderer.figure(s, title: s.name, results: res.pipes), nom: s.name) } label: { Label("Plan PDF", systemImage: "doc") }.help("Le plan seul, en PDF A3")
+                    Button { apercuA3 = true } label: { Label("Aperçu A3", systemImage: "rectangle.portrait.on.rectangle.portrait") }.help("Le plan sur sa feuille A3, avec cadre et cartouche")
+                    Button { PlanExport.pdf(SchemaRenderer.figure(s, title: s.name, results: res.pipes, paysage: true), nom: s.name) } label: { Label("Plan PDF", systemImage: "doc") }.help("Le plan seul, en PDF A3 avec son cartouche")
                     Button { exportDXF(s) } label: { Label("Plan AutoCAD (DXF)", systemImage: "square.and.arrow.down") }.help("Le plan au format DXF (AutoCAD)")
                     Button { showTable = true } label: { Label("Tableau", systemImage: "tablecells") }.help("Tableau des pertes de charge")
                     Button { showNote = true } label: { Label("Note de calcul", systemImage: "doc.richtext").labelStyle(.titleAndIcon) }
@@ -266,6 +269,18 @@ struct SchemaEditorView: View {
             .onAppear { let b = SchemaGeo.bounds(s).insetBy(dx: -260, dy: -180); world = CGRect(x: b.minX, y: b.minY, width: max(b.width, 1200), height: max(b.height, 800)) }
             .onChange(of: s) { ajusterMonde(s) }
             .sheet(isPresented: $showNote) { SchemaNoteSheet(schema: s) }
+            .sheet(isPresented: $apercuA3) {
+                let f = SchemaRenderer.figure(s, title: s.name, results: res.pipes, paysage: true)
+                VStack(spacing: 10) {
+                    Image(nsImage: f.image()).resizable().aspectRatio(f.aspect, contentMode: .fit)
+                        .background(Color.white).frame(minWidth: 900, minHeight: 640)
+                    HStack {
+                        Button("Plan PDF…") { PlanExport.pdf(f, nom: s.name) }
+                        Spacer()
+                        Button("Fermer") { apercuA3 = false }.keyboardShortcut(.cancelAction)
+                    }
+                }.padding(16)
+            }
             .sheet(isPresented: $showTable) { SchemaTableSheet(schemaID: s.id).environmentObject(store) }
             .onDeleteCommand { deleteSelected(i) }
         } else {
@@ -282,15 +297,17 @@ struct SchemaEditorView: View {
                 Text(placing == nil ? "Cliquez sur un symbole puis sur le plan pour le poser." : "Cliquez sur le plan pour poser : \(placing!.nom.lowercased()).")
                     .font(.caption).foregroundStyle(.secondary)
                 ForEach(SymbolFamily.allCases, id: \.self) { fam in
-                    let kinds = SymbolKind.allCases.filter { $0.famille == fam && (s.kind == .frigorifique ? true : fam != .frigo) }
+                    // Plan frigo : froid, robinetterie, sécurité, régulation, raccords (pas de chaudière ni de vapeur) ; plan hydraulique : pas de froid
+                    let familles: [SymbolFamily] = s.kind == .frigorifique ? [.frigo, .robinetterie, .securite, .regulation, .raccord] : SymbolFamily.allCases.filter { $0 != .frigo }
+                    let kinds = familles.contains(fam) ? SymbolKind.allCases.filter { $0.famille == fam } : []
                     if !kinds.isEmpty {
                         Text(fam.rawValue.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(.secondary).padding(.top, 4)
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 58), spacing: 6)], spacing: 6) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 6)], spacing: 6) {
                             ForEach(kinds) { k in
                                 Button { placing = placing == k ? nil : k; tool = .selection } label: {
                                     VStack(spacing: 2) {
-                                        Image(nsImage: symbolImage(k)).resizable().frame(width: 44, height: 34)
-                                        Text(k.nom).font(.system(size: 8.5)).lineLimit(2).multilineTextAlignment(.center).frame(height: 22)
+                                        Image(nsImage: symbolImage(k)).resizable().frame(width: 64, height: 48)
+                                        Text(k.nom).font(.system(size: 10)).lineLimit(2).multilineTextAlignment(.center).frame(height: 26)
                                     }
                                     .padding(4).frame(maxWidth: .infinity)
                                     .background(placing == k ? Theme.brand.opacity(0.16) : Theme.card, in: RoundedRectangle(cornerRadius: 8))
@@ -307,10 +324,12 @@ struct SchemaEditorView: View {
         .background(Theme.page)
     }
 
+    /// Vignette d'un symbole : dessiné en noir sur fond blanc (lisible aussi en mode sombre), à la plus grande taille qui tient.
     private func symbolImage(_ k: SymbolKind) -> NSImage {
-        NSImage(size: CGSize(width: 66, height: 50), flipped: false) { r in
+        NSImage(size: CGSize(width: 96, height: 72), flipped: false) { r in
+            NSColor.white.setFill(); NSBezierPath(roundedRect: r, xRadius: 8, yRadius: 8).fill()
             let h = k.half
-            let sc = min(1.0, min((r.width - 6) / (2 * max(h.width, 20)), (r.height - 6) / (2 * max(h.height, 16))))
+            let sc = min(2.2, min((r.width - 14) / (2 * max(h.width, 8)), (r.height - 14) / (2 * max(h.height, 8))))
             SchemaRenderer.drawSymbol(k, at: CGPoint(x: r.midX, y: r.midY), scale: sc, fill: .white)
             return true
         }
