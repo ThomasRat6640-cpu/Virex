@@ -24,7 +24,7 @@ sealed class HomeView : UserControl
         if (File.Exists(logo)) entete.Children.Add(new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(logo)), Width = 64, Height = 64 });
         var titres = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         titres.Children.Add(Ui.Text(profil.FirstName.Length > 0 ? $"Bonjour {profil.FirstName}" : "Virex", 32, bold: true));
-        titres.Children.Add(Ui.Text("La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet", 15, bold: true, color: Ui.Res("VirexCuivre")));
+        titres.Children.Add(Ui.Text("Du calcul au schéma, tout le dimensionnement énergétique et fluidique", 15, bold: true, color: Ui.Res("VirexCuivre")));
         entete.Children.Add(titres);
         page.Children.Add(entete);
         page.Children.Add(Ui.Text($"{Catalog.all.Count} calculs pour les professionnels de l'énergie, avec leur justification. Dis ce que tu veux faire, ou choisis une catégorie.", 15, color: Ui.Secondaire));

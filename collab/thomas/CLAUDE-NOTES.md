@@ -81,8 +81,8 @@
 - Branches réunies dans une seule : enzo/exports (interface Windows complète, cartouches, saisie rapide, exports), ethan/carte-solaire,
   ethan/tableau-realise (électricité, catalogues), ethan/installation, enzo/ci-mac, thomas/release-coeur, et la branche Virex (logo, slogan).
   Conflits réglés en gardant les deux côtés ; piège : une fusion automatique a laissé une signature en double dans Snapshot.cs (Windows).
-- Nom Virex partout (dossiers, espaces de noms, libVirexCore.dylib, Virex.app = fr.virex.app, Virex.exe). Slogan exact de Thomas :
-  « La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet ».
+- Nom Virex partout (dossiers, espaces de noms, libVirexCore.dylib, Virex.app = fr.virex.app, Virex.exe). Slogan (depuis le 30/11/2026) :
+  « Du calcul au schéma, tout le dimensionnement énergétique et fluidique » (l'ancien, avec « IA » et « coupée d'internet », est abandonné).
 - IA : plus aucun service en ligne ni Ollama, ni sur Mac ni sur Windows ; Windows passe par core/Ia.cs (PlanPapier.cs réécrit).
   core/IaSavoir.cs = savoir de lecture HYDRO (tiré de ~/Documents/Hydraulique 2D/.claude/rules). Pompes doubles dans la fiche (« ×2 »).
 - Lecture d'un plan par le petit modèle : le nombre de générateurs et de départs est bon sur le plan d'eau glacée de référence, mais il

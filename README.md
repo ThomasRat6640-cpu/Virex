@@ -2,11 +2,12 @@
 
 # Virex
 
-**La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet, pour garantir la confidentialité de vos clients.**
+**Du calcul au schéma, tout le dimensionnement énergétique et fluidique.**
 
 Application gratuite pour les professionnels de l'énergie : génie climatique, froid, solaire thermique et photovoltaïque,
 électricité, enveloppe thermique. Mac et Windows, avec notes de calcul PDF, schémas P&ID, schémas électriques
-et une IA embarquée qui fonctionne sans clé et sans internet : rien ne sort de l'ordinateur.
+et une IA embarquée qui fonctionne sans clé et sans internet. Seules la recherche d'adresse et les vues satellite et 3D
+du photovoltaïque passent par internet, quand on s'en sert.
 
 Par Thomas RAT, Enzo DEMAILLY et Ethan DILLY, Licence professionnelle TEFER.
 

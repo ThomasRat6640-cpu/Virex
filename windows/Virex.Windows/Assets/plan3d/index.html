@@ -1,0 +1,103 @@
+<!doctype html>
+<!--
+  Plan 3D du lieu pour l'app Windows (même rôle que l'onglet « Plan 3D » du Mac, qui utilise Apple Plans).
+  Affiché dans un WebView2. Photo satellite (Esri World Imagery), relief (Terrarium, AWS) et bâtiments en volume
+  (OpenStreetMap, tuiles OpenFreeMap), avec MapLibre GL JS : tout est libre, sans clé. Internet nécessaire.
+  L'app parle à la page :
+    C# → page : webView.CoreWebView2.ExecuteScriptAsync("placer(" + json + ")")
+       json = { lon, lat, libelle, emprise: [[lon,lat],...] | null, hauteur, rangees: [[[lon,lat],...],...], hauteurPanneaux, vueDessus }
+    page → C# : clic sur le plan → chrome.webview.postMessage({ type: "clic", lon, lat }) (ombrière : poser le parking)
+  Aucun calcul ici : les rangées et l'emprise viennent du cœur et de l'app.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan 3D</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  html, body, #carte { margin: 0; height: 100%; background: #1b1714; font-family: "Segoe UI", system-ui, sans-serif; }
+  #aide { position: absolute; top: 10px; left: 10px; padding: 6px 12px; border-radius: 16px; background: rgba(245,239,230,.92);
+          color: #4A382B; font-size: 13px; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+  #vues { position: absolute; bottom: 12px; left: 10px; display: flex; gap: 6px; }
+  #vues button { border: 0; border-radius: 8px; padding: 6px 10px; background: rgba(245,239,230,.92); color: #4A382B; font-weight: 600; cursor: pointer; }
+  #vues button:hover { background: #B07A4A; color: #fff; }
+</style>
+</head>
+<body>
+<div id="carte"></div>
+<div id="aide">Tape l'adresse du projet pour voir le lieu en 3D</div>
+<div id="vues">
+  <button onclick="vue(false)">Vue 3D</button><button onclick="vue(true)">Vue de dessus</button>
+  <button onclick="tourner(-45)">⟲</button><button onclick="tourner(45)">⟳</button>
+</div>
+<script>
+const carte = new maplibregl.Map({
+  container: "carte",
+  center: [2.4, 46.6], zoom: 5, pitch: 0, maxPitch: 80,
+  attributionControl: { compact: true },
+  style: {
+    version: 8,
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    sources: {
+      satellite: { type: "raster", tileSize: 256, maxzoom: 19,
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+        attribution: "Photo : Esri World Imagery" },
+      relief: { type: "raster-dem", tileSize: 256, maxzoom: 15, encoding: "terrarium",
+        tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], attribution: "Relief : Terrarium (AWS)" },
+      osm: { type: "vector", url: "https://tiles.openfreemap.org/planet", attribution: "© OpenStreetMap, OpenFreeMap" },
+      projet: { type: "geojson", data: { type: "FeatureCollection", features: [] } }
+    },
+    terrain: { source: "relief", exaggeration: 1 },
+    sky: { "sky-color": "#7fb2e6", "horizon-color": "#e9f2fb", "sky-horizon-blend": 0.6 },
+    layers: [
+      { id: "satellite", type: "raster", source: "satellite" },
+      { id: "batiments", type: "fill-extrusion", source: "osm", "source-layer": "building", minzoom: 14,
+        paint: { "fill-extrusion-color": "#efe7da", "fill-extrusion-opacity": 0.82,
+                 "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8],
+                 "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0] } },
+      { id: "projet-volume", type: "fill-extrusion", source: "projet",
+        paint: { "fill-extrusion-color": ["get", "couleur"], "fill-extrusion-opacity": 0.95,
+                 "fill-extrusion-height": ["get", "haut"], "fill-extrusion-base": ["get", "bas"] } }
+    ]
+  }
+});
+carte.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+carte.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
+let epingle = null, dernier = null;
+
+function placer(d) {
+  dernier = d;
+  document.getElementById("aide").style.display = "none";
+  const features = [];
+  if (d.emprise && d.emprise.length > 2) {
+    const h = d.hauteur || 8;
+    features.push({ type: "Feature", properties: { couleur: "#B07A4A", bas: 0, haut: h + 0.3 },
+                    geometry: { type: "Polygon", coordinates: [[...d.emprise, d.emprise[0]]] } });
+  }
+  for (const r of d.rangees || []) {
+    const h = d.hauteurPanneaux || 3;
+    features.push({ type: "Feature", properties: { couleur: "#21387a", bas: h, haut: h + 0.35 },
+                    geometry: { type: "Polygon", coordinates: [[...r, r[0]]] } });
+  }
+  carte.getSource("projet").setData({ type: "FeatureCollection", features });
+  if (epingle) epingle.remove();
+  epingle = new maplibregl.Marker({ color: "#B07A4A" }).setLngLat([d.lon, d.lat])
+    .setPopup(new maplibregl.Popup({ offset: 24 }).setText(d.libelle || "Projet")).addTo(carte);
+  carte.flyTo({ center: [d.lon, d.lat], zoom: d.zoom || 18, pitch: d.vueDessus ? 0 : 62, bearing: 20, duration: 1800 });
+}
+function vue(dessus) { carte.easeTo({ pitch: dessus ? 0 : 62, duration: 800 }); }
+function tourner(a) { carte.easeTo({ bearing: carte.getBearing() + a, duration: 600 }); }
+carte.on("click", e => {
+  if (window.chrome && chrome.webview) chrome.webview.postMessage({ type: "clic", lon: e.lngLat.lng, lat: e.lngLat.lat });
+});
+// Essai dans un navigateur : index.html?essai
+if (location.search.includes("essai")) carte.on("load", () => {
+  const lon = 4.8320, lat = 45.7578, kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110574;
+  const p = (x, y) => [lon + x / kx, lat + y / ky];
+  placer({ lon, lat, libelle: "Essai : ombrière de 20 places", rangees: [[p(-25, -2.5), p(25, -2.5), p(25, 2.5), p(-25, 2.5)]], hauteurPanneaux: 3, zoom: 17.5 });
+});
+</script>
+</body>
+</html>

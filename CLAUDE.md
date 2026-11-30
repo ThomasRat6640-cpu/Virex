@@ -1,6 +1,6 @@
 # Virex — règles communes (à lire par chaque Claude Code)
 
-**Virex** : « La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet ».
+**Virex** : « Du calcul au schéma, tout le dimensionnement énergétique et fluidique » (slogan changé le 30/11/2026 : plus de « IA » ni de « coupée d'internet »).
 Application gratuite pour les professionnels de l'énergie (génie climatique, froid, solaire thermique et photovoltaïque,
 électricité, enveloppe thermique) : calculateurs avec notes PDF, schémas P&ID, schémas électriques, IA embarquée sans clé ni internet.
 Auteurs : Thomas RAT (cœur et Mac), Enzo DEMAILLY et Ethan DILLY (app Windows ; Ethan aussi électricité, solaire, catalogues), Licence Pro TEFER.
