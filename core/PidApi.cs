@@ -78,9 +78,22 @@ public static class PidApi
             return new JsonObject { ["schema"] = Pid.toJson(s), ["comprehension"] = comprehension(c), ["fiche"] = f?.DeepClone() };
         });
         // Fil du plan. { "fiche": {...}, "demande": "...", "nom": "..." } → le plan modifié, seulement ce que la demande dit (Fil.cs)
-        Api.Extensions["ia.modifier"] = q => ia(() => resultatFil(Fil.modifier(q["fiche"] as JsonObject ?? new JsonObject(), txt(q, "demande") ?? "", txt(q, "nom") ?? "Schéma", txt(q, "dossier"))));
+        // Sans fiche : { "texte": description de départ, "avant": [demandes déjà faites], ... } → l'IA range d'abord la fiche.
+        // Si l'IA a une question (demande floue), la réponse est { "question": "..." } et le plan ne change pas.
+        Api.Extensions["ia.modifier"] = q =>
+        {
+            try
+            {
+                var avant = (q["avant"] as JsonArray ?? []).Select(x => x?.GetValue<string>() ?? "").ToList();
+                return ia(() => resultatFil(q["fiche"] is JsonObject f
+                    ? Fil.modifier(f, txt(q, "demande") ?? "", txt(q, "nom") ?? "Schéma", txt(q, "dossier"), avant)
+                    : Fil.modifierDepuisTexte(txt(q, "texte") ?? "", avant, txt(q, "demande") ?? "", txt(q, "nom") ?? "Schéma", txt(q, "dossier"))));
+            }
+            catch (Fil.Question e) { return new JsonObject { ["question"] = e.Message }; }
+        };
         // { "textes": ["description", "demande 1", ...], "nom": "..." } → le plan recomposé sans l'IA (froid, plan sans fiche)
-        Api.Extensions["pid.filTexte"] = q => ia(() => resultatFil(Fil.parTexte((q["textes"] as JsonArray ?? []).Select(x => x?.GetValue<string>() ?? ""), txt(q, "nom") ?? "Schéma")));
+        Api.Extensions["pid.filTexte"] = q => ia(() => resultatFil(Fil.parTexte((q["textes"] as JsonArray ?? []).Select(x => x?.GetValue<string>() ?? ""), txt(q, "nom") ?? "Schéma",
+                                                                         q["schema"] is JsonObject a ? Pid.fromJson(a) : null)));
         // { "op": "pid.rubrique", "schema": {...} } → "eauChaude" | "eauGlacee" | "mixte" | "frigo"
         Api.Extensions["pid.rubrique"] = q => JsonValue.Create(Rubriques.de(schema(q)))!;
         Api.Extensions["pid.dxf"] = q => JsonValue.Create(DXFExport.data(schema(q), modele: modele(q)))!;

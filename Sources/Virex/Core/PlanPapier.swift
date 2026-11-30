@@ -55,15 +55,23 @@ enum PlanPapier {
     }
 
     /// Fil du plan : la fiche actuelle et la demande → le plan modifié par le cœur, seulement ce que la demande dit.
-    static func modifier(fiche: String, demande: String, nom: String) async throws -> (Schema, [String], String?) {
-        let f = (try? JSONSerialization.jsonObject(with: Data(fiche.utf8))) ?? [String: Any]()
-        let r = try await MoteurIA.appeler("ia.modifier", ["fiche": f, "demande": demande, "nom": nom])
-        return (schema(r).0, r["changements"] as? [String] ?? [], texteJSON(r["fiche"]))
+    /// Réponse de l'IA à une demande du fil : le plan modifié, ou une question quand la demande est floue (le plan ne change pas).
+    enum ReponseFil { case modifie(Schema, [String], String?); case question(String) }
+
+    /// Plan sans fiche (dessiné avant le fil, ou sans l'IA) : l'IA range d'abord la description de départ, puis applique la demande.
+    static func modifier(fiche: String?, texte: String, avant: [String], demande: String, nom: String) async throws -> ReponseFil {
+        var q: [String: Any] = ["demande": demande, "nom": nom, "avant": avant, "texte": texte]
+        if let fiche, let f = try? JSONSerialization.jsonObject(with: Data(fiche.utf8)) { q["fiche"] = f }
+        let r = try await MoteurIA.appeler("ia.modifier", q)
+        if let question = r["question"] as? String { return .question(question) }
+        return .modifie(schema(r).0, r["changements"] as? [String] ?? [], texteJSON(r["fiche"]))
     }
 
     /// Sans fiche : la description et les demandes mises bout à bout (froid, plan dessiné sans l'IA).
-    static func parTexte(_ textes: [String], nom: String) throws -> (Schema, [String]) {
-        let r = CoreBridge.call(["op": "pid.filTexte", "textes": textes, "nom": nom]) ?? [:]
+    static func parTexte(_ textes: [String], nom: String, ancien: Schema? = nil) throws -> (Schema, [String]) {
+        var q: [String: Any] = ["op": "pid.filTexte", "textes": textes, "nom": nom]
+        if let ancien { q["schema"] = PidJSON.encode(ancien) }
+        let r = CoreBridge.call(q) ?? [:]
         if let e = r["erreur"] as? String { throw MoteurIA.Erreur(errorDescription: e) }
         return (schema(r).0, r["changements"] as? [String] ?? [])
     }

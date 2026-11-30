@@ -222,6 +222,8 @@ struct SchemaEditorView: View {
     @State private var regen = ""
     @State private var regenEnCours = false
     @State private var regenErreur: String?
+    /// Question de l'IA quand la demande est floue (le plan n'a pas changé).
+    @State private var questionIA: String?
 
     @State private var world = CGRect(x: -200, y: -150, width: 1600, height: 1000)
 
@@ -585,6 +587,11 @@ struct SchemaEditorView: View {
                 }
                 if regenEnCours { Text("L'IA applique la modification… (10 à 30 secondes)").font(.caption).foregroundStyle(.secondary) }
                 if let e = regenErreur { Text(e).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+                if let q = questionIA {
+                    Label(q, systemImage: "bubble.left").font(.callout).padding(8)
+                        .background(Theme.brand.opacity(0.10), in: RoundedRectangle(cornerRadius: 8)).fixedSize(horizontal: false, vertical: true)
+                    Text("Réponds dans le champ, en précisant ta demande ; le plan n'a pas changé.").font(.caption).foregroundStyle(.secondary)
+                }
                 Divider()
                 Text("Astuces").font(.callout.weight(.semibold))
                 Text("· Glissez un élément pour le déplacer.\n· Glissez le segment vertical d'un tuyau pour le décaler.\n· R : tourner ; ⌫ : supprimer.\n· Les tronçons du circuit indice (★) donnent la HMT de la pompe.")
@@ -622,19 +629,27 @@ struct SchemaEditorView: View {
         let s = store.schemas[i], id = s.id, nom = s.name, demande = regen.trimmingCharacters(in: .whitespacesAndNewlines)
         var fil = s.fil ?? FilPlan(texte: "")
         regenErreur = nil
-        if let fiche = fil.fiche, MoteurIA.disponible {
-            regenEnCours = true
+        if MoteurIA.disponible && s.kind == .hydraulique {
+            // L'IA connaît le plan (sa fiche, ou sa description de départ) et les demandes déjà faites ; elle change seulement ce qui est demandé
+            // Réponse à une question de l'IA : la question accompagne la demande, pour qu'elle sache de quoi on parle
+            let envoi = questionIA.map { "\(demande) (réponse à ta question : « \($0) »)" } ?? demande
+            regenEnCours = true; questionIA = nil
+            let texte = fil.texte.isEmpty ? nom : fil.texte
+            if fil.texte.isEmpty { fil.texte = texte }
             Task {
                 do {
-                    let (n, changements, nouvelle) = try await PlanPapier.modifier(fiche: fiche, demande: demande, nom: nom)
-                    fil.etapes.append(.init(demande: demande, changements: changements, fiche: nouvelle))
-                    poserFil(id, n, fil: fil); regen = ""
+                    switch try await PlanPapier.modifier(fiche: fil.fiche, texte: texte, avant: fil.etapes.map(\.demande), demande: envoi, nom: nom) {
+                    case .question(let q): questionIA = q
+                    case .modifie(let n, let changements, let nouvelle):
+                        fil.etapes.append(.init(demande: demande, changements: changements, fiche: nouvelle))
+                        poserFil(id, n, fil: fil); regen = ""
+                    }
                 } catch { regenErreur = error.localizedDescription }
                 regenEnCours = false
             }
         } else {
             do {
-                let (n, changements) = try PlanPapier.parTexte([fil.texte] + fil.etapes.map(\.demande) + [demande], nom: nom)
+                let (n, changements) = try PlanPapier.parTexte([fil.texte.isEmpty ? nom : fil.texte] + fil.etapes.map(\.demande) + [demande], nom: nom, ancien: s)
                 fil.etapes.append(.init(demande: demande, changements: changements, fiche: nil))
                 poserFil(id, n, fil: fil); regen = ""
             } catch { regenErreur = error.localizedDescription }

@@ -71,3 +71,49 @@ public class FilTests
         Assert.Contains("ajoute une chambre froide négative", r.changements[0]);
     }
 }
+
+public class FilRecopieTests
+{
+    [Fact]
+    public void LExempleRecopieNeModifieRien()
+    {
+        var fiche = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse("""{"circuits":[{"nom":"Circuit 1","emetteur":"radiateur","nombre":1}]}""")!;
+        var c = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse("""{"modifier_circuits":[{"nom":"Circuit 1","champ":"nombre"}]}""")!;
+        Assert.Throws<Virex.Core.MoteurIA.Erreur>(() => Virex.Core.Fil.appliquer(fiche, c, "10 radiateurs"));
+    }
+}
+
+public class FilChaqueTests
+{
+    [Fact]
+    public void LesDeuxCircuitsSontModifies()
+    {
+        var fiche = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse("""{"circuits":[{"nom":"Circuit 1","emetteur":"radiateur","nombre":1},{"nom":"Circuit 2","emetteur":"radiateur","nombre":1},{"nom":"Plancher","emetteur":"plancher chauffant","nombre":1}]}""")!;
+        var c = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse("""{"modifier_circuits":[{"nom":"Circuit 1","nombre":10}]}""")!;
+        var (f, ch) = Virex.Core.Fil.appliquer(fiche, c, "les 2 circuits radiateurs à 10 radiateurs");
+        Assert.Equal(new[] { 10, 10, 1 }, ((System.Text.Json.Nodes.JsonArray)f["circuits"]!).Select(x => x!["nombre"]!.GetValue<int>()));
+        Assert.Equal(2, ch.Count);
+    }
+}
+
+public class FilSansFicheTests
+{
+    [Fact]
+    public void LaFicheDeDepartDecritLePlanAffiche()
+    {
+        var f = Virex.Core.Fil.ficheDepuisTexte("Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS")!;
+        var c = (System.Text.Json.Nodes.JsonArray)f["circuits"]!;
+        Assert.Equal(2, c.Count(x => x!["emetteur"]!.GetValue<string>() == "radiateur"));
+        Assert.Single(c, x => x!["emetteur"]!.GetValue<string>() == "plancher chauffant");
+        Assert.NotNull(f["ecs"]);
+        Assert.Null(Virex.Core.Fil.ficheDepuisTexte("Chambre froide positive 6 kW au R32"));   // le froid se modifie par le texte
+    }
+
+    [Fact]
+    public void SansIALeTexteIncomprisEstRefuse()
+    {
+        string t = "Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS";
+        var avant = Virex.Core.PidGen.SchemaGenerator.generer(t, "Essai").Item1;
+        Assert.Throws<Virex.Core.MoteurIA.Erreur>(() => Virex.Core.Fil.parTexte([t, "fait"], "Essai", avant));
+    }
+}
