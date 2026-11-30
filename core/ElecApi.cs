@@ -139,6 +139,13 @@ public static class ElecApi
                 ["toit"] = toit(f0), ["toitTourne"] = toit((f0 + 90) % 180),
             };
         };
+        // Pan exposé d'un faîtage (° depuis l'est) : { "faitage": 45 } → { azimut, orientation }
+        Api.Extensions["solaire.toit"] = q =>
+        {
+            double f = q["faitage"] is JsonValue v && v.TryGetValue<double>(out var x) ? x : 0;
+            double az = AdresseSolaire.azimutPanExpose(f);
+            return new JsonObject { ["azimut"] = az, ["orientation"] = AdresseSolaire.orientationProche(az) };
+        };
         // Solaire thermique (carte et maquette 3D) : site de calcul le plus proche d'une adresse (villes de référence des sites,
         // « Altitude » jamais choisi d'office) et nombre de capteurs du type choisi pour la surface saisie (arrondi au-dessus).
         // { "lon", "lat", "surface", "capteur" } → { site, nomSite, nombre, surfaceUnitaire, tubes }

@@ -1,6 +1,7 @@
 import SwiftUI
 import MapKit
 import AppKit
+import simd
 
 // Vue en 3D de l'installation photovoltaïque (travail d'Enzo et d'Ethan, d'abord sous Windows : Installation3D.cs) :
 // une maison type dont le toit a l'inclinaison des panneaux, ou l'ombrière du parking avec ses voitures, tournées selon
@@ -55,6 +56,10 @@ final class Vue3DModele: ObservableObject {
     @Published var faitageTourne = false
     /// Compteur des vues toutes faites (chaque appui replace la caméra).
     @Published var vueN = 0
+    /// Lecture du toit par l'IA (adresse en cours), et son état.
+    @Published var lecture: LectureToitIA?
+    @Published var lectureEtat = ""
+    @Published var lectureEnCours = false
     var minuterie: Timer?
     func recentrer() { lacet = -35; tangage = 28; vueN += 1 }
     func vue(_ l: Double, _ t: Double = 28) { lacet = l; tangage = t; vueN += 1 }
@@ -121,8 +126,10 @@ private func sceneMaison(_ p: Parametres3D, pans: [Bool]) -> Scene3D {
     f.append(Face(pts: [R(-L, -demi, 0), R(-L, demi, 0), R(-L, demi, Murs), R(-L, 0, faitage), R(-L, -demi, Murs)], couleur: mur))
     f.append(Face(pts: [R(L, -demi, 0), R(L, demi, 0), R(L, demi, Murs), R(L, 0, faitage), R(L, -demi, Murs)], couleur: mur))
     let panExpose = f.count, facade = 1
-    f.append(Face(pts: [R(-L, -demi, Murs), R(L, -demi, Murs), R(L, 0, faitage), R(-L, 0, faitage)], couleur: toit))
-    f.append(Face(pts: [R(-L, demi, Murs), R(L, demi, Murs), R(L, 0, faitage), R(-L, 0, faitage)], couleur: toit))
+    // Toit avec débords (0,35 m en bas de pente et sur les pignons), plus net qu'un toit au ras des murs
+    let o = 0.35, zb = Murs - o * t
+    f.append(Face(pts: [R(-L - o, -demi - o, zb), R(L + o, -demi - o, zb), R(L + o, 0, faitage), R(-L - o, 0, faitage)], couleur: toit))
+    f.append(Face(pts: [R(-L - o, demi + o, zb), R(L + o, demi + o, zb), R(L + o, 0, faitage), R(-L - o, 0, faitage)], couleur: toit))
     // Porte et fenêtre sur la façade exposée, pour lire l'échelle
     f.append(Face(pts: [R(-3.2, -demi - 0.02, 0), R(-2.2, -demi - 0.02, 0), R(-2.2, -demi - 0.02, 2.1), R(-3.2, -demi - 0.02, 2.1)], couleur: Coul(120, 84, 60), support: facade))
     f.append(Face(pts: [R(0.5, -demi - 0.02, 1), R(2.0, -demi - 0.02, 1), R(2.0, -demi - 0.02, 2.2), R(0.5, -demi - 0.02, 2.2)], couleur: Coul(170, 205, 230), support: facade))
@@ -295,7 +302,21 @@ private func distanceBord(_ c: [CGPoint], _ x: Double, _ y: Double) -> Double {
 /// Scène du bâtiment réel (BD TOPO ou OpenStreetMap) : murs sur l'emprise, hauteur réelle, façades types ;
 /// bâtiment bas : toit à deux pans (pente = inclinaison saisie), panneaux sur les pans cochés ;
 /// bâtiment haut ou grand : toit-terrasse, rangées inclinées tournées selon l'orientation saisie.
-private func sceneBatiment(_ p: Parametres3D, _ b: Batiment3D, _ a: AdresseChoisie, pans: [Bool], tourne: Bool) -> Scene3D {
+/// Lecture du toit par l'IA embarquée (cœur : LectureToit), en mètres autour du centre du bâtiment.
+struct LectureToitIA: Equatable {
+    struct Obstacle: Equatable { var type: String; var x, y, rayon: Double }
+    var forme = "", faitage: Double?, azimut: Double?, orientation: String?
+    var obstacles: [Obstacle] = []
+    var ombres: [String] = []
+    var confiance = "faible", remarque = ""
+    init(_ r: [String: Any]) {
+        forme = r["forme"] as? String ?? ""; faitage = r["faitage"] as? Double; azimut = r["azimut"] as? Double; orientation = r["orientation"] as? String
+        obstacles = (r["obstacles"] as? [[String: Any]] ?? []).map { Obstacle(type: $0["type"] as? String ?? "autre", x: $0["x"] as? Double ?? 0, y: $0["y"] as? Double ?? 0, rayon: $0["rayon"] as? Double ?? 0.6) }
+        ombres = r["ombres"] as? [String] ?? []; confiance = r["confiance"] as? String ?? "faible"; remarque = r["remarque"] as? String ?? ""
+    }
+}
+
+private func sceneBatiment(_ p: Parametres3D, _ b: Batiment3D, _ a: AdresseChoisie, pans: [Bool], tourne: Bool, lecture: LectureToitIA? = nil) -> Scene3D {
     var sc = Scene3D()
     let cx = b.emprise.map(\.x).reduce(0, +) / Double(b.emprise.count), cy = b.emprise.map(\.y).reduce(0, +) / Double(b.emprise.count)
     let plan = b.emprise.map { CGPoint(x: $0.x - cx, y: $0.y - cy) }
@@ -314,6 +335,20 @@ private func sceneBatiment(_ p: Parametres3D, _ b: Batiment3D, _ a: AdresseChois
     f += carreauxPhoto(sol)
     let (l, h) = dimensions(p); let marge = 0.4, jeu = 0.03
     func libre(_ q: CGPoint) -> Bool { contient(plan, q.x, q.y) && distanceBord(plan, q.x, q.y) >= marge }
+    // Obstacles lus par l'IA : aucun module à moins de leur place libre (cœur : LectureToit.rayonLibre)
+    let obstacles = lecture?.obstacles ?? []
+    func horsObstacles(_ coins: [CGPoint]) -> Bool {
+        obstacles.allSatisfy { o in !contient(coins, o.x, o.y) && distanceBord(coins, o.x, o.y) >= o.rayon }
+    }
+    func objet(_ o: LectureToitIA.Obstacle, z: Double) {
+        let (c, d, haut): (Coul, Double, Double) = o.type == "cheminée" ? (Coul(150, 82, 62), 0.30, 1.0) : o.type == "fenêtre de toit" ? (Coul(58, 78, 98), 0.40, 0.06)
+            : o.type == "lucarne" ? (Coul(238, 228, 210), 0.60, 0.9) : (Coul(120, 122, 128), 0.25, 0.5)
+        let x0 = o.x - d, x1 = o.x + d, y0 = o.y - d, y1 = o.y + d, z0 = z - 0.3, z1 = z + haut
+        f.append(Face(pts: [v(x0, y0, z1), v(x1, y0, z1), v(x1, y1, z1), v(x0, y1, z1)], couleur: c))
+        for (pa, pb) in [((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))] {
+            f.append(Face(pts: [v(pa.0, pa.1, z0), v(pb.0, pb.1, z0), v(pb.0, pb.1, z1), v(pa.0, pa.1, z1)], couleur: c))
+        }
+    }
     var porteFaite = false
     // Façade type d'un mur (a → c) : fenêtres à chaque niveau, porte sur le mur long tourné vers le sud
     func facade(_ a: CGPoint, _ c: CGPoint) {
@@ -340,7 +375,7 @@ private func sceneBatiment(_ p: Parametres3D, _ b: Batiment3D, _ a: AdresseChois
     }
     if b.deuxPans {
         sc.forme = "toit à deux pans"
-        let ang = (tourne ? b.toitTourne : b.toit).faitage * .pi / 180
+        let ang = (lecture?.faitage.map { ($0 + (tourne ? 90 : 0)).truncatingRemainder(dividingBy: 180) } ?? (tourne ? b.toitTourne : b.toit).faitage) * .pi / 180
         let u = CGPoint(x: cos(ang), y: sin(ang)), n = CGPoint(x: -sin(ang), y: cos(ang))
         func S(_ q: CGPoint) -> Double { q.x * n.x + q.y * n.y }
         func A(_ q: CGPoint) -> Double { q.x * u.x + q.y * u.y }
@@ -377,7 +412,8 @@ private func sceneBatiment(_ p: Parametres3D, _ b: Batiment3D, _ a: AdresseChois
             while m + h <= rampant - marge + 1e-6 {
                 var a = amin + marge
                 while a + l <= amax - marge + 1e-6 {
-                    if [P(a, m), P(a + l, m), P(a + l, m + h), P(a, m + h)].allSatisfy(libre) { places.append(([Sur(a, m), Sur(a + l, m), Sur(a + l, m + h), Sur(a, m + h)], indicePan[i])) }
+                    let coins = [P(a, m), P(a + l, m), P(a + l, m + h), P(a, m + h)]
+                    if coins.allSatisfy(libre) && horsObstacles(coins) { places.append(([Sur(a, m), Sur(a + l, m), Sur(a + l, m + h), Sur(a, m + h)], indicePan[i])) }
                     a += l + jeu
                 }
                 m += h + jeu
@@ -385,6 +421,7 @@ private func sceneBatiment(_ p: Parametres3D, _ b: Batiment3D, _ a: AdresseChois
         }
         sc.capacite = places.count; sc.poses = min(p.panneaux, sc.capacite)
         for (coins, support) in places.prefix(sc.poses) { f.append(Face(pts: coins, couleur: bleuPanneau, trait: cadre, epaisseur: 0.8, support: support)) }
+        for o in obstacles where contient(plan, o.x, o.y) { objet(o, z: Z(CGPoint(x: o.x, y: o.y))) }
         sc.centreZ = (murs + t * D) / 2
     } else {
         sc.forme = "toit-terrasse"
@@ -402,7 +439,7 @@ private func sceneBatiment(_ p: Parametres3D, _ b: Batiment3D, _ a: AdresseChois
         var y = -sc.rayon
         while y <= sc.rayon {
             var x = -sc.rayon
-            while x <= sc.rayon { if [R(x, y), R(x + l, y), R(x + l, y + h * cosp), R(x, y + h * cosp)].allSatisfy(libre) { places.append((x, y)) }; x += l + jeu }
+            while x <= sc.rayon { let coins = [R(x, y), R(x + l, y), R(x + l, y + h * cosp), R(x, y + h * cosp)]; if coins.allSatisfy(libre) && horsObstacles(coins) { places.append((x, y)) }; x += l + jeu }
             y += pas
         }
         sc.capacite = places.count; sc.poses = min(p.panneaux, sc.capacite)
@@ -410,6 +447,7 @@ private func sceneBatiment(_ p: Parametres3D, _ b: Batiment3D, _ a: AdresseChois
         for (x, y) in places.prefix(sc.poses) {
             f.append(Face(pts: [P3(x, y, murs + 0.15), P3(x + l, y, murs + 0.15), P3(x + l, y + h * cosp, murs + 0.15 + h * sinp), P3(x, y + h * cosp, murs + 0.15 + h * sinp)], couleur: bleuPanneau, trait: cadre, epaisseur: 0.8, support: dessus))
         }
+        for o in obstacles where contient(plan, o.x, o.y) { objet(o, z: murs + 0.3) }
         sc.centreZ = murs / 2
     }
     sc.recul = 34 * sc.rayon / 7.5 + max(0, sc.centreZ - 2.5) * 1.5
@@ -480,10 +518,17 @@ struct Installation3DView: View {
     private var batiment: Batiment3D? { p.parking ? nil : p.adresse?.batiment }
     private var sc: Scene3D {
         if p.parking { return sceneParking(p) }
-        if let b = batiment, let a = p.adresse { return sceneBatiment(p, b, a, pans: m.pans, tourne: m.faitageTourne) }
+        if let b = batiment, let a = p.adresse { return sceneBatiment(p, b, a, pans: m.pans, tourne: m.faitageTourne, lecture: m.lecture) }
         return sceneMaison(p, pans: m.pans)
     }
-    private var toitReel: Batiment3D.Toit? { batiment.map { m.faitageTourne ? $0.toitTourne : $0.toit } }
+    private var toitReel: Batiment3D.Toit? {
+        if let l = m.lecture, let f = l.faitage, batiment != nil {
+            let ff = (f + (m.faitageTourne ? 90 : 0)).truncatingRemainder(dividingBy: 180)
+            let r = CoreBridge.call(["op": "solaire.toit", "faitage": ff]) ?? [:]
+            return Batiment3D.Toit(faitage: ff, azimut: r["azimut"] as? Double ?? 0, orientation: r["orientation"] as? String ?? "s")
+        }
+        return batiment.map { m.faitageTourne ? $0.toitTourne : $0.toit }
+    }
     private var azPan: Double { if let t = toitReel, batiment?.deuxPans == true { return t.azimut }; return azimutDe(p) }
 
     var body: some View {
@@ -505,7 +550,7 @@ struct Installation3DView: View {
             }
             Text(p.module != "panneau" ? "Les capteurs solaires du calcul (\(p.module == "tubes" ? "tubes sous vide" : "plans vitrés")), inclinés et orientés comme saisi." : batiment != nil ? "Le bâtiment réel de l'adresse, avec les panneaux du calcul." : p.parking ? "L'ombrière du parking et les panneaux du calcul, orientés et inclinés comme saisi."
                            : "Une maison type avec les panneaux du calcul, orientés et inclinés comme saisi.")
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Group {
                 if vueReelle, let o = origine(sc) {
                     PlanReel3D(modules: modulesGeo(sc, o), emprise: empriseGeo(o), centre: geo(o, sc.adressePos.map { SIMD2($0.x, $0.y) } ?? .zero),
@@ -517,7 +562,7 @@ struct Installation3DView: View {
                     vue(sc, course).overlay(alignment: .topTrailing) { boutonsVue.padding(8) }
                 }
             }
-                .overlay(alignment: .bottom) { barreSoleil(course).padding(8) }
+                .overlay(alignment: .bottom) { if !(vueReelle && origine(sc) != nil) { barreSoleil(course).padding(8) } }
             // Vues toutes faites
             HStack(spacing: 6) {
                 ForEach([("Vue du sud", 0.0), ("Trois quarts", -35.0), ("De côté", -90.0), ("De l'ouest", 60.0)], id: \.0) { nom, a in
@@ -527,9 +572,13 @@ struct Installation3DView: View {
                 Text("Glisser pour tourner, pincer ou molette pour zoomer").font(.caption2).foregroundStyle(.secondary)
             }
             Label(flux(course, sc: sc, azPans: azPans), systemImage: course.hauteur > 0 ? "sun.max.fill" : "moon.stars.fill")
-                .font(.callout).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                .font(.caption).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
                 .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.yellow.opacity(course.hauteur > 0 ? 0.10 : 0.0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Theme.field.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            if let b = batiment, let a = p.adresse, let o = origine(sc) {
+                LectureToitCarte(m: m, batiment: b, adresse: a, centre: o, rayon: sc.rayon, adressePos: sc.adressePos.map { CGPoint(x: $0.x, y: $0.y) } ?? .zero,
+                                 prendreOrientation: orientationDuToit)
+            }
             alerte(sc)
             if !p.parking && (batiment == nil || batiment?.deuxPans == true) { choixPans(azPans) }
             if let b = batiment, b.deuxPans, let t = toitReel {
@@ -551,12 +600,12 @@ struct Installation3DView: View {
         }
         .card(padding: 14)
         .sheet(isPresented: $pleinEcran) { pleinEcranVue }
-        .onChange(of: p.adresse?.libelle) { m.faitageTourne = false; m.pans = [true, false] }
+        .onChange(of: p.adresse?.libelle) { m.faitageTourne = false; m.pans = [true, false]; m.lecture = nil; m.lectureEtat = "" }
         .onDisappear { arreterAnimation() }
     }
 
     private func vue(_ sc: Scene3D, _ course: Course) -> some View {
-        Maquette3DRendu(faces: facesRendu(sc), cle: "\(p)|\(m.pans)|\(m.faitageTourne)", centreZ: sc.centreZ, rayon: sc.rayon,
+        Maquette3DRendu(faces: facesRendu(sc), cle: "\(p)|\(m.pans)|\(m.faitageTourne)|\(String(describing: m.lecture))", centreZ: sc.centreZ, rayon: sc.rayon,
                         soleil: soleilRendu(course), photo: sc.photo.flatMap { images.image($0) }, photoDemi: sc.photoDemi,
                         vue: (m.lacet, m.tangage, m.vueN))
             .aspectRatio(W / H, contentMode: .fit)
@@ -571,7 +620,7 @@ struct Installation3DView: View {
             "96-128-150": "vitre", "170-205-230": "vitre", "58-78-98": "vitre", "170-175-182": "acier", "25-25-28": "pneu", "150-190-120": "herbe",
             "178-34-34": "carrosserie", "30-64-140": "carrosserie", "228-228-232": "carrosserie", "35-35-40": "carrosserie", "125-135-145": "carrosserie",
             "20-95-70": "carrosserie", "200-150-40": "carrosserie"]
-        return sc.faces.map { f in
+        return sc.faces.map { f -> [FaceRendu] in
             let pts = f.pts.map { SIMD3($0.x, $0.y, $0.z) }
             var r = FaceRendu(pts: pts, matiere: matieres[cle(f.couleur)] ?? "", couleur: (f.couleur.r, f.couleur.g, f.couleur.b))
             if f.photo {
@@ -581,8 +630,21 @@ struct Installation3DView: View {
                 r.matiere = p.module
                 if f.pts.count == 4 { r.uv = [CGPoint(x: 0, y: 1), CGPoint(x: 1, y: 1), CGPoint(x: 1, y: 0), CGPoint(x: 0, y: 0)] }
             }
-            return r
+            return [r]
+        }.flatMap { $0 } + epaisseurs(sc)
+    }
+
+    /// Épaisseur des modules (4 cm) : chants en aluminium, pour un rendu net.
+    private func epaisseurs(_ sc: Scene3D) -> [FaceRendu] {
+        var res: [FaceRendu] = []
+        for f in sc.faces where f.couleur == bleuPanneau && f.pts.count == 4 {
+            let q: [SIMD3<Double>] = f.pts.map { SIMD3<Double>($0.x, $0.y, $0.z) }
+            var n: SIMD3<Double> = simd_cross(q[1] - q[0], q[3] - q[0]); let l = (n * n).sum().squareRoot(); if l > 0 { n /= l }; if n.z < 0 { n = -n }
+            let b = q.map { $0 - n * 0.045 }
+            for i in 0..<4 { let j = (i + 1) % 4; res.append(FaceRendu(pts: [q[i], q[j], b[j], b[i]], matiere: "cadre", couleur: (200, 203, 208))) }
+            res.append(FaceRendu(pts: b, matiere: "cadre", couleur: (200, 203, 208)))
         }
+        return res
     }
 
     private func soleilRendu(_ c: Course) -> SoleilRendu {
@@ -768,5 +830,124 @@ struct Installation3DView: View {
         }
         .padding(20)
         .frame(minWidth: 1100, minHeight: 760)
+    }
+}
+
+
+// MARK: Lecture du toit par l'IA
+
+/// Carte « Lecture du toit » : photo aérienne de l'IGN centrée sur le bâtiment, contour en jaune, lue par l'IA embarquée.
+/// Les obstacles trouvés sont marqués sur la photo, gardés libres dans la maquette, et le faîtage lu donne le pan exposé.
+private struct LectureToitCarte: View {
+    @ObservedObject var m: Vue3DModele
+    let batiment: Batiment3D
+    let adresse: AdresseChoisie
+    let centre: CLLocationCoordinate2D
+    let rayon: Double
+    let adressePos: CGPoint
+    var prendreOrientation: ((String) -> Void)?
+    @State private var photo: NSImage?
+    @State private var demi = 20.0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkle.magnifyingglass").foregroundStyle(Theme.accent)
+                Text("Lecture du toit par l'IA").font(.subheadline.weight(.semibold))
+                Spacer()
+                if m.lectureEnCours { ProgressView().controlSize(.small) }
+                Button { Task { await analyser() } } label: { Label(m.lecture == nil ? "Analyser le toit" : "Relancer", systemImage: "wand.and.stars") }
+                    .buttonStyle(.borderedProminent).tint(Theme.brand).controlSize(.small).disabled(m.lectureEnCours)
+            }
+            if let photo {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(nsImage: photo).resizable().aspectRatio(1, contentMode: .fit).frame(width: 150)
+                        .overlay { marques }
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    resultat
+                }
+            } else {
+                Text("L'IA de l'app regarde la photo aérienne du bâtiment : forme du toit, sens du faîtage, cheminées, fenêtres de toit, ombres. Les panneaux évitent ensuite les obstacles. Sans internet ni clé pour l'IA ; la photo vient de l'IGN (internet).")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if !m.lectureEtat.isEmpty { Text(m.lectureEtat).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+        }
+        .padding(12)
+        .background(Theme.field.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    /// Obstacles lus, marqués sur la photo (cercle de la place laissée libre).
+    private var marques: some View {
+        GeometryReader { g in
+            let k = g.size.width / (2 * demi)
+            let liste: [LectureToitIA.Obstacle] = m.lecture?.obstacles ?? []
+            ForEach(0..<liste.count, id: \.self) { i in marque(liste[i], k: k, taille: g.size) }
+        }
+    }
+
+    private func marque(_ o: LectureToitIA.Obstacle, k: Double, taille: CGSize) -> some View {
+        let d: Double = max(8, o.rayon * 2 * k)
+        let x: Double = taille.width / 2 + o.x * k, y: Double = taille.height / 2 - o.y * k
+        return Circle().strokeBorder(Color.red, lineWidth: 1.5).background(Circle().fill(Color.red.opacity(0.18))).frame(width: d, height: d).position(x: x, y: y)
+    }
+
+    @ViewBuilder private var resultat: some View {
+        if let l = m.lecture {
+            VStack(alignment: .leading, spacing: 5) {
+                ligne("house", "Toit \(l.forme)" + (l.faitage != nil ? ", faîtage \(nomFaitage(l.faitage!))" : ""))
+                if let az = l.azimut {
+                    ligne("location.north.line", "Pan le mieux exposé : " + (abs(az) < 1 ? "plein sud" : "\(Fmt.n(abs(az), 0))° vers l'\(az < 0 ? "est" : "ouest")"))
+                }
+                ligne("exclamationmark.triangle", l.obstacles.isEmpty ? "Aucun obstacle vu" : resumeObstacles(l.obstacles))
+                if !l.ombres.isEmpty { ligne("cloud.sun", l.ombres.joined(separator: ", ").prefix(1).uppercased() + l.ombres.joined(separator: ", ").dropFirst()) }
+                ligne("checkmark.seal", "Confiance \(l.confiance) - à vérifier sur place")
+                if let o = l.orientation, let prendreOrientation {
+                    Button("Prendre cette orientation pour le calcul") { prendreOrientation(o) }.controlSize(.small)
+                }
+            }
+            .font(.caption)
+        } else {
+            Text("Photo prête. L'analyse prend de 5 secondes à 2 minutes.").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func ligne(_ icone: String, _ texte: String) -> some View {
+        Label { Text(texte).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: icone).foregroundStyle(Theme.accent).frame(width: 14) }
+    }
+    private func nomFaitage(_ f: Double) -> String { f < 22.5 || f >= 157.5 ? "est-ouest" : f < 67.5 ? "nord-est / sud-ouest" : f < 112.5 ? "nord-sud" : "nord-ouest / sud-est" }
+    private func resumeObstacles(_ o: [LectureToitIA.Obstacle]) -> String {
+        let pluriel = ["cheminée": "cheminées", "fenêtre de toit": "fenêtres de toit", "lucarne": "lucarnes", "antenne": "antennes",
+                       "climatiseur": "climatiseurs", "ventilation": "sorties de ventilation", "autre": "autres obstacles"]
+        return Dictionary(grouping: o, by: \.type).map { "\($0.value.count) \($0.value.count > 1 ? pluriel[$0.key] ?? $0.key : $0.key == "autre" ? "autre obstacle" : $0.key)" }.sorted().joined(separator: ", ")
+    }
+
+    /// Photo IGN centrée sur le bâtiment, contour en jaune, puis lecture par l'IA (hors du fil de l'interface).
+    private func analyser() async {
+        m.lectureEnCours = true; m.lectureEtat = "Chargement de la photo aérienne…"
+        defer { m.lectureEnCours = false }
+        let d = max(12, rayon * 1.25); demi = d
+        let u = CoreBridge.call(["op": "adresse.urlsBatiment", "lon": centre.longitude, "lat": centre.latitude, "pays": adresse.pays, "demi": d, "pixels": 1024]) ?? [:]
+        guard let url = u["photo"] as? String, let img = await Reseau.image(url) else { m.lectureEtat = "Photo aérienne indisponible (connexion internet ?)."; return }
+        // Contour du bâtiment en jaune (coordonnées autour du centre du bâtiment)
+        let n = 1024.0
+        let marquee = NSImage(size: NSSize(width: n, height: n), flipped: false) { r in
+            img.draw(in: r)
+            let chemin = NSBezierPath()
+            for (k, q) in batiment.emprise.enumerated() {
+                let x = q.x + adressePos.x, y = q.y + adressePos.y
+                let pt = NSPoint(x: n / 2 + x / (2 * d) * n, y: n / 2 + y / (2 * d) * n)
+                if k == 0 { chemin.move(to: pt) } else { chemin.line(to: pt) }
+            }
+            chemin.close(); chemin.lineWidth = 5; NSColor.systemYellow.setStroke(); chemin.stroke()
+            return true
+        }
+        photo = marquee
+        guard let tiff = marquee.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff), let jpeg = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.85]) else { return }
+        m.lectureEtat = "L'IA lit le toit (5 secondes à 2 minutes)…"
+        do {
+            let r = try await MoteurIA.appeler("ia.lireToit", ["image": jpeg.base64EncodedString(), "demi": d])
+            m.lecture = LectureToitIA(r)
+            m.lectureEtat = (m.lecture?.remarque.isEmpty == false ? "Remarque de l'IA : \(m.lecture!.remarque). " : "") + "Les panneaux évitent les obstacles lus ; le faîtage lu remplace celui deviné par la forme du bâtiment."
+        } catch { m.lectureEtat = error.localizedDescription }
     }
 }

@@ -105,11 +105,11 @@ struct Maquette3DRendu: NSViewRepresentable {
         }
         scene.rootNode.addChildNode(racine)
         // Grand sol d'herbe autour, pour que la scène ne flotte pas
-        let sol = SCNFloor(); sol.reflectivity = 0
-        let ms = SCNMaterial(); ms.diffuse.contents = Textures.herbe; ms.diffuse.wrapS = .repeat; ms.diffuse.wrapT = .repeat
-        ms.diffuse.contentsTransform = SCNMatrix4MakeScale(400, 400, 1); ms.lightingModel = .lambert; ms.name = "herbe"
+        // Grand sol clair autour (plan de 4 km), pour que la scène ne flotte pas
+        let sol = SCNPlane(width: 4000, height: 4000)
+        let ms = SCNMaterial(); ms.diffuse.contents = NSColor(red: 0.80, green: 0.84, blue: 0.76, alpha: 1); ms.lightingModel = .lambert; ms.name = "herbe"
         sol.materials = [ms]
-        let nsol = SCNNode(geometry: sol); nsol.position = SCNVector3(0, -0.03, 0)
+        let nsol = SCNNode(geometry: sol); nsol.eulerAngles = SCNVector3(-Double.pi / 2, 0, 0); nsol.position = SCNVector3(0, -0.03, 0); nsol.castsShadow = false
         scene.rootNode.addChildNode(nsol)
         // Lumières : soleil (ombres douces) et lumière du ciel
         let soleilL = SCNLight(); soleilL.type = .directional; soleilL.castsShadow = true
@@ -128,7 +128,11 @@ struct Maquette3DRendu: NSViewRepresentable {
         // Caméra
         let cam = SCNCamera(); cam.fieldOfView = 38; cam.zNear = 0.3; cam.zFar = rayon * 40 + 500
         cam.wantsHDR = true; cam.bloomIntensity = 0.6; cam.bloomThreshold = 0.9; cam.bloomBlurRadius = 10
-        cam.exposureOffset = 0; cam.minimumExposure = -1; cam.maximumExposure = 1; cam.wantsExposureAdaptation = false
+        cam.exposureOffset = 0.15; cam.minimumExposure = -1; cam.maximumExposure = 1; cam.wantsExposureAdaptation = false
+        // Occlusion ambiante : les angles et les dessous s'assombrissent doucement (rendu de maquette d'architecte)
+        cam.screenSpaceAmbientOcclusionIntensity = 1.1; cam.screenSpaceAmbientOcclusionRadius = 0.6
+        cam.screenSpaceAmbientOcclusionNormalThreshold = 0.3; cam.screenSpaceAmbientOcclusionDepthThreshold = 0.25
+        cam.vignettingIntensity = 0.25; cam.vignettingPower = 0.6
         let nc = SCNNode(); nc.camera = cam; scene.rootNode.addChildNode(nc); c.camera = nc
         c.centre = SCNVector3(0, centreZ, 0)
         c.soleil = SoleilRendu(hauteur: -99)
@@ -215,11 +219,12 @@ struct Maquette3DRendu: NSViewRepresentable {
         case "capteur": m.diffuse.contents = Textures.capteurPlan; m.roughness.contents = 0.18; m.metalness.contents = 0.15
         case "tubes": m.diffuse.contents = Textures.capteurTubes; m.roughness.contents = 0.2; m.metalness.contents = 0.2
         case "photo": m.diffuse.contents = photo ?? couleur; m.lightingModel = .lambert
-        case "tuiles": repeter(Textures.tuiles)
-        case "mur": repeter(Textures.enduit)
+        case "tuiles": repeter(Textures.tuiles); m.roughness.contents = 0.7
+        case "mur": m.diffuse.contents = NSColor(white: 0.965, alpha: 1); m.roughness.contents = 0.9
+        case "cadre": m.diffuse.contents = NSColor(red: 0.78, green: 0.80, blue: 0.83, alpha: 1); m.roughness.contents = 0.35; m.metalness.contents = 0.9
         case "terrasse": repeter(Textures.gravier)
         case "enrobe": repeter(Textures.enrobe); m.roughness.contents = 0.95
-        case "herbe", "sol": repeter(Textures.herbe); m.lightingModel = .lambert
+        case "herbe", "sol": m.diffuse.contents = NSColor(red: 0.80, green: 0.84, blue: 0.76, alpha: 1); m.lightingModel = .lambert
         case "vitre": m.diffuse.contents = NSColor(red: 0.30, green: 0.42, blue: 0.52, alpha: 1); m.roughness.contents = 0.08; m.metalness.contents = 0.4
         case "carrosserie": m.roughness.contents = 0.22; m.metalness.contents = 0.55
         case "acier": m.roughness.contents = 0.4; m.metalness.contents = 0.8
@@ -330,11 +335,11 @@ enum Textures {
         c.setFillColor(cg(0.62, 0.64, 0.67)); c.fill(CGRect(x: 0, y: r.height - 32, width: r.width, height: 32))
     }
     static let tuiles = image(128, 128) { c, r in
-        c.setFillColor(cg(0.66, 0.33, 0.24)); c.fill(r)
+        c.setFillColor(cg(0.60, 0.36, 0.29)); c.fill(r)
         for y in 0..<4 { for x in 0..<4 {
             let dx = y % 2 == 0 ? 0.0 : 16
             let t = CGRect(x: Double(x) * 32 + dx, y: Double(y) * 32, width: 30, height: 30)
-            c.setFillColor(cg(0.70 + 0.04 * Double((x * 3 + y) % 3), 0.35, 0.25)); c.fillEllipse(in: t.insetBy(dx: 1, dy: -6))
+            c.setFillColor(cg(0.64 + 0.03 * Double((x * 3 + y) % 3), 0.39, 0.31)); c.fillEllipse(in: t.insetBy(dx: 1, dy: -6))
             c.setFillColor(cg(0.40, 0.18, 0.12, 0.35)); c.fill(CGRect(x: t.minX, y: t.minY, width: t.width, height: 3))
         } }
     }

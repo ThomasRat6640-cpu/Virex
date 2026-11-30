@@ -70,6 +70,18 @@ public static class PidApi
             var r = Ia.discuter(h, txt(q, "question") ?? "", txt(q, "dossier"));
             return new JsonObject { ["reponse"] = r.texte, ["calculateurs"] = strs(r.calculateurs), ["schema"] = r.schema };
         });
+        // Lecture d'un toit sur une photo aérienne (photovoltaïque, solaire thermique) : { "image": base64, "demi": m }
+        Api.Extensions["ia.lireToit"] = q => ia(() =>
+        {
+            double demi = q["demi"] is JsonValue v && v.TryGetValue<double>(out var d) ? d : 30;
+            var l = LectureToit.demander(Convert.FromBase64String(txt(q, "image") ?? ""), demi, txt(q, "dossier"));
+            return new JsonObject
+            {
+                ["forme"] = l.forme, ["faitage"] = N(l.faitage), ["azimut"] = N(l.azimut), ["orientation"] = l.orientation,
+                ["obstacles"] = new JsonArray(l.obstacles.Select(x => (JsonNode)new JsonObject { ["type"] = x.type, ["x"] = x.x, ["y"] = x.y, ["rayon"] = x.rayon }).ToArray()),
+                ["ombres"] = strs(l.ombres), ["confiance"] = l.confiance, ["remarque"] = l.remarque,
+            };
+        });
         Api.Extensions["ia.lirePlan"] = q => ia(() => lecture(Ia.lirePlan(Convert.FromBase64String(txt(q, "image") ?? ""), txt(q, "dossier"))));
         Api.Extensions["ia.decouper"] = q => ia(() => lecture(Ia.decouper(txt(q, "texte") ?? "")));
         Api.Extensions["ia.reformuler"] = q => ia(() => lecture(Ia.reformuler(txt(q, "texte") ?? "", txt(q, "dossier"))));

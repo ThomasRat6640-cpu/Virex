@@ -128,6 +128,8 @@ struct PlanReel3D: View {
     var cap: Double = -35
     var dessus = false
     @State private var position: MapCameraPosition = .automatic
+    /// Vue de dessus à plat : les panneaux se voient sur le toit (en relief 3D, Apple pose les tracés au sol, sous les bâtiments).
+    @State private var aPlat = true
 
     var body: some View {
         Map(position: $position, interactionModes: .all) {
@@ -139,9 +141,18 @@ struct PlanReel3D: View {
             }
             Marker(libelle, systemImage: "sun.max.fill", coordinate: centre).tint(Theme.accent)
         }
-        .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
-        .mapControls { MapCompass(); MapPitchToggle(); MapZoomStepper() }
+        .mapStyle(aPlat ? .imagery(elevation: .flat) : .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
+        .mapControls { MapCompass(); MapZoomStepper() }
+        .overlay(alignment: .topLeading) {
+            Picker("", selection: $aPlat) {
+                Label("Panneaux sur le toit", systemImage: "square.grid.3x3.square").tag(true)
+                Label("Relief 3D", systemImage: "building.2").tag(false)
+            }
+            .pickerStyle(.segmented).labelsHidden().frame(width: 280).controlSize(.small)
+            .padding(6).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9, style: .continuous)).padding(8)
+        }
         .onAppear(perform: cadrer)
+        .onChange(of: aPlat) { cadrer() }
         .onChange(of: cap) { cadrer() }
         .onChange(of: dessus) { cadrer() }
         .onChange(of: centre.latitude) { cadrer() }
@@ -150,7 +161,7 @@ struct PlanReel3D: View {
 
     private func cadrer() {
         withAnimation(.easeInOut(duration: 0.7)) {
-            position = .camera(MapCamera(centerCoordinate: centre, distance: max(120, taille * 4.5), heading: cap, pitch: dessus ? 0 : 55))
+            position = .camera(MapCamera(centerCoordinate: centre, distance: aPlat ? max(60, taille * 2.6) : max(120, taille * 4.5), heading: aPlat ? 0 : cap, pitch: aPlat || dessus ? 0 : 55))
         }
     }
 }
