@@ -130,6 +130,8 @@ public static class ElecApi
             string t = Tx(q, "texte"); double lon = Nb(q, "lon"), lat = Nb(q, "lat");
             var b = Tx(q, "mode") switch { "osm" => AdresseSolaire.lireBatimentOsm(t, lon, lat), "osmxml" => AdresseSolaire.lireBatimentOsmXml(t, lon, lat), _ => AdresseSolaire.lireBatiment(t, lon, lat) };
             if (b == null) return new JsonObject { ["aucun"] = true };
+            // Voisins (BD TOPO) : décor de la maquette et ombres
+            var voisins = Tx(q, "mode") == "ign" ? AdresseSolaire.lireBatiments(t, lon, lat).Where(x => !ReferenceEquals(x, b) && x.emprise != b.emprise && !(x.emprise.Count == b.emprise.Count && x.emprise[0] == b.emprise[0])).ToList() : [];
             JsonObject toit(double f) { double az = AdresseSolaire.azimutPanExpose(f); return new JsonObject { ["faitage"] = f, ["azimut"] = az, ["orientation"] = AdresseSolaire.orientationProche(az) }; }
             double f0 = AdresseSolaire.directionFaitage(b);
             return new JsonObject
@@ -137,7 +139,31 @@ public static class ElecApi
                 ["emprise"] = new JsonArray(b.emprise.Select(p => (JsonNode)new JsonArray(p.x, p.y)).ToArray()), ["hauteur"] = b.hauteur, ["etages"] = b.etages,
                 ["usage"] = b.usage, ["dedans"] = b.dedans, ["surface"] = b.surface, ["deuxPans"] = AdresseSolaire.toitDeuxPans(b),
                 ["toit"] = toit(f0), ["toitTourne"] = toit((f0 + 90) % 180),
+                ["voisins"] = new JsonArray(voisins.Select(x => (JsonNode)new JsonObject { ["hauteur"] = x.hauteur,
+                    ["emprise"] = new JsonArray(x.emprise.Select(p => (JsonNode)new JsonArray(Math.Round(p.x, 2), Math.Round(p.y, 2))).ToArray()) }).ToArray()),
             };
+        };
+        // Relief LiDAR HD de l'IGN : adresses des grilles MNS et MNT. { "lon", "lat", "demi", "n" }
+        Api.Extensions["toit.urls"] = q =>
+        {
+            double N(string k, double d) => q[k] is JsonValue v && v.TryGetValue<double>(out var x) ? x : d;
+            double lon = N("lon", 0), lat = N("lat", 0), demi = N("demi", 30); int n = (int)N("n", 128);
+            return new JsonObject { ["mns"] = ToitLidar.url("mns", lon, lat, demi, n), ["mnt"] = ToitLidar.url("mnt", lon, lat, demi, n), ["classes"] = ToitLidar.urlClasses(lon, lat, demi, n), ["source"] = ToitLidar.source };
+        };
+        // Forme réelle du toit et pose des modules. { "mns": base64, "mnt": base64, "n", "demi", "emprise": [[x,y]...], "largeur", "hauteur", "nombre" }
+        Api.Extensions["toit.lidar"] = q =>
+        {
+            double N(string k, double d) => q[k] is JsonValue v && v.TryGetValue<double>(out var x) ? x : d;
+            byte[] B(string k) { try { return Convert.FromBase64String(q[k]?.GetValue<string>() ?? ""); } catch { return []; } }
+            int n = (int)N("n", 128);
+            var mns = ToitLidar.lireBil(B("mns")); var mnt = ToitLidar.lireBil(B("mnt"));
+            if (mns.Length != n * n || mnt.Length != n * n) return new JsonObject { ["erreur"] = "Relief LiDAR illisible (réponse incomplète du service de l'IGN)." };
+            var emprise = (q["emprise"] as JsonArray ?? []).OfType<JsonArray>().Where(p => p.Count == 2).Select(p => (p[0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList();
+            // Carte des classes : pixels RGBA (n × n × 4), convertis en classes IGN (1 végétation, 2 bâtiment)
+            var rgba = B("classes"); byte[]? cl = null;
+            if (rgba.Length == n * n * 4) { cl = new byte[n * n]; for (int k = 0; k < n * n; k++) cl[k] = rgba[4 * k + 3] < 128 ? (byte)0 : ToitLidar.classeCouleur(rgba[4 * k], rgba[4 * k + 1], rgba[4 * k + 2]); }
+            var l = ToitLidar.analyser(mns, mnt, n, N("demi", 30), emprise, N("largeur", 1.13), N("hauteur", 1.72), (int)N("nombre", 0), cl);
+            return ToitLidar.json(l);
         };
         // Pan exposé d'un faîtage (° depuis l'est) : { "faitage": 45 } → { azimut, orientation }
         Api.Extensions["solaire.toit"] = q =>

@@ -43,6 +43,13 @@ private func dimensions(_ p: Parametres3D) -> (Double, Double) {
 
 /// État de la vue (partagé entre la page et le plein écran).
 final class Vue3DModele: ObservableObject {
+    /// Relief LiDAR de l'IGN du lieu en cours (clé : lieu et modules), et son état.
+    @Published var lidar: ReliefLidar?
+    @Published var lidarCle = ""
+    @Published var lidarEtat = ""
+    /// Scène et faces mises en cache (la grille LiDAR donne des dizaines de milliers de faces).
+    var cacheScene: (String, Scene3DCache)?
+
     @Published var lacet = -35.0
     @Published var tangage = 28.0
     @Published var zoom = 1.0
@@ -86,8 +93,11 @@ private struct Face {
     var support = -1; var toiture = false; var sol = false; var photo = false
 }
 
+/// Enveloppe de cache (la scène est privée à ce fichier).
+struct Scene3DCache { fileprivate let sc: Scene3D; fileprivate let rendu: [FaceRendu] }
+
 /// Scène calculée : faces, panneaux posés, place disponible, cadrage.
-private struct Scene3D {
+fileprivate struct Scene3D {
     var faces: [Face] = []
     var poses = 0, capacite = 0
     var pente = 0.0
@@ -455,6 +465,85 @@ private func sceneBatiment(_ p: Parametres3D, _ b: Batiment3D, _ a: AdresseChois
     return sc
 }
 
+/// Scène tirée du relief LiDAR de l'IGN : le vrai toit (pans lissés, obstacles), les murs suivant l'emprise relevée,
+/// les volumes voisins (bâtiments, arbres) en blanc, la photo aérienne au sol et les modules posés par le cœur sur les vrais pans.
+/// `parking` : ombrière (pas de bâtiment ; les alentours seulement, hors de l'emprise du parking).
+private func sceneLidar(_ r: ReliefLidar, photo: String?, emprise: [CGPoint] = [], parking: (demiL: Double, demiP: Double, rot: Double)? = nil,
+                        voisinsBdTopo: [(contour: [SIMD2<Double>], haut: Double)]? = nil) -> [Face] {
+    var f: [Face] = []
+    let toit = Coul(176, 92, 70), terrasse = Coul(170, 170, 165), mur = Coul(238, 228, 210), voisin = Coul(236, 236, 231), obstacle = Coul(205, 200, 194)
+    let feuillage = Coul(110, 150, 92), tronc = Coul(120, 90, 66)
+    func dansParking(_ x: Double, _ y: Double) -> Bool {
+        guard let pk = parking else { return false }
+        let u = x * cos(-pk.rot) - y * sin(-pk.rot), w = x * sin(-pk.rot) + y * cos(-pk.rot)
+        return abs(u) < pk.demiL + 3 && abs(w) < pk.demiP + 9
+    }
+    func prisme(_ contour: [SIMD2<Double>], bas: Double, haut: Double, dessus: Coul, cote: Coul) {
+        guard contour.count >= 3 else { return }
+        f.append(Face(pts: contour.map { v($0.x, $0.y, haut) }, couleur: dessus, toiture: true))
+        let bord = r.demi - r.pas * 0.6
+        for k in 0..<contour.count {
+            let a = contour[k], b = contour[(k + 1) % contour.count]
+            // Pas de mur factice là où le bâtiment est coupé par le bord de la zone relevée
+            if (abs(a.x) > bord && abs(b.x) > bord && abs(a.x - b.x) < 0.01) || (abs(a.y) > bord && abs(b.y) > bord && abs(a.y - b.y) < 0.01) { continue }
+            f.append(Face(pts: [v(a.x, a.y, bas), v(b.x, b.y, bas), v(b.x, b.y, haut), v(a.x, a.y, haut)], couleur: cote))
+        }
+    }
+    // Hauteur du toit en un point : plan du pan dessous, sinon la grille lissée
+    func hauteurToit(_ x: Double, _ y: Double) -> Double {
+        let j = Int(((x + r.demi) / r.pas).rounded(.down)), i = Int(((r.demi - y) / r.pas).rounded(.down))
+        let c = r.classe(i, j)
+        if c >= 0 { let p = r.pans[c]; return p.a * x + p.b * y + p.c }
+        let z = r.h(i, j); return z > 1 ? z : r.hauteurBatiment
+    }
+    // Toit : un polygone net par pan, posé sur son plan
+    for pan in r.pans where pan.pente <= 70 && pan.surface >= 1 {
+        guard let c = r.contours[pan.id], c.count >= 3 else { continue }
+        f.append(Face(pts: c.map { v($0.x, $0.y, pan.a * $0.x + pan.b * $0.y + pan.c) }, couleur: pan.pente < 6 ? terrasse : toit, toiture: true))
+    }
+    // Murs : le long du contour relevé du bâtiment, jusqu'au bord du toit (pris un peu à l'intérieur)
+    if emprise.count >= 3 {
+        let cx = emprise.map(\.x).reduce(0, +) / Double(emprise.count), cy = emprise.map(\.y).reduce(0, +) / Double(emprise.count)
+        for k in 0..<emprise.count {
+            let a = emprise[k], b = emprise[(k + 1) % emprise.count]
+            let lg = hypot(b.x - a.x, b.y - a.y), m = max(1, Int((lg / 0.6).rounded(.up)))
+            for s in 0..<m {
+                let t0 = Double(s) / Double(m), t1 = Double(s + 1) / Double(m)
+                let p0 = CGPoint(x: a.x + (b.x - a.x) * t0, y: a.y + (b.y - a.y) * t0), p1 = CGPoint(x: a.x + (b.x - a.x) * t1, y: a.y + (b.y - a.y) * t1)
+                func haut(_ q: CGPoint) -> Double { let d = max(0.01, hypot(cx - q.x, cy - q.y)); return hauteurToit(q.x + (cx - q.x) / d * 0.35, q.y + (cy - q.y) / d * 0.35) }
+                f.append(Face(pts: [v(p0.x, p0.y, 0), v(p1.x, p1.y, 0), v(p1.x, p1.y, haut(p1)), v(p0.x, p0.y, haut(p0))], couleur: mur))
+            }
+        }
+    }
+    // Obstacles du toit : cheminées, édicules
+    for o in r.obstacles {
+        prisme([SIMD2(o.x - o.dx, o.y - o.dy), SIMD2(o.x + o.dx, o.y - o.dy), SIMD2(o.x + o.dx, o.y + o.dy), SIMD2(o.x - o.dx, o.y + o.dy)], bas: o.bas, haut: o.haut, dessus: obstacle, cote: obstacle)
+    }
+    // Alentours : bâtiments voisins en blocs blancs (BD TOPO si connue, sinon relief LiDAR), arbres en couronnes
+    for vz in (voisinsBdTopo ?? r.voisins) where !vz.contour.isEmpty {
+        let cx = vz.contour.map(\.x).reduce(0, +) / Double(vz.contour.count), cy = vz.contour.map(\.y).reduce(0, +) / Double(vz.contour.count)
+        if dansParking(cx, cy) { continue }
+        prisme(vz.contour, bas: 0, haut: vz.haut, dessus: voisin, cote: voisin)
+    }
+    for a in r.arbres where !dansParking(a.x, a.y) {
+        let rc = a.r, zc = max(rc + 0.8, a.haut - rc), seg = 8
+        let tr = 0.18
+        prisme([SIMD2(a.x - tr, a.y - tr), SIMD2(a.x + tr, a.y - tr), SIMD2(a.x + tr, a.y + tr), SIMD2(a.x - tr, a.y + tr)], bas: 0, haut: zc, dessus: tronc, cote: tronc)
+        // Couronne : double pyramide à 8 pans, aplatie
+        let anneau = (0..<seg).map { k -> V3 in let t = Double(k) / Double(seg) * 2 * .pi; return v(a.x + rc * cos(t), a.y + rc * sin(t), zc) }
+        let sommet = v(a.x, a.y, a.haut), dessous = v(a.x, a.y, max(0.8, zc - rc * 0.7))
+        for k in 0..<seg {
+            let p = anneau[k], q = anneau[(k + 1) % seg]
+            f.append(Face(pts: [p, q, sommet], couleur: feuillage))
+            f.append(Face(pts: [q, p, dessous], couleur: feuillage))
+        }
+    }
+    for m in r.modules where m.count == 4 {
+        f.append(Face(pts: m.map { v($0.x, $0.y, $0.z) }, couleur: bleuPanneau, trait: Coul(200, 210, 225), epaisseur: 0.8, toiture: true))
+    }
+    return f
+}
+
 /// Enveloppe convexe (chaîne monotone).
 private func enveloppe(_ pts: [(Double, Double)]) -> [(Double, Double)] {
     var vus = Set<String>(); var p: [(Double, Double)] = []
@@ -506,6 +595,8 @@ struct Installation3DView: View {
     /// Bouton « Limiter le calcul » (toit plein) : nombre de panneaux qui tiennent.
     /// Bouton « Prendre l'orientation de ce toit » (bâtiment réel) : orientation du calculateur (s, seso, eo).
     var orientationDuToit: ((String) -> Void)?
+    /// Bouton « Prendre le meilleur pan » (relief LiDAR) : pente (°), azimut (° depuis le sud), orientation du calculateur.
+    var appliquerPan: ((Double, Double, String) -> Void)?
     var limiter: ((Int) -> Void)?
     @StateObject private var m = Vue3DModele()
     @State private var pleinEcran = false
@@ -516,10 +607,86 @@ struct Installation3DView: View {
     @State private var zoomDepart: Double?
 
     private var batiment: Batiment3D? { p.parking ? nil : p.adresse?.batiment }
-    private var sc: Scene3D {
-        if p.parking { return sceneParking(p) }
-        if let b = batiment, let a = p.adresse { return sceneBatiment(p, b, a, pans: m.pans, tourne: m.faitageTourne, lecture: m.lecture) }
+    /// Clé de la scène : tout ce qui change sa géométrie.
+    private var cleScene: String { "\(p)|\(m.pans)|\(m.faitageTourne)|\(String(describing: m.lecture))|\(m.lidarCle)|\(m.lidar != nil)" }
+    /// Scène et faces à dessiner, calculées une fois par clé (la grille LiDAR donne des dizaines de milliers de faces).
+    private var cache: Scene3DCache {
+        let k = cleScene
+        if let (c, v) = m.cacheScene, c == k { return v }
+        let s = construireScene()
+        let v = Scene3DCache(sc: s, rendu: facesRendu(s))
+        m.cacheScene = (k, v)
+        return v
+    }
+    private var sc: Scene3D { cache.sc }
+    private func construireScene() -> Scene3D {
+        if p.parking {
+            var s = sceneParking(p)
+            if let r = m.lidar, m.lidarCle == cleLidar {
+                let L = Double(max(1, p.places)) * 2.5, prof = Double(max(1, p.files)) * max(0.5, p.lc) + Double(max(1, p.files) - 1) * 6
+                s.faces += sceneLidar(r, photo: s.photo, parking: (L / 2, prof / 2, rotationDe(p)))
+            }
+            return s
+        }
+        if let b = batiment, let a = p.adresse {
+            if let r = m.lidar, m.lidarCle == cleLidar, !r.pans.isEmpty { return sceneBatimentLidar(b, a, r) }
+            return sceneBatiment(p, b, a, pans: m.pans, tourne: m.faitageTourne, lecture: m.lecture)
+        }
         return sceneMaison(p, pans: m.pans)
+    }
+
+    /// Centre du bâtiment (m autour de l'adresse) et rayon de son emprise.
+    private func centreBatiment(_ b: Batiment3D) -> (CGPoint, Double) {
+        let cx = b.emprise.map(\.x).reduce(0, +) / Double(b.emprise.count), cy = b.emprise.map(\.y).reduce(0, +) / Double(b.emprise.count)
+        return (CGPoint(x: cx, y: cy), max(7.5, b.emprise.map { hypot($0.x - cx, $0.y - cy) }.max() ?? 7.5))
+    }
+    /// Lieu, modules et nombre : ce qui demande un nouveau relief LiDAR.
+    private var cleLidar: String {
+        let (l, h) = dimensions(p)
+        if p.parking, let lp = p.lieuParking { return String(format: "pk %.6f %.6f %d %d %.1f", lp.x, lp.y, p.places, p.files, p.lc) }
+        guard let a = p.adresse, let b = a.batiment else { return "" }
+        return String(format: "bt %.6f %.6f %d %.2f %.2f %d", a.lon, a.lat, b.emprise.count, l, h, p.panneaux)
+    }
+    private func chargerLidar() async {
+        let k = cleLidar
+        guard !k.isEmpty else { m.lidar = nil; m.lidarCle = ""; m.lidarEtat = ""; return }
+        if k == m.lidarCle && m.lidar != nil { return }
+        m.lidarEtat = "Relevé du relief LiDAR de l'IGN…"
+        var lon = 0.0, lat = 0.0, demi = 30.0, emprise: [CGPoint] = []
+        if p.parking, let lp = p.lieuParking {
+            lon = lp.x; lat = lp.y
+            demi = min(70, max(40, Double(p.places) * 1.25 + 30))
+        } else if let a = p.adresse, let b = a.batiment {
+            let (c, ray) = centreBatiment(b)
+            lat = a.lat + c.y / 110_574; lon = a.lon + c.x / (111_320 * cos(a.lat * .pi / 180))
+            demi = min(45, max(22, ray * 2.2))
+            emprise = b.emprise.map { CGPoint(x: $0.x - c.x, y: $0.y - c.y) }
+        }
+        let (r, erreur) = await ReliefLidar.charger(lon: lon, lat: lat, demi: demi, emprise: emprise, module: dimensions(p), nombre: p.parking ? 0 : p.panneaux)
+        guard k == cleLidar else { return }
+        m.lidar = r; m.lidarCle = k
+        m.lidarEtat = r == nil ? erreur : ""
+    }
+
+    /// Scène du bâtiment réel tirée du LiDAR, avec sol photo et cadrage.
+    private func sceneBatimentLidar(_ b: Batiment3D, _ a: AdresseChoisie, _ r: ReliefLidar) -> Scene3D {
+        var s = Scene3D()
+        let (c, ray) = centreBatiment(b)
+        s.adressePos = v(-c.x, -c.y, 0)
+        s.rayon = ray; s.centreZ = max(2, r.hauteurBatiment / 2); s.recul = 34 * ray / 7.5
+        let latc = a.lat + c.y / 110_574, lonc = a.lon + c.x / (111_320 * cos(a.lat * .pi / 180))
+        let u = CoreBridge.call(["op": "adresse.urlsBatiment", "lon": lonc, "lat": latc, "pays": a.pays, "demi": r.demi, "pixels": 1024]) ?? [:]
+        s.photo = u["photo"] as? String; s.photoDemi = r.demi
+        s.faces = [Face(pts: [v(-r.demi, -r.demi, -0.01), v(r.demi, -r.demi, -0.01), v(r.demi, r.demi, -0.01), v(-r.demi, r.demi, -0.01)], couleur: Coul(150, 190, 120), ombree: false, trait: Coul(150, 190, 120))]
+        s.faces += carreauxPhoto(r.demi)
+        let voisins = b.voisins.isEmpty ? nil : b.voisins.map { v in (contour: v.emprise.map { SIMD2(Double($0.x - c.x), Double($0.y - c.y)) }, haut: v.hauteur) }
+            .filter { v in v.contour.allSatisfy { abs($0.x) < r.demi && abs($0.y) < r.demi } }
+        s.faces += sceneLidar(r, photo: s.photo, emprise: b.emprise.map { CGPoint(x: $0.x - c.x, y: $0.y - c.y) }, voisinsBdTopo: voisins)
+        s.capacite = r.capacite; s.poses = r.modules.count
+        let exposes = r.pans.filter { $0.surface >= 4 && abs($0.azimut) <= 100 }.sorted { abs($0.azimut) < abs($1.azimut) }
+        s.pente = exposes.first?.pente ?? 0
+        s.forme = r.pans.contains { $0.pente >= 6 && $0.surface >= 4 } ? "toit en pente relevé au LiDAR" : "toit-terrasse relevé au LiDAR"
+        return s
     }
     private var toitReel: Batiment3D.Toit? {
         if let l = m.lecture, let f = l.faitage, batiment != nil {
@@ -575,6 +742,8 @@ struct Installation3DView: View {
                 .font(.caption).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
                 .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.field.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            if let r = m.lidar, m.lidarCle == cleLidar, !p.parking, !r.pans.isEmpty { pansLidar(r) }
+            if !m.lidarEtat.isEmpty { Label(m.lidarEtat, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary) }
             if let b = batiment, let a = p.adresse, let o = origine(sc) {
                 LectureToitCarte(m: m, batiment: b, adresse: a, centre: o, rayon: sc.rayon, adressePos: sc.adressePos.map { CGPoint(x: $0.x, y: $0.y) } ?? .zero,
                                  prendreOrientation: orientationDuToit)
@@ -602,10 +771,11 @@ struct Installation3DView: View {
         .sheet(isPresented: $pleinEcran) { pleinEcranVue }
         .onChange(of: p.adresse?.libelle) { m.faitageTourne = false; m.pans = [true, false]; m.lecture = nil; m.lectureEtat = "" }
         .onDisappear { arreterAnimation() }
+        .task(id: cleLidar) { await chargerLidar() }
     }
 
     private func vue(_ sc: Scene3D, _ course: Course) -> some View {
-        Maquette3DRendu(faces: facesRendu(sc), cle: "\(p)|\(m.pans)|\(m.faitageTourne)|\(String(describing: m.lecture))", centreZ: sc.centreZ, rayon: sc.rayon,
+        Maquette3DRendu(faces: cache.rendu, cle: cleScene, centreZ: sc.centreZ, rayon: sc.rayon,
                         soleil: soleilRendu(course), photo: sc.photo.flatMap { images.image($0) }, photoDemi: sc.photoDemi,
                         vue: (m.lacet, m.tangage, m.vueN))
             .aspectRatio(W / H, contentMode: .fit)
@@ -617,7 +787,7 @@ struct Installation3DView: View {
     private func facesRendu(_ sc: Scene3D) -> [FaceRendu] {
         func cle(_ c: Coul) -> String { "\(Int(c.r))-\(Int(c.g))-\(Int(c.b))" }
         let matieres: [String: String] = ["176-92-70": "tuiles", "238-228-210": "mur", "170-170-165": "terrasse", "92-96-102": "enrobe",
-            "96-128-150": "vitre", "170-205-230": "vitre", "58-78-98": "vitre", "170-175-182": "acier", "25-25-28": "pneu", "150-190-120": "herbe",
+            "96-128-150": "vitre", "110-150-92": "arbre", "236-236-231": "maquette", "170-205-230": "vitre", "58-78-98": "vitre", "170-175-182": "acier", "25-25-28": "pneu", "150-190-120": "herbe",
             "178-34-34": "carrosserie", "30-64-140": "carrosserie", "228-228-232": "carrosserie", "35-35-40": "carrosserie", "125-135-145": "carrosserie",
             "20-95-70": "carrosserie", "200-150-40": "carrosserie"]
         return sc.faces.map { f -> [FaceRendu] in
@@ -672,6 +842,38 @@ struct Installation3DView: View {
     private func empriseGeo(_ o: CLLocationCoordinate2D) -> [CLLocationCoordinate2D]? {
         guard let a = p.adresse, let b = a.batiment, !p.parking else { return nil }
         return b.emprise.map { geo(CLLocationCoordinate2D(latitude: a.lat, longitude: a.lon), SIMD2($0.x, $0.y)) }
+    }
+
+    /// Pans du toit relevés au LiDAR : pente, orientation, surface ; le meilleur peut être pris pour le calcul.
+    private func pansLidar(_ r: ReliefLidar) -> some View {
+        let grands = r.pans.filter { $0.surface >= 4 }.sorted { $0.surface > $1.surface }.prefix(6)
+        let meilleur = r.pans.filter { $0.surface >= 4 && abs($0.azimut) <= 100 && $0.pente <= 60 }.min { abs($0.azimut) + abs($0.pente - 30) * 0.3 < abs($1.azimut) + abs($1.pente - 30) * 0.3 }
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "ruler").foregroundStyle(Theme.accent)
+                Text("Toit relevé au LiDAR de l'IGN").font(.subheadline.weight(.semibold))
+                Spacer()
+                Text("\(Fmt.n(r.hauteurBatiment, 1)) m de haut").font(.caption).foregroundStyle(.secondary)
+            }
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 6) {
+                ForEach(Array(grands)) { pan in
+                    HStack(spacing: 6) {
+                        Image(systemName: pan.pente < 6 ? "square" : "triangle").font(.caption2).foregroundStyle(pan.id == meilleur?.id ? Theme.accent : .secondary)
+                        Text(pan.pente < 6 ? "Toit plat · \(Fmt.n(pan.surface, 0)) m²" : "\(nomAzimut(pan.azimut).capitalized) · \(Fmt.n(pan.pente, 0))° · \(Fmt.n(pan.surface, 0)) m²")
+                            .font(.caption.weight(pan.id == meilleur?.id ? .semibold : .regular))
+                    }
+                }
+            }
+            if let pan = meilleur, let appliquerPan {
+                Button { appliquerPan(pan.pente, pan.azimut, pan.orientation) } label: {
+                    Label("Prendre le meilleur pan pour le calcul (\(nomAzimut(pan.azimut)), \(Fmt.n(pan.pente, 0))°)", systemImage: "arrow.down.doc")
+                }.buttonStyle(.borderedProminent).tint(Theme.brand).controlSize(.small)
+            }
+            Text("Mesure laser de l'IGN (précision de l'ordre de 50 cm) : les modules sont posés sur les vrais pans, sans toucher les cheminées et édicules relevés.")
+                .font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .background(Theme.field.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     /// Compteur des panneaux posés, en pastille (rouge si tout ne tient pas).

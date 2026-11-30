@@ -79,14 +79,18 @@ struct CalculatorView: View {
                     if estThermique {
                         VStack(alignment: .leading, spacing: 14) {
                             CarteSolaireView(values: $values, adresse: $adresse, thermique: true)
-                            Installation3DView(p: parametres3D(result))
+                            Installation3DView(p: parametres3D(result), appliquerPan: { pente, azimut, _ in
+                                values["pente"] = .number((pente / 5).rounded() * 5); values["azimut"] = .number(min(90, (abs(azimut) / 5).rounded() * 5))
+                            })
                         }
                         .padding(.leading, 20).padding(.trailing, 14).padding(.top, 20)
                     }
                     if estPV {
                         VStack(alignment: .leading, spacing: 14) {
                             CarteSolaireView(values: $values, parking: estOmbriere ? $lieuParking : nil, adresse: $adresse, ombriere: estOmbriere ? (Int(values["places"]?.number ?? 20), Int(values["rangees"]?.number ?? 1), values["lc"]?.number ?? 5) : nil)
-                            Installation3DView(p: parametres3D(result), orientationDuToit: { o in values["orient"] = .text(o) }, limiter: estOmbriere ? nil : { n in
+                            Installation3DView(p: parametres3D(result), orientationDuToit: { o in values["orient"] = .text(o) }, appliquerPan: estOmbriere ? nil : { pente, _, o in
+                                values["tilt"] = .number((pente / 5).rounded() * 5); values["orient"] = .text(o)
+                            }, limiter: estOmbriere ? nil : { n in
                                 // Toit plein : puissance visée ramenée à ce qui tient (arrondie vers le bas au centième de kWc)
                                 values["pvise"] = .number((Double(n) * (values["pu"]?.number ?? 425) / 10).rounded(.down) / 100)
                             })

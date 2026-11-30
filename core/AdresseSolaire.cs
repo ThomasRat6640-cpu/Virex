@@ -35,9 +35,9 @@ public static class AdresseSolaire
     /// Adresse du flux des bâtiments à moins de 30 m du point (la BD TOPO attend latitude puis longitude).
     public static string urlBatiments(double lon, double lat)
     {
-        string p = string.Create(CultureInfo.InvariantCulture, $"DWITHIN(geometrie,POINT({lat:0.######} {lon:0.######}),30,meters)");
+        string p = string.Create(CultureInfo.InvariantCulture, $"DWITHIN(geometrie,POINT({lat:0.######} {lon:0.######}),60,meters)");
         return "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:batiment"
-             + "&OUTPUTFORMAT=application/json&COUNT=20&CQL_FILTER=" + Uri.EscapeDataString(p);
+             + "&OUTPUTFORMAT=application/json&COUNT=80&CQL_FILTER=" + Uri.EscapeDataString(p);
     }
 
     public const string sourcePhoto = "Photographies aériennes : IGN, BD ORTHO (Géoplateforme, licence ouverte Etalab 2.0)";
@@ -92,12 +92,16 @@ public static class AdresseSolaire
 
     /// Bâtiment de l'adresse dans la réponse des bâtiments : celui qui contient le point, sinon le plus proche.
     /// Null s'il n'y en a aucun (réponse vide ou illisible).
-    public static Batiment? lireBatiment(string json, double lon, double lat)
+    public static Batiment? lireBatiment(string json, double lon, double lat) =>
+        lireBatiments(json, lon, lat).OrderBy(b => b.dedans ? 0 : DistanceAuContour(b.emprise, 0, 0)).FirstOrDefault();
+
+    /// Tous les bâtiments de la réponse (le bâtiment de l'adresse et ses voisins), en mètres autour de l'adresse.
+    public static List<Batiment> lireBatiments(string json, double lon, double lat)
     {
+        var liste = new List<Batiment>();
         JsonNode? racine;
-        try { racine = JsonNode.Parse(json); } catch { return null; }
+        try { racine = JsonNode.Parse(json); } catch { return liste; }
         double kx = 111_320 * Math.Cos(lat * Math.PI / 180), ky = 110_574;
-        Batiment? meilleur = null; double distance = double.MaxValue;
         foreach (var f in (racine?["features"] as JsonArray ?? []).OfType<JsonObject>())
         {
             var p = f["properties"];
@@ -118,15 +122,12 @@ public static class AdresseSolaire
             contour = Simplifier(contour, 0.25);
             if (Aire(contour) < 0) contour.Reverse();      // sens trigonométrique
             bool dedans = Contient(contour, 0, 0);
-            double d = dedans ? 0 : DistanceAuContour(contour, 0, 0);
-            if (d >= distance) continue;
             double h = Nombre(p?["hauteur"]);
             int etages = (int)Nombre(p?["nombre_d_etages"]);
             if (h <= 0) h = etages > 0 ? etages * 2.8 : 3;
-            meilleur = new Batiment(contour, Math.Round(h, 1), etages, p?["usage_1"]?.GetValue<string>() ?? "", dedans);
-            distance = d;
+            liste.Add(new Batiment(contour, Math.Round(h, 1), etages, p?["usage_1"]?.GetValue<string>() ?? "", dedans));
         }
-        return meilleur;
+        return liste;
     }
 
     // ——— Hors de France : OpenStreetMap (adresse : Nominatim ; bâtiment : Overpass). Données © les contributeurs d'OpenStreetMap, licence ODbL.

@@ -50,10 +50,12 @@ struct Maquette3DRendu: NSViewRepresentable {
         if c.cle != cleComplete {
             let premiere = c.cle.isEmpty
             c.cle = cleComplete
+            // Position de la caméra en cours (déplacée à la souris) : gardée d'une scène à l'autre
+            let ancienne = v.pointOfView?.transform
             let scene = construire(c)
             v.scene = scene
-            if premiere || c.rayon != rayon { c.rayon = rayon; placerCamera(v, c, lacet: vue.lacet, tangage: vue.tangage) }
-            else if let ancien = c.camera { v.pointOfView = ancien }
+            if premiere || ancienne == nil || abs(c.rayon - rayon) > 0.5 { c.rayon = rayon; placerCamera(v, c, lacet: vue.lacet, tangage: vue.tangage) }
+            else if let t = ancienne, let nc = c.camera { nc.transform = t; v.pointOfView = nc; v.defaultCameraController.target = c.centre }
         }
         if c.vueN != vue.n { c.vueN = vue.n; placerCamera(v, c, lacet: vue.lacet, tangage: vue.tangage, anime: true) }
         if c.soleil != soleil { c.soleil = soleil; poserSoleil(c) }
@@ -75,13 +77,17 @@ struct Maquette3DRendu: NSViewRepresentable {
         let scene = SCNScene()
         c.scene = scene
         // Faces regroupées par matière : une géométrie par matière, faces dessinées des deux côtés
-        var groupes: [String: (mat: SCNMaterial, sommets: [SCNVector3], normales: [SCNVector3], uvs: [CGPoint], indices: [Int32])] = [:]
+        // Faces regroupées par matière : une géométrie par matière, faces dessinées des deux côtés (tampons partagés, sans recopie)
+        final class Groupe { let mat: SCNMaterial; var sommets: [SCNVector3] = []; var normales: [SCNVector3] = []; var uvs: [CGPoint] = []; var indices: [Int32] = []
+                             init(_ m: SCNMaterial) { mat = m } }
+        var groupes: [String: Groupe] = [:]
         for f in faces where f.pts.count >= 3 {
-            let tri = trianguler(f.pts)
+            let tri = f.pts.count == 4 ? [(0, 1, 2), (0, 2, 3)] : trianguler(f.pts)
             if tri.isEmpty { continue }
             var n = normale(f.pts)
             let cle = f.matiere.isEmpty ? String(format: "c%.0f-%.0f-%.0f", f.couleur.0, f.couleur.1, f.couleur.2) : f.matiere
-            var g = groupes[cle] ?? (matiere(f), [], [], [], [])
+            let g: Groupe
+            if let x = groupes[cle] { g = x } else { g = Groupe(matiere(f)); groupes[cle] = g }
             for cote in 0..<2 {
                 let base = Int32(g.sommets.count)
                 for (k, p) in f.pts.enumerated() {
@@ -92,7 +98,6 @@ struct Maquette3DRendu: NSViewRepresentable {
                 for t in tri { g.indices += cote == 0 ? [base + Int32(t.0), base + Int32(t.1), base + Int32(t.2)] : [base + Int32(t.0), base + Int32(t.2), base + Int32(t.1)] }
                 n = -n
             }
-            groupes[cle] = g
         }
         let racine = SCNNode()
         for (_, g) in groupes {
@@ -228,6 +233,8 @@ struct Maquette3DRendu: NSViewRepresentable {
         case "vitre": m.diffuse.contents = NSColor(red: 0.30, green: 0.42, blue: 0.52, alpha: 1); m.roughness.contents = 0.08; m.metalness.contents = 0.4
         case "carrosserie": m.roughness.contents = 0.22; m.metalness.contents = 0.55
         case "acier": m.roughness.contents = 0.4; m.metalness.contents = 0.8
+        case "maquette": m.diffuse.contents = NSColor(white: 0.94, alpha: 1); m.roughness.contents = 0.95
+        case "arbre": m.roughness.contents = 0.95
         case "pneu": m.roughness.contents = 0.9
         default: break
         }
