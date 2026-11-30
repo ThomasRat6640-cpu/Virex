@@ -21,6 +21,9 @@ struct ElecHome: View {
     @State private var reel = TableauReelR().calcule()
     @State private var lecturePhoto = false
     @State private var messagePhoto: String?
+    // Folios puissance et commande (schéma développé), pour l'onglet affiché
+    @State private var developpe: [String: Any]?
+    @State private var requeteDeveloppe: [String: Any] = [:]
 
     private let exemplesTableau = [
         "Tableau mono 9 kVA, chaudière gaz, 2 circulateurs, VMC, 8 prises, éclairage",
@@ -68,7 +71,7 @@ struct ElecHome: View {
         }
         .background(Theme.page)
         .navigationTitle("Schémas électriques")
-        .onChange(of: onglet) { note = onglet == .unifilaire ? tableau?.note : (onglet == .cablage ? cablage?.note : reel.note) }
+        .onChange(of: onglet) { developpe = nil; note = onglet == .unifilaire ? tableau?.note : (onglet == .cablage ? cablage?.note : reel.note) }
     }
 
     // MARK: Unifilaire
@@ -87,7 +90,9 @@ struct ElecHome: View {
                 HStack {
                     Button { PlanDessin.exporterDXF(["vue": "unifilaire", "tableau": t.tableau], nom: t.nom) } label: { Label("Plan AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
                     Button { enregistrer(t.nom, "unifilaire", texte) } label: { Label("Enregistrer dans mes plans", systemImage: "tray.and.arrow.down") }
+                    Button { montrerDeveloppe(["vue": "developpe", "tableau": t.tableau]) } label: { Label("Folios puissance et commande", systemImage: "rectangle.split.3x1") }
                 }
+                folios(nom: t.nom)
             }
         }
     }
@@ -125,7 +130,9 @@ struct ElecHome: View {
                     HStack {
                         Button { PlanDessin.exporterDXF(["vue": "cablage", "schema": c.schema], nom: c.titre) } label: { Label("Plan AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
                         if !description.isEmpty { Button { enregistrer(c.titre, "cablage", description) } label: { Label("Enregistrer dans mes plans", systemImage: "tray.and.arrow.down") } }
+                        Button { montrerDeveloppe(["vue": "developpe", "schema": c.schema]) } label: { Label("Folios puissance et commande", systemImage: "rectangle.split.3x1") }
                     }
+                    folios(nom: c.titre)
                     if !c.texteTableau.isEmpty {
                         HStack {
                             Text("Tableau électrique qui alimente cette chaufferie : « \(c.texteTableau) »").font(.callout).foregroundStyle(.secondary)
@@ -235,6 +242,23 @@ struct ElecHome: View {
         p.allowedContentTypes = [.pdf]; p.nameFieldStringValue = "Étiquettes - \(reel.nom.replacingOccurrences(of: "/", with: "-")).pdf"
         guard p.runModal() == .OK, let u = p.url else { return }
         reel.etiquettesPDF(u)
+    }
+
+    // MARK: Folios puissance et commande
+
+    private func montrerDeveloppe(_ q: [String: Any]) {
+        var r = q; r["op"] = "elec.plan"
+        requeteDeveloppe = q; developpe = CoreBridge.call(r)
+    }
+
+    @ViewBuilder private func folios(nom: String) -> some View {
+        if let p = developpe {
+            ForEach(p["alertes"] as? [String] ?? [], id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Theme.warn) }
+            if !((p["folios"] as? [Any]) ?? []).isEmpty {
+                dessin(PlanDessin.figure(p, titre: "Puissance et commande — \(nom)"), pdf: { PlanExport.pdf(plan: p, nom: nom + " - puissance et commande") })
+                Button { PlanDessin.exporterDXF(requeteDeveloppe, nom: nom + " - puissance et commande") } label: { Label("Folios en AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
+            }
+        }
     }
 
     // MARK: Mes plans électriques

@@ -9,7 +9,9 @@ public static class DxfElec
     {
         Symbole.Arrivee => "ARRIVEE", Symbole.Agcp => "AGCP", Symbole.Differentiel => "DIFFERENTIEL", Symbole.Disjoncteur => "DISJONCTEUR",
         Symbole.DisjDiff => "DISJONCTEUR_DIFF", Symbole.Interrupteur => "INTERRUPTEUR", Symbole.Parafoudre => "PARAFOUDRE", Symbole.Terre => "TERRE",
-        Symbole.Depart => "DEPART", Symbole.Borne => "BORNE_IRVE", Symbole.Boite => "APPAREIL_MODULAIRE", _ => "APPAREIL",
+        Symbole.Depart => "DEPART", Symbole.Borne => "BORNE_IRVE", Symbole.Boite => "APPAREIL_MODULAIRE",
+        Symbole.ContactKM => "CONTACTEUR", Symbole.RelaisThermique => "RELAIS_THERMIQUE", Symbole.Moteur => "MOTEUR", Symbole.Fusible => "FUSIBLE",
+        Symbole.ContactNO => "CONTACT_NO", Symbole.ContactNF => "CONTACT_NF", Symbole.Bobine => "BOBINE", Symbole.Bornier => "BORNIER", _ => "APPAREIL",
     };
 
     static void Primitives(DxfEcrivain w, List<Prim> prims, double ox, double oy, string layer)

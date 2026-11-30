@@ -32,6 +32,18 @@ public class ElecReferenceTests
                 var r = Elec.compute(t);
                 return (nom, Plan.unifilaire(t, r, Date), r.constats);
             }
+            case "developpe-chaufferie":
+            {
+                var (s, _) = Virex.Core.PidGen.SchemaGenerator.generer("Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS", "Chaufferie gaz");
+                var inst = Cablage.depuisSchema(s);
+                return (nom, Plan.developpe(inst.name, Cablage.compute(inst), Date), []);
+            }
+            case "developpe-logement":
+            {
+                var (t, _) = Elec.generer("Tableau mono 9 kVA, éclairage séjour, prises séjour, chauffe-eau 3 kW cellier, pompe 750 W garage", "Maison, chauffe-eau et pompe");
+                var r = Elec.compute(t);
+                return (nom, Plan.developpe(t, r, Date), r.constats);
+            }
             default:   // tableau réalisé avec des erreurs volontaires
             {
                 var t = new TableauReel { name = "Tableau relevé avec erreurs" };
@@ -54,7 +66,7 @@ public class ElecReferenceTests
         }
     }
 
-    public static readonly string[] Noms = ["t3-simple", "maison-borne-pac", "tableau-realise-erreurs"];
+    public static readonly string[] Noms = ["t3-simple", "maison-borne-pac", "tableau-realise-erreurs", "developpe-chaufferie", "developpe-logement"];
     public static IEnumerable<object[]> Tous => Noms.Select(n => new object[] { n });
 
     static string Dossier => Path.Combine(AppContext.BaseDirectory, "reference", "elec");

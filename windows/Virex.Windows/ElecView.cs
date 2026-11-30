@@ -123,6 +123,21 @@ sealed class ElecView : UserControl
         var dxf = new Button { Content = "Plan AutoCAD (DXF)" };
         dxf.Click += async (_, _) => { if (tableau != null) await PlanDraw.Dxf(fenetre, tableau.name, Virex.Core.Electrique.Plan.unifilaire(tableau, Elec.compute(tableau)), sortie); };
         boutons.Children.Add(dxf);
+        // Folios puissance et commande (schéma développé) : PDF et AutoCAD
+        var pcPdf = new Button { Content = "Puissance et commande PDF" };
+        pcPdf.Click += async (_, _) =>
+        {
+            if (tableau == null) return;
+            var chemin = await Fichiers.Enregistrer(fenetre, tableau.name + " - puissance et commande", "Document PDF", ".pdf");
+            if (chemin == null) return;
+            var p = Virex.Core.Electrique.Plan.developpe(tableau, Elec.compute(tableau));
+            if (p.folios.Count == 0) { sortie.Children.Insert(0, Ui.Info(false, "Rien à dessiner", string.Join(" ", p.alertes))); return; }
+            PlanDraw.Pdf(chemin, p); sortie.Children.Insert(0, Ui.Info(true, "Folios enregistrés", chemin, chemin));
+        };
+        var pcDxf = new Button { Content = "Puissance et commande DXF" };
+        pcDxf.Click += async (_, _) => { if (tableau != null) await PlanDraw.Dxf(fenetre, tableau.name + " - puissance et commande", Virex.Core.Electrique.Plan.developpe(tableau, Elec.compute(tableau)), sortie); };
+        boutons.Children.Add(pcPdf);
+        boutons.Children.Add(pcDxf);
         sortie.Children.Add(boutons);
 
         sortie.Children.Add(Ui.Card(blocPlan, 12));

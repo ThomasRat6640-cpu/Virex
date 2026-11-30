@@ -1,0 +1,66 @@
+[
+  {
+    "bloc": "ELEC_BORNIER",
+    "attributs": {}
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "20 A",
+      "REPERE": "Q2"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACTEUR",
+    "attributs": {
+      "RENVOI": "bobine /2.1",
+      "REPERE": "KM2"
+    }
+  },
+  {
+    "bloc": "ELEC_APPAREIL_MODULAIRE",
+    "attributs": {
+      "CABLE": "3G2,5",
+      "LIBELLE": "Chauffe-eau électrique — Cellier - câble 3G2,5",
+      "PIECES": "Cellier",
+      "PREFIXE": "R",
+      "REPERE": "Chauffe-eau électrique",
+      "SIGLE": "R"
+    }
+  },
+  {
+    "bloc": "ELEC_BORNIER",
+    "attributs": {}
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR",
+    "attributs": {
+      "CALIBRE": "10 A",
+      "REPERE": "Q4"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACTEUR",
+    "attributs": {
+      "RENVOI": "bobine /2.2",
+      "REPERE": "KM4"
+    }
+  },
+  {
+    "bloc": "ELEC_RELAIS_THERMIQUE",
+    "attributs": {
+      "RENVOI": "contact 95-96 /2.2",
+      "REPERE": "F4"
+    }
+  },
+  {
+    "bloc": "ELEC_MOTEUR",
+    "attributs": {
+      "CABLE": "3G1,5",
+      "LIBELLE": "Pompe — Garage - câble 3G1,5",
+      "PIECES": "Garage",
+      "REPERE": "Pompe",
+      "SIGLE": "M"
+    }
+  }
+]

@@ -302,6 +302,18 @@ sealed class CablageView : UserControl
         boutons.Children.Add(plan);
         boutons.Children.Add(pdf);
         boutons.Children.Add(dxf);
+        var pcPdf = new Button { Content = "Puissance et commande PDF" };
+        pcPdf.Click += async (_, _) =>
+        {
+            var chemin = await Fichiers.Enregistrer(fenetre, Titre + " - puissance et commande", "Document PDF", ".pdf");
+            if (chemin == null) return;
+            PlanDraw.Pdf(chemin, Virex.Core.Electrique.Plan.developpe(Titre, Cablage.compute(inst, Perso())));
+            sortie.Children.Insert(0, Ui.Info(true, "Folios enregistrés", chemin, chemin));
+        };
+        var pcDxf = new Button { Content = "Puissance et commande DXF" };
+        pcDxf.Click += async (_, _) => await PlanDraw.Dxf(fenetre, Titre + " - puissance et commande", Virex.Core.Electrique.Plan.developpe(Titre, Cablage.compute(inst, Perso())), sortie);
+        boutons.Children.Add(pcPdf);
+        boutons.Children.Add(pcDxf);
         boutons.Children.Add(tableau);
         if (origine.Length > 0)
         {

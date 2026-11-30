@@ -1,0 +1,60 @@
+[
+  {
+    "bloc": "ELEC_FUSIBLE",
+    "attributs": {
+      "REPERE": "F0",
+      "TEXTE": "protection de la commande"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACT_NO",
+    "attributs": {
+      "REPERE": "HC",
+      "TEXTE": "contact heures creuses du compteur"
+    }
+  },
+  {
+    "bloc": "ELEC_BOBINE",
+    "attributs": {
+      "RENVOI": "contacts 1-2 3-4 5-6 /1.1",
+      "REPERE": "KM2",
+      "TEXTE": "Chauffe-eau électrique"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACT_NF",
+    "attributs": {
+      "REPERE": "S0",
+      "TEXTE": "arrêt"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACT_NO",
+    "attributs": {
+      "REPERE": "S1",
+      "TEXTE": "marche"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACT_NO",
+    "attributs": {
+      "REPERE": "KM4",
+      "TEXTE": "13-14 /1.2"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACT_NF",
+    "attributs": {
+      "REPERE": "F4",
+      "TEXTE": "95-96 /1.2"
+    }
+  },
+  {
+    "bloc": "ELEC_BOBINE",
+    "attributs": {
+      "RENVOI": "contacts 1-2 3-4 5-6 /1.2 ; 13-14 /2.2",
+      "REPERE": "KM4",
+      "TEXTE": "Pompe"
+    }
+  }
+]

@@ -5,7 +5,9 @@ using System.Text.Json.Nodes;
 
 namespace Virex.Core.Electrique;
 
-public enum Symbole { Arrivee, Agcp, Differentiel, Disjoncteur, DisjDiff, Interrupteur, Parafoudre, Terre, Depart, Borne, Boite, Appareil }
+public enum Symbole { Arrivee, Agcp, Differentiel, Disjoncteur, DisjDiff, Interrupteur, Parafoudre, Terre, Depart, Borne, Boite, Appareil,
+    // Schéma développé (folios puissance et commande)
+    ContactKM, RelaisThermique, Moteur, Fusible, ContactNO, ContactNF, Bobine, Bornier }
 
 /// Primitive de dessin en mm, repère y vers le haut. type : line, dash, circle, solid (triangle plein), rect.
 public sealed record Prim(string type, double[] p, double r = 0);
@@ -54,7 +56,7 @@ public sealed class Noeud
     public int feuilles => enfants.Count == 0 ? 1 : enfants.Sum(e => e.feuilles);
 }
 
-public static class Plan
+public static partial class Plan
 {
     public const string Lapp = "ELEC-APPAREILS", Lfil = "ELEC-CONDUCTEURS", Lterre = "ELEC-TERRE", Lrep = "ELEC-REPERES", Lcart = "ELEC-CARTOUCHE",
                         Ltbt = "ELEC-TBT", Lpuis = "ELEC-230V";
@@ -81,6 +83,15 @@ public static class Plan
         Symbole.Borne => [Li(0, 5, 0, 3.5), new("rect", [-3, -3.5, 6, 7]), Li(-1.8, 1.5, 0, -1.5), Li(0, -1.5, 1.8, 1.5)],
         Symbole.Boite => [Li(0, 5, 0, 3), new("rect", [-3, -3, 6, 6]), Li(0, -3, 0, -5)],
         Symbole.Appareil => [new("rect", [-6, -4, 12, 8])],
+        // Contact principal de contacteur : contact à fermeture avec le demi-cercle de fonction contacteur
+        Symbole.ContactKM => [Li(0, 5, 0, 2.5), Li(0, -2.5, -2.5, 2), Li(0, -2.5, 0, -5), new("circle", [0, 2.9], 0.5)],
+        Symbole.RelaisThermique => [Li(0, 5, 0, 3), new("rect", [-2.5, -3, 5, 6]), Li(0, 3, 0, 1.2), Li(0, 1.2, 1.2, 1.2), Li(1.2, 1.2, 1.2, -1.2), Li(1.2, -1.2, 0, -1.2), Li(0, -1.2, 0, -3), Li(0, -3, 0, -5)],
+        Symbole.Moteur => [Li(0, 5, 0, 3.5), new("circle", [0, 0], 3.5)],
+        Symbole.Fusible => [Li(0, 5, 0, -5), new("rect", [-1.2, -3, 2.4, 6])],
+        Symbole.ContactNO => [Li(0, 5, 0, 2.5), Li(0, -2.5, -2.5, 2), Li(0, -2.5, 0, -5)],
+        Symbole.ContactNF => [Li(0, 5, 0, 2.5), Li(0, 2.5, 2.2, 2.5), Li(2.2, 2.5, -0.6, -2.5), Li(0, -2.5, 0, -5)],
+        Symbole.Bobine => [Li(0, 5, 0, 2.5), new("rect", [-3, -2.5, 6, 5]), Li(0, -2.5, 0, -5)],
+        Symbole.Bornier => [new("circle", [0, 0], 1)],
         _ => [],
     };
 

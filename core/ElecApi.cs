@@ -94,6 +94,17 @@ public static class ElecApi
     static Electrique.PlanElec plan(JsonObject q)
     {
         string vue = q["vue"]?.GetValue<string>() ?? "unifilaire";
+        // Folios puissance et commande : depuis la chaufferie (installation ou schéma P&ID) ou depuis le tableau du logement
+        if (vue == "developpe")
+        {
+            if (q["installation"] is JsonObject || q["schema"] is JsonObject)
+            {
+                var ci = q["installation"] is JsonObject ii ? Cablage.fromJson(ii) : Cablage.depuisSchema(Pid.fromJson((JsonObject)q["schema"]!));
+                return Electrique.Plan.developpe(ci.name, Cablage.compute(ci, Cablage.referencesFromJson(q["catalogue"])));
+            }
+            var te = Elec.fromJson(q["tableau"] as JsonObject ?? new JsonObject());
+            return Electrique.Plan.developpe(te, Elec.compute(te));
+        }
         if (vue == "tableau") { var t = Tableau.fromJson(q["tableau"] as JsonObject ?? new JsonObject()); return Electrique.Plan.tableauRealise(t, Tableau.compute(t)); }
         if (vue == "cablage")
         {
