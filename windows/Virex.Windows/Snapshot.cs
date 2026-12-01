@@ -27,6 +27,16 @@ static class Snapshot
         try
         {
             Directory.CreateDirectory(dossier);
+            // Accueil : ce que fait la touche Entrée (MiniIA.Entree, la même décision que HomeView)
+            if ("accueil".StartsWith(prefixe.Length > 7 ? prefixe[..7] : prefixe))
+                foreach (var q in new[] { "Bonjour, qui es-tu ?", "tu peux m'expliquer une bouteille de découplage ?", "comment ça marche une PAC ?",
+                                          "à quoi sert un vase d'expansion", "pompe qui fuit",
+                                          "diamètre de tuyauterie", "dimensionner un vase d'expansion", "combien de radiateurs pour 20 m² ?",
+                                          "calcul de la puissance d'une PAC ?", "dessine le schéma : chaudière gaz 24 kW, 4 radiateurs", "créer un projet maison" })
+                {
+                    var premiere = MiniIA.Entree(q);
+                    journal.Add($"accueil « {q} » → {(premiere == null ? "question envoyée à l'IA" : premiere.Titre)}");
+                }
             foreach (var c in Catalog.all.Where(c => c.id.StartsWith(prefixe)))
             {
                 CalcResult r;
