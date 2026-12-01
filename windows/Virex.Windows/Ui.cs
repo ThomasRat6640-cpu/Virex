@@ -19,9 +19,13 @@ static class Ui
         {
             var clair = key switch
             {
+                // Valeurs claires de la charte (App.xaml, comme Theme.swift sur Mac)
                 "TextFillColorSecondaryBrush" => global::Windows.UI.Color.FromArgb(0x9E, 0, 0, 0),
-                "CardBackgroundFillColorDefaultBrush" => global::Windows.UI.Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF),
-                "CardStrokeColorDefaultBrush" => global::Windows.UI.Color.FromArgb(0x0F, 0, 0, 0),
+                "CardBackgroundFillColorDefaultBrush" or "VirexCarte" => global::Windows.UI.Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF),
+                "CardStrokeColorDefaultBrush" or "VirexFilet" => global::Windows.UI.Color.FromArgb(0x1F, 0x4A, 0x38, 0x2B),
+                "VirexPage" => global::Windows.UI.Color.FromArgb(0xFF, 0xF6, 0xF1, 0xEA),
+                "VirexChamp" => global::Windows.UI.Color.FromArgb(0xFF, 0xF2, 0xED, 0xE5),
+                "VirexBrun" => global::Windows.UI.Color.FromArgb(0xFF, 0x4A, 0x38, 0x2B),
                 _ => (global::Windows.UI.Color?)null,
             };
             if (clair != null) return new SolidColorBrush(clair.Value);
@@ -30,6 +34,9 @@ static class Ui
         return new SolidColorBrush(Colors.Gray);
     }
     public static Brush Secondaire => Res("TextFillColorSecondaryBrush");
+    /// Brun du logo (Theme.brand sur Mac) et accent cuivre (Theme.accent).
+    public static Brush Brun => Res("VirexBrun");
+    public static Brush Cuivre => Res("VirexCuivre");
 
     /// Agrandissement des textes : 1 en temps normal, 1,3 en mode terrain.
     public static double Echelle => Store.D.ModeTerrain ? 1.3 : 1.0;
@@ -65,11 +72,12 @@ static class Ui
         return t;
     }
 
+    /// Carte : fond blanc (brun foncé en sombre), filet brun léger, coins de 14 comme le .card() du Mac.
     public static Border Card(UIElement child, double padding = 16) => new()
     {
         Child = child,
         Padding = new Thickness(padding),
-        CornerRadius = new CornerRadius(8),
+        CornerRadius = new CornerRadius(14),
         Background = Res("CardBackgroundFillColorDefaultBrush"),
         BorderBrush = Res("CardStrokeColorDefaultBrush"),
         BorderThickness = new Thickness(1),
@@ -77,9 +85,10 @@ static class Ui
 
     public static SolidColorBrush StatusBrush(Status s) => new(s switch
     {
-        Status.ok => ColorHelper.FromArgb(255, 46, 158, 91),
-        Status.warning => ColorHelper.FromArgb(255, 224, 138, 0),
-        Status.fail => ColorHelper.FromArgb(255, 209, 52, 56),
+        // Mêmes couleurs que Theme.ok, Theme.warn, Theme.fail sur Mac
+        Status.ok => ColorHelper.FromArgb(255, 33, 158, 92),
+        Status.warning => ColorHelper.FromArgb(255, 230, 140, 13),
+        Status.fail => ColorHelper.FromArgb(255, 214, 56, 51),
         _ => ColorHelper.FromArgb(255, 90, 110, 140),
     });
 

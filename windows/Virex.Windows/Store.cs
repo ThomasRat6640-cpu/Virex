@@ -176,6 +176,18 @@ sealed class Donnees
     public List<RefChaufferie> CatalogueChaufferie { get; set; } = [];
     /// Largeur d'un module de tableau électrique pour les étiquettes, en mm (17,5 ou 18).
     public double PasModule { get; set; } = 18;
+    /// Adresse de la maison du calculateur DJU (comme store.lieuMaison sur Mac) ; nulle tant qu'aucune n'est choisie.
+    public LieuMaison? Lieu { get; set; }
+}
+
+/// Lieu d'une maison : libellé de l'adresse, coordonnées, pays et département (pour la température de base normative).
+sealed class LieuMaison
+{
+    public string Libelle { get; set; } = "";
+    public double Lon { get; set; }
+    public double Lat { get; set; }
+    public string Pays { get; set; } = "FR";
+    public string Departement { get; set; } = "";
 }
 
 /// Une référence du catalogue chaufferie saisie par l'utilisateur. `Type` : identifiant de Cablage.types.
