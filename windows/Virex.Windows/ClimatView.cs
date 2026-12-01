@@ -42,6 +42,8 @@ sealed class ClimatView : UserControl
     int demande;
     /// Mois détaillé jour par jour (0 = dernier mois connu).
     int annee, mois, dernierAnnee;
+    /// Vrai quand l'utilisateur a choisi le mois détaillé ; sinon il suit le dernier mois connu (qui avance pendant le téléchargement).
+    bool moisChoisi;
     bool pret;
 
     public ClimatView(string? fichierEssai = null, double hEssai = 0)
@@ -166,7 +168,8 @@ sealed class ClimatView : UserControl
         Store.D.Lieu = new LieuMaison { Libelle = a.libelle, Lon = a.lon, Lat = a.lat, Pays = a.pays, Departement = a.departement };
         Store.Save();
         pret = false; saisie.Text = a.libelle; pret = true;
-        annee = mois = 0; etat.Text = "";
+        annee = mois = 0; moisChoisi = false; etat.Text = "";
+        saisie.Focus(FocusState.Programmatic);   // le lien cliqué disparaît : sans ça, le focus saute et la page défile
         AfficherLieu();
         _ = Telecharger(Store.D.Lieu);
     }
@@ -230,10 +233,14 @@ sealed class ClimatView : UserControl
 
     void Occupe(bool oui)
     {
+        // Le bouton qui a le focus va être caché : le focus passe à l'autre, sinon WinUI le donne au haut de la page et la fait défiler
+        bool focusTelecharger = telecharger.FocusState != FocusState.Unfocused, focusArreter = arreter.FocusState != FocusState.Unfocused;
         telecharger.Content = resultats.Children.Count == 0 ? "Calculer les DJU" : "Actualiser les données";
         telecharger.Visibility = oui ? Visibility.Collapsed : Visibility.Visible;
         arreter.Visibility = roue.Visibility = oui ? Visibility.Visible : Visibility.Collapsed;
         roue.IsActive = oui;
+        if (oui && focusTelecharger) arreter.Focus(FocusState.Programmatic);
+        if (!oui && focusArreter) telecharger.Focus(FocusState.Programmatic);
     }
 
     /// Téléchargement par tranches (un an au plus), hors du fil de l'interface ; reprend où il en était.
@@ -273,8 +280,12 @@ sealed class ClimatView : UserControl
     {
         if (!pret || Lieu is not { } l) return;
         var chemin = Fichier(l);
+        // Les résultats sont reconstruits : on garde la position de défilement (sinon la page saute à chaque tranche reçue)
+        var defilement = Content as ScrollViewer;
+        double position = defilement?.VerticalOffset ?? 0;
         resultats.Children.Clear();
         if (!File.Exists(chemin)) { Occupe(tache != null); return; }
+        if (!moisChoisi) annee = mois = 0;   // le cœur rend alors le dernier mois connu
         JsonObject r;
         try
         {
@@ -311,6 +322,7 @@ sealed class ClimatView : UserControl
                 : Ui.Card(contenu));
         }
         Occupe(tache != null);
+        if (defilement != null) DispatcherQueue.TryEnqueue(() => defilement.ChangeView(null, position, null, true));
     }
 
     static double Nombre(NumberBox n, double defaut) => double.IsNaN(n.Value) ? defaut : n.Value;
@@ -418,8 +430,8 @@ sealed class ClimatView : UserControl
         var listeMois = new ComboBox { Header = "Mois détaillé", MinWidth = 200, ItemsSource = nomsMois, SelectedIndex = Math.Clamp(mois - 1, 0, 11) };
         var annees = Enumerable.Range(1991, Math.Max(1, dernierAnnee - 1990)).Reverse().Select(a => a.ToString()).ToList();
         var listeAnnee = new ComboBox { Header = "Année", MinWidth = 140, ItemsSource = annees, SelectedItem = annee.ToString() };
-        listeMois.SelectionChanged += (_, _) => { if (listeMois.SelectedIndex >= 0 && listeMois.SelectedIndex + 1 != mois) { mois = listeMois.SelectedIndex + 1; Calculer(); } };
-        listeAnnee.SelectionChanged += (_, _) => { if (listeAnnee.SelectedItem is string a && int.Parse(a) != annee) { annee = int.Parse(a); Calculer(); } };
+        listeMois.SelectionChanged += (_, _) => { if (listeMois.SelectedIndex >= 0 && listeMois.SelectedIndex + 1 != mois) { mois = listeMois.SelectedIndex + 1; moisChoisi = true; Calculer(); } };
+        listeAnnee.SelectionChanged += (_, _) => { if (listeAnnee.SelectedItem is string a && int.Parse(a) != annee) { annee = int.Parse(a); moisChoisi = true; Calculer(); } };
         choix.Children.Add(listeMois); choix.Children.Add(listeAnnee);
         p.Children.Add(choix);
         p.Children.Add(Tableau(jours));
