@@ -34,7 +34,7 @@ static class ResultsView
                                              : $"{references.Count} référence(s)";
             var bloc = new Expander
             {
-                Header = "Méthode et hypothèses — " + resume, Content = contenu, IsExpanded = Store.D.MethodeOuverte,
+                Header = "Méthode et hypothèses - " + resume, Content = contenu, IsExpanded = Store.D.MethodeOuverte,
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
             };
             // L'appli retient si l'utilisateur préfère le bloc ouvert ou replié.

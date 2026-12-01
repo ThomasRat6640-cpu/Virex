@@ -734724,8 +734724,8 @@
                 "status" : "ok"
               },
               {
-                "computed" : "2",
-                "label" : "Nombre d'ID 30 mA type AC ≥ minimum surface",
+                "computed" : "3",
+                "label" : "Nombre d'ID 30 mA",
                 "limit" : "≥ 2",
                 "status" : "ok"
               }
@@ -734772,10 +734772,10 @@
             ],
             "steps" : [
               {
-                "formula" : "nID = max(minimum surface ; ⌈circuits \/ 8⌉) par type",
+                "formula" : "type A = ⌈circuits type A \/ 8⌉ ; type AC = max(2 − type A ; ⌈autres circuits \/ 8⌉)",
                 "label" : "Interrupteurs différentiels",
                 "result" : "nID = 3",
-                "substituted" : "type A : max(1 ; ⌈2\/8⌉) ; type AC : max(2 ; ⌈13\/8⌉)"
+                "substituted" : "type A : ⌈2\/8⌉ = 1 ; type AC : max(1 ; ⌈13\/8⌉) = 2"
               },
               {
                 "formula" : "circuits mono × 1 + circuits tri × 4 + ID × 2 + équipements",
@@ -734791,32 +734791,7 @@
               }
             ],
             "tables" : [
-              {
-                "headers" : [
-                  "Surface",
-                  "Type AC",
-                  "Type A"
-                ],
-                "highlightRow" : 1,
-                "rows" : [
-                  [
-                    "≤ 35 m²",
-                    "1 × 25 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "35 à 100 m²",
-                    "2 × 40 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "> 100 m²",
-                    "3 × 40 A",
-                    "1 × 40 A"
-                  ]
-                ],
-                "title" : "Nombre minimal d'ID 30 mA (NF C 15-100 A5)"
-              }
+
             ]
           },
           "values" : {
@@ -734850,15 +734825,11 @@
             "rangee" : {
               "s" : "13"
             },
-            "surface" : {
-              "n" : 90
-            },
             "triphase" : {
               "b" : false
             }
           },
           "visible" : [
-            "surface",
             "cEcl",
             "cPc",
             "cSpe",
@@ -734892,8 +734863,8 @@
                 "status" : "ok"
               },
               {
-                "computed" : "2",
-                "label" : "Nombre d'ID 30 mA type AC ≥ minimum surface",
+                "computed" : "3",
+                "label" : "Nombre d'ID 30 mA",
                 "limit" : "≥ 2",
                 "status" : "ok"
               }
@@ -734940,10 +734911,10 @@
             ],
             "steps" : [
               {
-                "formula" : "nID = max(minimum surface ; ⌈circuits \/ 8⌉) par type",
+                "formula" : "type A = ⌈circuits type A \/ 8⌉ ; type AC = max(2 − type A ; ⌈autres circuits \/ 8⌉)",
                 "label" : "Interrupteurs différentiels",
                 "result" : "nID = 3",
-                "substituted" : "type A : max(1 ; ⌈2\/8⌉) ; type AC : max(2 ; ⌈13\/8⌉)"
+                "substituted" : "type A : ⌈2\/8⌉ = 1 ; type AC : max(1 ; ⌈13\/8⌉) = 2"
               },
               {
                 "formula" : "circuits mono × 1 + circuits tri × 4 + ID × 4 + équipements",
@@ -734959,32 +734930,7 @@
               }
             ],
             "tables" : [
-              {
-                "headers" : [
-                  "Surface",
-                  "Type AC",
-                  "Type A"
-                ],
-                "highlightRow" : 1,
-                "rows" : [
-                  [
-                    "≤ 35 m²",
-                    "1 × 25 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "35 à 100 m²",
-                    "2 × 40 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "> 100 m²",
-                    "3 × 40 A",
-                    "1 × 40 A"
-                  ]
-                ],
-                "title" : "Nombre minimal d'ID 30 mA (NF C 15-100 A5)"
-              }
+
             ]
           },
           "values" : {
@@ -735018,15 +734964,11 @@
             "rangee" : {
               "s" : "13"
             },
-            "surface" : {
-              "n" : 90
-            },
             "triphase" : {
               "b" : true
             }
           },
           "visible" : [
-            "surface",
             "cEcl",
             "cPc",
             "cSpe",
@@ -735060,8 +735002,8 @@
                 "status" : "ok"
               },
               {
-                "computed" : "2",
-                "label" : "Nombre d'ID 30 mA type AC ≥ minimum surface",
+                "computed" : "3",
+                "label" : "Nombre d'ID 30 mA",
                 "limit" : "≥ 2",
                 "status" : "ok"
               }
@@ -735108,10 +735050,10 @@
             ],
             "steps" : [
               {
-                "formula" : "nID = max(minimum surface ; ⌈circuits \/ 8⌉) par type",
+                "formula" : "type A = ⌈circuits type A \/ 8⌉ ; type AC = max(2 − type A ; ⌈autres circuits \/ 8⌉)",
                 "label" : "Interrupteurs différentiels",
                 "result" : "nID = 3",
-                "substituted" : "type A : max(1 ; ⌈2\/8⌉) ; type AC : max(2 ; ⌈13\/8⌉)"
+                "substituted" : "type A : ⌈2\/8⌉ = 1 ; type AC : max(1 ; ⌈13\/8⌉) = 2"
               },
               {
                 "formula" : "circuits mono × 1 + circuits tri × 4 + ID × 2 + équipements",
@@ -735127,32 +735069,7 @@
               }
             ],
             "tables" : [
-              {
-                "headers" : [
-                  "Surface",
-                  "Type AC",
-                  "Type A"
-                ],
-                "highlightRow" : 1,
-                "rows" : [
-                  [
-                    "≤ 35 m²",
-                    "1 × 25 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "35 à 100 m²",
-                    "2 × 40 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "> 100 m²",
-                    "3 × 40 A",
-                    "1 × 40 A"
-                  ]
-                ],
-                "title" : "Nombre minimal d'ID 30 mA (NF C 15-100 A5)"
-              }
+
             ]
           },
           "values" : {
@@ -735186,15 +735103,11 @@
             "rangee" : {
               "s" : "13"
             },
-            "surface" : {
-              "n" : 90
-            },
             "triphase" : {
               "b" : false
             }
           },
           "visible" : [
-            "surface",
             "cEcl",
             "cPc",
             "cSpe",
@@ -735228,8 +735141,8 @@
                 "status" : "ok"
               },
               {
-                "computed" : "2",
-                "label" : "Nombre d'ID 30 mA type AC ≥ minimum surface",
+                "computed" : "3",
+                "label" : "Nombre d'ID 30 mA",
                 "limit" : "≥ 2",
                 "status" : "ok"
               }
@@ -735276,10 +735189,10 @@
             ],
             "steps" : [
               {
-                "formula" : "nID = max(minimum surface ; ⌈circuits \/ 8⌉) par type",
+                "formula" : "type A = ⌈circuits type A \/ 8⌉ ; type AC = max(2 − type A ; ⌈autres circuits \/ 8⌉)",
                 "label" : "Interrupteurs différentiels",
                 "result" : "nID = 3",
-                "substituted" : "type A : max(1 ; ⌈2\/8⌉) ; type AC : max(2 ; ⌈13\/8⌉)"
+                "substituted" : "type A : ⌈2\/8⌉ = 1 ; type AC : max(1 ; ⌈13\/8⌉) = 2"
               },
               {
                 "formula" : "circuits mono × 1 + circuits tri × 4 + ID × 2 + équipements",
@@ -735295,32 +735208,7 @@
               }
             ],
             "tables" : [
-              {
-                "headers" : [
-                  "Surface",
-                  "Type AC",
-                  "Type A"
-                ],
-                "highlightRow" : 1,
-                "rows" : [
-                  [
-                    "≤ 35 m²",
-                    "1 × 25 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "35 à 100 m²",
-                    "2 × 40 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "> 100 m²",
-                    "3 × 40 A",
-                    "1 × 40 A"
-                  ]
-                ],
-                "title" : "Nombre minimal d'ID 30 mA (NF C 15-100 A5)"
-              }
+
             ]
           },
           "values" : {
@@ -735354,15 +735242,11 @@
             "rangee" : {
               "s" : "13"
             },
-            "surface" : {
-              "n" : 90
-            },
             "triphase" : {
               "b" : false
             }
           },
           "visible" : [
-            "surface",
             "cEcl",
             "cPc",
             "cSpe",
@@ -735396,8 +735280,8 @@
                 "status" : "ok"
               },
               {
-                "computed" : "2",
-                "label" : "Nombre d'ID 30 mA type AC ≥ minimum surface",
+                "computed" : "3",
+                "label" : "Nombre d'ID 30 mA",
                 "limit" : "≥ 2",
                 "status" : "ok"
               }
@@ -735444,10 +735328,10 @@
             ],
             "steps" : [
               {
-                "formula" : "nID = max(minimum surface ; ⌈circuits \/ 8⌉) par type",
+                "formula" : "type A = ⌈circuits type A \/ 8⌉ ; type AC = max(2 − type A ; ⌈autres circuits \/ 8⌉)",
                 "label" : "Interrupteurs différentiels",
                 "result" : "nID = 3",
-                "substituted" : "type A : max(1 ; ⌈2\/8⌉) ; type AC : max(2 ; ⌈13\/8⌉)"
+                "substituted" : "type A : ⌈2\/8⌉ = 1 ; type AC : max(1 ; ⌈13\/8⌉) = 2"
               },
               {
                 "formula" : "circuits mono × 1 + circuits tri × 4 + ID × 2 + équipements",
@@ -735463,32 +735347,7 @@
               }
             ],
             "tables" : [
-              {
-                "headers" : [
-                  "Surface",
-                  "Type AC",
-                  "Type A"
-                ],
-                "highlightRow" : 1,
-                "rows" : [
-                  [
-                    "≤ 35 m²",
-                    "1 × 25 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "35 à 100 m²",
-                    "2 × 40 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "> 100 m²",
-                    "3 × 40 A",
-                    "1 × 40 A"
-                  ]
-                ],
-                "title" : "Nombre minimal d'ID 30 mA (NF C 15-100 A5)"
-              }
+
             ]
           },
           "values" : {
@@ -735522,15 +735381,11 @@
             "rangee" : {
               "s" : "18"
             },
-            "surface" : {
-              "n" : 90
-            },
             "triphase" : {
               "b" : false
             }
           },
           "visible" : [
-            "surface",
             "cEcl",
             "cPc",
             "cSpe",
@@ -735564,8 +735419,8 @@
                 "status" : "ok"
               },
               {
-                "computed" : "2",
-                "label" : "Nombre d'ID 30 mA type AC ≥ minimum surface",
+                "computed" : "3",
+                "label" : "Nombre d'ID 30 mA",
                 "limit" : "≥ 2",
                 "status" : "ok"
               }
@@ -735612,10 +735467,10 @@
             ],
             "steps" : [
               {
-                "formula" : "nID = max(minimum surface ; ⌈circuits \/ 8⌉) par type",
+                "formula" : "type A = ⌈circuits type A \/ 8⌉ ; type AC = max(2 − type A ; ⌈autres circuits \/ 8⌉)",
                 "label" : "Interrupteurs différentiels",
                 "result" : "nID = 3",
-                "substituted" : "type A : max(1 ; ⌈2\/8⌉) ; type AC : max(2 ; ⌈9\/8⌉)"
+                "substituted" : "type A : ⌈2\/8⌉ = 1 ; type AC : max(1 ; ⌈9\/8⌉) = 2"
               },
               {
                 "formula" : "circuits mono × 1 + circuits tri × 4 + ID × 2 + équipements",
@@ -735631,32 +735486,7 @@
               }
             ],
             "tables" : [
-              {
-                "headers" : [
-                  "Surface",
-                  "Type AC",
-                  "Type A"
-                ],
-                "highlightRow" : 1,
-                "rows" : [
-                  [
-                    "≤ 35 m²",
-                    "1 × 25 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "35 à 100 m²",
-                    "2 × 40 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "> 100 m²",
-                    "3 × 40 A",
-                    "1 × 40 A"
-                  ]
-                ],
-                "title" : "Nombre minimal d'ID 30 mA (NF C 15-100 A5)"
-              }
+
             ]
           },
           "values" : {
@@ -735690,15 +735520,11 @@
             "rangee" : {
               "s" : "13"
             },
-            "surface" : {
-              "n" : 72
-            },
             "triphase" : {
               "b" : false
             }
           },
           "visible" : [
-            "surface",
             "cEcl",
             "cPc",
             "cSpe",
@@ -735732,9 +735558,9 @@
                 "status" : "ok"
               },
               {
-                "computed" : "3",
-                "label" : "Nombre d'ID 30 mA type AC ≥ minimum surface",
-                "limit" : "≥ 3",
+                "computed" : "4",
+                "label" : "Nombre d'ID 30 mA",
+                "limit" : "≥ 2",
                 "status" : "ok"
               }
             ],
@@ -735780,10 +735606,10 @@
             ],
             "steps" : [
               {
-                "formula" : "nID = max(minimum surface ; ⌈circuits \/ 8⌉) par type",
+                "formula" : "type A = ⌈circuits type A \/ 8⌉ ; type AC = max(2 − type A ; ⌈autres circuits \/ 8⌉)",
                 "label" : "Interrupteurs différentiels",
                 "result" : "nID = 4",
-                "substituted" : "type A : max(1 ; ⌈3\/8⌉) ; type AC : max(3 ; ⌈17\/8⌉)"
+                "substituted" : "type A : ⌈3\/8⌉ = 1 ; type AC : max(1 ; ⌈17\/8⌉) = 3"
               },
               {
                 "formula" : "circuits mono × 1 + circuits tri × 4 + ID × 2 + équipements",
@@ -735799,32 +735625,7 @@
               }
             ],
             "tables" : [
-              {
-                "headers" : [
-                  "Surface",
-                  "Type AC",
-                  "Type A"
-                ],
-                "highlightRow" : 2,
-                "rows" : [
-                  [
-                    "≤ 35 m²",
-                    "1 × 25 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "35 à 100 m²",
-                    "2 × 40 A",
-                    "1 × 40 A"
-                  ],
-                  [
-                    "> 100 m²",
-                    "3 × 40 A",
-                    "1 × 40 A"
-                  ]
-                ],
-                "title" : "Nombre minimal d'ID 30 mA (NF C 15-100 A5)"
-              }
+
             ]
           },
           "values" : {
@@ -735858,15 +735659,11 @@
             "rangee" : {
               "s" : "13"
             },
-            "surface" : {
-              "n" : 117
-            },
             "triphase" : {
               "b" : false
             }
           },
           "visible" : [
-            "surface",
             "cEcl",
             "cPc",
             "cSpe",
@@ -735886,20 +735683,6 @@
 
       ],
       "fields" : [
-        {
-          "default" : {
-            "n" : 90
-          },
-          "group" : "Logement",
-          "help" : null,
-          "id" : "surface",
-          "kind" : "number",
-          "label" : "Surface habitable",
-          "max" : null,
-          "min" : 10,
-          "step" : 5,
-          "unit" : "m²"
-        },
         {
           "default" : {
             "n" : 3
@@ -736052,13 +735835,12 @@
       "id" : "elec.tableau",
       "limits" : [
         "Largeur d'un module : 17,5 \/ 18 mm ; disjoncteur Ph+N 1 module, ID bipolaire 2 modules, tétrapolaire 4 modules",
-        "Règles A5 (2015) pour le nombre d'ID ; la révision 2024 généralise le type A — vérifier la version contractuelle",
+        "Le nombre d'ID ne dépend pas de la surface (règle depuis 2015, reprise en 2024)",
         "Ne dimensionne pas le tableau de communication (GTL)"
       ],
       "references" : [
-        "NF C 15-100 partie 7-771 § 771.531.2.3.2 (nombre et type des interrupteurs différentiels 30 mA)",
-        "NF C 15-100 § 771.558 (réserve d'au moins 20 % dans le tableau)",
-        "NF C 15-100 § 771.314 (8 circuits maximum en aval d'un DDR)"
+        "NF C 15-100-10 (août 2024), art. 10.1.7.7.3.2 (au moins 2 interrupteurs différentiels 30 mA, 8 circuits au plus par différentiel, type A pour plaque, lave-linge et borne)",
+        "NF C 15-100-10 (août 2024), art. 10.1.7.6 (réserve de 20 %)"
       ],
       "summary" : "Nombre d'interrupteurs différentiels 30 mA, de modules et de rangées d'un tableau de logement selon NF C 15-100.",
       "title" : "Tableau électrique — modules et rangées"

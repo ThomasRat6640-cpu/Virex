@@ -43,8 +43,9 @@ public class CablageTests
             Assert.Equal(g.liaisons.Count(l => l.rang >= 2) + v3v - aquastats, g.sortiesRelais);   // 2 relais par vanne 3 voies, aucun pour l'aquastat
             Assert.Equal(g.liaisons.OrderBy(l => l.rang).Select(l => l.repere), g.liaisons.Select(l => l.repere));   // sondes d'abord, sorties ensuite
         }
-        Assert.Contains(r.alimentations, a => a.appareil.Contains("régulateur") && a.protection == "Disjoncteur 2 A");
-        Assert.Contains(r.alimentations, a => a.protection == "Disjoncteur 10 A" && a.cable == "3G1,5 mm²");   // chaudière
+        // Audit A7 : aucune protection inventée, tout est à calculer d'après la notice ou la plaque
+        Assert.Contains(r.alimentations, a => a.appareil.Contains("régulateur"));
+        Assert.All(r.alimentations, a => Assert.Equal(("à calculer", "à calculer"), (a.cable, a.protection)));
         Assert.Null(Cablage.note(s).error);
     }
 

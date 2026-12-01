@@ -24,6 +24,8 @@ public sealed class CartoucheModele
 
 public static class DXFExport
 {
+    /// Cotes du cadre et du cartouche, reprises par le plan électrique (Elec/Plan.cs).
+    public const double margeCadre = marge, bandeCartouche = bande, largeurCartouche = largCartouche;
     static readonly (string nom, double w, double h)[] formats = [("A4", 297, 210), ("A3", 420, 297), ("A2", 594, 420), ("A1", 841, 594), ("A0", 1189, 841)];
     const double marge = 10, bande = 44, hRep = 2.0, hInfo = 1.6, largCartouche = 180;
 
@@ -46,16 +48,8 @@ public static class DXFExport
         "Robinetterie" or "Raccords" => "0-ROBINETTERIE", "Sécurité et mesure" or "Régulation" => "0-INSTRUMENTS", _ => "0-EQUIPEMENTS",
     };
 
-    /// Texte DXF ASCII : les accents passent en \U+XXXX (lu par AutoCAD).
-    static string enc(string s)
-    {
-        var b = new StringBuilder();
-        foreach (var ch in s.Replace("×", "x").Replace("Δ", "d").Replace("θ", "t").Replace("−", "-").Replace("·", "-").Replace("’", "'").Replace("«", "\"").Replace("»", "\""))
-        {
-            if (ch < 128) b.Append(ch); else b.Append("\\U+").Append(((int)ch).ToString("X4"));
-        }
-        return b.ToString();
-    }
+    /// Texte DXF ASCII : les accents passent en \U+XXXX (écrivain commun, Dxf.cs).
+    static string enc(string s) => DxfEcrivain.enc(s);
 
     /// Date du cartouche : celle du schéma (secondes depuis 2001, comme côté Swift).
     static string dateDe(Schema s) => new DateTime(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(s.created).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
@@ -375,19 +369,7 @@ public static class DXFExport
             }
         }
 
-        // MARK: fichier
-        var o = new StringBuilder();
-        o.Append("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n");
-        o.Append($"9\n$EXTMIN\n10\n0.0\n20\n0.0\n30\n0.0\n9\n$EXTMAX\n10\n{F(W)}\n20\n{F(H)}\n30\n0.0\n9\n$LIMMIN\n10\n0.0\n20\n0.0\n9\n$LIMMAX\n10\n{F(W)}\n20\n{F(H)}\n0\nENDSEC\n");
-        o.Append("0\nSECTION\n2\nTABLES\n");
-        o.Append("0\nTABLE\n2\nLTYPE\n70\n1\n0\nLTYPE\n2\nCONTINUOUS\n70\n0\n3\nSolid line\n72\n65\n73\n0\n40\n0.0\n0\nENDTAB\n");
-        o.Append($"0\nTABLE\n2\nLAYER\n70\n{calques.Length}\n");
-        foreach (var (n, c) in calques) o.Append($"0\nLAYER\n2\n{n}\n70\n0\n62\n{c}\n6\nCONTINUOUS\n");
-        o.Append("0\nENDTAB\n");
-        o.Append("0\nTABLE\n2\nSTYLE\n70\n1\n0\nSTYLE\n2\nISO\n70\n0\n40\n0.0\n41\n1.0\n50\n0.0\n71\n0\n42\n2.5\n3\nisocp.shx\n4\n\n0\nENDTAB\n");
-        o.Append("0\nENDSEC\n0\nSECTION\n2\nENTITIES\n");
-        o.Append(e);
-        o.Append("0\nENDSEC\n0\nEOF\n");
-        return o.ToString();
+        // MARK: fichier (écrivain commun)
+        return DxfEcrivain.fichier(W, H, calques, e.ToString());
     }
 }

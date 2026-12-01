@@ -1,4 +1,4 @@
-// Dessins du tableau électrique tel que réalisé : le schéma unifilaire, l'aperçu des étiquettes, et le PDF des
+// Dessins du tableau électrique tel que réalisé : le schéma unifilaire (plan du cœur), l'aperçu des étiquettes, et le PDF des
 // étiquettes à l'échelle 1 (à imprimer et découper). Les appareils et leurs liens viennent du cœur (Tableau). Aucun calcul ici.
 using Virex.Core;
 using PdfSharp.Drawing;
@@ -8,94 +8,8 @@ namespace Virex.Windows;
 
 static class TableauDraw
 {
-    const double Col = 40, Marge = 30, Ecart = 22, Haut = 430;
-    const double NArrivee = 34, NBus = 96, NTete = 124, NSousBus = 156, NApp = 182, NDepart = 214, NTexte = 222;
-
-    /// Colonnes du schéma : chaque appareil amont (différentiel, sectionneur) avec ce qu'il alimente, et les appareils
-    /// raccordés directement à l'arrivée, dans l'ordre du tableau.
-    static List<(TableauDepart? tete, List<TableauDepart> aval)> Colonnes(TableauResultats r)
-    {
-        var l = new List<(TableauDepart?, List<TableauDepart>)>();
-        foreach (var d in r.departs)
-        {
-            if (d.famille.amont) l.Add((d, r.groupes.First(g => g.tete == d).aval));
-            else if (d.amont == null) l.Add((null, [d]));
-        }
-        return l;
-    }
-
-    public static Sk Unifilaire(TableauReel t, TableauResultats r)
-    {
-        var colonnes = Colonnes(r);
-        var largeurs = colonnes.Select(c => Math.Max(c.tete != null ? 110 : Col, Math.Max(1, c.aval.Count) * Col)).ToList();
-        double largeur = Math.Max(560, 2 * Marge + largeurs.Sum() + Ecart * Math.Max(0, largeurs.Count - 1));
-        var sk = new Sk(largeur, Haut);
-        try { Dessiner(sk, t, colonnes, largeurs); } catch (Exception) { }
-        return sk;
-    }
-
-    static void Dessiner(Sk sk, TableauReel t, List<(TableauDepart? tete, List<TableauDepart> aval)> colonnes, List<double> largeurs)
-    {
-        double Y(double h) => Haut - h;
-        void Fil(double x, double h0, double h1) => sk.line(new P(x, Y(h0)), new P(x, Y(h1)), Sk.ink, 1.1);
-        double xa = Marge + Col / 2;
-        sk.text(t.name, new P(Marge, Y(14)), 11, Sk.ink, bold: true, v: VA.middle);
-        sk.arrow(new P(xa, Y(NArrivee - 8)), new P(xa, Y(NArrivee + 6)), Sk.ink, 1.1, 5);
-        Fil(xa, NArrivee, NBus);
-        sk.text("Arrivée (disjoncteur de branchement)", new P(xa + 12, Y(NArrivee + 12)), 8, Sk.ink, bold: true, v: VA.middle);
-        sk.text("Schéma tel que relevé — les appareils sont ceux posés dans le tableau", new P(xa + 12, Y(NArrivee + 24)), 7, Sk.soft, v: VA.middle);
-
-        double x0 = Marge, xDernier = xa;
-        var positions = new List<double>();
-        foreach (var l in largeurs) { positions.Add(x0); xDernier = x0 + Col / 2; x0 += l + Ecart; }
-        sk.line(new P(xa, Y(NBus)), new P(xDernier, Y(NBus)), Sk.ink, 1.8);
-
-        for (int k = 0; k < colonnes.Count; k++)
-        {
-            var (tete, aval) = colonnes[k];
-            double gx = positions[k], xi = gx + Col / 2;
-            sk.circle(new P(xi, Y(NBus)), 1.8, Sk.ink, null);
-            if (tete != null)
-            {
-                Fil(xi, NBus, NTete - 15);
-                if (tete.famille.differentiel) ElecDraw.Differentiel(sk, new P(xi, Y(NTete))); else ElecDraw.Disjoncteur(sk, new P(xi, Y(NTete)));
-                Fil(xi, NTete + 15, NSousBus);
-                sk.text($"{tete.appareil.repere} · {Tableau.caracteristiques(tete.appareil)}", new P(xi + 12, Y(NTete - 6)), 8, Sk.ink, bold: true, v: VA.middle);
-                sk.text(tete.famille.nom + (tete.appareil.circuit.Length > 0 ? " · " + tete.appareil.circuit : ""), new P(xi + 12, Y(NTete + 6)), 7, Sk.soft, v: VA.middle);
-                if (aval.Count > 0) sk.line(new P(xi, Y(NSousBus)), new P(gx + Col * (aval.Count - 0.5), Y(NSousBus)), Sk.ink, 1.8);
-                for (int j = 0; j < aval.Count; j++) Depart(sk, aval[j], gx + Col * (j + 0.5), NSousBus, Y);
-                if (aval.Count == 0) sk.text("(rien en aval)", new P(xi + 12, Y(NSousBus + 12)), 7, Sk.soft, v: VA.middle);
-            }
-            else Depart(sk, aval[0], xi, NBus, Y);
-        }
-        sk.text("Schéma de principe — à vérifier sur place et à faire valider par un électricien qualifié", new P(sk.bounds.maxX - Marge, Y(Haut - 10)), 7, Sk.soft, h: HA.right, v: VA.middle);
-    }
-
-    /// Un appareil sous son jeu de barres : symbole, départ, repère et caractéristiques écrits verticalement.
-    static void Depart(Sk sk, TableauDepart d, double x, double barre, Func<double, double> Y)
-    {
-        void Fil(double h0, double h1) => sk.line(new P(x, Y(h0)), new P(x, Y(h1)), Sk.ink, 1.1);
-        if (barre == NSousBus) sk.circle(new P(x, Y(NSousBus)), 1.8, Sk.ink, null);
-        Fil(barre, NApp - 15);
-        switch (d.famille.id)
-        {
-            case "disjoncteur": ElecDraw.Disjoncteur(sk, new P(x, Y(NApp))); break;
-            case "disjDiff": ElecDraw.Differentiel(sk, new P(x, Y(NApp))); sk.text("×", new P(x + 3, Y(NApp - 10)), 8, Sk.ink, bold: true, v: VA.middle); break;
-            default:
-                Fil(NApp - 15, NApp - 9);
-                sk.rect(new R(x - 9, Y(NApp + 9), 18, 18), Sk.white, Sk.ink, 1);
-                sk.text(d.famille.prefixe, new P(x, Y(NApp)), 6.5, Sk.ink, bold: true, h: HA.center, v: VA.middle);
-                Fil(NApp + 9, NApp + 15);
-                break;
-        }
-        Fil(NApp + 15, NDepart);
-        if (d.famille.id is "disjoncteur" or "disjDiff")
-            sk.path([new P(x - 3, Y(NDepart - 4)), new P(x, Y(NDepart + 1)), new P(x + 3, Y(NDepart - 4))], null, close: true, fill: Sk.ink);
-        string nom = d.appareil.circuit.Length > 0 ? d.appareil.circuit : d.famille.nom;
-        sk.text(Sk.fitted($"{d.appareil.repere}  {nom}", Haut - NTexte - 22, 8, true), new P(x - 7, Y(NTexte)), 8, Sk.ink, bold: true, h: HA.right, v: VA.middle, angle: 90);
-        string detail = Tableau.caracteristiques(d.appareil) + (d.appareil.section.Length > 0 ? " · " + d.appareil.section + " mm²" : "");
-        if (detail.Length > 0) sk.text(detail, new P(x + 7, Y(NTexte)), 7.5, Sk.soft, h: HA.right, v: VA.middle, angle: 90);
-    }
+    /// Le schéma unifilaire tel que réalisé : arbre d'amont et mise en page du cœur (core/Elec/Plan.cs).
+    public static Sk Unifilaire(TableauReel t, TableauResultats r) => PlanDraw.Sketch(Virex.Core.Electrique.Plan.tableauRealise(t, r));
 
     // MARK: Étiquettes
 
@@ -129,7 +43,7 @@ static class TableauDraw
     public static void EtiquettesPdf(string chemin, TableauReel t, List<Tableau.Etiquette> etiquettes, double pas, double hauteur = 14)
     {
         var doc = new PdfDocument();
-        doc.Info.Title = "Étiquettes — " + t.name;
+        doc.Info.Title = "Étiquettes - " + t.name;
         doc.Info.Creator = "Virex";
         static double Mm(double mm) => XUnit.FromMillimeter(mm).Point;
         var noir = XBrushes.Black;
@@ -146,7 +60,7 @@ static class TableauDraw
             g = XGraphics.FromPdfPage(page);
             largeurUtile = page.Width.Millimeter - 20;
             y = 10;
-            g.DrawString($"Étiquettes de repères — {t.name} — pas de {Fmt.n(pas, 1)} mm par module", PdfFonts.Get(9, true), noir, Mm(10), Mm(y) + 9);
+            g.DrawString($"Étiquettes de repères - {t.name} - pas de {Fmt.n(pas, 1)} mm par module", PdfFonts.Get(9, true), noir, Mm(10), Mm(y) + 9);
             y += 9;
         }
         NouvellePage();

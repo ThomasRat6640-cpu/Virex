@@ -27,8 +27,8 @@ static class PsychroDraw
     public static List<string> Legend(PsychroChart c) => c.points.Select(pt =>
     {
         double w = pt.w / 1000, hr = Math.Min(100, Psy.hr(pt.t, w, c.pressure));
-        string rosee = hr >= 99.5 ? "" : $" — rosée {Fmt.n(Psy.tRosee(w, c.pressure), 1)} °C";
-        return $"{pt.label} : {Fmt.n(pt.t, 1)} °C — HR {Fmt.n(hr, 0)} % — W {Fmt.n(pt.w, 2)} g/kg — h {Fmt.n(Psy.h(pt.t, w), 1)} kJ/kg{rosee}";
+        string rosee = hr >= 99.5 ? "" : $" - rosée {Fmt.n(Psy.tRosee(w, c.pressure), 1)} °C";
+        return $"{pt.label} : {Fmt.n(pt.t, 1)} °C - HR {Fmt.n(hr, 0)} % - W {Fmt.n(pt.w, 2)} g/kg - h {Fmt.n(Psy.h(pt.t, w), 1)} kJ/kg{rosee}";
     }).ToList();
 
     public static void Draw(Sk sk, PsychroChart c)

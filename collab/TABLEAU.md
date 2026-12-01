@@ -9,9 +9,11 @@
 | Thomas | CLAUDE.md à jour (hydraulique, mise à jour Windows de la semaine, annonces) | thomas/claude-md (PR 30) | fait |
 | Thomas | Corrections B, schémathèque C, propreté du dessin C bis, CLAUDE.md | thomas/hydro-schematheque | fait |
 | Thomas | Refonte du froid : socle, DX, centrale, NH3, CO2, indirect et tunnels, savoir de l'IA (PR 42 à 47, 49) | thomas/froid-* | fait |
-| Libre (Enzo ou Ethan) | Windows : afficher le froid (nouveaux symboles, rôle huile, constats à trois niveaux) — annonce 2026-11-20-froid | <prénom>/windows-froid | à prendre |
-| Libre (Enzo ou Ethan) | Windows : mise à jour de la semaine (nom, logo, mise en commun, IA, hydraulique) | <prénom>/windows-semaine, issue 28 | à prendre |
-| Enzo | Mettre son poste à jour vers Virex (section « Mettre son poste à jour » de CLAUDE.md) | — | à faire |
-| Enzo | App Windows : éditeur de schéma P&ID (déplacer, ajouter, supprimer un organe) | à créer | prévu |
-| Ethan | Mettre son poste à jour vers Virex (section « Mettre son poste à jour » de CLAUDE.md) | — | à faire |
-| Ethan | Schémas électriques sur l'app Mac (aujourd'hui seulement sous Windows) | à créer | à discuter |
+| Thomas | Schémas électriques fiables : règles NF C 15-100 sourcées, vérificateur, audit corrigé, plan en folios, DXF à blocs | thomas/elec-regles (PR 52) | fait, à relire |
+| Thomas | Plans : PDF et AutoCAD partout, 3 rubriques (hydraulique, frigo, élec) ; à venir : fil de l'IA par plan, folios puissance et commande | thomas/plans-familles | en cours |
+| Enzo | Windows : afficher le froid (nouveaux symboles, rôle huile, constats à trois niveaux) - annonce 2026-11-20-froid | enzo/windows-froid (bâtie sur ethan/windows-semaine) | en cours |
+| Ethan | Windows : mise à jour de la semaine (nom, logo, mise en commun, IA, hydraulique) | ethan/windows-semaine, issue 28, PR 32 | PR à relire ; Enzo recompile après la fusion |
+| Enzo | Mettre son poste à jour vers Virex (section « Mettre son poste à jour » de CLAUDE.md) | — | fait (22/11 : app installée sous le nom Virex, CalculLibre retiré) |
+| Enzo | App Windows : éditeur de schéma P&ID (déplacer, ajouter, relier, supprimer, annuler) ; infobulle Ctrl+F retirée | enzo/editeur-pid (bâtie sur enzo/windows-froid, PR 50) | PR à relire après la 50 |
+| Ethan | Mettre son poste à jour vers Virex (section « Mettre son poste à jour » de CLAUDE.md) | — | fait (20/11) |
+| Ethan | Tester les schémas électriques (fiches docs/elec/fiches-ethan.md, DXF dans AutoCAD, compilation Windows) | thomas/elec-regles | à faire |

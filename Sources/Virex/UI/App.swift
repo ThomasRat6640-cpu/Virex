@@ -41,6 +41,8 @@ enum SidebarItem: Hashable {
     case favorites
     case profile
     case schemas
+    /// Plans frigo (même page que les plans hydrauliques, autre rubrique).
+    case schemasFroid
     case schema(UUID)
     case electriques
 }
@@ -111,8 +113,9 @@ struct RootView: View {
             if !store.favorites.isEmpty {
                 Label("Favoris", systemImage: "star").badge(store.favorites.count).tag(SidebarItem.favorites)
             }
-            Label("Schémas P&ID", systemImage: "point.3.connected.trianglepath.dotted").badge(store.schemas.count).tag(SidebarItem.schemas)
-            Label("Schémas électriques", systemImage: "bolt.horizontal.circle").tag(SidebarItem.electriques)
+            Label("Plans hydrauliques", systemImage: "drop").badge(store.schemas.filter { $0.kind == .hydraulique }.count).tag(SidebarItem.schemas)
+            Label("Plans frigo", systemImage: "snowflake").badge(store.schemas.filter { $0.kind == .frigorifique }.count).tag(SidebarItem.schemasFroid)
+            Label("Plans électriques", systemImage: "bolt.horizontal.circle").badge(store.plansElec.count).tag(SidebarItem.electriques)
             Section(isExpanded: $projectsOpen) {
                 if store.projects.isEmpty {
                     Text("Aucun projet").font(.callout).foregroundStyle(.tertiary)
@@ -180,7 +183,9 @@ struct RootView: View {
                 })
             }
         case .schemas:
-            SchemasHome { sidebar = .schema($0) }
+            SchemasHome(rubrique: .hydraulique) { sidebar = .schema($0) }
+        case .schemasFroid:
+            SchemasHome(rubrique: .frigorifique) { sidebar = .schema($0) }
         case .schema(let id):
             SchemaEditorView(schemaID: id).id(id)
         case .electriques:
