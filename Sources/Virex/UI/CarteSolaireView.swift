@@ -50,7 +50,14 @@ struct CarteSolaireView: View {
             }
             if plan3D || thermique {
                 Plan3DView(values: $values, adresse: adresse?.wrappedValue, parking: parking, ombriere: ombriere, orientation: orient,
-                           lieuDepartement: zones.first { $0.id == choix && $0.lat != 0 }.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) })
+                           lieuDepartement: zones.first { $0.id == choix && $0.lat != 0 }.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) },
+                           choisirBatiment: adresse.map { liaison in { c in
+                               guard let a = liaison.wrappedValue else { return false }
+                               let x = (c.longitude - a.lon) * 111_320 * cos(a.lat * .pi / 180), y = (c.latitude - a.lat) * 110_574
+                               guard let b = batimentAuPoint(a, x: x, y: y) else { return false }
+                               liaison.wrappedValue?.batiment = b
+                               return true
+                           } })
             } else {
                 carteEnsoleillement
             }

@@ -42,6 +42,54 @@ public static class AdresseSolaire
              + "&OUTPUTFORMAT=application/json&COUNT=80&CQL_FILTER=" + Uri.EscapeDataString(p);
     }
 
+    /// Parcelles cadastrales (Parcellaire Express de l'IGN) à moins de 12 m du point : le point d'adresse est souvent posé au portail,
+    /// en bordure de parcelle, voire sur la rue.
+    public static string urlParcelles(double lon, double lat)
+    {
+        string p = string.Create(CultureInfo.InvariantCulture, $"DWITHIN(geom,POINT({lat:0.######} {lon:0.######}),12,meters)");
+        return "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle"
+             + "&OUTPUTFORMAT=application/json&COUNT=10&CQL_FILTER=" + Uri.EscapeDataString(p);
+    }
+
+    /// Contours des parcelles de la réponse (m autour du point), avec leur surface ; la parcelle qui contient le point d'abord,
+    /// puis les autres de la plus proche à la plus lointaine.
+    public static List<List<(double x, double y)>> lireParcelles(string json, double lon, double lat)
+    {
+        var l = new List<List<(double x, double y)>>();
+        JsonNode? racine;
+        try { racine = JsonNode.Parse(json); } catch { return l; }
+        double kx = 111_320 * Math.Cos(lat * Math.PI / 180), ky = 110_574;
+        foreach (var f in (racine?["features"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            var g = f["geometry"];
+            var morceaux = g?["type"]?.GetValue<string>() == "MultiPolygon" ? (g["coordinates"] as JsonArray ?? []).OfType<JsonArray>().ToList()
+                         : g?["coordinates"] is JsonArray seul ? [seul] : [];
+            foreach (var m in morceaux)
+            {
+                if (m.Count == 0 || m[0] is not JsonArray ext) continue;
+                var pts = ext.OfType<JsonArray>().Select(q => ((q[0]!.GetValue<double>() - lon) * kx, (q[1]!.GetValue<double>() - lat) * ky)).ToList();
+                if (pts.Count > 1 && pts[0] == pts[^1]) pts.RemoveAt(pts.Count - 1);
+                if (pts.Count >= 3) l.Add(pts);
+            }
+        }
+        return l.OrderBy(c => Contient(c, 0, 0) ? 0 : 1).ThenBy(c => DistanceAuContour(c, 0, 0)).ToList();
+    }
+
+    /// Bâtiment de l'adresse : celui qui contient `point` s'il est donné (choix d'un clic sur le plan) ; sinon le plus grand bâtiment
+    /// dont le centre est dans la parcelle de l'adresse (les parcelles les plus proches d'abord) ; sinon le plus proche du point.
+    public static Batiment? choisirBatiment(List<Batiment> liste, List<List<(double x, double y)>> parcelles, (double x, double y)? point = null)
+    {
+        if (liste.Count == 0) return null;
+        if (point is { } q)
+            return liste.FirstOrDefault(b => Contient(b.emprise, q.x, q.y)) ?? liste.OrderBy(b => DistanceAuContour(b.emprise, q.x, q.y)).First();
+        foreach (var parcelle in parcelles.Take(3))
+        {
+            var dedans = liste.Where(b => Contient(parcelle, b.emprise.Average(p => p.x), b.emprise.Average(p => p.y))).OrderByDescending(b => b.surface).ToList();
+            if (dedans.Count > 0 && dedans[0].surface >= 25) return dedans[0];
+        }
+        return liste.OrderBy(b => b.dedans ? 0 : DistanceAuContour(b.emprise, 0, 0)).First();
+    }
+
     public const string sourcePhoto = "Photographies aériennes : IGN, BD ORTHO (Géoplateforme, licence ouverte Etalab 2.0)";
 
     /// Photo aérienne carrée (JPEG) de `pixels` de côté, centrée sur le point, couvrant `demiCote` mètres de chaque côté.

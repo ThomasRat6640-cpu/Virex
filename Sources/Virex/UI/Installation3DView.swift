@@ -969,7 +969,8 @@ struct Installation3DView: View {
         let (l, h) = dimensions(p)
         if p.parking, let lp = p.lieuParking { return String(format: "pk %.6f %.6f %d %d %.1f", lp.x, lp.y, p.places, p.files, p.lc) }
         guard let a = p.adresse, let b = a.batiment else { return "" }
-        return String(format: "bt %.6f %.6f %d %.2f %.2f %d", a.lon, a.lat, b.emprise.count, l, h, p.panneaux)
+        let (c, _) = centreBatiment(b)   // le bâtiment lui-même (il peut changer d'un clic, à la même adresse)
+        return String(format: "bt %.6f %.6f %.1f %.1f %d %.2f %.2f %d", a.lon, a.lat, c.x, c.y, b.emprise.count, l, h, p.panneaux)
     }
     private func chargerLidar() async {
         let k = cleLidar

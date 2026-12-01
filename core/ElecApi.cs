@@ -120,7 +120,7 @@ public static class ElecApi
             var (photo, source) = AdresseSolaire.photoPays(Tx(q, "pays") is { Length: 2 } p ? p : "FR", lon, lat, Nb(q, "demi", 30), (int)Nb(q, "pixels", 1024));
             return new JsonObject
             {
-                ["ign"] = AdresseSolaire.urlBatiments(lon, lat), ["osmApi"] = AdresseSolaire.urlBatimentsOsmApi(lon, lat),
+                ["ign"] = AdresseSolaire.urlBatiments(lon, lat), ["parcelles"] = AdresseSolaire.urlParcelles(lon, lat), ["osmApi"] = AdresseSolaire.urlBatimentsOsmApi(lon, lat),
                 ["overpass"] = new JsonArray(AdresseSolaire.serveursOverpass.Select(x => (JsonNode)x).ToArray()), ["requeteOverpass"] = AdresseSolaire.requeteBatimentsOsm(lon, lat),
                 ["photo"] = photo, ["sourcePhoto"] = source, ["source"] = AdresseSolaire.source, ["sourceOsm"] = AdresseSolaire.sourceOsm,
             };
@@ -130,7 +130,13 @@ public static class ElecApi
         Api.Extensions["adresse.batiment"] = q =>
         {
             string t = Tx(q, "texte"); double lon = Nb(q, "lon"), lat = Nb(q, "lat");
-            var b = Tx(q, "mode") switch { "osm" => AdresseSolaire.lireBatimentOsm(t, lon, lat), "osmxml" => AdresseSolaire.lireBatimentOsmXml(t, lon, lat), _ => AdresseSolaire.lireBatiment(t, lon, lat) };
+            // BD TOPO : bâtiment de la parcelle de l'adresse (cadastre), ou celui choisi d'un clic (« point ») ; OpenStreetMap : le plus proche
+            (double, double)? point = q["point"] is JsonArray pa && pa.Count == 2 ? (pa[0]!.GetValue<double>(), pa[1]!.GetValue<double>()) : null;
+            var b = Tx(q, "mode") switch
+            {
+                "osm" => AdresseSolaire.lireBatimentOsm(t, lon, lat), "osmxml" => AdresseSolaire.lireBatimentOsmXml(t, lon, lat),
+                _ => AdresseSolaire.choisirBatiment(AdresseSolaire.lireBatiments(t, lon, lat), AdresseSolaire.lireParcelles(Tx(q, "parcelles"), lon, lat), point),
+            };
             if (b == null) return new JsonObject { ["aucun"] = true };
             // Voisins (BD TOPO) : décor de la maquette et ombres
             var voisins = Tx(q, "mode") == "ign" ? AdresseSolaire.lireBatiments(t, lon, lat).Where(x => !ReferenceEquals(x, b) && x.emprise != b.emprise && !(x.emprise.Count == b.emprise.Count && x.emprise[0] == b.emprise[0])).ToList() : [];

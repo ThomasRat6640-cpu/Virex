@@ -14,6 +14,8 @@ struct Batiment3D: Equatable {
     /// Hauteur du point le plus haut du toit (BD TOPO, m ; 0 si inconnue).
     var faitage = 0.0
     var usage = "", dedans = true, surface = 0.0, deuxPans = true
+    /// Réponses brutes de l'IGN (bâtiments, parcelles), gardées pour changer de bâtiment d'un clic sur le plan.
+    var brut = "", parcellesBrut = ""
     var toit = Toit(), toitTourne = Toit()
     /// Bâtiments voisins (BD TOPO) : contour (m autour de l'adresse) et hauteur.
     var voisins: [(emprise: [CGPoint], hauteur: Double, faitage: Double)] = []
@@ -92,7 +94,14 @@ enum Reseau {
         }
         var erreur = ""
         if a.enFrance {
-            if let t = await texte(u["ign"] as? String ?? "") { if let b = lire("ign", t) { return (b, u["source"] as? String ?? "", "") } } else { erreur = "service de l'IGN injoignable" }
+            // Bâtiments et parcelles cadastrales : le bâtiment retenu est celui de la parcelle de l'adresse (le point est souvent au portail)
+            async let tb = texte(u["ign"] as? String ?? "")
+            async let tp = texte(u["parcelles"] as? String ?? "")
+            let (bat, par) = await (tb, tp)
+            if let t = bat {
+                let r = CoreBridge.callSansVerrou(["op": "adresse.batiment", "mode": "ign", "texte": t, "parcelles": par ?? "", "lon": a.lon, "lat": a.lat]) as? [String: Any] ?? [:]
+                if var b = Batiment3D(r) { b.brut = t; b.parcellesBrut = par ?? ""; return (b, u["source"] as? String ?? "", "") }
+            } else { erreur = "service de l'IGN injoignable" }
         }
         if let t = await texte(u["osmApi"] as? String ?? "", delai: 12), let b = lire("osmxml", t) { return (b, u["sourceOsm"] as? String ?? "", "") }
         for s in u["overpass"] as? [String] ?? [] {
@@ -102,6 +111,23 @@ enum Reseau {
             erreur = "serveurs OpenStreetMap saturés, réessaie dans un moment"
         }
         return (nil, "", erreur)
+    }
+}
+
+/// Autre bâtiment de la même réponse IGN, choisi d'un clic : `x`, `y` en mètres autour de l'adresse. Nil si rien à cet endroit.
+func batimentAuPoint(_ a: AdresseChoisie, x: Double, y: Double) -> Batiment3D? {
+    guard let ancien = a.batiment, !ancien.brut.isEmpty else { return nil }
+    let r = CoreBridge.call(["op": "adresse.batiment", "mode": "ign", "texte": ancien.brut, "parcelles": ancien.parcellesBrut, "lon": a.lon, "lat": a.lat, "point": [x, y]]) ?? [:]
+    guard var b = Batiment3D(r), AdressePoint.contient(b.emprise, x, y) else { return nil }
+    b.brut = ancien.brut; b.parcellesBrut = ancien.parcellesBrut
+    return b
+}
+
+enum AdressePoint {
+    static func contient(_ c: [CGPoint], _ x: Double, _ y: Double) -> Bool {
+        var d = false; var j = c.count - 1
+        for i in 0..<c.count { if (c[i].y > y) != (c[j].y > y) && x < (c[j].x - c[i].x) * (y - c[i].y) / (c[j].y - c[i].y) + c[i].x { d.toggle() }; j = i }
+        return d
     }
 }
 

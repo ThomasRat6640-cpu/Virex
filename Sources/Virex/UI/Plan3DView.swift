@@ -14,6 +14,9 @@ struct Plan3DView: View {
     var orientation: String = "s"
     /// Lieu choisi sur la carte de l'ensoleillement (département) quand il n'y a pas d'adresse.
     var lieuDepartement: CLLocationCoordinate2D?
+    /// Changer de bâtiment d'un clic (adresse mal placée par le service postal) : point cliqué.
+    var choisirBatiment: ((CLLocationCoordinate2D) -> Bool)?
+    @State private var aide = ""
 
     @State private var position: MapCameraPosition = .automatic
     @State private var cap = 20.0
@@ -64,8 +67,14 @@ struct Plan3DView: View {
                 .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
                 .mapControls { MapCompass(); MapPitchToggle(); MapZoomStepper(); MapScaleView() }
                 .onTapGesture { pt in
+                    guard let c = proxy.convert(pt, from: .local) else { return }
+                    // Bâtiment : un clic sur un autre bâtiment le prend pour le projet
+                    if parking == nil, let choisirBatiment {
+                        aide = choisirBatiment(c) ? "Bâtiment changé : la maquette se refait." : "Aucun bâtiment de l'IGN à cet endroit."
+                        return
+                    }
                     // Ombrière : un clic sur le plan pose l'épingle du parking et choisit son département
-                    guard let parking, let c = proxy.convert(pt, from: .local) else { return }
+                    guard let parking else { return }
                     parking.wrappedValue = CGPoint(x: c.longitude, y: c.latitude)
                     let r = CoreBridge.call(["op": "solaire.lieu", "lon": c.longitude, "lat": c.latitude]) ?? [:]
                     if let d = r["dep"] as? String, !d.isEmpty { values["dep"] = .text(d); values["region"] = .text("") }
@@ -73,6 +82,13 @@ struct Plan3DView: View {
             }
             .frame(height: 380)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(alignment: .bottomLeading) {
+                if point != nil && parking == nil && choisirBatiment != nil {
+                    Label(aide.isEmpty ? "Pas le bon bâtiment ? Clique sur le bon." : aide, systemImage: "hand.point.up.left")
+                        .font(.caption.weight(.medium)).padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(.ultraThinMaterial, in: Capsule()).padding(10)
+                }
+            }
             .overlay(alignment: .topLeading) {
                 if point == nil {
                     Label(ombriere != nil ? "Clique sur le plan à l'endroit du parking, ou tape son adresse" : "Tape l'adresse du projet pour voir le bâtiment en 3D", systemImage: "hand.tap")
