@@ -253,10 +253,17 @@ public static class Ia
     /// L'IA range la description (ou le plan) dans une fiche ; le cœur compose et trace le schéma.
     public static (Schema, SchemaGenerator.Comprehension) composer(string? description, byte[]? image = null, string? nom = null, string? dossier = null)
     {
+        var (s, c, _) = composerFiche(description, image, nom, dossier);
+        return (s, c);
+    }
+
+    /// Même chose, avec la fiche rangée par l'IA (gardée dans le fil du plan pour les modifications ; null pour le froid lu sans l'IA).
+    public static (Schema, SchemaGenerator.Comprehension, JsonObject?) composerFiche(string? description, byte[]? image = null, string? nom = null, string? dossier = null)
+    {
         if (image == null && description is { } dfr && froidSansIa(dfr, nom) is { } rf)
         {
             if (rf.Item1.items.Count == 0) throw new MoteurIA.Erreur(rf.Item2.questions.FirstOrDefault(q => q.StartsWith("Montage de froid")) ?? "Montage de froid non reconnu.");
-            return rf;
+            return (rf.Item1, rf.Item2, null);
         }
         var consigne = PidCompose.consignePour(description, plan: image != null);
         var question = image != null ? demandePlan : description ?? "";
@@ -272,6 +279,6 @@ public static class Ia
         if (fiche == null) throw new MoteurIA.Erreur("L'IA n'a pas rendu une fiche lisible. " + aide);
         var (s, c) = PidCompose.composer(PidCompose.lire(fiche), nom ?? (description is { } t ? t[..Math.Min(60, t.Length)] : "Schéma composé"));
         if (s.items.Count == 0) throw new MoteurIA.Erreur("L'IA n'a rien reconnu à dessiner. " + aide);
-        return (s, c);
+        return (s, c, fiche);
     }
 }

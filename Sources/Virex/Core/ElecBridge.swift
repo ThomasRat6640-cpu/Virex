@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 // Schémas électriques (travail d'Ethan, d'abord sous Windows) : unifilaire d'un tableau et câblage d'une chaufferie.
 // Les calculs viennent du cœur (core/Elec.cs, core/ElecCablage.cs, API elec.*). Ici : appel du cœur et dessin, ligne à ligne
@@ -27,6 +28,8 @@ struct ElecTableauR {
     var alertes: [String]
     var compris: SchemaGenerator.Comprehension
     var note: ElecNote
+    /// Plan mis en page par le cœur (elec.plan).
+    var plan: [String: Any] = [:]
 
     /// Description en français → tableau, puis calcul.
     static func generer(_ texte: String) -> ElecTableauR {
@@ -48,23 +51,11 @@ struct ElecTableauR {
         let nom = t["name"] as? String ?? "Tableau électrique"
         return ElecTableauR(tableau: t, nom: nom, abonnement: t["abonnement"] as? Double ?? 9, tri: res["tri"] as? Bool ?? false,
                             branchement: res["branchement"] as? Double ?? 0, groupes: groupes, alertes: res["alertes"] as? [String] ?? [], compris: compris,
-                            note: ElecNote(id: "elec." + nom, title: nom, reponse: r))
+                            note: ElecNote(id: "elec." + nom, title: nom, reponse: r), plan: r["plan"] as? [String: Any] ?? [:])
     }
 
-    /// Le schéma unifilaire, dessiné comme sous Windows (ElecDraw).
-    var figure: Figure {
-        let col: CGFloat = 40, marge: CGFloat = 30, ecart: CGFloat = 26, largeurMin: CGFloat = 130, haut: CGFloat = 410
-        let largeurs = groupes.map { max(largeurMin, CGFloat($0.lignes.count) * col) }
-        let largeur = max(560, 2 * marge + largeurs.reduce(0, +) + ecart * CGFloat(max(0, largeurs.count - 1)))
-        let me = self
-        return Figure(title: "Schéma unifilaire - \(nom)", aspect: largeur / haut) { r in
-            let k = r.width / largeur
-            NSGraphicsContext.saveGraphicsState()
-            let t = NSAffineTransform(); t.translateX(by: r.minX, yBy: r.minY); t.scale(by: k); t.concat()
-            ElecDessin.unifilaire(me, largeurs: largeurs, largeur: largeur)
-            NSGraphicsContext.restoreGraphicsState()
-        }
-    }
+    /// Le schéma unifilaire : le plan du cœur (mêmes folios que sous Windows et dans le DXF).
+    var figure: Figure { PlanDessin.figure(plan, titre: "Schéma unifilaire - \(nom)") }
 }
 
 /// Note de calcul d'un schéma électrique, présentée comme un calculateur (affichage et PDF communs).
@@ -93,6 +84,9 @@ struct CablageR {
     var alimentations: [CablageAlimR]
     var texteTableau: String
     var note: ElecNote
+    var plan: [String: Any] = [:]
+    /// Schéma P&ID d'origine (pour l'export DXF par le cœur).
+    var schema: [String: Any] = [:]
 
     static func depuis(_ s: Schema) -> CablageR {
         let r = ElecJSON.call("elec.cablage", ["schema": PidJSON.encode(s)])
@@ -108,128 +102,111 @@ struct CablageR {
         let alims = (res["alimentations"] as? [[String: Any]] ?? []).map { CablageAlimR(cable: $0["cable"] as? String ?? "", protection: $0["protection"] as? String ?? "") }
         let titre = "Câblage électrique - " + s.name
         return CablageR(titre: titre, regulateurs: regs, alimentations: alims, texteTableau: r["tableau"] as? String ?? "",
-                        note: ElecNote(id: "cablage." + s.id.uuidString, title: titre, reponse: r))
+                        note: ElecNote(id: "cablage." + s.id.uuidString, title: titre, reponse: r), plan: r["plan"] as? [String: Any] ?? [:], schema: PidJSON.encode(s) as? [String: Any] ?? [:])
     }
 
-    var figure: Figure {
-        let col: CGFloat = 78, marge: CGFloat = 30, ecart: CGFloat = 40, largeurMin: CGFloat = 230, haut: CGFloat = 500
-        let largeurs = regulateurs.map { max(largeurMin, CGFloat($0.liaisons.count) * col) }
-        let largeur = max(560, 2 * marge + largeurs.reduce(0, +) + ecart * CGFloat(max(0, largeurs.count - 1)))
-        let me = self
-        return Figure(title: titre, aspect: largeur / haut) { r in
-            let k = r.width / largeur
+    var figure: Figure { PlanDessin.figure(plan, titre: titre) }
+}
+
+// MARK: - Plan mis en page par le cœur (core/Elec/Plan.cs) : folios, traits, textes, symboles et attributs
+
+/// Dessin d'un plan électrique (JSON de elec.plan) : aucune position n'est calculée ici, comme windows/Virex.Windows/PlanDraw.cs.
+enum PlanDessin {
+    static func figure(_ plan: [String: Any], titre: String) -> Figure {
+        let folios = plan["folios"] as? [[String: Any]] ?? []
+        let n = CGFloat(max(1, folios.count))
+        let symboles = plan["symboles"] as? [String: [[String: Any]]] ?? [:]
+        return Figure(title: titre, aspect: 420 / (297 * n)) { r in
+            let k = r.width / 420
             NSGraphicsContext.saveGraphicsState()
-            let t = NSAffineTransform(); t.translateX(by: r.minX, yBy: r.minY); t.scale(by: k); t.concat()
-            ElecDessin.cablage(me, largeurs: largeurs, largeur: largeur)
+            let t = NSAffineTransform(); t.translateX(by: r.minX, yBy: r.minY); t.concat()
+            for (i, f) in folios.enumerated() { dessiner(f, oy: (n - 1 - CGFloat(i)) * 297 * k, k: k, symboles: symboles) }
             NSGraphicsContext.restoreGraphicsState()
+        }
+    }
+
+    private static func d(_ o: [String: Any], _ c: String) -> CGFloat { CGFloat((o[c] as? Double) ?? Double(o[c] as? Int ?? 0)) }
+    private static func couleur(_ calque: String) -> NSColor {
+        switch calque { case "ELEC-TERRE": return Sk.green; case "ELEC-230V": return Sk.red; case "ELEC-TBT": return Sk.blue; default: return Sk.ink }
+    }
+    private static func texte(_ s: String, _ p: CGPoint, h: CGFloat, align: Int, angle: CGFloat, gras: Bool, k: CGFloat, c: NSColor) {
+        Sk.text(s, p, size: h * k / 0.7, color: c, bold: gras, h: align == 1 ? .center : align == 2 ? .right : .left, v: .bottom, angle: angle)
+    }
+
+    private static func dessiner(_ f: [String: Any], oy: CGFloat, k: CGFloat, symboles: [String: [[String: Any]]]) {
+        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * k, y: y * k + oy) }
+        for t in f["traits"] as? [[String: Any]] ?? [] {
+            let c = couleur(t["calque"] as? String ?? "")
+            Sk.line(P(d(t, "x1"), d(t, "y1")), P(d(t, "x2"), d(t, "y2")), c, w: max(0.5, d(t, "epaisseur") * k), dash: (t["pointille"] as? Bool ?? false) ? [4, 3] : [])
+        }
+        for t in f["textes"] as? [[String: Any]] ?? [] {
+            texte(t["t"] as? String ?? "", P(d(t, "x"), d(t, "y")), h: d(t, "h"), align: t["align"] as? Int ?? 0, angle: d(t, "angle"), gras: t["gras"] as? Bool ?? false, k: k, c: couleur(t["calque"] as? String ?? ""))
+        }
+        for o in f["objets"] as? [[String: Any]] ?? [] {
+            let x = d(o, "x"), y = d(o, "y"), c = couleur(o["calque"] as? String ?? "")
+            for pr in symboles[o["symbole"] as? String ?? ""] ?? [] {
+                let q = (pr["p"] as? [Double] ?? []).map { CGFloat($0) }
+                switch pr["type"] as? String ?? "" {
+                case "line": Sk.line(P(x + q[0], y + q[1]), P(x + q[2], y + q[3]), c, w: 1.1)
+                case "dash": Sk.path(stride(from: 0, to: q.count - 1, by: 2).map { P(x + q[$0], y + q[$0 + 1]) }, stroke: c, w: 0.7, dash: [2, 1.5])
+                case "circle": Sk.circle(P(x + q[0], y + q[1]), r: d(pr, "r") * k, fill: nil, stroke: c, w: 1)
+                case "solid": Sk.path([P(x + q[0], y + q[1]), P(x + q[2], y + q[3]), P(x + q[4], y + q[5])], close: true, fill: c, stroke: nil)
+                case "text": texte(pr["t"] as? String ?? "", P(x + q[0], y + q[1]), h: d(pr, "r"), align: 1, angle: 0, gras: false, k: k, c: c)
+                case "rect": let a = P(x + q[0], y + q[1]); Sk.rect(CGRect(x: a.x, y: a.y, width: q[2] * k, height: q[3] * k), fill: .white, stroke: c, w: 1)
+                default: break
+                }
+            }
+            for e in o["etiquettes"] as? [[String: Any]] ?? [] {
+                texte(e["texte"] as? String ?? "", P(x + d(e, "dx"), y + d(e, "dy")), h: d(e, "h"), align: e["align"] as? Int ?? 0, angle: d(e, "angle"), gras: e["gras"] as? Bool ?? false, k: k, c: Sk.ink)
+            }
+        }
+    }
+
+    /// Export AutoCAD : un DXF par folio (elec.dxf du cœur). Le folio 1 au nom choisi, les suivants « -2 », « -3 »…
+    static func exporterDXF(_ requete: [String: Any], nom: String) {
+        let p = NSSavePanel()
+        p.allowedContentTypes = [UTType(filenameExtension: "dxf") ?? .data]; p.nameFieldStringValue = nom.replacingOccurrences(of: "/", with: "-") + " - plan.dxf"
+        guard p.runModal() == .OK, let u = p.url else { return }
+        var q = requete; q["op"] = "elec.dxf"
+        let folios = (CoreBridge.callAny(q) as? [String]) ?? []
+        for (i, dxf) in folios.enumerated() {
+            let cible = i == 0 ? u : u.deletingLastPathComponent().appendingPathComponent(u.deletingPathExtension().lastPathComponent + "-\(i + 1).dxf")
+            try? dxf.write(to: cible, atomically: true, encoding: .ascii)
         }
     }
 }
 
-// MARK: - Dessins (traduction de ElecDraw.cs et CablageDraw.cs)
+// MARK: - Deux téléchargements pour chaque plan : PDF et AutoCAD
 
-enum ElecDessin {
-    static func unifilaire(_ t: ElecTableauR, largeurs: [CGFloat], largeur: CGFloat) {
-        let col: CGFloat = 40, marge: CGFloat = 30, ecart: CGFloat = 26, haut: CGFloat = 410
-        let nArrivee: CGFloat = 34, nBus: CGFloat = 96, nDiff: CGFloat = 124, nSousBus: CGFloat = 156, nDisj: CGFloat = 182, nDepart: CGFloat = 214, nTexte: CGFloat = 222
-        func Y(_ h: CGFloat) -> CGFloat { haut - h }
-        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
-        func fil(_ x: CGFloat, _ h0: CGFloat, _ h1: CGFloat) { Sk.line(P(x, Y(h0)), P(x, Y(h1)), Sk.ink, w: 1.1) }
+enum PlanExport {
+    /// Une figure seule (schéma P&ID), sur une page A3 en paysage.
+    static func pdf(_ f: Figure, nom: String) { pages([f], nom: nom) }
 
-        let xa = marge + col / 2
-        Sk.text(t.nom, P(marge, Y(14)), size: 11, bold: true, v: .middle)
-        Sk.arrow(P(xa, Y(nArrivee - 8)), P(xa, Y(nArrivee + 6)), Sk.ink, w: 1.1, head: 5)
-        fil(xa, nArrivee, nArrivee + 16)
-        disjoncteur(P(xa, Y(nArrivee + 31)))
-        fil(xa, nArrivee + 46, nBus)
-        Sk.text("Disjoncteur de branchement", P(xa + 14, Y(nArrivee + 25)), size: 8, bold: true, v: .middle)
-        Sk.text("Réglage \(Fmt.n(t.branchement, 0)) A · \(t.tri ? "triphasé 400 V" : "monophasé 230 V") · abonnement \(Fmt.n(t.abonnement, 0)) kVA",
-                P(xa + 14, Y(nArrivee + 37)), size: 7.5, color: Sk.soft, v: .middle)
+    /// Un plan électrique : une page A3 par folio (même mise en page que le DXF).
+    static func pdf(plan: [String: Any], nom: String) {
+        let folios = plan["folios"] as? [[String: Any]] ?? []
+        let figures = folios.map { f -> Figure in var p = plan; p["folios"] = [f]; return PlanDessin.figure(p, titre: nom) }
+        pages(figures.isEmpty ? [PlanDessin.figure(plan, titre: nom)] : figures, nom: nom)
+    }
 
-        var x0 = marge, xDernier = xa
-        var departs: [(CGFloat, ElecGroupeR)] = []
-        for (k, g) in t.groupes.enumerated() { departs.append((x0, g)); xDernier = x0 + col / 2; x0 += largeurs[k] + ecart }
-        Sk.line(P(xa, Y(nBus)), P(xDernier, Y(nBus)), Sk.ink, w: 1.8)
-
-        for (gx, g) in departs {
-            let xi = gx + col / 2
-            fil(xi, nBus, nDiff - 15)
-            Sk.circle(P(xi, Y(nBus)), r: 1.8, fill: Sk.ink, stroke: nil)
-            differentiel(P(xi, Y(nDiff)))
-            fil(xi, nDiff + 15, nSousBus)
-            Sk.text("\(g.repere) · \(Fmt.n(g.calibre, 0)) A", P(xi + 12, Y(nDiff - 6)), size: 8, bold: true, v: .middle)
-            Sk.text("30 mA · type \(g.typeA ? "A" : "AC")\(g.tetra ? " · 4 pôles" : "")", P(xi + 12, Y(nDiff + 6)), size: 7.5, color: Sk.soft, v: .middle)
-            Sk.line(P(xi, Y(nSousBus)), P(gx + col * (CGFloat(g.lignes.count) - 0.5), Y(nSousBus)), Sk.ink, w: 1.8)
-            for (k, l) in g.lignes.enumerated() {
-                let x = gx + col * (CGFloat(k) + 0.5)
-                Sk.circle(P(x, Y(nSousBus)), r: 1.8, fill: Sk.ink, stroke: nil)
-                fil(x, nSousBus, nDisj - 15)
-                disjoncteur(P(x, Y(nDisj)))
-                fil(x, nDisj + 15, nDepart)
-                Sk.path([P(x - 3, Y(nDepart - 4)), P(x, Y(nDepart + 1)), P(x + 3, Y(nDepart - 4))], close: true, fill: Sk.ink, stroke: nil)
-                Sk.text(Sk.fitted("\(l.repere)  \(l.nom)", maxWidth: haut - nTexte - 22, size: 8, bold: true), P(x - 7, Y(nTexte)), size: 8, bold: true, h: .right, v: .middle, angle: 90)
-                let detail = "\(Fmt.n(l.calibre, 0)) A \(l.courbe) · \(l.cable)" + (t.tri ? " · " + l.phase : "")
-                Sk.text(detail, P(x + 7, Y(nTexte)), size: 7.5, color: l.sectionAugmentee ? Sk.orange : Sk.soft, h: .right, v: .middle, angle: 90)
-            }
+    private static func pages(_ figures: [Figure], nom: String) {
+        let p = NSSavePanel()
+        p.allowedContentTypes = [.pdf]; p.nameFieldStringValue = nom.replacingOccurrences(of: "/", with: "-") + " - plan.pdf"
+        guard p.runModal() == .OK, let u = p.url else { return }
+        let largeur: CGFloat = 1190.55, hauteur: CGFloat = 841.89   // A3 paysage, en points
+        var boite = CGRect(x: 0, y: 0, width: largeur, height: hauteur)
+        guard let ctx = CGContext(u as CFURL, mediaBox: &boite, nil) else { return }
+        for f in figures {
+            ctx.beginPDFPage(nil)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+            NSColor.white.setFill(); boite.fill()
+            let marge: CGFloat = 20, w = largeur - 2 * marge, h = hauteur - 2 * marge
+            let lw = min(w, h * f.aspect), lh = lw / f.aspect
+            f.draw(CGRect(x: (largeur - lw) / 2, y: (hauteur - lh) / 2, width: lw, height: lh))
+            NSGraphicsContext.restoreGraphicsState()
+            ctx.endPDFPage()
         }
-        Sk.text("Schéma de principe - à faire valider par un électricien qualifié", P(largeur - marge, Y(haut - 10)), size: 7, color: Sk.soft, h: .right, v: .middle)
-    }
-
-    static func disjoncteur(_ c: CGPoint) {
-        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
-        Sk.line(P(c.x, c.y + 15), P(c.x, c.y + 7), Sk.ink, w: 1.1)
-        Sk.line(P(c.x - 2.6, c.y + 9.6), P(c.x + 2.6, c.y + 4.4), Sk.ink, w: 1.1)
-        Sk.line(P(c.x - 2.6, c.y + 4.4), P(c.x + 2.6, c.y + 9.6), Sk.ink, w: 1.1)
-        Sk.line(P(c.x, c.y - 7), P(c.x - 7.5, c.y + 6), Sk.ink, w: 1.1)
-        Sk.line(P(c.x, c.y - 7), P(c.x, c.y - 15), Sk.ink, w: 1.1)
-    }
-
-    static func differentiel(_ c: CGPoint) {
-        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
-        Sk.line(P(c.x, c.y + 15), P(c.x, c.y + 7), Sk.ink, w: 1.1)
-        Sk.line(P(c.x, c.y - 5), P(c.x - 7.5, c.y + 7), Sk.ink, w: 1.1)
-        Sk.line(P(c.x, c.y - 5), P(c.x, c.y - 15), Sk.ink, w: 1.1)
-        Sk.circle(P(c.x, c.y - 10.5), r: 3.4, fill: nil, stroke: Sk.ink, w: 1)
-        Sk.path([P(c.x - 3.4, c.y - 10.5), P(c.x - 10, c.y - 10.5), P(c.x - 10, c.y + 1), P(c.x - 3.75, c.y + 1)], stroke: Sk.ink, w: 0.7, dash: [2, 1.5])
-    }
-
-    static func cablage(_ c: CablageR, largeurs: [CGFloat], largeur: CGFloat) {
-        let col: CGFloat = 78, marge: CGFloat = 30, ecart: CGFloat = 40, largeurMin: CGFloat = 230, haut: CGFloat = 500
-        let nAlim: CGFloat = 40, nRegHaut: CGFloat = 50, nRegBas: CGFloat = 104, nBoiteHaut: CGFloat = 296, nBoiteBas: CGFloat = 330
-        func Y(_ h: CGFloat) -> CGFloat { haut - h }
-        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
-        Sk.text(c.titre, P(marge, Y(14)), size: 11, bold: true, v: .middle)
-        var x0 = marge
-        for (n, g) in c.regulateurs.enumerated() {
-            let large = CGFloat(g.liaisons.count) * col
-            if n < c.alimentations.count {
-                let a = c.alimentations[n]
-                Sk.text("Alimentation 230 V · \(a.cable) · \(a.protection.replacingOccurrences(of: "Disjoncteur", with: "disjoncteur"))", P(x0, Y(nAlim)), size: 7, color: Sk.soft, v: .middle)
-            }
-            Sk.rect(CGRect(x: x0, y: Y(nRegBas), width: max(large, largeurMin), height: nRegBas - nRegHaut), fill: NSColor(calibratedWhite: 0.96, alpha: 1), stroke: Sk.ink, w: 1.1, radius: 4)
-            Sk.text(g.label, P(x0 + 8, Y(nRegHaut + 12)), size: 9, bold: true, v: .middle)
-            Sk.text("\(g.sondes) entrée(s) sonde · \(g.contacts) entrée(s) tout ou rien · \(g.relais) sortie(s) relais\(g.analogiques > 0 ? " · \(g.analogiques) sortie(s) analogique(s)" : "")",
-                    P(x0 + 8, Y(nRegHaut + 25)), size: 7, color: Sk.soft, v: .middle)
-            for (k, l) in g.liaisons.enumerated() {
-                let x = x0 + col * (CGFloat(k) + 0.5)
-                let couleur = l.puissance ? Sk.red : Sk.blue
-                Sk.text(Sk.fitted(l.bornes, maxWidth: col - 4, size: 6), P(x, Y(nRegBas - 9)), size: 6, h: .center, v: .middle)
-                Sk.rect(CGRect(x: x - 3, y: Y(nRegBas) - 3, width: 6, height: 6), fill: .white, stroke: Sk.ink, w: 0.8)
-                Sk.line(P(x, Y(nRegBas + 3)), P(x, Y(nBoiteHaut)), couleur, w: l.puissance ? 1.4 : 1.1, dash: l.puissance ? [] : [4, 3])
-                Sk.text("\(l.repere) · \(l.cable)", P(x - 7, Y(nRegBas + 14)), size: 7, h: .right, v: .middle, angle: 90)
-                Sk.rect(CGRect(x: x - (col - 10) / 2, y: Y(nBoiteBas), width: col - 10, height: nBoiteBas - nBoiteHaut), fill: .white, stroke: Sk.ink, w: 1, radius: 3)
-                Sk.text(Sk.fitted(l.appareil, maxWidth: col - 14, size: 7.5, bold: true), P(x, Y(nBoiteHaut + 11)), size: 7.5, bold: true, h: .center, v: .middle)
-                Sk.text(Sk.fitted(l.nom, maxWidth: col - 14, size: 6), P(x, Y(nBoiteHaut + 24)), size: 6, color: Sk.soft, h: .center, v: .middle)
-                let ref = l.reference.hasPrefix("Générique - ") ? String(l.reference.dropFirst("Générique - ".count)) : l.reference
-                Sk.text(Sk.fitted(ref, maxWidth: haut - nBoiteBas - 50, size: 6.5), P(x, Y(nBoiteBas + 6)), size: 6.5, color: Sk.soft, h: .right, v: .middle, angle: 90)
-            }
-            x0 += largeurs[n] + ecart
-        }
-        let yl = Y(haut - 22)
-        Sk.line(P(marge, yl), P(marge + 26, yl), Sk.red, w: 1.4)
-        Sk.text("230 V", P(marge + 32, yl), size: 7, color: Sk.soft, v: .middle)
-        Sk.line(P(marge + 70, yl), P(marge + 96, yl), Sk.blue, w: 1.1, dash: [4, 3])
-        Sk.text("Très basse tension : sondes, contacts, bus (à séparer du 230 V)", P(marge + 102, yl), size: 7, color: Sk.soft, v: .middle)
-        Sk.text("Schéma de principe - à faire valider par un électricien qualifié", P(largeur - marge, Y(haut - 10)), size: 7, color: Sk.soft, h: .right, v: .middle)
+        ctx.closePDF()
     }
 }

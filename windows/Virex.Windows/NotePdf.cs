@@ -134,23 +134,29 @@ static class NotePdf
 
     /// Plan seul sur une feuille A3 en paysage : le dessin (cadre, cartouche, schéma) occupe la page.
     /// `a4` : feuille A4 paysage (dessins des calculs), sinon A3 (plans P&ID).
-    public static void WritePlan(string chemin, string titre, Sk sk, bool a4 = false)
+    public static void WritePlan(string chemin, string titre, Sk sk, bool a4 = false) => WritePlan(chemin, titre, [sk], a4);
+
+    /// Un plan sur plusieurs folios : une page A3 en paysage par dessin.
+    public static void WritePlan(string chemin, string titre, IReadOnlyList<Sk> pages, bool a4 = false)
     {
         var doc = new PdfDocument();
         doc.Info.Title = titre;
         doc.Info.Creator = "Virex";
+        foreach (var sk in pages) Page(doc, sk, a4);
+        doc.Save(chemin);
+    }
+
+    static void Page(PdfDocument doc, Sk sk, bool a4)
+    {
         var p = doc.AddPage();
         p.Size = a4 ? PdfSharp.PageSize.A4 : PdfSharp.PageSize.A3;
         p.Orientation = PdfSharp.PageOrientation.Landscape;
-        using (var g = XGraphics.FromPdfPage(p))
-        {
-            double L = p.Width.Point, H = p.Height.Point, marge = 20;
-            double k = Math.Min((L - 2 * marge) / sk.bounds.width, (H - 2 * marge) / sk.bounds.height);
-            g.TranslateTransform((L - sk.bounds.width * k) / 2, (H - sk.bounds.height * k) / 2);
-            g.ScaleTransform(k);
-            foreach (var op in sk.pdf) { try { op(g); } catch (Exception) { } }
-        }
-        doc.Save(chemin);
+        using var g = XGraphics.FromPdfPage(p);
+        double L = p.Width.Point, H = p.Height.Point, marge = 20;
+        double k = Math.Min((L - 2 * marge) / sk.bounds.width, (H - 2 * marge) / sk.bounds.height);
+        g.TranslateTransform((L - sk.bounds.width * k) / 2, (H - sk.bounds.height * k) / 2);
+        g.ScaleTransform(k);
+        foreach (var op in sk.pdf) { try { op(g); } catch (Exception) { } }
     }
 
     /// Mise en page : curseur vertical, saut de page automatique, en-tête courant et numéro de page.

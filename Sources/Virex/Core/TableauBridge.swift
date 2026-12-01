@@ -57,6 +57,8 @@ struct TableauReelR {
     var nonCompris: [String] = []
     var resume = ""
     var note: ElecNote?
+    /// Plan mis en page par le cœur (arbre d'amont vérifié).
+    var plan: [String: Any] = [:]
 
     var json: [String: Any] { ["name": nom, "tri": tri, "modulesParRangee": modulesParRangee, "appareils": appareils.map(\.json)] }
 
@@ -67,6 +69,7 @@ struct TableauReelR {
         t.nom = tab["name"] as? String ?? "Tableau électrique"; t.tri = tab["tri"] as? Bool ?? false
         t.modulesParRangee = (tab["modulesParRangee"] as? Int) ?? Int(tab["modulesParRangee"] as? Double ?? 13)
         t.appareils = (tab["appareils"] as? [[String: Any]] ?? []).map(TableauAppareilR.init)
+        t.plan = r["plan"] as? [String: Any] ?? [:]
         t.colonnes = (r["colonnes"] as? [[String: Any]] ?? []).map { c in ((c["tete"] as? [String: Any]).map(TableauDepartR.init), (c["aval"] as? [[String: Any]] ?? []).map(TableauDepartR.init)) }
         t.etiquettes = (r["etiquettes"] as? [[String: Any]] ?? []).map { e in
             TableauEtiquetteR(rangee: (e["rangee"] as? Int) ?? Int(e["rangee"] as? Double ?? 1), debut: e["debut"] as? Double ?? 0, largeur: e["largeur"] as? Double ?? 1,
@@ -93,77 +96,7 @@ struct TableauReelR {
 
     // MARK: Dessins
 
-    var unifilaire: Figure {
-        let col: CGFloat = 40, marge: CGFloat = 30, ecart: CGFloat = 22, haut: CGFloat = 430
-        let largeurs = colonnes.map { max($0.tete != nil ? 110 : col, CGFloat(max(1, $0.aval.count)) * col) }
-        let largeur = max(560, 2 * marge + largeurs.reduce(0, +) + ecart * CGFloat(max(0, largeurs.count - 1)))
-        let me = self
-        return Figure(title: "Schéma unifilaire - \(nom)", aspect: largeur / haut) { r in
-            NSGraphicsContext.saveGraphicsState()
-            let t = NSAffineTransform(); t.translateX(by: r.minX, yBy: r.minY); t.scale(by: r.width / largeur); t.concat()
-            me.dessinerUnifilaire(largeurs: largeurs, largeur: largeur)
-            NSGraphicsContext.restoreGraphicsState()
-        }
-    }
-
-    private func dessinerUnifilaire(largeurs: [CGFloat], largeur: CGFloat) {
-        let col: CGFloat = 40, marge: CGFloat = 30, ecart: CGFloat = 22, haut: CGFloat = 430
-        let nArrivee: CGFloat = 34, nBus: CGFloat = 96, nTete: CGFloat = 124, nSousBus: CGFloat = 156
-        func Y(_ h: CGFloat) -> CGFloat { haut - h }
-        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
-        func fil(_ x: CGFloat, _ h0: CGFloat, _ h1: CGFloat) { Sk.line(P(x, Y(h0)), P(x, Y(h1)), Sk.ink, w: 1.1) }
-        let xa = marge + col / 2
-        Sk.text(nom, P(marge, Y(14)), size: 11, bold: true, v: .middle)
-        Sk.arrow(P(xa, Y(nArrivee - 8)), P(xa, Y(nArrivee + 6)), Sk.ink, w: 1.1, head: 5)
-        fil(xa, nArrivee, nBus)
-        Sk.text("Arrivée (disjoncteur de branchement)", P(xa + 12, Y(nArrivee + 12)), size: 8, bold: true, v: .middle)
-        Sk.text("Schéma tel que relevé - les appareils sont ceux posés dans le tableau", P(xa + 12, Y(nArrivee + 24)), size: 7, color: Sk.soft, v: .middle)
-        var x0 = marge, xDernier = xa
-        var positions: [CGFloat] = []
-        for l in largeurs { positions.append(x0); xDernier = x0 + col / 2; x0 += l + ecart }
-        Sk.line(P(xa, Y(nBus)), P(xDernier, Y(nBus)), Sk.ink, w: 1.8)
-        for (k, c) in colonnes.enumerated() {
-            let gx = positions[k], xi = gx + col / 2
-            Sk.circle(P(xi, Y(nBus)), r: 1.8, fill: Sk.ink, stroke: nil)
-            if let tete = c.tete {
-                fil(xi, nBus, nTete - 15)
-                if tete.differentiel { ElecDessin.differentiel(P(xi, Y(nTete))) } else { ElecDessin.disjoncteur(P(xi, Y(nTete))) }
-                fil(xi, nTete + 15, nSousBus)
-                Sk.text("\(tete.repere) · \(tete.caracteristiques)", P(xi + 12, Y(nTete - 6)), size: 8, bold: true, v: .middle)
-                Sk.text(tete.nomFamille + (tete.circuit.isEmpty ? "" : " · " + tete.circuit), P(xi + 12, Y(nTete + 6)), size: 7, color: Sk.soft, v: .middle)
-                if !c.aval.isEmpty { Sk.line(P(xi, Y(nSousBus)), P(gx + col * (CGFloat(c.aval.count) - 0.5), Y(nSousBus)), Sk.ink, w: 1.8) }
-                for (j, d) in c.aval.enumerated() { depart(d, x: gx + col * (CGFloat(j) + 0.5), barre: nSousBus) }
-                if c.aval.isEmpty { Sk.text("(rien en aval)", P(xi + 12, Y(nSousBus + 12)), size: 7, color: Sk.soft, v: .middle) }
-            } else if let d = c.aval.first { depart(d, x: xi, barre: nBus) }
-        }
-        Sk.text("Schéma de principe - à vérifier sur place et à faire valider par un électricien qualifié", P(largeur - marge, Y(haut - 10)), size: 7, color: Sk.soft, h: .right, v: .middle)
-    }
-
-    private func depart(_ d: TableauDepartR, x: CGFloat, barre: CGFloat) {
-        let haut: CGFloat = 430, nSousBus: CGFloat = 156, nApp: CGFloat = 182, nDepart: CGFloat = 214, nTexte: CGFloat = 222
-        func Y(_ h: CGFloat) -> CGFloat { haut - h }
-        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
-        func fil(_ h0: CGFloat, _ h1: CGFloat) { Sk.line(P(x, Y(h0)), P(x, Y(h1)), Sk.ink, w: 1.1) }
-        if barre == nSousBus { Sk.circle(P(x, Y(nSousBus)), r: 1.8, fill: Sk.ink, stroke: nil) }
-        fil(barre, nApp - 15)
-        switch d.famille {
-        case "disjoncteur": ElecDessin.disjoncteur(P(x, Y(nApp)))
-        case "disjDiff": ElecDessin.differentiel(P(x, Y(nApp))); Sk.text("×", P(x + 3, Y(nApp - 10)), size: 8, bold: true, v: .middle)
-        default:
-            fil(nApp - 15, nApp - 9)
-            Sk.rect(CGRect(x: x - 9, y: Y(nApp + 9), width: 18, height: 18), fill: .white, stroke: Sk.ink, w: 1)
-            Sk.text(d.prefixe, P(x, Y(nApp)), size: 6.5, bold: true, h: .center, v: .middle)
-            fil(nApp + 9, nApp + 15)
-        }
-        fil(nApp + 15, nDepart)
-        if d.famille == "disjoncteur" || d.famille == "disjDiff" {
-            Sk.path([P(x - 3, Y(nDepart - 4)), P(x, Y(nDepart + 1)), P(x + 3, Y(nDepart - 4))], close: true, fill: Sk.ink, stroke: nil)
-        }
-        let nomDep = d.circuit.isEmpty ? d.nomFamille : d.circuit
-        Sk.text(Sk.fitted("\(d.repere)  \(nomDep)", maxWidth: haut - nTexte - 22, size: 8, bold: true), P(x - 7, Y(nTexte)), size: 8, bold: true, h: .right, v: .middle, angle: 90)
-        let detail = d.caracteristiques + (d.section.isEmpty ? "" : " · " + d.section + " mm²")
-        if !detail.isEmpty { Sk.text(detail, P(x + 7, Y(nTexte)), size: 7.5, color: Sk.soft, h: .right, v: .middle, angle: 90) }
-    }
+    var unifilaire: Figure { PlanDessin.figure(plan, titre: "Schéma unifilaire - \(nom)") }
 
     /// Aperçu des étiquettes : chaque rangée en bande de modules, une étiquette par appareil.
     var apercuEtiquettes: Figure {

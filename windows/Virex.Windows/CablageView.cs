@@ -291,14 +291,29 @@ sealed class CablageView : UserControl
         var note = Cablage.note(inst, perso);
 
         var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var plan = new Button { Content = "Schéma PDF" };
+        var plan = new Button { Content = "Plan PDF" };
         plan.Click += async (_, _) => await PlanPDF();
+        var dxf = new Button { Content = "Plan AutoCAD (DXF)" };
+        dxf.Click += async (_, _) => await PlanDraw.Dxf(fenetre, Titre, Virex.Core.Electrique.Plan.cablage(Titre, Cablage.compute(inst, Perso())), sortie);
         var pdf = new Button { Content = "Note de calcul PDF" };
         pdf.Click += async (_, _) => await NotePDF();
         var tableau = new Button { Content = "Faire le tableau électrique" };
         tableau.Click += (_, _) => fenetre.MontrerSchemasElectriques(Cablage.texteTableau(inst));
         boutons.Children.Add(plan);
         boutons.Children.Add(pdf);
+        boutons.Children.Add(dxf);
+        var pcPdf = new Button { Content = "Puissance et commande PDF" };
+        pcPdf.Click += async (_, _) =>
+        {
+            var chemin = await Fichiers.Enregistrer(fenetre, Titre + " - puissance et commande", "Document PDF", ".pdf");
+            if (chemin == null) return;
+            PlanDraw.Pdf(chemin, Virex.Core.Electrique.Plan.developpe(Titre, Cablage.compute(inst, Perso())));
+            sortie.Children.Insert(0, Ui.Info(true, "Folios enregistrés", chemin, chemin));
+        };
+        var pcDxf = new Button { Content = "Puissance et commande DXF" };
+        pcDxf.Click += async (_, _) => await PlanDraw.Dxf(fenetre, Titre + " - puissance et commande", Virex.Core.Electrique.Plan.developpe(Titre, Cablage.compute(inst, Perso())), sortie);
+        boutons.Children.Add(pcPdf);
+        boutons.Children.Add(pcDxf);
         boutons.Children.Add(tableau);
         if (origine.Length > 0)
         {
@@ -540,7 +555,7 @@ sealed class CablageView : UserControl
         if (chemin == null) return;
         try
         {
-            NotePdf.WritePlan(chemin, Titre, CablageDraw.Sketch(Titre, Cablage.compute(inst, Perso())));
+            PlanDraw.Pdf(chemin, Virex.Core.Electrique.Plan.cablage(Titre, Cablage.compute(inst, Perso())));
             sortie.Children.Insert(0, Ui.Info(true, "Schéma enregistré", chemin, chemin));
         }
         catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }

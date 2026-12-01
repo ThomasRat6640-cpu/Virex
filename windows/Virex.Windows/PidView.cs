@@ -15,7 +15,13 @@ sealed class PidView : UserControl
         "Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS",
         "Pompe à chaleur 12 kW, plancher chauffant, bouteille de découplage, ballon ECS",
         "Chauffe-eau solaire 4 m2 avec ballon et appoint électrique",
+        "Groupe froid 50 kW, 2 CTA bureaux",
+    ];
+    static readonly string[] exemplesFroid =
+    [
         "Chambre froide positive 6 kW au R32",
+        "Chambre froide négative 4 kW avec détendeur électronique",
+        "Centrale froid au R744 pour 3 meubles positifs et 2 chambres négatives",
     ];
 
     readonly MainWindow fenetre;
@@ -42,13 +48,14 @@ sealed class PidView : UserControl
 
     /// `description` : texte à dessiner tout de suite (demande venue de la mini IA).
     /// `projet` et `enregistre` : schéma rouvert depuis un projet. `reprise` : schéma déjà dessiné, remis tel quel.
-    public PidView(MainWindow fenetre, string? description = null, Project? projet = null, SavedSchema? enregistre = null, EtatPid? reprise = null)
+    /// `frigo` : rubrique « Plans frigo » (titre et exemples du froid) ; sinon « Plans hydrauliques ».
+    public PidView(MainWindow fenetre, string? description = null, Project? projet = null, SavedSchema? enregistre = null, EtatPid? reprise = null, bool frigo = false)
     {
         this.fenetre = fenetre;
         this.projet = reprise?.Projet ?? projet;
         this.enregistre = reprise?.Enregistre ?? enregistre;
         var page = new StackPanel { Spacing = 12, Padding = new Thickness(32, 28, 32, 32), MaxWidth = 1150, HorizontalAlignment = HorizontalAlignment.Left };
-        page.Children.Add(Ui.Text("Schémas P&ID", 28, bold: true));
+        page.Children.Add(Ui.Text(frigo ? "Plans frigo" : "Plans hydrauliques", 28, bold: true));
         page.Children.Add(Ui.Text("Décris ton installation en quelques mots, ou fais lire un plan papier. Le schéma est dessiné, puis calculé : tronçons, pertes de charge, HMT des pompes, vannes d'équilibrage.", 14, color: Ui.Secondaire));
 
         texte = new TextBox
@@ -74,7 +81,7 @@ sealed class PidView : UserControl
         page.Children.Add(etat);
 
         page.Children.Add(Ui.Text("Exemples", 13, bold: true, color: Ui.Secondaire));
-        foreach (var e in exemples)
+        foreach (var e in frigo ? exemplesFroid : exemples)
         {
             var b = new HyperlinkButton { Content = e, Padding = new Thickness(0, 2, 0, 2) };
             b.Click += (_, _) => { texte.Text = e; Generer(); };
@@ -146,7 +153,7 @@ sealed class PidView : UserControl
         plan.Click += async (_, _) => await PlanPDF();
         var pdf = new Button { Content = "Note de calcul PDF" };
         pdf.Click += async (_, _) => await NotePDF();
-        var dxf = new Button { Content = "Exporter en DXF (AutoCAD)" };
+        var dxf = new Button { Content = "Plan AutoCAD (DXF)" };
         dxf.Click += async (_, _) => await ExporterDXF();
         Ui.Raccourci(pdf, global::Windows.System.VirtualKey.P);
         Ui.Raccourci(boutonEnregistrer, global::Windows.System.VirtualKey.S);

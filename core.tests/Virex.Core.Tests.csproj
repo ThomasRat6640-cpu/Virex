@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="../core/Virex.Core.csproj" />
     <None Include="reference/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="reference/elec/*" CopyToOutputDirectory="PreserveNewest" LinkBase="reference/elec" />
     <None Include="fiches/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="galerie/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="fiches-froid/*.txt" CopyToOutputDirectory="PreserveNewest" />

@@ -249,13 +249,15 @@ sealed class TableauReelView : UserControl
         if (tableau.appareils.Count == 0) return;
         var r = Tableau.compute(tableau);
         var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var schema = new Button { Content = "Schéma unifilaire PDF" };
+        var schema = new Button { Content = "Plan PDF" };
         schema.Click += async (_, _) => await SchemaPdf();
         var etiquettes = new Button { Content = "Étiquettes PDF (à l'échelle)", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
         etiquettes.Click += async (_, _) => await EtiquettesPdf();
         var note = new Button { Content = "Note PDF" };
         note.Click += async (_, _) => await NotePdf_();
-        foreach (var b in new[] { schema, etiquettes, note }) boutons.Children.Add(b);
+        var dxf = new Button { Content = "Plan AutoCAD (DXF)" };
+        dxf.Click += async (_, _) => await PlanDraw.Dxf(fenetre, tableau.name, Virex.Core.Electrique.Plan.tableauRealise(tableau, Tableau.compute(tableau)), sortie);
+        foreach (var b in new[] { schema, etiquettes, note, dxf }) boutons.Children.Add(b);
         sortie.Children.Add(boutons);
 
         var bloc = new StackPanel { Spacing = 6 };
@@ -403,7 +405,7 @@ sealed class TableauReelView : UserControl
     {
         var chemin = await Fichiers.Enregistrer(fenetre, tableau.name + " - unifilaire", "Document PDF", ".pdf");
         if (chemin == null) return;
-        try { NotePdf.WritePlan(chemin, tableau.name, TableauDraw.Unifilaire(tableau, Tableau.compute(tableau))); sortie.Children.Insert(0, Ui.Info(true, "Schéma enregistré", chemin, chemin)); }
+        try { PlanDraw.Pdf(chemin, Virex.Core.Electrique.Plan.tableauRealise(tableau, Tableau.compute(tableau))); sortie.Children.Insert(0, Ui.Info(true, "Schéma enregistré", chemin, chemin)); }
         catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }
     }
 

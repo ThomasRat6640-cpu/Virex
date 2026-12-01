@@ -1,0 +1,78 @@
+[
+  {
+    "bloc": "ELEC_DISJONCTEUR_1PN",
+    "attributs": {
+      "CALIBRE": "20 A",
+      "REPERE": "-Q2",
+      "TEXTE": "20 A"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACTEUR_2P",
+    "attributs": {
+      "RENVOI": "/2.1",
+      "REPERE": "-KM2",
+      "TEXTE": "bobine /2.1"
+    }
+  },
+  {
+    "bloc": "ELEC_BORNIER_LN_PE",
+    "attributs": {
+      "BORNES": "1 2 PE",
+      "REPERE": "-X2",
+      "TEXTE": "1 2 PE"
+    }
+  },
+  {
+    "bloc": "ELEC_CHARGE_1P",
+    "attributs": {
+      "CABLE": "3G2,5",
+      "LIBELLE": "câble 3G2,5 — Cellier",
+      "PIECES": "Cellier",
+      "REPERE": "-E2",
+      "TEXTE": "Chauffe-eau électrique"
+    }
+  },
+  {
+    "bloc": "ELEC_DISJONCTEUR_1PN",
+    "attributs": {
+      "CALIBRE": "10 A",
+      "REPERE": "-Q4",
+      "TEXTE": "10 A"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACTEUR_2P",
+    "attributs": {
+      "RENVOI": "/2.2",
+      "REPERE": "-KM4",
+      "TEXTE": "bobine /2.2"
+    }
+  },
+  {
+    "bloc": "ELEC_RELAIS_THERMIQUE_2P",
+    "attributs": {
+      "RENVOI": "/2.2",
+      "REPERE": "-F4",
+      "TEXTE": "95-96 /2.2"
+    }
+  },
+  {
+    "bloc": "ELEC_BORNIER_LN_PE",
+    "attributs": {
+      "BORNES": "1 2 PE",
+      "REPERE": "-X4",
+      "TEXTE": "1 2 PE"
+    }
+  },
+  {
+    "bloc": "ELEC_MOTEUR_1",
+    "attributs": {
+      "CABLE": "3G1,5",
+      "LIBELLE": "câble 3G1,5 — Garage",
+      "PIECES": "Garage",
+      "REPERE": "-M4",
+      "TEXTE": "Pompe"
+    }
+  }
+]

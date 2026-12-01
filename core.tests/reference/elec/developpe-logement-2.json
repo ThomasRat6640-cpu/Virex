@@ -1,0 +1,74 @@
+[
+  {
+    "bloc": "ELEC_FUSIBLE",
+    "attributs": {
+      "REPERE": "-F0",
+      "TEXTE": "commande 230 V"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACT_NO",
+    "attributs": {
+      "B1": "C1",
+      "B2": "C2",
+      "REPERE": "-P1",
+      "TEXTE": "contact heures creuses du compteur"
+    }
+  },
+  {
+    "bloc": "ELEC_BOBINE",
+    "attributs": {
+      "B1": "A1",
+      "B2": "A2",
+      "RENVOI": "contacts 1-2 3-4 /1.1",
+      "REPERE": "-KM2",
+      "TEXTE": "Chauffe-eau électrique"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACT_NF",
+    "attributs": {
+      "B1": "11",
+      "B2": "12",
+      "REPERE": "-S40",
+      "TEXTE": "arrêt"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACT_NO",
+    "attributs": {
+      "B1": "13",
+      "B2": "14",
+      "REPERE": "-S41",
+      "TEXTE": "marche"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACT_NO",
+    "attributs": {
+      "B1": "13",
+      "B2": "14",
+      "REPERE": "-KM4",
+      "TEXTE": "13-14"
+    }
+  },
+  {
+    "bloc": "ELEC_CONTACT_NF",
+    "attributs": {
+      "B1": "95",
+      "B2": "96",
+      "REPERE": "-F4",
+      "TEXTE": "relais thermique /1.2"
+    }
+  },
+  {
+    "bloc": "ELEC_BOBINE",
+    "attributs": {
+      "B1": "A1",
+      "B2": "A2",
+      "RENVOI": "contacts 1-2 3-4 /1.2 ; 13-14 /2.2",
+      "REPERE": "-KM4",
+      "TEXTE": "Pompe"
+    }
+  }
+]

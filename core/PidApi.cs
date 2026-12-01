@@ -88,9 +88,28 @@ public static class PidApi
         Api.Extensions["ia.composer"] = q => ia(() =>
         {
             var img = txt(q, "image") is { Length: > 0 } b ? Convert.FromBase64String(b) : null;
-            var (s, c) = Ia.composer(txt(q, "texte"), img, txt(q, "nom"), txt(q, "dossier"));
-            return new JsonObject { ["schema"] = Pid.toJson(s), ["comprehension"] = comprehension(c) };
+            var (s, c, f) = Ia.composerFiche(txt(q, "texte"), img, txt(q, "nom"), txt(q, "dossier"));
+            return new JsonObject { ["schema"] = Pid.toJson(s), ["comprehension"] = comprehension(c), ["fiche"] = f?.DeepClone() };
         });
+        // Fil du plan. { "fiche": {...}, "demande": "...", "nom": "..." } → le plan modifié, seulement ce que la demande dit (Fil.cs)
+        // Sans fiche : { "texte": description de départ, "avant": [demandes déjà faites], ... } → l'IA range d'abord la fiche.
+        // Si l'IA a une question (demande floue), la réponse est { "question": "..." } et le plan ne change pas.
+        Api.Extensions["ia.modifier"] = q =>
+        {
+            try
+            {
+                var avant = (q["avant"] as JsonArray ?? []).Select(x => x?.GetValue<string>() ?? "").ToList();
+                return ia(() => resultatFil(q["fiche"] is JsonObject f
+                    ? Fil.modifier(f, txt(q, "demande") ?? "", txt(q, "nom") ?? "Schéma", txt(q, "dossier"), avant)
+                    : Fil.modifierDepuisTexte(txt(q, "texte") ?? "", avant, txt(q, "demande") ?? "", txt(q, "nom") ?? "Schéma", txt(q, "dossier"))));
+            }
+            catch (Fil.Question e) { return new JsonObject { ["question"] = e.Message }; }
+        };
+        // { "textes": ["description", "demande 1", ...], "nom": "..." } → le plan recomposé sans l'IA (froid, plan sans fiche)
+        Api.Extensions["pid.filTexte"] = q => ia(() => resultatFil(Fil.parTexte((q["textes"] as JsonArray ?? []).Select(x => x?.GetValue<string>() ?? ""), txt(q, "nom") ?? "Schéma",
+                                                                         q["schema"] is JsonObject a ? Pid.fromJson(a) : null)));
+        // { "op": "pid.rubrique", "schema": {...} } → "eauChaude" | "eauGlacee" | "mixte" | "frigo"
+        Api.Extensions["pid.rubrique"] = q => JsonValue.Create(Rubriques.de(schema(q)))!;
         Api.Extensions["pid.dxf"] = q => JsonValue.Create(DXFExport.data(schema(q), modele: modele(q)))!;
     }
 
@@ -107,6 +126,12 @@ public static class PidApi
     static string? txt(JsonObject q, string k) => q[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
     static JsonObject lecture(Ia.Lecture l) => new() { ["description"] = l.description, ["aVerifier"] = strs(l.aVerifier) };
     /// Appel de l'IA : une erreur prévue (IA absente, réponse illisible) revient en clair dans « erreur ».
+    static JsonObject resultatFil(Fil.Resultat r) => new()
+    {
+        ["schema"] = Pid.toJson(r.schema), ["comprehension"] = comprehension(r.compris), ["fiche"] = r.fiche?.DeepClone(),
+        ["changements"] = strs(r.changements),
+    };
+
     static JsonObject ia(Func<JsonObject> f) { try { return f(); } catch (MoteurIA.Erreur e) { return new JsonObject { ["erreur"] = e.Message }; } catch (System.Text.Json.JsonException) { return new JsonObject { ["erreur"] = "L'IA n'a pas rendu une réponse lisible. Reformulez la demande." }; } }
     static Schema schema(JsonObject q) => Pid.fromJson(q["schema"] as JsonObject ?? new JsonObject());
     static JsonArray strs(IEnumerable<string> v) => new(v.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray());

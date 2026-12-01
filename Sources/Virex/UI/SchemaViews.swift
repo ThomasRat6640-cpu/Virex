@@ -6,7 +6,11 @@ import UniformTypeIdentifiers
 
 struct SchemasHome: View {
     @EnvironmentObject var store: Store
+    /// Rubrique de la page : plans hydrauliques ou plans frigo.
+    var rubrique: SchemaKind = .hydraulique
     var open: (UUID) -> Void
+    /// Filtre de la rubrique Hydraulique : tous, eau chaude, eau glacée (un plan mixte est sous les deux).
+    @State private var filtre = "tous"
     @State private var texte = ""
     @State private var apercu: SchemaGenerator.Comprehension?
     // Lecture d'un plan papier, ou reformulation du texte, par l'IA locale
@@ -30,7 +34,7 @@ struct SchemasHome: View {
                 HStack(spacing: 16) {
                     IconTile(symbol: "point.3.connected.trianglepath.dotted", tint: Theme.brand, size: 58)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Schémas P&ID").font(.system(size: 28, weight: .bold, design: .rounded))
+                        Text(rubrique == .frigorifique ? "Plans frigo" : "Plans hydrauliques").font(.system(size: 28, weight: .bold, design: .rounded))
                         Text("Décrivez votre installation : l'assistant dessine le schéma, puis calcule les pertes de charge et la pompe.")
                             .font(.callout).foregroundStyle(.secondary)
                     }
@@ -89,15 +93,25 @@ struct SchemasHome: View {
                     }
                 }
                 HStack {
-                    Text("Mes schémas").font(.title3.weight(.semibold))
+                    Text("Mes plans").font(.title3.weight(.semibold))
+                    if rubrique == .hydraulique {
+                        Picker("", selection: $filtre) { Text("Tous").tag("tous"); Text("Eau chaude").tag("eauChaude"); Text("Eau glacée").tag("eauGlacee") }
+                            .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 320)
+                    }
                     Spacer()
                     Button { let s = Schema(name: "Schéma vierge \(store.schemas.count + 1)"); store.schemas.append(s); open(s.id) } label: { Label("Schéma vierge", systemImage: "plus") }
                 }
-                if store.schemas.isEmpty {
-                    Text("Aucun schéma pour l'instant.").foregroundStyle(.secondary)
+                let mes = store.schemas.filter { s in
+                    guard s.kind == rubrique else { return false }
+                    if rubrique == .frigorifique || filtre == "tous" { return true }
+                    let r = (CoreBridge.callAny(["op": "pid.rubrique", "schema": PidJSON.encode(s)]) as? String) ?? "eauChaude"
+                    return r == filtre || r == "mixte"
+                }
+                if mes.isEmpty {
+                    Text("Aucun plan pour l'instant.").foregroundStyle(.secondary)
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 280, maximum: 420), spacing: 14)], spacing: 14) {
-                        ForEach(store.schemas) { s in
+                        ForEach(mes) { s in
                             HoverCard(tint: Theme.brand, action: { open(s.id) }) {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Image(nsImage: SchemaRenderer.image(s, size: CGSize(width: 360, height: 200)))
@@ -179,7 +193,8 @@ struct SchemasHome: View {
     private func creer() {
         let t = texte.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return }
-        let (s, _) = SchemaGenerator.generer(t, nom: String(t.prefix(60)))
+        var (s, _) = SchemaGenerator.generer(t, nom: String(t.prefix(60)))
+        s.fil = FilPlan(texte: t)
         store.schemas.append(s)
         texte = ""; apercu = nil
         open(s.id)
@@ -207,6 +222,10 @@ struct SchemaEditorView: View {
     @State private var regen = ""
     @State private var regenEnCours = false
     @State private var regenErreur: String?
+    /// Question de l'IA quand la demande est floue (le plan n'a pas changé).
+    @State private var questionIA: String?
+    /// Aperçu du plan sur sa feuille A3 (cadre et cartouche du cœur).
+    @State private var apercuA3 = false
 
     /// Annuler (30 niveaux). Les changements rapprochés (glisser, frappe) comptent pour une seule étape.
     @State private var historique: [Schema] = []
@@ -245,7 +264,9 @@ struct SchemaEditorView: View {
             .navigationTitle(s.name)
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
-                    Button { exportDXF(s) } label: { Label("DXF AutoCAD", systemImage: "square.and.arrow.down") }.help("Exporter le schéma au format DXF (AutoCAD)")
+                    Button { apercuA3 = true } label: { Label("Aperçu A3", systemImage: "rectangle.portrait.on.rectangle.portrait") }.help("Le plan sur sa feuille A3, avec cadre et cartouche")
+                    Button { PlanExport.pdf(SchemaRenderer.figure(s, title: s.name, results: res.pipes, paysage: true), nom: s.name) } label: { Label("Plan PDF", systemImage: "doc") }.help("Le plan seul, en PDF A3 avec son cartouche")
+                    Button { exportDXF(s) } label: { Label("Plan AutoCAD (DXF)", systemImage: "square.and.arrow.down") }.help("Le plan au format DXF (AutoCAD)")
                     Button { showTable = true } label: { Label("Tableau", systemImage: "tablecells") }.help("Tableau des pertes de charge")
                     Button { showNote = true } label: { Label("Note de calcul", systemImage: "doc.richtext").labelStyle(.titleAndIcon) }
                 }
@@ -261,6 +282,18 @@ struct SchemaEditorView: View {
                 dernierChangement = Date()
             }
             .sheet(isPresented: $showNote) { SchemaNoteSheet(schema: s) }
+            .sheet(isPresented: $apercuA3) {
+                let f = SchemaRenderer.figure(s, title: s.name, results: res.pipes, paysage: true)
+                VStack(spacing: 10) {
+                    Image(nsImage: f.image()).resizable().aspectRatio(f.aspect, contentMode: .fit)
+                        .background(Color.white).frame(minWidth: 900, minHeight: 640)
+                    HStack {
+                        Button("Plan PDF…") { PlanExport.pdf(f, nom: s.name) }
+                        Spacer()
+                        Button("Fermer") { apercuA3 = false }.keyboardShortcut(.cancelAction)
+                    }
+                }.padding(16)
+            }
             .sheet(isPresented: $showTable) { SchemaTableSheet(schemaID: s.id).environmentObject(store) }
             .onDeleteCommand { deleteSelected(i) }
         } else {
@@ -277,15 +310,17 @@ struct SchemaEditorView: View {
                 Text(placing == nil ? "Cliquez sur un symbole puis sur le plan pour le poser." : "Cliquez sur le plan pour poser : \(placing!.nom.lowercased()).")
                     .font(.caption).foregroundStyle(.secondary)
                 ForEach(SymbolFamily.allCases, id: \.self) { fam in
-                    let kinds = SymbolKind.allCases.filter { $0.famille == fam && (s.kind == .frigorifique ? true : fam != .frigo) }
+                    // Plan frigo : froid, robinetterie, sécurité, régulation, raccords (pas de chaudière ni de vapeur) ; plan hydraulique : pas de froid
+                    let familles: [SymbolFamily] = s.kind == .frigorifique ? [.frigo, .robinetterie, .securite, .regulation, .raccord] : SymbolFamily.allCases.filter { $0 != .frigo }
+                    let kinds = familles.contains(fam) ? SymbolKind.allCases.filter { $0.famille == fam } : []
                     if !kinds.isEmpty {
                         Text(fam.rawValue.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(.secondary).padding(.top, 4)
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 58), spacing: 6)], spacing: 6) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 6)], spacing: 6) {
                             ForEach(kinds) { k in
                                 Button { placing = placing == k ? nil : k; tool = .selection } label: {
                                     VStack(spacing: 2) {
-                                        Image(nsImage: symbolImage(k)).resizable().frame(width: 44, height: 34)
-                                        Text(k.nom).font(.system(size: 8.5)).lineLimit(2).multilineTextAlignment(.center).frame(height: 22)
+                                        Image(nsImage: symbolImage(k)).resizable().frame(width: 64, height: 48)
+                                        Text(k.nom).font(.system(size: 10)).lineLimit(2).multilineTextAlignment(.center).frame(height: 26)
                                     }
                                     .padding(4).frame(maxWidth: .infinity)
                                     .background(placing == k ? Theme.brand.opacity(0.16) : Theme.card, in: RoundedRectangle(cornerRadius: 8))
@@ -302,10 +337,12 @@ struct SchemaEditorView: View {
         .background(Theme.page)
     }
 
+    /// Vignette d'un symbole : dessiné en noir sur fond blanc (lisible aussi en mode sombre), à la plus grande taille qui tient.
     private func symbolImage(_ k: SymbolKind) -> NSImage {
-        NSImage(size: CGSize(width: 66, height: 50), flipped: false) { r in
+        NSImage(size: CGSize(width: 96, height: 72), flipped: false) { r in
+            NSColor.white.setFill(); NSBezierPath(roundedRect: r, xRadius: 8, yRadius: 8).fill()
             let h = k.half
-            let sc = min(1.0, min((r.width - 6) / (2 * max(h.width, 20)), (r.height - 6) / (2 * max(h.height, 16))))
+            let sc = min(2.2, min((r.width - 14) / (2 * max(h.width, 8)), (r.height - 14) / (2 * max(h.height, 8))))
             SchemaRenderer.drawSymbol(k, at: CGPoint(x: r.midX, y: r.midY), scale: sc, fill: .white)
             return true
         }
@@ -577,35 +614,102 @@ struct SchemaEditorView: View {
                     LabeledContent("Température moyenne") { NumberField(value: $store.schemas[i].temperature, unit: "°C", tint: Theme.brand).frame(width: 110) }
                 }
                 Divider()
-                Text("Régénérer à partir d'une description").font(.callout.weight(.semibold))
-                TextField("Ex. : 2 chaudières gaz 60 kW, bouteille, un départ radiateurs RDC (8), un plancher étage, ballon ECS 300 L", text: $regen, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(2...4)
+                Text("Fil du plan").font(.callout.weight(.semibold))
+                Text("Chaque demande ne change que ce qu'elle dit ; le reste du plan est gardé.").font(.caption).foregroundStyle(.secondary)
+                if let fil = s.fil {
+                    VStack(alignment: .leading, spacing: 6) {
+                        etapeFil(numero: 0, titre: fil.texte.isEmpty ? "Plan de départ" : fil.texte, details: [], courante: fil.etapes.isEmpty, i: i)
+                        ForEach(Array(fil.etapes.enumerated()), id: \.element.id) { k, e in
+                            etapeFil(numero: k + 1, titre: e.demande, details: e.changements, courante: k == fil.etapes.count - 1, i: i)
+                        }
+                    }
+                } else {
+                    Text("Ce plan n'a pas encore de fil : la première demande le commence.").font(.caption).foregroundStyle(.secondary)
+                }
+                TextField("Ex. : ajoute 3 radiateurs dans les combles", text: $regen, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(2...4)
                 HStack(spacing: 8) {
-                    Button(MoteurIA.disponible ? "Redessiner avec l'IA" : "Redessiner le schéma") {
-                        let id = store.schemas[i].id, nom = store.schemas[i].name, demande = regen
-                        @MainActor func poser(_ n: Schema) {
-                            guard let k = store.schemas.firstIndex(where: { $0.id == id }) else { return }
-                            store.schemas[k].items = n.items; store.schemas[k].pipes = n.pipes; store.schemas[k].kind = n.kind
-                            store.schemas[k].fluide = n.fluide; store.schemas[k].temperature = n.temperature
-                            selected = nil
-                        }
-                        guard MoteurIA.disponible else { poser(SchemaGenerator.generer(demande, nom: nom).0); return }
-                        // L'IA de l'app range la description dans une fiche, le cœur compose le schéma.
-                        regenEnCours = true; regenErreur = nil
-                        Task {
-                            do { poser(try await PlanPapier.composer(demande).0) } catch { regenErreur = error.localizedDescription }
-                            regenEnCours = false
-                        }
-                    }.disabled(regenEnCours || regen.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("Modifier le plan") { modifierFil(i) }
+                        .buttonStyle(.borderedProminent).disabled(regenEnCours || regen.trimmingCharacters(in: .whitespaces).isEmpty)
                     if regenEnCours { ProgressView().controlSize(.small) }
                 }
-                if regenEnCours { Text("L'IA compose le schéma… (10 à 30 secondes)").font(.caption).foregroundStyle(.secondary) }
+                if regenEnCours { Text("L'IA applique la modification… (10 à 30 secondes)").font(.caption).foregroundStyle(.secondary) }
                 if let e = regenErreur { Text(e).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+                if let q = questionIA {
+                    Label(q, systemImage: "bubble.left").font(.callout).padding(8)
+                        .background(Theme.brand.opacity(0.10), in: RoundedRectangle(cornerRadius: 8)).fixedSize(horizontal: false, vertical: true)
+                    Text("Réponds dans le champ, en précisant ta demande ; le plan n'a pas changé.").font(.caption).foregroundStyle(.secondary)
+                }
                 Divider()
                 Text("Astuces").font(.callout.weight(.semibold))
                 Text("· Glissez un élément pour le déplacer.\n· ⌘Z : annuler ; ⌘D : dupliquer.\n· Glissez le segment vertical d'un tuyau pour le décaler.\n· R : tourner ; ⌫ : supprimer.\n· Les tronçons du circuit indice (★) donnent la HMT de la pompe.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
+    }
+
+    // MARK: Fil du plan
+
+    @ViewBuilder private func etapeFil(numero: Int, titre: String, details: [String], courante: Bool, i: Int) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .top) {
+                Text("\(numero).").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(titre).font(.callout.weight(courante ? .semibold : .regular)).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                if !courante { Button("Revenir ici") { revenirFil(i, a: numero) }.buttonStyle(.borderless).font(.caption) }
+            }
+            ForEach(details, id: \.self) { Text("· " + $0).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+        }
+        .padding(6).background(courante ? Theme.brand.opacity(0.08) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+    }
+
+    /// Pose le plan recomposé à la place de l'ancien (même identité, même nom).
+    private func poserFil(_ id: UUID, _ n: Schema, fil: FilPlan) {
+        guard let k = store.schemas.firstIndex(where: { $0.id == id }) else { return }
+        store.schemas[k].items = n.items; store.schemas[k].pipes = n.pipes; store.schemas[k].kind = n.kind
+        store.schemas[k].fluide = n.fluide; store.schemas[k].temperature = n.temperature; store.schemas[k].nomenclature = n.nomenclature
+        store.schemas[k].fil = fil
+        selected = nil
+    }
+
+    /// Une demande du fil : avec une fiche et l'IA, seul le changement est appliqué ; sinon le texte s'accumule.
+    private func modifierFil(_ i: Int) {
+        let s = store.schemas[i], id = s.id, nom = s.name, demande = regen.trimmingCharacters(in: .whitespacesAndNewlines)
+        var fil = s.fil ?? FilPlan(texte: "")
+        regenErreur = nil
+        if MoteurIA.disponible && s.kind == .hydraulique {
+            // L'IA connaît le plan (sa fiche, ou sa description de départ) et les demandes déjà faites ; elle change seulement ce qui est demandé
+            // Réponse à une question de l'IA : la question accompagne la demande, pour qu'elle sache de quoi on parle
+            let envoi = questionIA.map { "\(demande) (réponse à ta question : « \($0) »)" } ?? demande
+            regenEnCours = true; questionIA = nil
+            let texte = fil.texte.isEmpty ? nom : fil.texte
+            if fil.texte.isEmpty { fil.texte = texte }
+            Task {
+                do {
+                    switch try await PlanPapier.modifier(fiche: fil.fiche, texte: texte, avant: fil.etapes.map(\.demande), demande: envoi, nom: nom) {
+                    case .question(let q): questionIA = q
+                    case .modifie(let n, let changements, let nouvelle):
+                        fil.etapes.append(.init(demande: demande, changements: changements, fiche: nouvelle))
+                        poserFil(id, n, fil: fil); regen = ""
+                    }
+                } catch { regenErreur = error.localizedDescription }
+                regenEnCours = false
+            }
+        } else {
+            do {
+                let (n, changements) = try PlanPapier.parTexte([fil.texte.isEmpty ? nom : fil.texte] + fil.etapes.map(\.demande) + [demande], nom: nom, ancien: s)
+                fil.etapes.append(.init(demande: demande, changements: changements, fiche: nil))
+                poserFil(id, n, fil: fil); regen = ""
+            } catch { regenErreur = error.localizedDescription }
+        }
+    }
+
+    /// Revenir à une étape du fil : le plan est recomposé tel qu'il était, les étapes suivantes sont retirées.
+    private func revenirFil(_ i: Int, a numero: Int) {
+        let s = store.schemas[i]
+        guard var fil = s.fil else { return }
+        fil.etapes = Array(fil.etapes.prefix(numero))
+        if let fiche = fil.fiche, let n = PlanPapier.depuisFiche(fiche, nom: s.name) { poserFil(s.id, n, fil: fil); return }
+        if let (n, _) = try? PlanPapier.parTexte([fil.texte] + fil.etapes.map(\.demande), nom: s.name) { poserFil(s.id, n, fil: fil) }
     }
 
     private func exportDXF(_ s: Schema) {

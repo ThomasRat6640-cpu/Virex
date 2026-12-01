@@ -21,6 +21,9 @@ struct ElecHome: View {
     @State private var reel = TableauReelR().calcule()
     @State private var lecturePhoto = false
     @State private var messagePhoto: String?
+    // Folios puissance et commande (schéma développé), pour l'onglet affiché
+    @State private var developpe: [String: Any]?
+    @State private var requeteDeveloppe: [String: Any] = [:]
 
     private let exemplesTableau = [
         "Tableau mono 9 kVA, chaudière gaz, 2 circulateurs, VMC, 8 prises, éclairage",
@@ -39,13 +42,14 @@ struct ElecHome: View {
                 HStack(spacing: 16) {
                     IconTile(symbol: "bolt.horizontal.circle", tint: Theme.brand, size: 58)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Schémas électriques").font(.system(size: 28, weight: .bold, design: .rounded))
+                        Text("Plans électriques").font(.system(size: 28, weight: .bold, design: .rounded))
                         Text("Unifilaire d'un tableau décrit en quelques mots, ou câblage d'une chaufferie déduit de son schéma P&ID. Schémas de principe, à faire valider par un électricien qualifié.")
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 }
                 Picker("", selection: $onglet) { ForEach(Onglet.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                     .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 680)
+                mesPlans
                 switch onglet {
                 case .unifilaire: unifilaire
                 case .cablage: chaufferie
@@ -67,7 +71,7 @@ struct ElecHome: View {
         }
         .background(Theme.page)
         .navigationTitle("Schémas électriques")
-        .onChange(of: onglet) { note = onglet == .unifilaire ? tableau?.note : (onglet == .cablage ? cablage?.note : reel.note) }
+        .onChange(of: onglet) { developpe = nil; note = onglet == .unifilaire ? tableau?.note : (onglet == .cablage ? cablage?.note : reel.note) }
     }
 
     // MARK: Unifilaire
@@ -82,7 +86,13 @@ struct ElecHome: View {
             exemples(exemplesTableau) { texte = $0; dessinerTableau() }
             if let t = tableau {
                 compris(t.compris, alertes: t.alertes)
-                dessin(t.figure)
+                dessin(t.figure, pdf: { PlanExport.pdf(plan: t.plan, nom: t.nom) })
+                HStack {
+                    Button { PlanDessin.exporterDXF(["vue": "unifilaire", "tableau": t.tableau], nom: t.nom) } label: { Label("Plan AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
+                    Button { enregistrer(t.nom, "unifilaire", texte) } label: { Label("Enregistrer dans mes plans", systemImage: "tray.and.arrow.down") }
+                    Button { montrerDeveloppe(["vue": "developpe", "tableau": t.tableau]) } label: { Label("Folios puissance et commande", systemImage: "rectangle.split.3x1") }
+                }
+                folios(nom: t.nom)
             }
         }
     }
@@ -116,7 +126,13 @@ struct ElecHome: View {
             if let c = cablage {
                 if c.regulateurs.isEmpty { Text("Aucun appareil à câbler n'a été trouvé dans ce schéma.").foregroundStyle(.secondary) }
                 else {
-                    dessin(c.figure)
+                    dessin(c.figure, pdf: { PlanExport.pdf(plan: c.plan, nom: c.titre) })
+                    HStack {
+                        Button { PlanDessin.exporterDXF(["vue": "cablage", "schema": c.schema], nom: c.titre) } label: { Label("Plan AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
+                        if !description.isEmpty { Button { enregistrer(c.titre, "cablage", description) } label: { Label("Enregistrer dans mes plans", systemImage: "tray.and.arrow.down") } }
+                        Button { montrerDeveloppe(["vue": "developpe", "schema": c.schema]) } label: { Label("Folios puissance et commande", systemImage: "rectangle.split.3x1") }
+                    }
+                    folios(nom: c.titre)
                     if !c.texteTableau.isEmpty {
                         HStack {
                             Text("Tableau électrique qui alimente cette chaufferie : « \(c.texteTableau) »").font(.callout).foregroundStyle(.secondary)
@@ -167,7 +183,13 @@ struct ElecHome: View {
             if !reel.appareils.isEmpty {
                 Text(reel.resume).font(.callout).foregroundStyle(.secondary)
                 ForEach(reel.alertes, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Theme.warn) }
-                dessin(reel.unifilaire)
+                dessin(reel.unifilaire, pdf: { PlanExport.pdf(plan: reel.plan, nom: reel.nom) })
+                HStack {
+                    Button { PlanDessin.exporterDXF(["vue": "tableau", "tableau": reel.json], nom: reel.nom) } label: { Label("Plan AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
+                    Button {
+                        if let d = try? JSONSerialization.data(withJSONObject: reel.json), let j = String(data: d, encoding: .utf8) { enregistrer(reel.nom, "tableau", j) }
+                    } label: { Label("Enregistrer dans mes plans", systemImage: "tray.and.arrow.down") }
+                }
                 dessin(reel.apercuEtiquettes)
             }
         }
@@ -176,7 +198,7 @@ struct ElecHome: View {
         .onChange(of: reel.modulesParRangee) { recalculer() }
     }
 
-    private func recalculer() { let r = reel.calcule(); if r.appareils == reel.appareils { reel.colonnes = r.colonnes; reel.etiquettes = r.etiquettes; reel.alertes = r.alertes; reel.resume = r.resume; reel.note = r.note; note = r.note } }
+    private func recalculer() { let r = reel.calcule(); if r.appareils == reel.appareils { reel.colonnes = r.colonnes; reel.etiquettes = r.etiquettes; reel.alertes = r.alertes; reel.resume = r.resume; reel.note = r.note; reel.plan = r.plan; note = r.note } }
 
     private func ligneAppareil(_ a: Binding<TableauAppareilR>) -> some View {
         let f = TableauJSON.famille(a.wrappedValue.famille)
@@ -222,6 +244,60 @@ struct ElecHome: View {
         reel.etiquettesPDF(u)
     }
 
+    // MARK: Folios puissance et commande
+
+    private func montrerDeveloppe(_ q: [String: Any]) {
+        var r = q; r["op"] = "elec.plan"
+        requeteDeveloppe = q; developpe = CoreBridge.call(r)
+    }
+
+    @ViewBuilder private func folios(nom: String) -> some View {
+        if let p = developpe {
+            ForEach(p["alertes"] as? [String] ?? [], id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Theme.warn) }
+            if !((p["folios"] as? [Any]) ?? []).isEmpty {
+                dessin(PlanDessin.figure(p, titre: "Puissance et commande — \(nom)"), pdf: { PlanExport.pdf(plan: p, nom: nom + " - puissance et commande") })
+                Button { PlanDessin.exporterDXF(requeteDeveloppe, nom: nom + " - puissance et commande") } label: { Label("Folios en AutoCAD (DXF)…", systemImage: "square.and.arrow.down.on.square") }
+            }
+        }
+    }
+
+    // MARK: Mes plans électriques
+
+    @ViewBuilder private var mesPlans: some View {
+        if !store.plansElec.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Mes plans électriques").font(.callout.weight(.semibold))
+                FlowLayout(spacing: 8) {
+                    ForEach(store.plansElec) { p in
+                        Button { ouvrir(p) } label: {
+                            Label(p.nom, systemImage: p.vue == "tableau" ? "square.grid.3x2" : p.vue == "cablage" ? "cable.connector" : "bolt.horizontal")
+                                .font(.callout).padding(.horizontal, 12).padding(.vertical, 7)
+                                .background(Theme.card, in: Capsule()).overlay(Capsule().strokeBorder(Theme.stroke))
+                        }.buttonStyle(.plain)
+                        .contextMenu { Button("Supprimer", role: .destructive) { store.plansElec.removeAll { $0.id == p.id } } }
+                    }
+                }
+            }
+        }
+    }
+
+    private func enregistrer(_ nom: String, _ vue: String, _ entree: String) {
+        if let k = store.plansElec.firstIndex(where: { $0.vue == vue && $0.nom == nom }) { store.plansElec[k].entree = entree; store.plansElec[k].date = Date() }
+        else { store.plansElec.append(PlanElecSauve(nom: nom, vue: vue, entree: entree)) }
+    }
+
+    private func ouvrir(_ p: PlanElecSauve) {
+        switch p.vue {
+        case "cablage": onglet = .cablage; description = p.entree; cablerDescription()
+        case "tableau":
+            onglet = .reel
+            if let d = p.entree.data(using: .utf8), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                reel = TableauReelR.depuis(CoreBridge.call(["op": "tableau.compute", "tableau": j]) ?? [:]); note = reel.note
+            }
+        default: onglet = .unifilaire; texte = p.entree; dessinerTableau()
+        }
+    }
+
     // MARK: Éléments communs
 
     private func exemples(_ liste: [String], _ choisir: @escaping (String) -> Void) -> some View {
@@ -244,13 +320,13 @@ struct ElecHome: View {
         }
     }
 
-    private func dessin(_ f: Figure) -> some View {
+    private func dessin(_ f: Figure, pdf: (() -> Void)? = nil) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Image(nsImage: f.image()).resizable().aspectRatio(f.aspect, contentMode: .fit)
                 .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.stroke))
             HStack {
                 Spacer()
-                Button { exporterDessin(f) } label: { Label("Schéma en PDF…", systemImage: "square.and.arrow.down") }
+                Button { if let pdf { pdf() } else { exporterDessin(f) } } label: { Label("Plan PDF…", systemImage: "doc") }
             }
         }
     }

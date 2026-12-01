@@ -339,3 +339,21 @@ Résumé des séances, du plus ancien au plus récent.
 - Demande : DJU valables en Europe et température extérieure de base, avec la localisation du module solaire.
 - Fait : core/Climat, écran Mac « Climat du lieu », table française à vérifier, rapport RAPPORT-CLIMAT.md.
 - Reste : vérifier la table sur la norme, écran Windows, autres pays.
+
+### 30/11/2026 — Schémas électriques fiables (branche thomas/elec-regles)
+- Audit des schémas électriques (`collab/thomas/AUDIT-ELEC.md`) puis recherche normative (`docs/elec/nf-c-15-100-regles-virex.md`, série août 2024).
+- Décisions de Thomas : logement seul ; gravité selon la certitude (confirmé = erreur, probable = avertissement, non confirmé = contrôle impossible) ;
+  aucune valeur par défaut (puissance, plaque signalétique, hors tableau 10-1F : « à calculer ») ; pas de seuil en m² pour les différentiels.
+- `core/Elec/` : 26 règles VX sourcées (`Regles.cs`), vérificateur à 3 niveaux, valeurs de la norme en un seul endroit (`Normes.cs`), adaptateurs :
+  unifilaire, tableau réalisé, câblage et calculateur « Tableau électrique » passent par les mêmes règles.
+- Audit corrigé : A1-A7, B1-B9 (chacun son test), C1-C3 par l'arbre d'amont et la mise en page du cœur (`Plan.cs`, folios A3, cartouche, terre, AGCP, parafoudre).
+- Export AutoCAD : écrivain DXF commun (`core/Dxf.cs`, DXF des P&ID inchangé à l'octet), `DxfElec.cs` (blocs ELEC_*, valeurs en attributs, calques ELEC-*).
+- Références : `core.tests/reference/elec/` (T3, maison borne + PAC, tableau réalisé à erreurs) ; `tools/elec/verifier_dxf.py` relit les DXF avec ezdxf : OK.
+- Windows et Mac dessinent le plan du cœur et exportent le DXF des 3 vues. Mac compilé, selftest 0 échec, images vérifiées ; Windows non compilé (Ethan).
+- 534 tests réussis. Référence `elec.tableau` régénérée par le cœur (champ surface retiré) : à confirmer depuis l'app Mac (`Virex --reference`).
+
+## 01/12/2026 - Réunion des trois derniers fils (branche locale claude/virex-maj-complete-a6d6a2, non poussée)
+- Réunis : mise à jour Mac et maquette 3D, module DJU (avec son travail non commité), schémas électriques (PR 52) et plans (PR 53).
+- Références régénérées depuis le Mac (reference.json : tableau électrique, règles NF C 15-100 de 2024) ; pid-reference inchangée.
+- Vérifié : 591 tests, selftest 65/0, rendus d'un schéma P&ID et d'un plan de câblage.
+- Vu au rendu : textes qui débordent des petites boîtes du plan de câblage.
