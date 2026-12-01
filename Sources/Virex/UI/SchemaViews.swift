@@ -43,6 +43,13 @@ struct SchemasHome: View {
 
     /// Un plan va dans la rubrique de sa nature : une demande de froid sur la page hydraulique (ou l'inverse) est renvoyée vers la bonne page.
     private func dansRubrique(_ s: Schema) -> Bool {
+        // Rien de reconnu (ex. « chambre froide co2 » : montage au CO2 seul non dessiné) : pas de plan vide, la raison est dite
+        if s.items.isEmpty {
+            erreurPlan = s.kind == .frigorifique || rubrique == .frigorifique
+                ? "Montage de froid non reconnu : précisez-le (ex. « chambre froide positive 6 kW au R744 », « CO2 transcritique booster pour 3 meubles »)."
+                : "Rien de reconnu à dessiner : précisez la production et les circuits (ex. « chaudière gaz 24 kW, 2 circuits radiateurs »)."
+            return false
+        }
         guard s.kind != rubrique else { return true }
         erreurPlan = s.kind == .frigorifique ? "Cette description est un plan frigo : créez-le depuis « Plans frigo »."
                                              : "Cette description est un plan hydraulique : créez-le depuis « Plans hydrauliques »."
@@ -323,10 +330,8 @@ struct SchemaEditorView: View {
                 Text("Symboles").font(.headline)
                 Text(placing == nil ? "Cliquez sur un symbole puis sur le plan pour le poser." : "Cliquez sur le plan pour poser : \(placing!.nom.lowercased()).")
                     .font(.caption).foregroundStyle(.secondary)
-                ForEach(SymbolFamily.allCases, id: \.self) { fam in
-                    // Plan frigo : froid, robinetterie, sécurité, régulation, raccords (pas de chaudière ni de vapeur) ; plan hydraulique : pas de froid
-                    let familles: [SymbolFamily] = s.kind == .frigorifique ? [.frigo, .robinetterie, .securite, .regulation, .raccord] : SymbolFamily.allCases.filter { $0 != .frigo }
-                    let kinds = familles.contains(fam) ? SymbolKind.allCases.filter { $0.famille == fam } : []
+                ForEach(ordreFamilles(s.kind), id: \.self) { fam in
+                    let kinds = symbolesPalette(fam, s.kind)
                     if !kinds.isEmpty {
                         Text(fam.rawValue.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(.secondary).padding(.top, 4)
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 6)], spacing: 6) {
@@ -349,6 +354,20 @@ struct SchemaEditorView: View {
             .padding(12)
         }
         .background(Theme.page)
+    }
+
+    /// Familles de la palette : en froid, le froid d'abord.
+    private func ordreFamilles(_ k: SchemaKind) -> [SymbolFamily] {
+        guard k == .frigorifique else { return SymbolFamily.allCases }
+        return [.frigo] + SymbolFamily.allCases.filter { $0 != .frigo }
+    }
+
+    /// Symboles d'une famille pour ce plan (rubrique séparée : pas de chaudière ni de robinetterie de chauffage en froid).
+    private func symbolesPalette(_ fam: SymbolFamily, _ k: SchemaKind) -> [SymbolKind] {
+        let familles: [SymbolFamily] = k == .frigorifique ? [.frigo, .robinetterie, .securite, .regulation, .raccord] : SymbolFamily.allCases.filter { $0 != .frigo }
+        guard familles.contains(fam) else { return [] }
+        let horsFroid: Set<SymbolKind> = [.robinetThermo, .teReglage, .desembouer, .vanne3V, .vanneNF]
+        return SymbolKind.allCases.filter { $0.famille == fam && !(k == .frigorifique && horsFroid.contains($0)) }
     }
 
     /// Vignette d'un symbole : dessiné en noir sur fond blanc (lisible aussi en mode sombre), à la plus grande taille qui tient.
