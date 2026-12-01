@@ -22,6 +22,8 @@ public sealed record Batiment(List<(double x, double y)> emprise, double hauteur
 {
     /// Surface au sol (m²).
     public double surface => Math.Abs(AdresseSolaire.Aire(emprise));
+    /// Hauteur du point le plus haut du toit au-dessus du sol (m, BD TOPO) ; 0 si inconnue.
+    public double faitage { get; init; }
 }
 
 public static class AdresseSolaire
@@ -125,7 +127,9 @@ public static class AdresseSolaire
             double h = Nombre(p?["hauteur"]);
             int etages = (int)Nombre(p?["nombre_d_etages"]);
             if (h <= 0) h = etages > 0 ? etages * 2.8 : 3;
-            liste.Add(new Batiment(contour, Math.Round(h, 1), etages, p?["usage_1"]?.GetValue<string>() ?? "", dedans));
+            double solMin = Nombre(p?["altitude_minimale_sol"]), toitMax = Nombre(p?["altitude_maximale_toit"]);
+            double faitage = solMin > 0 && toitMax > solMin ? Math.Round(toitMax - solMin, 1) : 0;
+            liste.Add(new Batiment(contour, Math.Round(h, 1), etages, p?["usage_1"]?.GetValue<string>() ?? "", dedans) { faitage = faitage });
         }
         return liste;
     }
@@ -155,7 +159,7 @@ public static class AdresseSolaire
     }
 
     /// Serveurs publics Overpass, essayés dans l'ordre (ils sont souvent saturés).
-    public static readonly string[] serveursOverpass = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+    public static readonly string[] serveursOverpass = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
 
     /// Requête Overpass : bâtiments à moins de 30 m du point, avec leur contour et leurs étiquettes.
     public static string requeteBatimentsOsm(double lon, double lat)

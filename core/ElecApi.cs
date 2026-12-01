@@ -137,7 +137,7 @@ public static class ElecApi
             return new JsonObject
             {
                 ["emprise"] = new JsonArray(b.emprise.Select(p => (JsonNode)new JsonArray(p.x, p.y)).ToArray()), ["hauteur"] = b.hauteur, ["etages"] = b.etages,
-                ["usage"] = b.usage, ["dedans"] = b.dedans, ["surface"] = b.surface, ["deuxPans"] = AdresseSolaire.toitDeuxPans(b),
+                ["usage"] = b.usage, ["dedans"] = b.dedans, ["surface"] = b.surface, ["deuxPans"] = AdresseSolaire.toitDeuxPans(b), ["faitage"] = b.faitage,
                 ["toit"] = toit(f0), ["toitTourne"] = toit((f0 + 90) % 180),
                 ["voisins"] = new JsonArray(voisins.Select(x => (JsonNode)new JsonObject { ["hauteur"] = x.hauteur,
                     ["emprise"] = new JsonArray(x.emprise.Select(p => (JsonNode)new JsonArray(Math.Round(p.x, 2), Math.Round(p.y, 2))).ToArray()) }).ToArray()),
@@ -164,6 +164,62 @@ public static class ElecApi
             if (rgba.Length == n * n * 4) { cl = new byte[n * n]; for (int k = 0; k < n * n; k++) cl[k] = rgba[4 * k + 3] < 128 ? (byte)0 : ToitLidar.classeCouleur(rgba[4 * k], rgba[4 * k + 1], rgba[4 * k + 2]); }
             var l = ToitLidar.analyser(mns, mnt, n, N("demi", 30), emprise, N("largeur", 1.13), N("hauteur", 1.72), (int)N("nombre", 0), cl);
             return ToitLidar.json(l);
+        };
+        // Maquette simple du bâtiment (volumes nets) : contour, hauteurs BD TOPO, relief LiDAR (facultatif), lecture de l'IA (facultative), modules.
+        // { "emprise": [[x,y]], "egout", "faitage", "mns", "mnt", "classes", "n", "demi", "ia": {forme, faitage, obstacles:[{type,x,y,rayon}]},
+        //   "largeur", "hauteur", "nombre", "penteModules", "azimutModules" }
+        Api.Extensions["maquette.simple"] = q =>
+        {
+            double N(string k, double d) => q[k] is JsonValue v && v.TryGetValue<double>(out var x) ? x : d;
+            byte[] B(string k) { try { return Convert.FromBase64String(q[k]?.GetValue<string>() ?? ""); } catch { return []; } }
+            var emprise = (q["emprise"] as JsonArray ?? []).OfType<JsonArray>().Where(p => p.Count == 2).Select(p => (p[0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList();
+            if (emprise.Count < 3) return new JsonObject { ["erreur"] = "Contour du bâtiment inconnu." };
+            double largeur = N("largeur", 1.13), hauteur = N("hauteur", 1.72); int nombre = (int)N("nombre", 0);
+            ToitLidar.Lecture? lidar = null;
+            int n = (int)N("n", 0);
+            if (n > 0)
+            {
+                var mns = ToitLidar.lireBil(B("mns")); var mnt = ToitLidar.lireBil(B("mnt"));
+                if (mns.Length == n * n && mnt.Length == n * n)
+                {
+                    var rgba = B("classes"); byte[]? cl = null;
+                    if (rgba.Length == n * n * 4) { cl = new byte[n * n]; for (int k = 0; k < n * n; k++) cl[k] = rgba[4 * k + 3] < 128 ? (byte)0 : ToitLidar.classeCouleur(rgba[4 * k], rgba[4 * k + 1], rgba[4 * k + 2]); }
+                    lidar = ToitLidar.analyser(mns, mnt, n, N("demi", 30), emprise, largeur, hauteur, 0, cl);
+                }
+            }
+            LectureToit.Lecture? ia = null;
+            if (q["ia"] is JsonObject o)
+            {
+                string S(JsonNode? x) => x is JsonValue v && v.TryGetValue<string>(out var t) ? t : "";
+                double? D(JsonNode? x) => x is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
+                var obs = (o["obstacles"] as JsonArray ?? []).OfType<JsonObject>().Select(x => new LectureToit.Obstacle(S(x["type"]), D(x["x"]) ?? 0, D(x["y"]) ?? 0, D(x["rayon"]) ?? 0.6)).ToList();
+                ia = new LectureToit.Lecture(S(o["forme"]), D(o["faitage"]), D(o["azimut"]), S(o["orientation"]), obs, [], S(o["confiance"]), "");
+            }
+            var m = MaquetteSimple.construire(emprise, N("egout", 0), N("faitage", 0), lidar, ia, largeur, hauteur, nombre, N("penteModules", 30), N("azimutModules", 0));
+            return MaquetteSimple.json(m);
+        };
+        // Parking réel autour d'un point (OpenStreetMap) : { "lon", "lat" } → requête Overpass ; { "json", "lon", "lat" } → parking retenu
+        Api.Extensions["parking.requete"] = q =>
+        {
+            double N(string k) => q[k] is JsonValue v && v.TryGetValue<double>(out var x) ? x : 0;
+            return new JsonObject { ["requete"] = Parkings.requete(N("lon"), N("lat")), ["serveurs"] = new JsonArray(AdresseSolaire.serveursOverpass.Select(x => (JsonNode)x).ToArray()) };
+        };
+        // { "contour": [[x,y]], "batiments": [[[x,y]...]...], "longueur", "profondeur", "angle" } → centre de l'ombrière dans le parking
+        Api.Extensions["parking.placer"] = q =>
+        {
+            double N(string k) => q[k] is JsonValue v && v.TryGetValue<double>(out var x) ? x : 0;
+            List<(double x, double y)> Pts(JsonNode? n) => (n as JsonArray ?? []).OfType<JsonArray>().Where(p => p.Count == 2).Select(p => (p[0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList();
+            var bat = (q["batiments"] as JsonArray ?? []).Select(Pts).ToList();
+            var r = Parkings.placer(Pts(q["contour"]), bat, N("longueur"), N("profondeur"), N("angle"));
+            return r is { } c ? new JsonObject { ["x"] = c.x, ["y"] = c.y } : new JsonObject { ["aucun"] = true };
+        };
+        Api.Extensions["parking.lire"] = q =>
+        {
+            double N(string k) => q[k] is JsonValue v && v.TryGetValue<double>(out var x) ? x : 0;
+            var p = Parkings.lire(q["json"]?.GetValue<string>() ?? "", N("lon"), N("lat"));
+            if (p == null) return new JsonObject { ["aucun"] = true };
+            return new JsonObject { ["cx"] = p.cx, ["cy"] = p.cy, ["angle"] = p.angle, ["longueur"] = p.longueur, ["largeur"] = p.largeur, ["dedans"] = p.dedans,
+                ["contour"] = new JsonArray(p.contour.Select(c => (JsonNode)new JsonArray(Math.Round(c.x, 2), Math.Round(c.y, 2))).ToArray()), ["source"] = Parkings.source };
         };
         // Pan exposé d'un faîtage (° depuis l'est) : { "faitage": 45 } → { azimut, orientation }
         Api.Extensions["solaire.toit"] = q =>
