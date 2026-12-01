@@ -18,6 +18,8 @@ struct ReliefLidar {
     var obstacles: [(x: Double, y: Double, dx: Double, dy: Double, bas: Double, haut: Double)] = []
     var voisins: [(contour: [SIMD2<Double>], haut: Double)] = []
     var arbres: [(x: Double, y: Double, r: Double, haut: Double)] = []
+    /// Grilles brutes (base64), reprises pour la maquette simple (« maquette.simple »).
+    var grilles: [String: Any] = [:]
 
     init?(_ r: [String: Any], demi: Double) {
         guard r["erreur"] == nil, let n = (r["n"] as? NSNumber)?.intValue, let b64 = r["hauteurs"] as? String, let d = Data(base64Encoded: b64) else { return nil }
@@ -52,7 +54,9 @@ struct ReliefLidar {
                                 "emprise": emprise.map { [Double($0.x), Double($0.y)] }, "largeur": module.0, "hauteur": module.1, "nombre": nombre]
         let r = await Task.detached(priority: .userInitiated) { CoreBridge.callSansVerrou(q) as? [String: Any] }.value ?? [:]
         if let e = r["erreur"] as? String { return (nil, e) }
-        return (ReliefLidar(r, demi: demi), "")
+        var rl = ReliefLidar(r, demi: demi)
+        rl?.grilles = ["mns": q["mns"] ?? "", "mnt": q["mnt"] ?? "", "classes": q["classes"] ?? "", "n": n, "demi": demi]
+        return (rl, "")
     }
     /// Pixels RGBA (n × n) d'une image PNG.
     private static func pixels(_ png: Data, _ n: Int) -> Data? {

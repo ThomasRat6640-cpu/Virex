@@ -11,6 +11,8 @@ struct Batiment3D: Equatable {
     struct Toit: Equatable { var faitage = 0.0, azimut = 0.0, orientation = "s" }
     var emprise: [CGPoint] = []
     var hauteur = 6.0, etages = 0
+    /// Hauteur du point le plus haut du toit (BD TOPO, m ; 0 si inconnue).
+    var faitage = 0.0
     var usage = "", dedans = true, surface = 0.0, deuxPans = true
     var toit = Toit(), toitTourne = Toit()
     /// Bâtiments voisins (BD TOPO) : contour (m autour de l'adresse) et hauteur.
@@ -20,7 +22,7 @@ struct Batiment3D: Equatable {
     init?(_ r: [String: Any]) {
         guard r["aucun"] == nil, let e = r["emprise"] as? [[Double]] else { return nil }
         emprise = e.compactMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil }
-        hauteur = r["hauteur"] as? Double ?? 6; etages = (r["etages"] as? NSNumber)?.intValue ?? 0
+        hauteur = r["hauteur"] as? Double ?? 6; etages = (r["etages"] as? NSNumber)?.intValue ?? 0; faitage = r["faitage"] as? Double ?? 0
         usage = r["usage"] as? String ?? ""; dedans = r["dedans"] as? Bool ?? true
         surface = r["surface"] as? Double ?? 0; deuxPans = r["deuxPans"] as? Bool ?? true
         func t(_ o: Any?) -> Toit { let d = o as? [String: Any] ?? [:]; return Toit(faitage: d["faitage"] as? Double ?? 0, azimut: d["azimut"] as? Double ?? 0, orientation: d["orientation"] as? String ?? "s") }
