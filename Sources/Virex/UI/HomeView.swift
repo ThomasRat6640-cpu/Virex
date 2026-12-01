@@ -58,6 +58,10 @@ struct CalculatorGridPage: View {
     let showCategory: Bool
     let emptyText: String
     var open: (String) -> Void
+    /// Chauffage : le calculateur DJU, qui a sa propre page (adresse et carte).
+    var dju: (() -> Void)? = nil
+
+    private var nombre: Int { calculators.count + (dju == nil ? 0 : 1) }
 
     var body: some View {
         ScrollView {
@@ -67,13 +71,14 @@ struct CalculatorGridPage: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if let subtitle { Text(subtitle.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary).kerning(0.6) }
                         Text(title).font(.system(size: 28, weight: .bold, design: .rounded))
-                        Text("\(calculators.count) calculateur\(calculators.count > 1 ? "s" : "")").font(.callout).foregroundStyle(.secondary)
+                        Text("\(nombre) calculateur\(nombre > 1 ? "s" : "")").font(.callout).foregroundStyle(.secondary)
                     }
                 }
                 if calculators.isEmpty {
                     Text(emptyText).font(.title3).foregroundStyle(.secondary).padding(.top, 20)
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 300, maximum: 520), spacing: 14)], spacing: 14) {
+                        if let dju { carteDju(dju) }
                         ForEach(calculators, id: \.id) { c in
                             CalculatorCard(calculator: c, showCategory: showCategory) { open(c.id) }
                         }
@@ -86,6 +91,23 @@ struct CalculatorGridPage: View {
         }
         .background(Theme.page)
         .navigationTitle(title)
+    }
+
+    private func carteDju(_ action: @escaping () -> Void) -> some View {
+        HoverCard(tint: tint, action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Calculateur DJU").font(.headline)
+                Text("Tapez l'adresse d'une maison, voyez-la sur la carte : degrés-jours détaillés par mois, jour et année, besoin annuel et température de base.")
+                    .font(.callout).foregroundStyle(.secondary).lineLimit(3).multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .topLeading)
+                HStack {
+                    Chip(text: "ERA5-Land", symbol: "map")
+                    Spacer(minLength: 0)
+                    Text("Ouvrir").font(.callout.weight(.semibold)).foregroundStyle(tint)
+                    Image(systemName: "arrow.right").font(.footnote.weight(.semibold)).foregroundStyle(tint)
+                }
+            }
+        }
     }
 }
 
@@ -151,7 +173,7 @@ struct ProjectView: View {
                         Button { enregistrer(ProjetOutils.notePDF(project, company: store.header), "Note de projet - \(project.name).pdf", .pdf) } label: { Label("Note de projet PDF…", systemImage: "doc.richtext") }
                         Button { enregistrer(ProjetOutils.tableur(project), "\(project.name).csv", .commaSeparatedText) } label: { Label("Exporter pour tableur…", systemImage: "tablecells") }
                     }
-                    Button(action: openClimat) { Label("Climat (DJU)", systemImage: "thermometer.snowflake") }
+                    Button(action: openClimat) { Label("Calculateur DJU", systemImage: "thermometer.snowflake") }
                     Button { editing = true } label: { Label("Modifier", systemImage: "pencil") }
                 }
                 clientCard

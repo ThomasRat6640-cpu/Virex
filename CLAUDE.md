@@ -50,7 +50,8 @@ Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `
 - Tout est dans `core/Climat/` : fournisseur (`IFournisseurClimat`, prototype Open-Meteo `models=era5_land`), série et cache
   (un fichier par projet, heures et Tmin / Tmax), calcul (`Dju.cs`), température de base (`TemperatureBase.cs`),
   API `climat.preparer`, `climat.telecharger`, `climat.calculer`. Les textes affichés viennent du cœur.
-- Lieu : l'adresse du module solaire, sans autre saisie ; altitude trouvée automatiquement.
+- Sur Mac : « Calculateur DJU » (menu et catégorie Chauffage) : adresse tapée, carte, détail par mois, jour et année (`Detail.cs`).
+- Lieu : la maison, partagée avec le module solaire ; altitude trouvée automatiquement.
 - Valeurs normatives : `core/donnees/temperatures-base-normatives.json` (France, reprise de sources secondaires, à vérifier).
 - Besoin annuel (DJU) et puissance (température de base) restent séparés. Attribution Copernicus obligatoire à l'écran.
 - Validation et limites : `collab/thomas/RAPPORT-CLIMAT.md`. Essai Mac : `Virex --snapshot <dossier> --climat <cache.json>`.

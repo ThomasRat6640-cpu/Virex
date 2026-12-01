@@ -116,7 +116,7 @@ struct RootView: View {
             }
             Label("Schémas P&ID", systemImage: "point.3.connected.trianglepath.dotted").badge(store.schemas.count).tag(SidebarItem.schemas)
             Label("Schémas électriques", systemImage: "bolt.horizontal.circle").tag(SidebarItem.electriques)
-            Label("Climat du lieu (DJU)", systemImage: "thermometer.snowflake").tag(SidebarItem.climat(nil))
+            Label("Calculateur DJU", systemImage: "thermometer.snowflake").tag(SidebarItem.climat(nil))
             Section(isExpanded: $projectsOpen) {
                 if store.projects.isEmpty {
                     Text("Aucun projet").font(.callout).foregroundStyle(.tertiary)
@@ -171,7 +171,8 @@ struct RootView: View {
         case .category(let cid):
             if let c = Cat.all.first(where: { $0.id == cid }) {
                 CalculatorGridPage(title: c.name, subtitle: nil, symbol: c.symbol, tint: c.tint,
-                                   calculators: Catalog.inCategory(c), showCategory: false, emptyText: "") { perform(.open($0)) }
+                                   calculators: Catalog.inCategory(c), showCategory: false, emptyText: "", open: { perform(.open($0)) },
+                                   dju: cid == "chauffage" ? { sidebar = .climat(nil) } : nil)
             }
         case .favorites:
             CalculatorGridPage(title: "Favoris", subtitle: nil, symbol: "star.fill", tint: Theme.warn,

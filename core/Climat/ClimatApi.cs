@@ -27,8 +27,10 @@ public static class ClimatApi
             var serie = SerieClimat.Lire(File.ReadAllText(chemin));
             if (q["lat"] is { } la && q["lon"] is { } lo && !serie.MemeLieu(la.GetValue<double>(), lo.GetValue<double>()))
                 return new JsonObject { ["autreLieu"] = true };
-            return Resultats(serie,
-                new OptionsClimat(m, D("baseChaud", 18), D("baseFroid", 18), D("niveau", 99.6), D("H", 0), D("thetaI", 20)));
+            var options = new OptionsClimat(m, D("baseChaud", 18), D("baseFroid", 18), D("niveau", 99.6), D("H", 0), D("thetaI", 20));
+            var resultats = Resultats(serie, options);
+            DetailDju.Ajouter(resultats, serie, m, m == MethodeDju.eurostat ? 18 : options.baseChaud, (int)D("annee", 0), (int)D("mois", 0));
+            return resultats;
         });
     }
 

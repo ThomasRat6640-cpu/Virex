@@ -54,11 +54,11 @@ enum Snapshot {
         }
 
         let window = CGSize(width: 1400, height: 880)
-        // --climat <cache.json> : écran « Climat du lieu » avec un cache déjà téléchargé (lieu public lu dans le cache)
+        // --climat <cache.json> : écran « Calculateur DJU » avec un cache déjà téléchargé (lieu public lu dans le cache)
         if let kc = args.firstIndex(of: "--climat"), kc + 1 < args.count {
             let l = ((try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: args[kc + 1])))) as? [String: Any])?["lieu"] as? [String: Any] ?? [:]
             store.lieuMaison = LieuMaison(libelle: l["libelle"] as? String ?? "", lon: l["lon"] as? Double ?? 0, lat: l["lat"] as? Double ?? 0, pays: l["pays"] as? String ?? "", departement: "")
-            shoot("climat", size: CGSize(width: 1000, height: 1750), ClimatView(projectID: nil, fichierEssai: args[kc + 1], hEssai: 200))
+            shoot("climat", size: CGSize(width: 1000, height: 3600), ClimatView(projectID: nil, fichierEssai: args[kc + 1], hEssai: 200))
             exit(0)
         }
         // --elec "<tableau>" : unifilaire ; --cablage "<chaufferie>" : câblage déduit du schéma P&ID (images et notes PDF)

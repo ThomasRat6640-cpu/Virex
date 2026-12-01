@@ -148,6 +148,23 @@ public class ClimatTests
         finally { File.Delete(chemin); }
     }
 
+    [Fact]
+    public void DetailParMoisAnneeEtJour()
+    {
+        var s = Constante(8, new DateOnly(2026, 3, 31));
+        var r = new JsonObject();
+        DetailDju.Ajouter(r, s, MethodeDju.minMax, 18, 2020, 2);
+        var t = r["tableaux"]!.AsArray();
+        Assert.Equal(13, t[0]!["lignes"]!.AsArray().Count);                    // 12 mois et le total
+        Assert.Equal("310", t[0]!["lignes"]![0]![1]!.GetValue<string>());      // janvier : 31 × 10
+        Assert.Equal(29, t[1]!["lignes"]!.AsArray().Count);                    // février 2020
+        Assert.Equal("290", t[1]!["lignes"]![28]![6]!.GetValue<string>());
+        Assert.Equal(36, t[2]!["lignes"]!.AsArray().Count);                    // 1991 à 2026
+        // Sans mois demandé : le dernier mois connu
+        DetailDju.Ajouter(r = new JsonObject(), s, MethodeDju.minMax, 18, 0, 0);
+        Assert.Equal(3, r["mois"]!["mois"]!.GetValue<int>());
+    }
+
     static string Texte(string json) => string.Join("\n", JsonNode.Parse(json)!["sections"]!.AsArray().SelectMany(s =>
         s!["lignes"]!.AsArray().Select(l => $"{l![0]} {l[1]}").Prepend(s["titre"]!.GetValue<string>())));
 
