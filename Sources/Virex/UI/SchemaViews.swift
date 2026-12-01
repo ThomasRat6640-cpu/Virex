@@ -21,28 +21,49 @@ struct SchemasHome: View {
     @State private var aVerifier: [String] = []
     @State private var erreurPlan: String?
 
-    private let exemples = [
-        "Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS",
-        "Pompe à chaleur 12 kW, plancher chauffant, bouteille de découplage, ballon ECS",
-        "Chauffe-eau solaire 4 m2 avec ballon et appoint électrique",
-        "Chambre froide positive 6 kW au R32",
-    ]
+    /// Exemples, aide et textes propres à chaque rubrique : les plans hydrauliques et les plans frigo ne se mélangent pas.
+    private var exemples: [String] {
+        rubrique == .frigorifique ? [
+            "Chambre froide positive 6 kW au R32",
+            "Chambre froide négative 4 kW avec détendeur électronique",
+            "Centrale froid au R744 pour 3 meubles positifs et 2 chambres négatives",
+            "Groupe de condensation 10 kW au R290 pour 2 chambres froides positives",
+        ] : [
+            "Chaudière gaz 24 kW, 2 circuits radiateurs, 1 circuit plancher chauffant, ballon ECS",
+            "Pompe à chaleur 12 kW, plancher chauffant, bouteille de découplage, ballon ECS",
+            "Chauffe-eau solaire 4 m2 avec ballon et appoint électrique",
+            "Groupe froid 50 kW, 2 CTA bureaux, eau glacée",
+        ]
+    }
+    private var aideSaisie: String { rubrique == .frigorifique ? "Ex. : chambre froide positive 6 kW au R32" : "Ex. : chaudière gaz, 2 circuits radiateurs, ballon ECS solaire" }
+    private var sousTitre: String {
+        rubrique == .frigorifique ? "Décrivez l'installation frigorifique : l'assistant dessine le schéma (compresseurs, détendeurs, évaporateurs), puis calcule les tuyauteries."
+            : "Décrivez l'installation de chauffage ou d'eau glacée : l'assistant dessine le schéma, puis calcule les pertes de charge et la pompe."
+    }
+
+    /// Un plan va dans la rubrique de sa nature : une demande de froid sur la page hydraulique (ou l'inverse) est renvoyée vers la bonne page.
+    private func dansRubrique(_ s: Schema) -> Bool {
+        guard s.kind != rubrique else { return true }
+        erreurPlan = s.kind == .frigorifique ? "Cette description est un plan frigo : créez-le depuis « Plans frigo »."
+                                             : "Cette description est un plan hydraulique : créez-le depuis « Plans hydrauliques »."
+        return false
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(spacing: 16) {
-                    IconTile(symbol: "point.3.connected.trianglepath.dotted", tint: Theme.brand, size: 58)
+                    IconTile(symbol: rubrique == .frigorifique ? "snowflake" : "drop", tint: Theme.brand, size: 58)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(rubrique == .frigorifique ? "Plans frigo" : "Plans hydrauliques").font(.system(size: 28, weight: .bold, design: .rounded))
-                        Text("Décrivez votre installation : l'assistant dessine le schéma, puis calcule les pertes de charge et la pompe.")
+                        Text(sousTitre)
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 12) {
                         Image(systemName: "sparkles").font(.title2).foregroundStyle(Theme.brand)
-                        TextField("Ex. : chaudière gaz, 2 circuits radiateurs, ballon ECS solaire", text: $texte, axis: .vertical)
+                        TextField(aideSaisie, text: $texte, axis: .vertical)
                             .textFieldStyle(.plain).font(.title3).lineLimit(1...4)
                             .onSubmit(creer)
                             .onChange(of: texte) { apercu = texte.count > 3 ? SchemaGenerator.analyser(texte) : nil }
@@ -99,7 +120,7 @@ struct SchemasHome: View {
                             .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 320)
                     }
                     Spacer()
-                    Button { let s = Schema(name: "Schéma vierge \(store.schemas.count + 1)"); store.schemas.append(s); open(s.id) } label: { Label("Schéma vierge", systemImage: "plus") }
+                    Button { var s = Schema(name: "Schéma vierge \(store.schemas.count + 1)"); s.kind = rubrique; if rubrique == .frigorifique { s.fluide = "r32" }; store.schemas.append(s); open(s.id) } label: { Label("Schéma vierge", systemImage: "plus") }
                 }
                 let mes = store.schemas.filter { s in
                     guard s.kind == rubrique else { return false }
@@ -150,7 +171,9 @@ struct SchemasHome: View {
                 if iaLocale {
                     // L'IA de l'app lit le plan, remplit la fiche, et le cœur compose le schéma : l'éditeur s'ouvre dessus.
                     let (s, _) = try await PlanPapier.composerPlan(url)
-                    store.schemas.append(s); lecture = false
+                    lecture = false
+                    guard dansRubrique(s) else { return }
+                    store.schemas.append(s)
                     open(s.id); return
                 }
                 let l = try await PlanPapier.lire(url)
@@ -168,6 +191,7 @@ struct SchemasHome: View {
         Task {
             do {
                 let (s, _) = try await PlanPapier.composer(t)
+                guard dansRubrique(s) else { composition = false; return }
                 store.schemas.append(s)
                 texte = ""; apercu = nil
                 open(s.id)
@@ -195,6 +219,7 @@ struct SchemasHome: View {
         guard !t.isEmpty else { return }
         var (s, _) = SchemaGenerator.generer(t, nom: String(t.prefix(60)))
         s.fil = FilPlan(texte: t)
+        guard dansRubrique(s) else { return }
         store.schemas.append(s)
         texte = ""; apercu = nil
         open(s.id)
@@ -226,6 +251,8 @@ struct SchemaEditorView: View {
     @State private var questionIA: String?
     /// Aperçu du plan sur sa feuille A3 (cadre et cartouche du cœur).
     @State private var apercuA3 = false
+    /// Cadre et cartouche dessinés autour du schéma dans l'éditeur.
+    @State private var afficherCartouche = true
 
     @State private var world = CGRect(x: -200, y: -150, width: 1600, height: 1000)
 
@@ -266,7 +293,7 @@ struct SchemaEditorView: View {
                     Button { showNote = true } label: { Label("Note de calcul", systemImage: "doc.richtext").labelStyle(.titleAndIcon) }
                 }
             }
-            .onAppear { let b = SchemaGeo.bounds(s).insetBy(dx: -260, dy: -180); world = CGRect(x: b.minX, y: b.minY, width: max(b.width, 1200), height: max(b.height, 800)) }
+            .onAppear { let b = SchemaGeo.bounds(s).insetBy(dx: -260, dy: -260); world = CGRect(x: b.minX, y: b.minY, width: max(b.width, 1200), height: max(b.height, 800)) }
             .onChange(of: s) { ajusterMonde(s) }
             .sheet(isPresented: $showNote) { SchemaNoteSheet(schema: s) }
             .sheet(isPresented: $apercuA3) {
@@ -343,6 +370,7 @@ struct SchemaEditorView: View {
                 .pickerStyle(.segmented).frame(width: 190).labelsHidden()
                 .onChange(of: tool) { pipeStart = nil; if tool == .tuyau { placing = nil } }
             Toggle("Numéros de tronçons", isOn: $afficherTroncons).toggleStyle(.checkbox)
+            Toggle("Cadre et cartouche", isOn: $afficherCartouche).toggleStyle(.checkbox)
             if tool == .tuyau {
                 Picker("Type", selection: $role) { ForEach(PipeRole.pour(store.schemas[i].kind), id: \.self) { Text($0.rawValue).tag($0) } }.frame(width: 230)
                 Text(pipeStart == nil ? "Cliquez sur le premier élément" : "Cliquez sur le second élément").font(.callout).foregroundStyle(.secondary)
@@ -386,6 +414,13 @@ struct SchemaEditorView: View {
         let size = CGSize(width: world.width * zoom, height: world.height * zoom)
         let img = NSImage(size: size, flipped: false) { r in
             SchemaRenderer.draw(s, in: r, origin: world.origin, scale: zoom, selected: selected, grid: true, results: res.pipes, troncons: afficherTroncons)
+            // Feuille du plan : cadre et cartouche autour du schéma, comme sur le plan PDF et le DXF (et sous Windows)
+            if afficherCartouche && !s.items.isEmpty {
+                let b = SchemaGeo.bounds(s), m: CGFloat = 50, bande: CGFloat = 80 / zoom
+                let page = CGRect(x: b.minX - m, y: b.minY - m - bande, width: b.width + 2 * m, height: b.height + 2 * m + bande)
+                let vue = CGRect(x: (page.minX - world.minX) * zoom, y: (page.minY - world.minY) * zoom, width: page.width * zoom, height: page.height * zoom)
+                _ = SchemaRenderer.drawCartouche(s, in: vue)
+            }
             if let (id, port) = pipeStart, let it = s.item(id) {
                 let q = SchemaGeo.port(it, port)
                 Sk.circle(CGPoint(x: (q.x - world.minX) * zoom, y: (q.y - world.minY) * zoom), r: 6, fill: NSColor.systemGreen.withAlphaComponent(0.5), stroke: .systemGreen)

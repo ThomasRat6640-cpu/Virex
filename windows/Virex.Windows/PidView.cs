@@ -60,7 +60,7 @@ sealed class PidView : UserControl
 
         texte = new TextBox
         {
-            PlaceholderText = "Exemple : chaudière gaz 24 kW, 4 radiateurs, ballon ECS 200 L",
+            PlaceholderText = frigo ? "Exemple : chambre froide positive 6 kW au R32" : "Exemple : chaudière gaz 24 kW, 4 radiateurs, ballon ECS 200 L",
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             MinHeight = 70,
