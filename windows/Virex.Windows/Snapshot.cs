@@ -27,6 +27,23 @@ static class Snapshot
         try
         {
             Directory.CreateDirectory(dossier);
+            // Pages entières sur le fond de la fenêtre (charte de couleurs, comme sur Mac) : accueil et un calculateur
+            if ("pages".StartsWith(prefixe.Length > 5 ? prefixe[..5] : prefixe) && fenetre is MainWindow mw)
+            {
+                // Thème de Windows, puis thème clair forcé (fond crème du Mac)
+                foreach (var (theme, suffixe) in new[] { (ElementTheme.Default, ""), (ElementTheme.Light, "-clair") })
+                {
+                    FrameworkElement Page(FrameworkElement v)
+                    {
+                        var b = new Border { Width = 1150, Height = 1000, Child = v, RequestedTheme = theme };
+                        b.SetValue(Border.BackgroundProperty, theme == ElementTheme.Light ? new Microsoft.UI.Xaml.Media.SolidColorBrush(global::Windows.UI.Color.FromArgb(255, 0xF6, 0xF1, 0xEA)) : Ui.Res("VirexPage"));
+                        return b;
+                    }
+                    await Enregistrer(Page(new HomeView(mw)), hote, Path.Combine(dossier, $"page-accueil{suffixe}.png"), journal);
+                    if (Catalog.calculator("chauf.radiateur") is { } calcRad)
+                        await Enregistrer(Page(new CalculatorView(calcRad, mw)), hote, Path.Combine(dossier, $"page-calcul{suffixe}.png"), journal);
+                }
+            }
             foreach (var c in Catalog.all.Where(c => c.id.StartsWith(prefixe)))
             {
                 CalcResult r;
