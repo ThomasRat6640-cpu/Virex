@@ -61,8 +61,8 @@ final class Vue3DModele: ObservableObject {
     /// Scène et faces mises en cache (la grille LiDAR donne des dizaines de milliers de faces).
     var cacheScene: (String, Scene3DCache)?
 
-    @Published var lacet = -35.0
-    @Published var tangage = 40.0
+    @Published var lacet = 0.0
+    @Published var tangage = 50.0
     @Published var zoom = 1.0
     @Published var decalX = 0.0
     @Published var decalY = 0.0
@@ -79,7 +79,7 @@ final class Vue3DModele: ObservableObject {
     @Published var lectureEtat = ""
     @Published var lectureEnCours = false
     var minuterie: Timer?
-    func recentrer() { lacet = -35; tangage = 40; vueN += 1 }
+    func recentrer() { lacet = 0; tangage = 50; vueN += 1 }   // nord en haut, comme le plan
     func vue(_ l: Double, _ t: Double = 28) { lacet = l; tangage = t; vueN += 1 }
 }
 
@@ -195,12 +195,7 @@ private func sceneParking(_ p: Parametres3D) -> Scene3D {
     func R(_ x: Double, _ y: Double, _ z: Double) -> V3 { v(x * cos(rot) - y * sin(rot), x * sin(rot) + y * cos(rot), z) }
     let sol = max(demiL, profondeur / 2) + 25
     var f: [Face] = [Face(pts: [v(-sol, -sol, -0.01), v(sol, -sol, -0.01), v(sol, sol, -0.01), v(-sol, sol, -0.01)], couleur: Coul(222, 224, 219), ombree: false, trait: Coul(222, 224, 219))]
-    if let lp = p.lieuParking {   // lieu posé sur la carte : photo satellite sous le parking, sol en 8 × 8 carreaux
-        // Photo aérienne du pays (IGN en France, source nationale ou mosaïque Copernicus ailleurs), comme pour un bâtiment
-        let u = CoreBridge.call(["op": "adresse.urlsBatiment", "lon": Double(lp.x), "lat": Double(lp.y), "pays": p.adresse?.pays ?? "FR", "demi": sol, "pixels": 1024]) ?? [:]
-        sc.photo = u["photo"] as? String; sc.photoDemi = sol
-        f += carreauxPhoto(sol)
-    }
+    // Maquette simple : pas de photo écrasée au sol (sol neutre ; la photo reste dans le plan et la vue réelle)
     let enrobe = Coul(92, 96, 102), blanc = Coul(235, 235, 235)
     f.append(Face(pts: [R(-demiL - 1.5, -profondeur / 2 - allee, 0), R(demiL + 1.5, -profondeur / 2 - allee, 0), R(demiL + 1.5, profondeur / 2 + 1, 0), R(-demiL - 1.5, profondeur / 2 + 1, 0)], couleur: enrobe, ombree: false, sol: true))
     let voitures = places * files <= 400          // au-delà, trop de détails : structure et panneaux seulement
@@ -774,11 +769,9 @@ private func sceneBatimentSimple(_ b: Batiment3D, _ a: AdresseChoisie, _ mo: [St
     s.adressePos = v(-c.x, -c.y, 0)
     s.rayon = ray
     let demi = lidar?.demi ?? min(45, max(22, ray * 2.2))
-    let latc = a.lat + c.y / 110_574, lonc = a.lon + c.x / (111_320 * cos(a.lat * .pi / 180))
-    let u = CoreBridge.call(["op": "adresse.urlsBatiment", "lon": lonc, "lat": latc, "pays": a.pays, "demi": demi, "pixels": 1024]) ?? [:]
-    s.photo = u["photo"] as? String; s.photoDemi = demi
+    _ = demi
+    // Maquette simple : sol neutre, sans photo écrasée
     s.faces = [Face(pts: [v(-0.01, -0.01, -0.05), v(0.01, -0.01, -0.05), v(0.01, 0.01, -0.05)], couleur: Coul(225, 227, 222), ombree: false)]
-    s.faces += carreauxPhoto(demi)
     func pts(_ o: Any?) -> [V3] { (o as? [[Double]] ?? []).compactMap { $0.count == 3 ? v($0[0], $0[1], $0[2]) : nil } }
     let couleurs: [String: Coul] = ["mur": Coul(238, 228, 210), "toit": Coul(176, 92, 70), "terrasse": Coul(170, 170, 165), "acrotere": Coul(238, 228, 210)]
     for f in mo["faces"] as? [[String: Any]] ?? [] {
@@ -821,7 +814,8 @@ private func sceneAttente(_ b: Batiment3D, _ a: AdresseChoisie) -> Scene3D {
     let latc = a.lat + c.y / 110_574, lonc = a.lon + c.x / (111_320 * cos(a.lat * .pi / 180))
     let u = CoreBridge.call(["op": "adresse.urlsBatiment", "lon": lonc, "lat": latc, "pays": a.pays, "demi": demi, "pixels": 1024]) ?? [:]
     s.photo = u["photo"] as? String; s.photoDemi = demi
-    s.faces = [Face(pts: [v(-0.01, -0.01, -0.05), v(0.01, -0.01, -0.05), v(0.01, 0.01, -0.05)], couleur: Coul(225, 227, 222), ombree: false)] + carreauxPhoto(demi)
+    _ = demi
+    s.faces = [Face(pts: [v(-0.01, -0.01, -0.05), v(0.01, -0.01, -0.05), v(0.01, 0.01, -0.05)], couleur: Coul(225, 227, 222), ombree: false)]
     return s
 }
 
@@ -1513,7 +1507,7 @@ enum MaquetteEssai {
                 }
                 let photo = await sc.photo.asyncMap { await Reseau.image($0) } ?? nil
                 let course = SoleilRendu(hauteur: 55, azimut: -35)
-                for (i, (lacet, tangage)) in [(-35.0, 40.0), (20.0, 60.0), (0.0, 89.0)].enumerated() {
+                for (i, (lacet, tangage)) in [(0.0, 50.0), (-35.0, 40.0), (0.0, 89.0)].enumerated() {
                     let faces = facesDeRendu(sc, module: p.module), cz = sc.centreZ, ray = sc.rayon, pd = sc.photoDemi
                     let img = await MainActor.run {
                         Maquette3DRendu(faces: faces, cle: "essai", centreZ: cz, rayon: ray, soleil: course, photo: photo, photoDemi: pd, vue: (lacet, tangage, 0))

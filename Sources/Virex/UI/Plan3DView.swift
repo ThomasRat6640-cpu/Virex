@@ -19,7 +19,7 @@ struct Plan3DView: View {
     @State private var aide = ""
 
     @State private var position: MapCameraPosition = .automatic
-    @State private var cap = 20.0
+    @State private var cap = 0.0   // nord en haut, comme la maquette
     @State private var vueDessus = false
 
     private var point: CLLocationCoordinate2D? {
