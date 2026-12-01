@@ -85,6 +85,20 @@ public static class ToitLidar
                 bool dans = batiment && AdresseSolaire.Contient(emprise, x, y);
                 classes[i * n + j] = dans ? -4 : h[i * n + j] > 1.2 ? -2 : -1;   // -4 : toit pas encore rangé dans un pan
             }
+        // Lissage léger du toit (médiane 3 × 3 entre cellules du toit) : retire le bruit du LiDAR sans arrondir les arêtes
+        var brut = (float[])h.Clone();
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < n; j++)
+            {
+                int k = i * n + j; if (classes[k] != -4) continue;
+                var vals = new List<float>(9);
+                for (int di = -1; di <= 1; di++) for (int dj = -1; dj <= 1; dj++)
+                {
+                    int ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
+                    if (classes[ii * n + jj] == -4) vals.Add(brut[ii * n + jj]);
+                }
+                vals.Sort(); h[k] = vals[vals.Count / 2];
+            }
         // Normales (différences centrées) sur les cellules du toit
         double Z(int i, int j) => h[Math.Clamp(i, 0, n - 1) * n + Math.Clamp(j, 0, n - 1)];
         var pans = new List<Pan>();
@@ -119,13 +133,56 @@ public static class ToitLidar
                 }
             }
             if (region.Count * pas * pas < 3) { foreach (var k in region) dejaVu[k] = false; continue; }   // trop petit : peut-être un obstacle
-            (a, b, c) = Ajuster(region, h, Centre, n);
+            (a, b, c) = Ajuster(region, brut, Centre, n);   // plan final ajusté sur les hauteurs mesurées (non lissées)
             double pente = Math.Atan(Math.Sqrt(a * a + b * b)) * 180 / Math.PI;
             double azimut = pente < 3 ? 0 : Math.Atan2(a, b) * 180 / Math.PI;     // face vers (−a, −b) ; depuis le sud, + vers l'ouest
             int id = pans.Count;
             foreach (var k in region) classes[k] = id;
             pans.Add(new Pan(id, a, b, c, Math.Round(pente, 1), Math.Round(azimut, 1), Math.Round(region.Count * pas * pas / Math.Cos(pente * Math.PI / 180), 1),
                              pente < 3 ? "terrasse" : AdresseSolaire.orientationProche(azimut)));
+        }
+        // Fusion des pans voisins presque identiques (normales à moins de 12°, plans à moins de 0,35 m l'un de l'autre au joint)
+        for (bool fusion = true; fusion;)
+        {
+            fusion = false;
+            var voisinsPan = new HashSet<(int, int)>();
+            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++)
+            {
+                int c = classes[i * n + j]; if (c < 0) continue;
+                if (j + 1 < n) { int d = classes[i * n + j + 1]; if (d >= 0 && d != c) voisinsPan.Add((Math.Min(c, d), Math.Max(c, d))); }
+                if (i + 1 < n) { int d = classes[(i + 1) * n + j]; if (d >= 0 && d != c) voisinsPan.Add((Math.Min(c, d), Math.Max(c, d))); }
+            }
+            foreach (var (p1, p2) in voisinsPan.OrderBy(x => x.Item1))
+            {
+                var A = pans[p1]; var B = pans[p2];
+                double na = Math.Sqrt(A.a * A.a + A.b * A.b + 1), nb = Math.Sqrt(B.a * B.a + B.b * B.b + 1);
+                double cos = (A.a * B.a + A.b * B.b + 1) / (na * nb);
+                if (cos < Math.Cos(12 * Math.PI / 180)) continue;
+                // Écart des plans le long du joint
+                double ecart = 0; int m = 0;
+                for (int i = 0; i < n && m < 400; i++) for (int j = 0; j + 1 < n; j++)
+                {
+                    int c = classes[i * n + j], d = classes[i * n + j + 1];
+                    if (!((c == p1 && d == p2) || (c == p2 && d == p1))) continue;
+                    var (x, y) = Centre(i, j); ecart += Math.Abs(A.a * x + A.b * y + A.c - (B.a * x + B.b * y + B.c)); m++;
+                }
+                if (m > 0 && ecart / m > 0.35) continue;
+                var region = new List<int>();
+                for (int k = 0; k < n * n; k++) if (classes[k] == p1 || classes[k] == p2) { classes[k] = p1; region.Add(k); }
+                var (a, b, c2) = Ajuster(region, brut, Centre, n);
+                double pente = Math.Atan(Math.Sqrt(a * a + b * b)) * 180 / Math.PI, azimut = pente < 3 ? 0 : Math.Atan2(a, b) * 180 / Math.PI;
+                pans[p1] = new Pan(p1, a, b, c2, Math.Round(pente, 1), Math.Round(azimut, 1), Math.Round(region.Count * pas * pas / Math.Cos(pente * Math.PI / 180), 1),
+                                   pente < 3 ? "terrasse" : AdresseSolaire.orientationProche(azimut));
+                pans[p2] = pans[p2] with { surface = 0 };
+                fusion = true; break;
+            }
+        }
+        // Renumérotation : pans vides retirés
+        {
+            var garder = pans.Where(p => p.surface > 0).ToList(); var nouveau = new Dictionary<int, int>();
+            for (int q = 0; q < garder.Count; q++) { nouveau[garder[q].id] = q; garder[q] = garder[q] with { id = q }; }
+            for (int k = 0; k < n * n; k++) if (classes[k] >= 0) classes[k] = nouveau.TryGetValue(classes[k], out var nv) ? nv : -4;
+            pans = garder;
         }
         // Le reste du toit : obstacles (plus haut que le pan voisin) ou petits morceaux rattachés au pan voisin
         for (int k = 0; k < n * n; k++)
@@ -140,7 +197,7 @@ public static class ToitLidar
                 }
             if (voisin < 0) { classes[k] = -3; continue; }
             var p = pans[voisin]; var (x, y) = Centre(i, j);
-            classes[k] = h[k] - (p.a * x + p.b * y + p.c) > 0.3 ? -3 : voisin;
+            classes[k] = brut[k] - (p.a * x + p.b * y + p.c) > 0.3 ? -3 : voisin;
         }
         // Hauteurs lissées : chaque cellule d'un pan prend la hauteur de son plan (toit net, sans le bruit du LiDAR)
         var lisse = (float[])h.Clone();
@@ -208,7 +265,7 @@ public static class ToitLidar
             if (groupe.Count * pas * pas > 6 || bordPan < 2 * bordAutre) continue;
             var pts = groupe.Select(k => Centre(k / n, k % n)).ToList();
             double x0 = pts.Min(q => q.x) - pas / 2, x1 = pts.Max(q => q.x) + pas / 2, y0 = pts.Min(q => q.y) - pas / 2, y1 = pts.Max(q => q.y) + pas / 2;
-            double haut = groupe.Max(k => (double)h[k]);
+            double haut = groupe.Max(k => (double)brut[k]);
             // Base : le plan du pan voisin le plus bas
             double bas = haut;
             foreach (var k in groupe) { int i = k / n, j = k % n; foreach (var (di, dj) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < n && jj < n && classes[ii * n + jj] >= 0) bas = Math.Min(bas, lisse[ii * n + jj]); } }
@@ -245,7 +302,7 @@ public static class ToitLidar
             bool estBati = classesIgn != null && classesIgn.Length == n * n ? !veg0 && (groupe.Count(Bati) * 3 >= groupe.Count || rug < 0.9) : rug < 0.9;
             if (aire >= 6 && estBati && med >= 2.2)
             {
-                var c = Contour((i, j) => i >= 0 && j >= 0 && i < n && j < n && membres.Contains(i * n + j), n, pas, demi);
+                var c = Contour((i, j) => i >= 0 && j >= 0 && i < n && j < n && membres.Contains(i * n + j), n, pas, demi, 1.0);   // voisins : contour simplifié à 1 m
                 if (c.Count >= 3) voisins.Add((c, Math.Round(Math.Min(q3, med + 1), 1)));
             }
             else if (!estBati || classesIgn == null)
@@ -260,9 +317,9 @@ public static class ToitLidar
                         int ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= n || jj >= n || (di == 0 && dj == 0)) continue;
                         int kk = ii * n + jj; if (membres.Contains(kk) && h[kk] > h[k]) { sommet = false; break; }
                     }
-                    if (!sommet || h[k] < 2) continue;
+                    if (!sommet || h[k] < 3) continue;
                     var (x, y) = Centre(i, j);
-                    if (arbres.Any(a => Math.Pow(a.Item1 - x, 2) + Math.Pow(a.Item2 - y, 2) < 4)) continue;
+                    if (arbres.Any(a => Math.Pow(a.Item1 - x, 2) + Math.Pow(a.Item2 - y, 2) < 12.25)) continue;   // une couronne tous les 3,5 m au plus
                     arbres.Add((Math.Round(x, 2), Math.Round(y, 2), Math.Round(Math.Clamp(h[k] * 0.3, 1.2, 4.5), 2), Math.Round(h[k], 1)));
                 }
             }
@@ -274,7 +331,7 @@ public static class ToitLidar
     static List<(double x, double y)> Contour(int[] classes, int n, double pas, double demi, int id) =>
         Contour((i, j) => i >= 0 && j >= 0 && i < n && j < n && classes[i * n + j] == id, n, pas, demi);
 
-    static List<(double x, double y)> Contour(Func<int, int, bool> dansMasque, int n, double pas, double demi)
+    static List<(double x, double y)> Contour(Func<int, int, bool> dansMasque, int n, double pas, double demi, double tolerance = 0)
     {
         // Arêtes orientées (sens trigonométrique autour de la région) entre une cellule de la classe et une voisine qui n'en est pas
         var suivant = new Dictionary<(int, int), List<(int, int)>>();
@@ -303,7 +360,7 @@ public static class ToitLidar
             if (boucle.Count > meilleure.Count) meilleure = boucle;
         }
         var pts = meilleure.Select(v => (x: -demi + v.Item2 * pas, y: demi - v.Item1 * pas)).ToList();
-        return Simplifier(pts, Math.Max(0.3, pas * 0.8));
+        return Simplifier(pts, Math.Max(tolerance, Math.Max(0.3, pas * 0.8)));
     }
 
     /// Douglas-Peucker sur une boucle fermée.

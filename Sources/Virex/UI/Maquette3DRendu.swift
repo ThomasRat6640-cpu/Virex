@@ -1,5 +1,6 @@
 import SwiftUI
 import SceneKit
+import Metal
 import AppKit
 
 // Rendu de la maquette 3D avec SceneKit (moteur 3D de macOS) : vraie profondeur, lumière du soleil avec ombres portées
@@ -159,6 +160,19 @@ struct Maquette3DRendu: NSViewRepresentable {
         c.soleil = SoleilRendu(hauteur: -99)
         poserSoleil(c)
         return scene
+    }
+
+    /// Image de la maquette rendue hors écran (essai en ligne de commande).
+    func image(_ taille: CGSize) -> NSImage? {
+        let c = Coord()
+        let scene = construire(c)
+        guard let nc = c.camera else { return nil }
+        let a = vue.lacet * .pi / 180, b = vue.tangage * .pi / 180, d = rayon * 3.4 + 8
+        nc.position = versSCN(SIMD3(sin(a) * cos(b) * d, -cos(a) * cos(b) * d, centreZ + sin(b) * d))
+        nc.look(at: c.centre, up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+        let r = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
+        r.scene = scene; r.pointOfView = nc
+        return r.snapshot(atTime: 0, with: taille, antialiasingMode: .multisampling4X)
     }
 
     private func placerCamera(_ v: SCNView, _ c: Coord, lacet: Double, tangage: Double, anime: Bool = false) {
@@ -391,7 +405,7 @@ enum Textures {
             img.draw(in: r)
             c.setBlendMode(.destinationIn)
             let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [CGColor(gray: 0, alpha: 1), CGColor(gray: 0, alpha: 1), CGColor(gray: 0, alpha: 0)] as CFArray, locations: [0, 0.62, 1])!
-            c.drawRadialGradient(g, startCenter: CGPoint(x: n / 2, y: n / 2), startRadius: 0, endCenter: CGPoint(x: n / 2, y: n / 2), endRadius: n / 2, options: [])
+            c.drawRadialGradient(g, startCenter: CGPoint(x: n / 2, y: n / 2), startRadius: 0, endCenter: CGPoint(x: n / 2, y: n / 2), endRadius: n / 2, options: [.drawsAfterEndLocation])
             return true
         }
     }

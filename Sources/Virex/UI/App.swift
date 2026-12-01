@@ -13,6 +13,7 @@ struct VirexApp: App {
         Assistant.runIfRequested()
         SelfTest.runIfRequested()
         Snapshot.runIfRequested()
+        MaquetteEssai.runIfRequested()
         NSApplication.shared.setActivationPolicy(.regular)
         // Le moteur de l'IA (lancé par le cœur) s'arrête avec l'app.
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in MoteurIA.arreter() }
