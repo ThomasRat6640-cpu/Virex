@@ -46,6 +46,15 @@ Pas d'app Android pour l'instant. Si elle arrive, elle se branche sur le même `
   `MoteurIA.appeler` sur Mac, qui ne bloque pas les calculateurs).
 - API JSON (Mac) : `ia.etat`, `ia.discuter`, `ia.assistant`, `ia.composer`, `ia.lirePlan`, `ia.reformuler`, `ia.decouper`, `ia.arreter`.
 
+## Climat : DJU et température de base
+- Tout est dans `core/Climat/` : fournisseur (`IFournisseurClimat`, prototype Open-Meteo `models=era5_land`), série et cache
+  (un fichier par projet, heures et Tmin / Tmax), calcul (`Dju.cs`), température de base (`TemperatureBase.cs`),
+  API `climat.preparer`, `climat.telecharger`, `climat.calculer`. Les textes affichés viennent du cœur.
+- Lieu : l'adresse du module solaire, sans autre saisie ; altitude trouvée automatiquement.
+- Valeurs normatives : `core/donnees/temperatures-base-normatives.json` (France, reprise de sources secondaires, à vérifier).
+- Besoin annuel (DJU) et puissance (température de base) restent séparés. Attribution Copernicus obligatoire à l'écran.
+- Validation et limites : `collab/thomas/RAPPORT-CLIMAT.md`. Essai Mac : `Virex --snapshot <dossier> --climat <cache.json>`.
+
 ## Hydraulique : règles et vérificateur
 - Tout est dans `core/Hydro/`. L'IA range une fiche, les briques dessinent, le vérificateur contrôle.
 - Une règle = une ligne dans `Regles.cs` : id, domaine, contexte, énoncé, nature (dessin, contrôle, lecture), gravité (bloquant,

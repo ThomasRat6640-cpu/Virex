@@ -48,10 +48,12 @@ struct Project: Codable, Identifiable, Equatable {
     var contactEmail: String = ""
     /// Bien concerné (maison, appartement…) pour un particulier.
     var property: String = ""
+    /// Maison du projet : l'adresse choisie dans le module solaire (climat : DJU, température de base).
+    var lieu: LieuMaison? = nil
 
     init(name: String) { self.name = name }
 
-    enum CodingKeys: String, CodingKey { case id, name, client, site, calcs, created, kind, clientCompany, contactName, contactRole, contactPhone, contactEmail, property }
+    enum CodingKeys: String, CodingKey { case id, name, client, site, calcs, created, kind, clientCompany, contactName, contactRole, contactPhone, contactEmail, property, lieu }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id); name = try c.decode(String.self, forKey: .name)
@@ -66,6 +68,7 @@ struct Project: Codable, Identifiable, Equatable {
         contactPhone = try c.decodeIfPresent(String.self, forKey: .contactPhone) ?? ""
         contactEmail = try c.decodeIfPresent(String.self, forKey: .contactEmail) ?? ""
         property = try c.decodeIfPresent(String.self, forKey: .property) ?? ""
+        lieu = try? c.decodeIfPresent(LieuMaison.self, forKey: .lieu)
     }
 
     /// Libellé client pour la note de calcul.
@@ -102,6 +105,8 @@ final class Store: ObservableObject {
     @Published var recents: [String] = [] { didSet { save() } }
     @Published var profile = Profile() { didSet { save() } }
     @Published var schemas: [Schema] = [] { didSet { save() } }
+    /// Dernière adresse choisie dans le module solaire.
+    @Published var lieuMaison: LieuMaison? { didSet { save() } }
 
     /// Société imprimée en tête des notes : l'entreprise si renseignée, sinon la personne.
     var header: Company {
@@ -126,7 +131,9 @@ final class Store: ObservableObject {
         var recents: [String]?
         var profile: Profile?
         var schemas: [Schema]?
-        init(company: Company, projects: [Project], favorites: [String]?, recents: [String]?, profile: Profile?, schemas: [Schema]?) {
+        var lieuMaison: LieuMaison?
+        init(company: Company, projects: [Project], favorites: [String]?, recents: [String]?, profile: Profile?, schemas: [Schema]?, lieuMaison: LieuMaison?) {
+            self.lieuMaison = lieuMaison
             self.company = company; self.projects = projects; self.favorites = favorites; self.recents = recents; self.profile = profile; self.schemas = schemas
         }
         /// Lecture tolérante : une partie illisible (ancien format) ne fait jamais perdre les autres.
@@ -138,6 +145,7 @@ final class Store: ObservableObject {
             recents = try? c.decodeIfPresent([String].self, forKey: .recents)
             profile = try? c.decodeIfPresent(Profile.self, forKey: .profile)
             schemas = try? c.decodeIfPresent([Schema].self, forKey: .schemas)
+            lieuMaison = try? c.decodeIfPresent(LieuMaison.self, forKey: .lieuMaison)
         }
     }
     private var loading = false
@@ -160,6 +168,7 @@ final class Store: ObservableObject {
             recents = s.recents ?? []
             profile = s.profile ?? Profile()
             schemas = s.schemas ?? []
+            lieuMaison = s.lieuMaison
         }
         loading = false
     }
@@ -168,7 +177,7 @@ final class Store: ObservableObject {
         guard !loading, persistent else { return }
         let enc = JSONEncoder()
         enc.outputFormatting = .prettyPrinted
-        if let d = try? enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile, schemas: schemas)) {
+        if let d = try? enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile, schemas: schemas, lieuMaison: lieuMaison)) {
             try? d.write(to: url, options: .atomic)
         }
     }

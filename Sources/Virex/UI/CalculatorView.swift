@@ -116,6 +116,13 @@ struct CalculatorView: View {
         .onChange(of: values["dep"]) { _, nv in
             if let a = adresse, !a.departement.isEmpty, case .text(let d) = nv ?? .text(""), d != a.departement { adresse = nil }
         }
+        // L'adresse choisie sous la carte est la maison : le climat la reprend sans nouvelle saisie.
+        .onChange(of: adresse) {
+            guard let a = adresse, !estOmbriere else { return }
+            let lieu = LieuMaison(libelle: a.libelle, lon: a.lon, lat: a.lat, pays: a.pays, departement: a.departement)
+            store.lieuMaison = lieu
+            if let i = store.projects.firstIndex(where: { $0.id == projectID }) { store.projects[i].lieu = lieu }
+        }
         .navigationTitle(calculator.title)
         .navigationSubtitle(calculator.category.name)
         .toolbar {
@@ -184,6 +191,9 @@ struct CalculatorView: View {
                           values: values, indice: indice, comment: comment)
         savedID = s.id
         store.save(calc: s, in: pid)
+        if let a = adresse, !estOmbriere, let i = store.projects.firstIndex(where: { $0.id == pid }) {
+            store.projects[i].lieu = LieuMaison(libelle: a.libelle, lon: a.lon, lat: a.lat, pays: a.pays, departement: a.departement)
+        }
     }
 }
 

@@ -15,3 +15,4 @@
 | Enzo | App Windows : éditeur de schéma P&ID (déplacer, ajouter, relier, supprimer, annuler) ; infobulle Ctrl+F retirée | enzo/editeur-pid (bâtie sur enzo/windows-froid, PR 50) | PR à relire après la 50 |
 | Ethan | Mettre son poste à jour vers Virex (section « Mettre son poste à jour » de CLAUDE.md) | — | fait (20/11) |
 | Ethan | Schémas électriques sur l'app Mac (aujourd'hui seulement sous Windows) | à créer | à discuter |
+| Thomas | Climat : DJU Europe et température de base (cœur et Mac), à la suite de claude/virex-update-mac-e45736 ; écran Windows à faire | claude/virex-dju-module-99063d | fait, non commité |

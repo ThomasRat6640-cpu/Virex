@@ -17,5 +17,6 @@
     <None Include="fiches/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="galerie/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="fiches-froid/*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="climat/*.bin.gz" LinkBase="climat" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

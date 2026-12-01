@@ -133,6 +133,7 @@ struct ProjectView: View {
     let project: Project
     var openCalc: (String) -> Void
     var openSaved: (SavedCalc) -> Void
+    var openClimat: () -> Void = {}
     @State private var editing = false
     @State private var comparaison: (SavedCalc, SavedCalc)?
 
@@ -150,6 +151,7 @@ struct ProjectView: View {
                         Button { enregistrer(ProjetOutils.notePDF(project, company: store.header), "Note de projet - \(project.name).pdf", .pdf) } label: { Label("Note de projet PDF…", systemImage: "doc.richtext") }
                         Button { enregistrer(ProjetOutils.tableur(project), "\(project.name).csv", .commaSeparatedText) } label: { Label("Exporter pour tableur…", systemImage: "tablecells") }
                     }
+                    Button(action: openClimat) { Label("Climat (DJU)", systemImage: "thermometer.snowflake") }
                     Button { editing = true } label: { Label("Modifier", systemImage: "pencil") }
                 }
                 clientCard

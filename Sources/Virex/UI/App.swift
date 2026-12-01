@@ -43,6 +43,8 @@ enum SidebarItem: Hashable {
     case schemas
     case schema(UUID)
     case electriques
+    /// Climat du lieu (DJU, température de base) ; nil = hors projet.
+    case climat(UUID?)
 }
 
 struct CalcRoute: Hashable {
@@ -113,6 +115,7 @@ struct RootView: View {
             }
             Label("Schémas P&ID", systemImage: "point.3.connected.trianglepath.dotted").badge(store.schemas.count).tag(SidebarItem.schemas)
             Label("Schémas électriques", systemImage: "bolt.horizontal.circle").tag(SidebarItem.electriques)
+            Label("Climat du lieu (DJU)", systemImage: "thermometer.snowflake").tag(SidebarItem.climat(nil))
             Section(isExpanded: $projectsOpen) {
                 if store.projects.isEmpty {
                     Text("Aucun projet").font(.callout).foregroundStyle(.tertiary)
@@ -177,12 +180,14 @@ struct RootView: View {
             if let p = store.project(pid) {
                 ProjectView(project: p, openCalc: { perform(.open($0)) }, openSaved: { s in
                     path.append(CalcRoute(calcID: s.calculatorID, savedID: s.id, projectID: pid))
-                })
+                }, openClimat: { sidebar = .climat(pid) })
             }
         case .schemas:
             SchemasHome { sidebar = .schema($0) }
         case .schema(let id):
             SchemaEditorView(schemaID: id).id(id)
+        case .climat(let pid):
+            ClimatView(projectID: pid).id(pid)
         case .electriques:
             ElecHome()
         case .profile:
