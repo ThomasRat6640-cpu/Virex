@@ -26,6 +26,53 @@ struct CalculatorView: View {
     private var estOmbriere: Bool { calculator.id == "ab.ombriere-pv" }
     /// Solaire thermique (chauffe-eau solaire, simulation) : plan 3D du lieu et maquette avec les capteurs.
     private var estThermique: Bool { calculator.id == "sol.cesi" || calculator.id == "sol.simulation" }
+
+    /// Page du photovoltaïque, de l'ombrière et du solaire thermique, disposée comme sous Windows (travail d'Ethan) :
+    /// en haut, la carte (3/5 de la largeur) et la maquette 3D avec le prix (2/5) ; en dessous, la saisie (2/5) et les résultats (3/5).
+    /// Toute la page défile.
+    @ViewBuilder private func pageSolaire(_ inp: Inputs, _ result: CalcResult) -> some View {
+        GeometryReader { geo in
+            let w = max(900, geo.size.width) - 56, ecart = 20.0
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack(alignment: .top, spacing: ecart) {
+                        Group {
+                            if estThermique {
+                                CarteSolaireView(values: $values, adresse: $adresse, thermique: true)
+                            } else {
+                                CarteSolaireView(values: $values, parking: estOmbriere ? $lieuParking : nil, adresse: $adresse,
+                                                 ombriere: estOmbriere ? (Int(values["places"]?.number ?? 20), Int(values["rangees"]?.number ?? 1), values["lc"]?.number ?? 5) : nil)
+                            }
+                        }
+                        .frame(width: (w - ecart) * 0.6)
+                        VStack(alignment: .leading, spacing: 14) {
+                            if estThermique {
+                                Installation3DView(p: parametres3D(result), appliquerPan: { pente, azimut, _ in
+                                    values["pente"] = .number((pente / 5).rounded() * 5); values["azimut"] = .number(min(90, (abs(azimut) / 5).rounded() * 5))
+                                })
+                            } else {
+                                Installation3DView(p: parametres3D(result), orientationDuToit: { o in values["orient"] = .text(o) }, appliquerPan: estOmbriere ? nil : { pente, _, o in
+                                    values["tilt"] = .number((pente / 5).rounded() * 5); values["orient"] = .text(o)
+                                }, limiter: estOmbriere ? nil : { n in
+                                    // Toit plein : puissance visée ramenée à ce qui tient (arrondie vers le bas au centième de kWc)
+                                    values["pvise"] = .number((Double(n) * (values["pu"]?.number ?? 425) / 10).rounded(.down) / 100)
+                                })
+                                TarifsPVCard(result: result, puissance: values["pu"]?.number ?? 0)
+                            }
+                        }
+                        .frame(width: (w - ecart) * 0.4)
+                    }
+                    HStack(alignment: .top, spacing: ecart) {
+                        InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
+                            .frame(width: (w - ecart) * 0.4)
+                        ResultColumn(calculator: calculator, result: result)
+                            .frame(width: (w - ecart) * 0.6, alignment: .leading)
+                    }
+                }
+                .padding(.horizontal, 28).padding(.vertical, 20)
+            }
+        }
+    }
     @State private var lieuParking: CGPoint?
     @State private var adresse: AdresseChoisie?
 
@@ -72,44 +119,23 @@ struct CalculatorView: View {
     var body: some View {
         let inp = inputs
         let result = calculator.compute(inp)
-        HStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    // Photovoltaïque : la carte de l'ensoleillement choisit le département ou le pays (travail d'Ethan)
-                    if estThermique {
-                        VStack(alignment: .leading, spacing: 14) {
-                            CarteSolaireView(values: $values, adresse: $adresse, thermique: true)
-                            Installation3DView(p: parametres3D(result), appliquerPan: { pente, azimut, _ in
-                                values["pente"] = .number((pente / 5).rounded() * 5); values["azimut"] = .number(min(90, (abs(azimut) / 5).rounded() * 5))
-                            })
-                        }
-                        .padding(.leading, 20).padding(.trailing, 14).padding(.top, 20)
+        Group {
+            if estPV || estThermique {
+                pageSolaire(inp, result)
+            } else {
+                HStack(spacing: 0) {
+                    ScrollView {
+                        InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
+                            .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 20)
                     }
-                    if estPV {
-                        VStack(alignment: .leading, spacing: 14) {
-                            CarteSolaireView(values: $values, parking: estOmbriere ? $lieuParking : nil, adresse: $adresse, ombriere: estOmbriere ? (Int(values["places"]?.number ?? 20), Int(values["rangees"]?.number ?? 1), values["lc"]?.number ?? 5) : nil)
-                            Installation3DView(p: parametres3D(result), orientationDuToit: { o in values["orient"] = .text(o) }, appliquerPan: estOmbriere ? nil : { pente, _, o in
-                                values["tilt"] = .number((pente / 5).rounded() * 5); values["orient"] = .text(o)
-                            }, limiter: estOmbriere ? nil : { n in
-                                // Toit plein : puissance visée ramenée à ce qui tient (arrondie vers le bas au centième de kWc)
-                                values["pvise"] = .number((Double(n) * (values["pu"]?.number ?? 425) / 10).rounded(.down) / 100)
-                            })
-                        }
-                        .padding(.leading, 20).padding(.trailing, 14).padding(.top, 20)
+                    .frame(width: 430)
+                    ScrollView {
+                        ResultColumn(calculator: calculator, result: result)
+                            .padding(.leading, 10).padding(.trailing, 24).padding(.vertical, 20)
+                            .frame(maxWidth: 900, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
-                        .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 20)
                 }
-            }
-            .frame(width: estPV || estThermique ? 520 : 430)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if estPV { TarifsPVCard(result: result, puissance: values["pu"]?.number ?? 0) }
-                    ResultColumn(calculator: calculator, result: result)
-                }
-                    .padding(.leading, 10).padding(.trailing, 24).padding(.vertical, 20)
-                    .frame(maxWidth: 900, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .background(Theme.page)

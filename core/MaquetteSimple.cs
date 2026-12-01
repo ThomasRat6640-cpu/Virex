@@ -25,7 +25,8 @@ public static class MaquetteSimple
     /// `lidar` : relief analysé (même repère) ; `ia` : lecture de la photo par l'IA (obstacles déjà en mètres autour du centre de la photo = du bâtiment) ;
     /// `largeur`, `hauteur` : module (m) ; `nombre` : modules demandés ; `penteModules`, `azimutModules` : pose sur toit plat (calcul).
     public static Modele construire(List<(double x, double y)> emprise, double egoutBd, double faitageBd, ToitLidar.Lecture? lidar, LectureToit.Lecture? ia,
-                                    double largeur, double hauteur, int nombre, double penteModules = 30, double azimutModules = 0)
+                                    double largeur, double hauteur, int nombre, double penteModules = 30, double azimutModules = 0,
+                                    List<List<(double x, double y)>>? mitoyens = null)
     {
         var faces = new List<Face>(); var pans = new List<Pan>();
         // 1. Axe des murs (moyenne des directions modulo 90°, pondérée par la longueur)
@@ -57,6 +58,33 @@ public static class MaquetteSimple
             for (int r = r0; r <= r1; r++) for (int c = c0; c <= c1; c++) plein[r, c] = false;
         }
         if (rects.Count == 0) rects.Add((umin, vmin, umax, vmax));
+
+        // Mitoyenneté : murs partagés avec un voisin (côtés parallèles à moins de 10°, à moins de 0,8 m, sur 2 m au moins).
+        // Dans une rangée, le faîtage court le long de la rangée, donc perpendiculaire aux murs partagés.
+        bool? faitageMitoyen = null;
+        if (mitoyens != null && mitoyens.Count > 0)
+        {
+            double selonU = 0, selonV = 0;
+            for (int i = 0, j = local.Count - 1; i < local.Count; j = i++)
+            {
+                var a = local[j]; var b = local[i];
+                double ex = b.u - a.u, ey = b.v - a.v, l = Math.Sqrt(ex * ex + ey * ey); if (l < 2) continue;
+                bool parU = Math.Abs(ey) < Math.Abs(ex) * Math.Tan(10 * Math.PI / 180), parV = Math.Abs(ex) < Math.Abs(ey) * Math.Tan(10 * Math.PI / 180);
+                if (!parU && !parV) continue;
+                // Part du côté longée par un voisin : points du côté tous les 0,5 m, à moins de 0,8 m d'un contour voisin
+                int n = (int)(l / 0.5), proches = 0;
+                for (int k = 0; k <= n; k++)
+                {
+                    double tt = (double)k / Math.Max(1, n);
+                    var q = (x: (a.u + ex * tt) * ct - (a.v + ey * tt) * st, y: (a.u + ex * tt) * st + (a.v + ey * tt) * ct);
+                    if (mitoyens.Any(m => m.Count >= 3 && DistanceContour(m, q.x, q.y) < 0.8)) proches++;
+                }
+                double partage = l * proches / (n + 1.0);
+                if (partage < 2) continue;
+                if (parU) selonU += partage; else selonV += partage;
+            }
+            if (selonU > 0 || selonV > 0) faitageMitoyen = selonV >= selonU;   // murs partagés parallèles à v → faîtage selon u
+        }
 
         // 3. Forme du toit, pente, sens, hauteurs
         string forme = "deux pans"; double pente = 30; int quadrantFace = 3; bool faitageSelonU = true; string source = "";
@@ -121,7 +149,7 @@ public static class MaquetteSimple
                 double rel = ((fa * Math.PI / 180 - th) % Math.PI + Math.PI) % Math.PI;   // angle du faîtage dans le repère des murs
                 faitageSelonU = rel < Math.PI / 4 || rel > 3 * Math.PI / 4;
             }
-            else faitageSelonU = rects[0].u1 - rects[0].u0 >= rects[0].v1 - rects[0].v0;
+            else faitageSelonU = faitageMitoyen ?? rects[0].u1 - rects[0].u0 >= rects[0].v1 - rects[0].v0;
             if (faitageMesure > egout + 0.5)
             {
                 double w = faitageSelonU ? rects[0].v1 - rects[0].v0 : rects[0].u1 - rects[0].u0;
@@ -131,7 +159,7 @@ public static class MaquetteSimple
         else
         {
             source = "hauteurs de la BD TOPO";
-            faitageSelonU = rects[0].u1 - rects[0].u0 >= rects[0].v1 - rects[0].v0;
+            faitageSelonU = faitageMitoyen ?? rects[0].u1 - rects[0].u0 >= rects[0].v1 - rects[0].v0;
             if (faitageMesure <= egout + 0.7) { forme = "plat"; pente = 0; }
             else
             {
@@ -276,6 +304,18 @@ public static class MaquetteSimple
         resume += $" (d'après : {source}).";
         return new Modele(faces, pans, obstacles, poses.Take(Math.Max(0, nombre)).ToList(), poses.Count, forme, Math.Round(pente, 1), Math.Round(egout, 1), Math.Round(faitageMax, 1),
                           Math.Round(((th * 180 / Math.PI) + (faitageSelonU ? 0 : 90) + 360) % 180, 1), resume, rects.Select(r => (r.u0, r.v0, r.u1, r.v1)).ToList(), Math.Round(th * 180 / Math.PI, 2));
+    }
+
+    static double DistanceContour(List<(double x, double y)> c, double x, double y)
+    {
+        double d = double.MaxValue;
+        for (int i = 0, j = c.Count - 1; i < c.Count; j = i++)
+        {
+            double ex = c[i].x - c[j].x, ey = c[i].y - c[j].y, l2 = ex * ex + ey * ey;
+            double k = l2 > 0 ? Math.Clamp(((x - c[j].x) * ex + (y - c[j].y) * ey) / l2, 0, 1) : 0;
+            d = Math.Min(d, Math.Sqrt(Math.Pow(c[j].x + k * ex - x, 2) + Math.Pow(c[j].y + k * ey - y, 2)));
+        }
+        return d;
     }
 
     /// Plus grand rectangle plein d'une grille (méthode des histogrammes) : lignes r0..r1, colonnes c0..c1, nombre de cellules.

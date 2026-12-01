@@ -141,7 +141,7 @@ public static class ElecApi
                 ["emprise"] = new JsonArray(b.emprise.Select(p => (JsonNode)new JsonArray(p.x, p.y)).ToArray()), ["hauteur"] = b.hauteur, ["etages"] = b.etages,
                 ["usage"] = b.usage, ["dedans"] = b.dedans, ["surface"] = b.surface, ["deuxPans"] = AdresseSolaire.toitDeuxPans(b), ["faitage"] = b.faitage,
                 ["toit"] = toit(f0), ["toitTourne"] = toit((f0 + 90) % 180),
-                ["voisins"] = new JsonArray(voisins.Select(x => (JsonNode)new JsonObject { ["hauteur"] = x.hauteur,
+                ["voisins"] = new JsonArray(voisins.Select(x => (JsonNode)new JsonObject { ["hauteur"] = x.hauteur, ["faitage"] = x.faitage,
                     ["emprise"] = new JsonArray(x.emprise.Select(p => (JsonNode)new JsonArray(Math.Round(p.x, 2), Math.Round(p.y, 2))).ToArray()) }).ToArray()),
             };
         };
@@ -197,8 +197,24 @@ public static class ElecApi
                 var obs = (o["obstacles"] as JsonArray ?? []).OfType<JsonObject>().Select(x => new LectureToit.Obstacle(S(x["type"]), D(x["x"]) ?? 0, D(x["y"]) ?? 0, D(x["rayon"]) ?? 0.6)).ToList();
                 ia = new LectureToit.Lecture(S(o["forme"]), D(o["faitage"]), D(o["azimut"]), S(o["orientation"]), obs, [], S(o["confiance"]), "");
             }
-            var m = MaquetteSimple.construire(emprise, N("egout", 0), N("faitage", 0), lidar, ia, largeur, hauteur, nombre, N("penteModules", 30), N("azimutModules", 0));
-            return MaquetteSimple.json(m);
+            // Voisins (BD TOPO) : chacun reconstruit simplement avec ses hauteurs ; mitoyens entre eux et avec le bâtiment
+            var voisins = (q["voisins"] as JsonArray ?? []).OfType<JsonObject>().Select(v => (
+                emprise: (v["emprise"] as JsonArray ?? []).OfType<JsonArray>().Where(p => p.Count == 2).Select(p => (p[0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList(),
+                egout: v["hauteur"] is JsonValue h && h.TryGetValue<double>(out var hh) ? hh : 6, faitage: v["faitage"] is JsonValue f && f.TryGetValue<double>(out var ff) ? ff : 0))
+                .Where(v => v.emprise.Count >= 3).ToList();
+            var m = MaquetteSimple.construire(emprise, N("egout", 0), N("faitage", 0), lidar, ia, largeur, hauteur, nombre, N("penteModules", 30), N("azimutModules", 0),
+                                              voisins.Select(v => v.emprise).ToList());
+            var res = MaquetteSimple.json(m);
+            var facesVoisins = new JsonArray();
+            for (int k = 0; k < voisins.Count; k++)
+            {
+                var autres = voisins.Where((_, i) => i != k).Select(v => v.emprise).Append(emprise).ToList();
+                var mv = MaquetteSimple.construire(voisins[k].emprise, voisins[k].egout, voisins[k].faitage, null, null, largeur, hauteur, 0, mitoyens: autres);
+                foreach (var f in mv.faces)
+                    facesVoisins.Add(new JsonObject { ["nature"] = f.nature, ["pts"] = new JsonArray(f.pts.Select(p => (JsonNode)new JsonArray(p.Select(x => (JsonNode)x).ToArray())).ToArray()) });
+            }
+            res["voisins"] = facesVoisins;
+            return res;
         };
         // Parking réel autour d'un point (OpenStreetMap) : { "lon", "lat" } → requête Overpass ; { "json", "lon", "lat" } → parking retenu
         Api.Extensions["parking.requete"] = q =>

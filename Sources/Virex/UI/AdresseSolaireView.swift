@@ -16,7 +16,7 @@ struct Batiment3D: Equatable {
     var usage = "", dedans = true, surface = 0.0, deuxPans = true
     var toit = Toit(), toitTourne = Toit()
     /// Bâtiments voisins (BD TOPO) : contour (m autour de l'adresse) et hauteur.
-    var voisins: [(emprise: [CGPoint], hauteur: Double)] = []
+    var voisins: [(emprise: [CGPoint], hauteur: Double, faitage: Double)] = []
     static func == (a: Batiment3D, b: Batiment3D) -> Bool { a.emprise == b.emprise && a.hauteur == b.hauteur && a.voisins.count == b.voisins.count }
 
     init?(_ r: [String: Any]) {
@@ -28,7 +28,7 @@ struct Batiment3D: Equatable {
         func t(_ o: Any?) -> Toit { let d = o as? [String: Any] ?? [:]; return Toit(faitage: d["faitage"] as? Double ?? 0, azimut: d["azimut"] as? Double ?? 0, orientation: d["orientation"] as? String ?? "s") }
         toit = t(r["toit"]); toitTourne = t(r["toitTourne"])
         voisins = (r["voisins"] as? [[String: Any]] ?? []).map { v in
-            ((v["emprise"] as? [[Double]] ?? []).compactMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil }, v["hauteur"] as? Double ?? 6)
+            ((v["emprise"] as? [[Double]] ?? []).compactMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil }, v["hauteur"] as? Double ?? 6, v["faitage"] as? Double ?? 0)
         }
         if emprise.count < 3 { return nil }
     }

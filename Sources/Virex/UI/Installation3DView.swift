@@ -47,6 +47,8 @@ final class Vue3DModele: ObservableObject {
     @Published var lidar: ReliefLidar?
     @Published var lidarCle = ""
     @Published var lidarEtat = ""
+    /// Dernier relevé laser terminé (réussi ou non) : la maquette attend ce relevé avant d'être construite.
+    @Published var lidarTermine = ""
     /// Maquette simple du bâtiment (cœur : « maquette.simple ») et sa clé ; parking réel (OpenStreetMap) ; photo lue par l'IA.
     @Published var modele: [String: Any]?
     @Published var modeleCle = ""
@@ -658,7 +660,7 @@ private func sceneDuBatimentLidar(_ b: Batiment3D, _ a: AdresseChoisie, _ r: Rel
 private func facesDeRendu(_ sc: Scene3D, module: String) -> [FaceRendu] {
     func cle(_ c: Coul) -> String { "\(Int(c.r))-\(Int(c.g))-\(Int(c.b))" }
     let matieres: [String: String] = ["176-92-70": "tuiles", "238-228-210": "mur", "170-170-165": "terrasse", "92-96-102": "enrobe",
-        "96-128-150": "vitre", "110-150-92": "arbre", "236-236-231": "maquette", "205-200-194": "obstacle", "170-205-230": "vitre", "58-78-98": "vitre", "170-175-182": "acier", "25-25-28": "pneu", "150-190-120": "herbe",
+        "96-128-150": "vitre", "110-150-92": "arbre", "236-236-231": "maquette", "214-211-206": "maquette", "205-200-194": "obstacle", "170-205-230": "vitre", "58-78-98": "vitre", "170-175-182": "acier", "25-25-28": "pneu", "150-190-120": "herbe",
         "178-34-34": "carrosserie", "30-64-140": "carrosserie", "228-228-232": "carrosserie", "35-35-40": "carrosserie", "125-135-145": "carrosserie",
         "20-95-70": "carrosserie", "200-150-40": "carrosserie"]
     return sc.faces.map { f -> [FaceRendu] in
@@ -696,6 +698,9 @@ func demanderModele(_ b: Batiment3D, centre c: CGPoint, lidar: ReliefLidar?, ia:
     var q: [String: Any] = ["op": "maquette.simple", "emprise": b.emprise.map { [Double($0.x - c.x), Double($0.y - c.y)] }, "egout": b.hauteur, "faitage": b.faitage,
                             "largeur": l, "hauteur": h, "nombre": p.panneaux, "penteModules": p.inclinaison, "azimutModules": azimutDe(p)]
     if let g = lidar?.grilles, !g.isEmpty { for (k, v) in g { q[k] = v } }
+    // Voisins BD TOPO : reconstruits simplement par le cœur (mitoyenneté comprise)
+    q["voisins"] = b.voisins.filter { vz in vz.emprise.contains { hypot($0.x - c.x, $0.y - c.y) < 60 } }
+        .map { vz in ["emprise": vz.emprise.map { [Double($0.x - c.x), Double($0.y - c.y)] }, "hauteur": vz.hauteur, "faitage": vz.faitage] as [String: Any] }
     if let ia {
         q["ia"] = ["forme": ia.forme, "faitage": ia.faitage as Any, "confiance": ia.confiance,
                    "obstacles": ia.obstacles.map { ["type": $0.type, "x": $0.x, "y": $0.y, "rayon": $0.rayon] }]
@@ -791,12 +796,11 @@ private func sceneBatimentSimple(_ b: Batiment3D, _ a: AdresseChoisie, _ mo: [St
     for m in mo["modules"] as? [[[Double]]] ?? [] where m.count == 4 {
         s.faces.append(Face(pts: m.map { v($0[0], $0[1], $0[2]) }, couleur: bleuPanneau, trait: Coul(200, 210, 225), epaisseur: 0.8, toiture: true))
     }
-    // Alentours : voisins BD TOPO (blocs) et arbres du LiDAR
-    let voisins = b.voisins.map { vz in (contour: vz.emprise.map { SIMD2(Double($0.x - c.x), Double($0.y - c.y)) }, haut: vz.hauteur) }
-        .filter { vz in vz.contour.allSatisfy { abs($0.x) < demi && abs($0.y) < demi } }
-    for vz in voisins where vz.contour.count >= 3 {
-        s.faces.append(Face(pts: vz.contour.map { v($0.x, $0.y, vz.haut) }, couleur: Coul(236, 236, 231), toiture: true))
-        for k in 0..<vz.contour.count { let a0 = vz.contour[k], b0 = vz.contour[(k + 1) % vz.contour.count]; s.faces.append(Face(pts: [v(a0.x, a0.y, 0), v(b0.x, b0.y, 0), v(b0.x, b0.y, vz.haut), v(a0.x, a0.y, vz.haut)], couleur: Coul(236, 236, 231))) }
+    // Alentours : voisins reconstruits par le cœur (murs blancs, toits gris clair : maquette d'architecte) et arbres du LiDAR
+    for f in mo["voisins"] as? [[String: Any]] ?? [] {
+        let q = pts(f["pts"]); if q.count < 3 { continue }
+        let nature = f["nature"] as? String ?? "mur"
+        s.faces.append(Face(pts: q, couleur: nature == "mur" ? Coul(236, 236, 231) : Coul(214, 211, 206), toiture: nature != "mur"))
     }
     if let r = lidar { s.faces += arbresLidar(r, exclure: { _, _ in false }) }
     s.capacite = (mo["capacite"] as? NSNumber)?.intValue ?? 0
@@ -805,6 +809,19 @@ private func sceneBatimentSimple(_ b: Batiment3D, _ a: AdresseChoisie, _ mo: [St
     s.centreZ = max(2, (mo["faitage"] as? Double ?? 6) / 2)
     s.recul = 34 * ray / 7.5
     s.forme = mo["forme"] as? String ?? ""
+    return s
+}
+
+/// Scène d'attente : la photo aérienne du lieu, centrée sur le bâtiment, sans volume.
+private func sceneAttente(_ b: Batiment3D, _ a: AdresseChoisie) -> Scene3D {
+    var s = Scene3D()
+    let (c, ray) = centreDuBatiment(b)
+    s.adressePos = v(-c.x, -c.y, 0); s.rayon = ray; s.centreZ = 3; s.recul = 34 * ray / 7.5
+    let demi = min(45, max(22, ray * 2.2))
+    let latc = a.lat + c.y / 110_574, lonc = a.lon + c.x / (111_320 * cos(a.lat * .pi / 180))
+    let u = CoreBridge.call(["op": "adresse.urlsBatiment", "lon": lonc, "lat": latc, "pays": a.pays, "demi": demi, "pixels": 1024]) ?? [:]
+    s.photo = u["photo"] as? String; s.photoDemi = demi
+    s.faces = [Face(pts: [v(-0.01, -0.01, -0.05), v(0.01, -0.01, -0.05), v(0.01, 0.01, -0.05)], couleur: Coul(225, 227, 222), ombree: false)] + carreauxPhoto(demi)
     return s
 }
 
@@ -834,7 +851,7 @@ func batimentsAutour(lon: Double, lat: Double, demi: Double) async -> [(contour:
     var a = AdresseChoisie(["libelle": "", "lon": lon, "lat": lat, "pays": "FR"]); a.pays = "FR"
     let (b, _, _) = await Reseau.batiment(a)
     guard let b else { return [] }
-    return ([(b.emprise, b.hauteur)] + b.voisins).map { v in (contour: v.0.map { SIMD2(Double($0.x), Double($0.y)) }, haut: v.1) }
+    return ([(b.emprise, b.hauteur)] + b.voisins.map { ($0.emprise, $0.hauteur) }).map { v in (contour: v.0.map { SIMD2(Double($0.x), Double($0.y)) }, haut: v.1) }
         .filter { v in v.contour.contains { abs($0.x) < demi && abs($0.y) < demi } }
 }
 
@@ -904,9 +921,10 @@ struct Installation3DView: View {
     /// Clé de la scène : tout ce qui change sa géométrie.
     private var cleScene: String { "\(p)|\(m.pans)|\(m.faitageTourne)|\(String(describing: m.lecture))|\(m.lidarCle)|\(m.lidar != nil)|\(m.modeleCle)|\(m.modele != nil)|\(m.parkingOSM != nil)" }
     /// Ce qui demande une nouvelle maquette simple : le lieu, les modules, le relief chargé, la lecture de l'IA.
-    private var cleModele: String { "\(cleLidar)|\(m.lidarCle == cleLidar && m.lidar != nil)|\(String(describing: m.lecture))|\(p.inclinaison)|\(p.orientation)|\(p.azimut ?? -999)" }
+    private var cleModele: String { "\(cleLidar)|\(m.lidarTermine == cleLidar)|\(m.lidarCle == cleLidar && m.lidar != nil)|\(String(describing: m.lecture))|\(p.inclinaison)|\(p.orientation)|\(p.azimut ?? -999)" }
     private func calculerModele() async {
         guard !p.parking, let b = batiment else { m.modele = nil; m.modeleCle = ""; return }
+        guard m.lidarTermine == cleLidar else { return }   // on attend le relevé laser : pas de toit deviné à l'écran
         let k = cleModele
         let (c, _) = centreBatiment(b)
         let r = await demanderModele(b, centre: c, lidar: m.lidarCle == cleLidar ? m.lidar : nil, ia: m.lecture, p: p)
@@ -938,6 +956,8 @@ struct Installation3DView: View {
         }
         if let b = batiment, let a = p.adresse {
             if let mo = m.modele, m.modeleCle == cleModele { return sceneBatimentSimple(b, a, mo, lidar: m.lidarCle == cleLidar ? m.lidar : nil) }
+            // En attendant le relevé laser et la maquette : la photo du lieu seule (aucun toit deviné)
+            return sceneAttente(b, a)
             return sceneBatiment(p, b, a, pans: m.pans, tourne: m.faitageTourne, lecture: m.lecture)
         }
         return sceneMaison(p, pans: m.pans)
@@ -972,7 +992,7 @@ struct Installation3DView: View {
         }
         let (r, erreur) = await ReliefLidar.charger(lon: lon, lat: lat, demi: demi, emprise: emprise, module: dimensions(p), nombre: p.parking ? 0 : p.panneaux)
         guard k == cleLidar else { return }
-        m.lidar = r; m.lidarCle = k
+        m.lidar = r; m.lidarCle = k; m.lidarTermine = k
         m.lidarEtat = r == nil ? erreur : ""
     }
 
@@ -1016,6 +1036,12 @@ struct Installation3DView: View {
                         .frame(height: 400).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 } else {
                     vue(sc, course).overlay(alignment: .topTrailing) { boutonsVue.padding(8) }
+                        .overlay {
+                            if batiment != nil && !p.parking && !(m.modele != nil && m.modeleCle == cleModele) {
+                                Label(m.lidarTermine == cleLidar ? "Construction de la maquette…" : "Relevé laser de l'IGN en cours…", systemImage: "cube.transparent")
+                                    .font(.callout.weight(.medium)).padding(.horizontal, 12).padding(.vertical, 7).background(.regularMaterial, in: Capsule())
+                            }
+                        }
                 }
             }
                 .overlay(alignment: .bottom) { if !(vueReelle && origine(sc) != nil) { barreSoleil(course).padding(8) } }
@@ -1461,10 +1487,32 @@ enum MaquetteEssai {
                     guard let mo = await demanderModele(b, centre: c, lidar: r, ia: nil, p: p) else { print("\(texte) : maquette impossible"); continue }
                     sc = sceneBatimentSimple(b, a, mo, lidar: r)
                     print("\(a.libelle) : \(mo["resume"] as? String ?? "") \(sc.poses)/\(sc.capacite) modules.")
+                    if let r { print("   pans LiDAR : " + r.pans.filter { $0.surface >= 3 }.sorted { $0.surface > $1.surface }.prefix(6).map { "az \(Int($0.azimut))° pente \(Int($0.pente))° \(Int($0.surface)) m²" }.joined(separator: " | ")) }
+                    // Contrôle : photo aérienne du bâtiment, contour BD TOPO en jaune, arêtes du toit de la maquette en rouge
+                    let dctl = min(40, max(14, ray * 1.6))
+                    let uctl = CoreBridge.call(["op": "adresse.urlsBatiment", "lon": lon, "lat": lat, "pays": a.pays, "demi": dctl, "pixels": 800]) ?? [:]
+                    if let url = uctl["photo"] as? String, let img = await Reseau.image(url) {
+                        let nn = 800.0
+                        func px(_ x: Double, _ y: Double) -> NSPoint { NSPoint(x: nn / 2 + x / (2 * dctl) * nn, y: nn / 2 + y / (2 * dctl) * nn) }
+                        let ctl = NSImage(size: NSSize(width: nn, height: nn), flipped: false) { rr in
+                            img.draw(in: rr)
+                            let e = NSBezierPath(); for (k, q) in b.emprise.enumerated() { let pt = px(q.x - c.x, q.y - c.y); if k == 0 { e.move(to: pt) } else { e.line(to: pt) } }
+                            e.close(); e.lineWidth = 2; NSColor.systemYellow.setStroke(); e.stroke()
+                            for f in mo["faces"] as? [[String: Any]] ?? [] where (f["nature"] as? String) == "toit" || (f["nature"] as? String) == "terrasse" {
+                                let q = (f["pts"] as? [[Double]] ?? []); guard q.count >= 3 else { continue }
+                                let t = NSBezierPath(); for (k, w) in q.enumerated() { let pt = px(w[0], w[1]); if k == 0 { t.move(to: pt) } else { t.line(to: pt) } }
+                                t.close(); t.lineWidth = 2.5; NSColor.systemRed.setStroke(); t.stroke()
+                            }
+                            return true
+                        }
+                        if let tiff = ctl.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) {
+                            let f = dossier.appendingPathComponent("controle-\(n + 1).png"); try? png.write(to: f); print("→ " + f.path)
+                        }
+                    }
                 }
                 let photo = await sc.photo.asyncMap { await Reseau.image($0) } ?? nil
                 let course = SoleilRendu(hauteur: 55, azimut: -35)
-                for (i, (lacet, tangage)) in [(-35.0, 40.0), (20.0, 60.0)].enumerated() {
+                for (i, (lacet, tangage)) in [(-35.0, 40.0), (20.0, 60.0), (0.0, 89.0)].enumerated() {
                     let faces = facesDeRendu(sc, module: p.module), cz = sc.centreZ, ray = sc.rayon, pd = sc.photoDemi
                     let img = await MainActor.run {
                         Maquette3DRendu(faces: faces, cle: "essai", centreZ: cz, rayon: ray, soleil: course, photo: photo, photoDemi: pd, vue: (lacet, tangage, 0))

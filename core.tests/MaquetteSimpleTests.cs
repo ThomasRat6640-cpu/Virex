@@ -46,6 +46,19 @@ public class MaquetteSimpleTests
     }
 
     [Fact]
+    public void MaisonDeRangee()
+    {
+        // Maison de 12 m (est-ouest) sur 10 m, collée au sud à la maison voisine : rangée nord-sud, faîtage nord-sud malgré la longueur est-ouest
+        List<(double, double)> maison = [(-6, -5), (6, -5), (6, 5), (-6, 5)];
+        List<(double, double)> voisine = [(-6, -15), (6, -15), (6, -5), (-6, -5)];
+        var m = MaquetteSimple.construire(maison, 6, 8.5, null, null, 1.13, 1.72, 0, mitoyens: [voisine]);
+        Assert.Equal("deux pans", m.forme);
+        Assert.InRange(m.angleFaitage, 80, 100);
+        var seule = MaquetteSimple.construire(maison, 6, 8.5, null, null, 1.13, 1.72, 0);
+        Assert.True(seule.angleFaitage < 10 || seule.angleFaitage > 170);      // seule : faîtage dans la longueur
+    }
+
+    [Fact]
     public void ParkingLuDansOpenStreetMap()
     {
         // Parking de 60 × 20 m tourné de 30°, centré à 10 m à l'est du point
