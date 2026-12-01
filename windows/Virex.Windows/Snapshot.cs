@@ -27,6 +27,38 @@ static class Snapshot
         try
         {
             Directory.CreateDirectory(dossier);
+            // Calculateur DJU (comme --climat sur Mac) : cache de températures artificielles, sans réseau, maison fictive
+            if ("climat".StartsWith(prefixe.Length > 6 ? prefixe[..6] : prefixe))
+            {
+                try
+                {
+                    var fichierClimat = Path.Combine(dossier, "climat-essai.json");
+                    var serie = new Virex.Core.Climat.SerieClimat(new Virex.Core.Climat.LieuClimat(45.7772, 3.0870, 400, "FR", "63", "Maison d'essai, Clermont-Ferrand"))
+                    { source = "Températures artificielles (contrôle en image)", version = "essai", maille = "aucune" };
+                    var hier = DateOnly.FromDateTime(DateTime.Today).AddDays(-1);
+                    var origine = Virex.Core.Climat.SerieClimat.origine;
+                    var heures = new float[(hier.DayNumber - origine.DayNumber + 1) * 24];
+                    var hasard = new Random(7);
+                    for (int i = 0; i < heures.Length; i++)
+                    {
+                        var jour = origine.AddDays(i / 24);
+                        double saison = 11 - 9.5 * Math.Cos(2 * Math.PI * (jour.DayOfYear - 18) / 365.25), cycle = 4.5 * Math.Sin(2 * Math.PI * (i % 24 - 9) / 24);
+                        heures[i] = (float)(saison + cycle + (hasard.NextDouble() - 0.5) * 6);
+                    }
+                    serie.Ajouter(new Virex.Core.Climat.BlocHoraire(origine, heures, 45.8, 3.1), hier.AddDays(1));
+                    serie.Enregistrer(fichierClimat);
+                    // WinUI ne dessine que ce qui tient dans la fenêtre : la page est photographiée en 5 morceaux, en la faisant défiler
+                    var climat = new ClimatView(fichierClimat, hEssai: 200);
+                    var vue = new Border { Background = Ui.Res("VirexPage"), Width = 1100, Height = 760, Child = climat };
+                    await Enregistrer(vue, hote, Path.Combine(dossier, "climat-dju-1.png"), journal);
+                    for (int k = 1; k < 5; k++)
+                    {
+                        climat.Defiler(k * 700);
+                        await Enregistrer(vue, hote, Path.Combine(dossier, $"climat-dju-{k + 1}.png"), journal, deja: true);
+                    }
+                }
+                catch (Exception e) { journal.Add($"PLANTAGE climat : {e.Message}"); }
+            }
             // Pages entières sur le fond de la fenêtre (charte de couleurs, comme sur Mac) : accueil et un calculateur
             if ("pages".StartsWith(prefixe.Length > 5 ? prefixe[..5] : prefixe) && fenetre is MainWindow mw)
             {
@@ -466,13 +498,13 @@ static class Snapshot
     }
 
     /// `cible` : partie de la vue à enregistrer (par défaut la vue entière).
-    static async Task Enregistrer(FrameworkElement vue, Grid hote, string chemin, List<string> journal, FrameworkElement? cible = null)
+    /// `deja` : la vue est déjà affichée (photo suivante d'une page qu'on fait défiler) ; on ne la remet pas.
+    static async Task Enregistrer(FrameworkElement vue, Grid hote, string chemin, List<string> journal, FrameworkElement? cible = null, bool deja = false)
     {
         try
         {
-            hote.Children.Clear();
-            hote.Children.Add(vue);
-            await Task.Delay(cible != null ? 400 : 40);   // laisse la mise en page se faire
+            if (!deja) { hote.Children.Clear(); hote.Children.Add(vue); }
+            await Task.Delay(cible != null || deja ? 400 : 40);   // laisse la mise en page se faire
             var image = new RenderTargetBitmap();
             await image.RenderAsync(cible ?? vue);
             var pixels = (await image.GetPixelsAsync()).ToArray();
