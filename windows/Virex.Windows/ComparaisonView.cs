@@ -16,7 +16,7 @@ sealed class ComparaisonView : UserControl
         retour.Click += (_, _) => fenetre.MontrerProjets(projet);
         page.Children.Add(retour);
         page.Children.Add(Ui.Text("Comparaison de variantes", 28, bold: true));
-        page.Children.Add(Ui.Text($"{calc.title} — les lignes surlignées diffèrent d'une variante à l'autre.", 14, color: Ui.Secondaire));
+        page.Children.Add(Ui.Text($"{calc.title} - les lignes surlignées diffèrent d'une variante à l'autre.", 14, color: Ui.Secondaire));
 
         var (va, ra) = Calculer(calc, a);
         var (vb, rb) = Calculer(calc, b);
@@ -25,19 +25,19 @@ sealed class ComparaisonView : UserControl
 
         // Saisies (champs visibles dans l'une ou l'autre variante, dans l'ordre du formulaire)
         var saisies = calc.fields.Where(f => ha.ContainsKey(f.label) || hb.ContainsKey(f.label))
-                                 .Select(f => (f.label, ha.GetValueOrDefault(f.label, "—"), hb.GetValueOrDefault(f.label, "—"))).ToList();
+                                 .Select(f => (f.label, ha.GetValueOrDefault(f.label, "-"), hb.GetValueOrDefault(f.label, "-"))).ToList();
         page.Children.Add(Tableau("Saisies", a.Title, b.Title, saisies));
 
         // Résultats : mêmes libellés des deux côtés
         var libelles = ra.keyResults.Select(k => k.label).Concat(rb.keyResults.Select(k => k.label)).Distinct();
-        string Res(CalcResult r, string l) => r.keyResults.FirstOrDefault(k => k.label == l) is { } k ? (k.unit.Length > 0 ? $"{k.value} {k.unit}" : k.value) : "—";
+        string Res(CalcResult r, string l) => r.keyResults.FirstOrDefault(k => k.label == l) is { } k ? (k.unit.Length > 0 ? $"{k.value} {k.unit}" : k.value) : "-";
         var resultats = libelles.Select(l => (l, Res(ra, l), Res(rb, l))).ToList();
         if (ra.error != null || rb.error != null) resultats.Insert(0, ("Calcul", ra.error ?? "possible", rb.error ?? "possible"));
         page.Children.Add(Tableau("Résultats", a.Title, b.Title, resultats));
 
         // Vérifications : valeur calculée et statut
         var checks = ra.checks.Select(c => c.label).Concat(rb.checks.Select(c => c.label)).Distinct();
-        string Ver(CalcResult r, string l) => r.checks.FirstOrDefault(c => c.label == l) is { } c ? $"{c.computed} — {c.status.label()}" : "—";
+        string Ver(CalcResult r, string l) => r.checks.FirstOrDefault(c => c.label == l) is { } c ? $"{c.computed} - {c.status.label()}" : "-";
         var verifs = checks.Select(l => (l, Ver(ra, l), Ver(rb, l))).ToList();
         string Global(CalcResult r) => r.error != null ? "calcul impossible" : r.globalStatus switch { Status.ok => "conforme", Status.warning => "à vérifier", Status.fail => "non conforme", _ => "indicatif" };
         verifs.Add(("Conclusion", Global(ra), Global(rb)));

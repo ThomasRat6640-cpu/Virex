@@ -46,7 +46,7 @@ static class Snapshot
                     NotePdf.Write(Path.Combine(dossier, "pdf", c.id + ".pdf"), c.title, c.category.name, c.summary, NotePdf.Hypotheses(c, c.defaults), r,
                                   c.references, c.limits,
                                   new NoteContext("Affaire d'essai", "A", "Client d'essai",
-                                                  Cartouche: prefixe.Length > 0 ? new Cartouche { Nom = "Essai", Titre = "NOTE D'EXÉCUTION — ESSAI", Cases = Cartouche.CasesStandard("Rédacteur d'essai") } : null),
+                                                  Cartouche: prefixe.Length > 0 ? new Cartouche { Nom = "Essai", Titre = "NOTE D'EXÉCUTION - ESSAI", Cases = Cartouche.CasesStandard("Rédacteur d'essai") } : null),
                                   new Company { Name = "Entreprise d'essai", Author = "Rédacteur d'essai" });
                 }
                 catch (Exception e) { journal.Add($"ÉCHEC PDF {c.id} : {e.Message}"); }
@@ -149,6 +149,24 @@ static class Snapshot
                 // Même carte zoomée sur Clermont-Ferrand (une vue n'a qu'un parent : on la garde dans le même cadre)
                 carte.ZoomerSur(3.08, 45.77, 6);
                 await Enregistrer(cadreCarte, hote, Path.Combine(dossier, "ecl-carte-zoom.png"), journal);
+                // Ombrière de parking : 20 places, puis le matériel avec portiques
+                var ombriere = new Installation3D();
+                ombriere.MettreParking(12, 3, 3, 5, 5, 7, "s", 150, 1.95, "Puy-de-Dôme (63)", 45.7, (3.09, 45.78));
+                ombriere.Moment(6, 14);
+                await Task.Delay(5000);   // photo satellite du sol (tuiles téléchargées)
+                await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = ombriere, Width = 680 },
+                                  hote, Path.Combine(dossier, "ecl-ombriere-3d.png"), journal);
+                ombriere.Moment(6, 14, 3.5);
+                (ombriere.Parent as Border)!.Child = null;
+                await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = ombriere, Width = 680 },
+                                  hote, Path.Combine(dossier, "ecl-ombriere-voitures.png"), journal);
+                await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(16), Child = TarifsPV.Contenu(86, 425, 11), Width = 900, RequestedTheme = ElementTheme.Light },
+                                  hote, Path.Combine(dossier, "ecl-ombriere-tarifs.png"), journal);
+                // Fenêtre « Tarifs et matériel » : petite installation (micro-onduleurs) et grande (onduleurs de chaîne)
+                await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(16), Child = TarifsPV.Resume(30, 425, () => { }), Width = 680, RequestedTheme = ElementTheme.Light }, hote, Path.Combine(dossier, "ecl-tarifs-resume.png"), journal);
+                foreach (var (nb, nom) in new[] { (8, "ecl-tarifs-8.png"), (2000, "ecl-tarifs-2000.png") })
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(16), Child = TarifsPV.Contenu(nb, 425), Width = 900, RequestedTheme = ElementTheme.Light },
+                                      hote, Path.Combine(dossier, nom), journal);
             }            // Schémas P&ID types, avec leurs calculs (flèches de sens, diamètres)
             string[] textes =
             [
@@ -157,14 +175,44 @@ static class Snapshot
                 "Chauffe-eau solaire 4 m2 avec ballon et appoint électrique",
                 "Chambre froide positive 6 kW au R32",
             ];
+            // Froid (annonce du 20/11) : deux fiches de core.tests/fiches-froid (f08 ammoniac pompé, f12 CO2 transcritique),
+            // plan avec repères et nomenclature du cœur, puis le bloc « Contrôle frigorifique » (thème clair pour l'image)
+            string[] froids =
+            [
+                "Tunnel de surgélation -35 °C, 120 kW, ammoniac pompé : bouteille BP, pompes de recirculation, deux évaporateurs, dégivrage par gaz chauds avec vidange du liquide et ouverture lente de l'aspiration.",
+                "Supermarché au CO2 transcritique booster : étage MT 80 kW (meubles positifs), étage BT 25 kW (meubles négatifs), gas cooler, vanne HP, réservoir flash avec vanne flash gas, compression parallèle, récupération de chaleur sur l'eau chaude.",
+            ];
+            for (int k = 0; k < froids.Length && "froid".StartsWith(prefixe.Length > 5 ? prefixe[..5] : prefixe); k++)
+            {
+                try
+                {
+                    var (s, _) = PidGen.SchemaGenerator.generer(froids[k]);
+                    await Enregistrer(PidDraw.Vue(PidDraw.Plan(s, PidCalc.SchemaCalc.compute(s), Cartouche.Standard, format: "A3", designWidth: 1150, hauteur: 800)), hote, Path.Combine(dossier, $"froid-plan{k + 1}.png"), journal);
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Width = 760,
+                                                   RequestedTheme = ElementTheme.Light, Child = PidView.ControleHydro(s) },
+                                      hote, Path.Combine(dossier, $"froid-controle{k + 1}.png"), journal);
+                    var v = Virex.Core.Froid.VerificateurFroid.verifier(s);
+                    journal.Add($"froid {k + 1} : {s.kind.rawValue()}, {s.items.Count} organes, {s.pipes.Count} tuyaux, rôles {string.Join("/", s.pipes.Select(p => p.role.rawValue).Distinct())}, "
+                              + $"constats {v.Count} (erreurs {v.Count(c => c.Niveau == Virex.Core.Froid.Niveau.ErreurCertaine)}, impossibles {v.Count(c => c.Niveau == Virex.Core.Froid.Niveau.ControleImpossible)}), "
+                              + $"repères posés {s.items.Count(i => i.repereX != null)}, nomenclature {Reperes.nomenclature(s).Count}");
+                }
+                catch (Exception e) { journal.Add($"PLANTAGE froid {k + 1} : {e.Message}"); }
+            }
+
             for (int k = 0; k < textes.Length && "pid".StartsWith(prefixe.Length > 3 ? prefixe[..3] : prefixe); k++)
             {
                 try
                 {
                     var (s, _) = PidGen.SchemaGenerator.generer(textes[k]);
                     await Enregistrer(PidDraw.View(s, PidCalc.SchemaCalc.compute(s)), hote, Path.Combine(dossier, $"pid-schema{k + 1}.png"), journal);
+                    // Éditeur de schéma : construit sur le schéma, premier organe sélectionné par défaut
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Width = 1000, Child = new PidEditeur(s, () => { }) },
+                                      hote, Path.Combine(dossier, $"pid-editeur{k + 1}.png"), journal);
+                    // Bloc « Contrôle hydraulique » (vérificateur du cœur) tel qu'affiché sous le plan
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Width = 760, Child = PidView.ControleHydro(s) },
+                                      hote, Path.Combine(dossier, $"pid-controle{k + 1}.png"), journal);
                     // Plan avec un cartouche personnalisé : écran (PNG), plan PDF A3 et export AutoCAD
-                    var perso = new Cartouche { Nom = "Essai", Titre = "PLAN D'EXÉCUTION — ESSAI", Cases = Cartouche.CasesStandard("Rédacteur d'essai") };
+                    var perso = new Cartouche { Nom = "Essai", Titre = "PLAN D'EXÉCUTION - ESSAI", Cases = Cartouche.CasesStandard("Rédacteur d'essai") };
                     perso.Cases[6].Valeur = $"ESSAI-{k + 1:00}";
                     perso.Cases[3].Valeur = "1/50";
                     var res = PidCalc.SchemaCalc.compute(s);
@@ -235,7 +283,7 @@ static class Snapshot
                 try
                 {
                     var (s, _) = PidGen.SchemaGenerator.generer(CablageView.exemples[k]);
-                    string titre = "Câblage électrique — " + s.name;
+                    string titre = "Câblage électrique - " + s.name;
                     await Enregistrer(PidDraw.Vue(CablageDraw.Sketch(titre, Cablage.compute(s))), hote, Path.Combine(dossier, $"elec-cablage{k + 1}.png"), journal);
                     Directory.CreateDirectory(Path.Combine(dossier, "pdf"));
                     string pdf = Path.Combine(dossier, "pdf", $"elec-cablage{k + 1}.pdf");
@@ -262,13 +310,13 @@ static class Snapshot
                         string pdf = Path.Combine(dossier, $"elec-ia-plan{k + 1}.pdf");
                         NotePdf.WritePlan(pdf, s.name, PidDraw.Plan(s, PidCalc.SchemaCalc.compute(s), Cartouche.Standard, format: "A3", designWidth: 1150, hauteur: 800));
                         string Detail(CablageInstallation i) => string.Join(", ", i.appareils.GroupBy(a => a.type).Select(g => $"{g.Count()} {g.Key}"));
-                        journal.Add($"plan {k + 1} « {CablageView.exemples[k]} » — attendu ({attendu.appareils.Count}) : {Detail(attendu)}");
+                        journal.Add($"plan {k + 1} « {CablageView.exemples[k]} » - attendu ({attendu.appareils.Count}) : {Detail(attendu)}");
                         var chrono = System.Diagnostics.Stopwatch.StartNew();
                         {
                             var etiquettes = PlanTexte.Etiquettes(pdf);
                             var lu = Cablage.depuisReperes(etiquettes);
                             var c = Cablage.comparer(attendu, lu);
-                            journal.Add($"  lecture des repères du PDF (sans IA) {chrono.Elapsed.TotalMilliseconds:0} ms : trouvés {c.trouves}, manqués {c.manques}, en trop {c.enTrop} — {Detail(lu)} — {etiquettes.Count} étiquettes — reconnus : {string.Join(" | ", lu.appareils.Select(a => a.repere))}");
+                            journal.Add($"  lecture des repères du PDF (sans IA) {chrono.Elapsed.TotalMilliseconds:0} ms : trouvés {c.trouves}, manqués {c.manques}, en trop {c.enTrop} - {Detail(lu)} - {etiquettes.Count} étiquettes - reconnus : {string.Join(" | ", lu.appareils.Select(a => a.repere))}");
                         }
                         if (sansIA) continue;
                         chrono.Restart();
@@ -277,17 +325,17 @@ static class Snapshot
                             var ancienne = await PlanPapier.Lire(pdf);
                             var lu = Cablage.depuisSchema(PidGen.SchemaGenerator.generer(ancienne.Description).Item1);
                             var c = Cablage.comparer(attendu, lu);
-                            journal.Add($"  ancienne lecture (description) {chrono.Elapsed.TotalSeconds:0} s : trouvés {c.trouves}, manqués {c.manques}, en trop {c.enTrop} — {Detail(lu)} — « {ancienne.Description} »");
+                            journal.Add($"  ancienne lecture (description) {chrono.Elapsed.TotalSeconds:0} s : trouvés {c.trouves}, manqués {c.manques}, en trop {c.enTrop} - {Detail(lu)} - « {ancienne.Description} »");
                         }
-                        catch (Exception e) { journal.Add($"  ancienne lecture : échec — {e.Message}"); }
+                        catch (Exception e) { journal.Add($"  ancienne lecture : échec - {e.Message}"); }
                         chrono.Restart();
                         try
                         {
                             var (lu, verif) = await PlanPapier.LireAppareils(pdf);
                             var c = Cablage.comparer(attendu, lu);
-                            journal.Add($"  nouvelle lecture (liste d'appareils) {chrono.Elapsed.TotalSeconds:0} s : trouvés {c.trouves}, manqués {c.manques}, en trop {c.enTrop} — {Detail(lu)} — à vérifier : {string.Join(" ; ", verif)}");
+                            journal.Add($"  nouvelle lecture (liste d'appareils) {chrono.Elapsed.TotalSeconds:0} s : trouvés {c.trouves}, manqués {c.manques}, en trop {c.enTrop} - {Detail(lu)} - à vérifier : {string.Join(" ; ", verif)}");
                         }
-                        catch (Exception e) { journal.Add($"  nouvelle lecture : échec — {e.Message}"); }
+                        catch (Exception e) { journal.Add($"  nouvelle lecture : échec - {e.Message}"); }
                     }
                     catch (Exception e) { journal.Add($"PLANTAGE banc IA {k + 1} : {e.Message}"); }
                 }
@@ -358,7 +406,7 @@ static class Snapshot
                     foreach (var (type, reference) in new[] { ("sondeExt", ""), ("sonde", "g.sonde.pt1000"), ("thermostat", ""), ("pompe", "g.pompe.pwm"), ("pompe", ""),
                                                               ("vanne3V", "g.vanne3V.010"), ("chaudiere", ""), ("chaudiere", "g.chaudiere.bus"), ("alarme", "") })
                         inst.appareils.Add(new CablageAppareil { type = type, repere = Cablage.repereSuivant(inst, type), reference = reference });
-                    await Enregistrer(PidDraw.Vue(CablageDraw.Sketch("Câblage électrique — " + inst.name, Cablage.compute(inst))), hote, Path.Combine(dossier, "elec-cablage-main.png"), journal);
+                    await Enregistrer(PidDraw.Vue(CablageDraw.Sketch("Câblage électrique - " + inst.name, Cablage.compute(inst))), hote, Path.Combine(dossier, "elec-cablage-main.png"), journal);
                 }
                 catch (Exception e) { journal.Add($"PLANTAGE câblage à la main : {e.Message}"); }
             }

@@ -23,7 +23,7 @@ enum SelfTest {
             let inp = Inputs(values: vals, fields: c.fields)
             let r = c.compute(inp)
             let main = r.keyResults.first.map { "\($0.label) = \($0.value) \($0.unit)" } ?? "-"
-            print("[\(r.error == nil ? r.globalStatus.label : "ERREUR")] \(c.id) — \(main)\(r.error.map { " — " + $0 } ?? "")")
+            print("[\(r.error == nil ? r.globalStatus.label : "ERREUR")] \(c.id) - \(main)\(r.error.map { " — " + $0 } ?? "")")
             for kr in r.keyResults.dropFirst() { print("      \(kr.label) = \(kr.value) \(kr.unit)") }
             if args.contains("--tables") { for t in r.tables { print("      # \(t.title)"); for row in t.rows { print("        " + row.joined(separator: " | ")) } } }
             if r.error != nil { failures += 1 }

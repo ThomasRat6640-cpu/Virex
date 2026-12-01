@@ -187,4 +187,17 @@ public class PhotosNationalesTests
         Assert.Contains("bayern", AdresseSolaire.photoPays("DE", 11.58, 48.14, 60).url);      // Munich
         Assert.Contains("VHR_2018", AdresseSolaire.photoPays("DE", 13.40, 52.52, 60).url);    // Berlin : mosaïque européenne
     }
+
+    [Fact]
+    public void BatimentDeLaParcelleDeLAdresse()
+    {
+        // Point d'adresse au portail (bord de la parcelle) : le bâtiment voisin est plus près du point, mais c'est la maison de la parcelle qui est retenue
+        var voisin = new Batiment([(-14, 2), (-4, 2), (-4, 10), (-14, 10)], 6, 1, "", false);
+        var maison = new Batiment([(6, 4), (18, 4), (18, 14), (6, 14)], 6, 1, "", false);
+        var abri = new Batiment([(2, 2), (5, 2), (5, 4), (2, 4)], 2.5, 0, "", false);
+        List<(double, double)> parcelle = [(0, 0), (25, 0), (25, 20), (0, 20)];
+        Assert.Same(maison, AdresseSolaire.choisirBatiment([voisin, maison, abri], [parcelle]));
+        Assert.Same(voisin, AdresseSolaire.choisirBatiment([voisin, maison, abri], [parcelle], (-10, 5)));   // choix d'un clic
+        Assert.Same(voisin, AdresseSolaire.choisirBatiment([voisin, maison], []));                             // sans cadastre : le plus proche
+    }
 }

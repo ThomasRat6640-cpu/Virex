@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using static Virex.Core.Checks;
+using Virex.Core.Electrique;
 
 namespace Virex.Core;
 
@@ -20,6 +21,16 @@ public sealed class ElecCircuit
     /// Longueur aller du câble, en m.
     public double longueur = 15;
     public bool tri;
+    /// Pièces desservies (art. 10.1.8.2) ; vide = non dit.
+    public string pieces = "";
+    /// Puissance lue sur la plaque signalétique (exigée pour PAC, clim, compresseur, groupe froid).
+    public bool plaque;
+    /// Moteur à variateur de vitesse (PAC, clim) ; null = non dit.
+    public bool? variateur;
+    /// Borne : dispositif 6 mA continu (RDC-DD) intégré.
+    public bool rdcdd;
+    /// Nombre de socles d'un circuit de prises ; null = non dit.
+    public int? prises;
     public ElecCircuit copy() => (ElecCircuit)MemberwiseClone();
 }
 
@@ -28,8 +39,14 @@ public sealed class ElecTableau
     public string name = "Tableau électrique";
     public bool tri;
     /// Puissance de l'abonnement, en kVA.
-    public double abonnement = 9;
+    /// Puissance de l'abonnement en kVA ; 0 = non dite (aucune valeur par défaut).
+    public double abonnement;
     public List<ElecCircuit> circuits = [];
+    /// Liaison AGCP → tableau (mm², m) ; 0 = non dite.
+    public double sectionAlim, longueurAlim;
+    /// Données du branchement et de l'annexe 10A ; null = non dit.
+    public bool? neuf, paratonnerre, ligneAerienne, aq2, securitePersonnes;
+    public double? nk;
 }
 
 /// Un circuit calculé.
@@ -41,13 +58,18 @@ public sealed class ElecLigne
     public double ib, calibre, section, chute, chuteMax;
     /// Section augmentée au-delà du minimum pour tenir la chute de tension.
     public bool sectionAugmentee;
+    /// Motif quand le départ n'est pas dimensionné (« puissance non donnée », « au-delà du tableau 10-1F ») ; null sinon.
+    public string? aCalculer;
 }
 
 /// Un interrupteur différentiel 30 mA et ses circuits.
 public sealed class ElecGroupe
 {
     public string repere = "";
-    public bool typeA, tetra;
+    /// Type du différentiel : AC, A, F ou B.
+    public string type = "AC";
+    public bool typeA => type != "AC";
+    public bool tetra;
     public double calibre;
     public List<ElecLigne> lignes = [];
 }
@@ -63,6 +85,10 @@ public sealed class ElecResultats
     public List<ElecGroupe> groupes = [];
     public double modules, modulesReserve, rangees, modulesLibres;
     public List<string> alertes = [];
+    /// Parafoudre dessiné : vide = aucun, « 1 » ou « 2 ».
+    public string parafoudre = "";
+    /// Constats du vérificateur (core/Elec/Regles.cs), erreurs d'abord.
+    public List<Constat> constats = [];
     public IEnumerable<ElecLigne> lignes => groupes.SelectMany(g => g.lignes);
 }
 
@@ -74,7 +100,7 @@ public sealed class ElecComprehension
 
 public static class Elec
 {
-    public const int circuitsParDifferentiel = 8;
+    public const int circuitsParDifferentiel = Normes.circuitsParDdr;
     public const double modulesParRangee = 13;
 
     public static readonly List<ElecType> types =
@@ -87,16 +113,16 @@ public static class Elec
         new("circulateur", "Circulateur", 100, 0.8, 1.5, 10, false, 5, ["circulateur", "pompe de circulation", "pompe de charge", "pompe de bouclage"]),
         new("moteur", "Moteur / pompe", 1500, 0.8, 1.5, 10, false, 5, ["moteur", "pompe", "ventilateur", "compresseur", "surpresseur", "extracteur"]),
         new("vmc", "VMC", 50, 1, 1.5, 2, false, 5, ["vmc", "ventilation"]),
-        new("chauffeeau", "Chauffe-eau électrique", 3000, 1, 2.5, 20, false, 5, ["chauffe eau", "cumulus", "ballon"]),
+        new("chauffeeau", "Chauffe-eau électrique", 3000, 1, 2.5, 20, false, 5, ["chauffe eau", "cumulus", "ballon electrique"]),
         new("chauffage", "Chauffage électrique", 2000, 1, 2.5, 20, false, 5, ["radiateur electrique", "radiateurs electriques", "convecteur", "chauffage electrique", "seche serviette", "seche serviettes", "panneau rayonnant", "panneaux rayonnants"]),
-        new("plaque", "Plaque de cuisson", 7200, 1, 6, 32, true, 5, ["plaque", "cuisiniere"]),
+        new("plaque", "Plaque de cuisson", 7200, 1, 6, 32, true, 5, ["plaque", "table de cuisson", "table induction", "cuisiniere", "induction"]),
         new("four", "Four", 3000, 1, 2.5, 20, false, 5, ["four"]),
         new("lavelinge", "Lave-linge", 2500, 1, 2.5, 20, true, 5, ["lave linge", "machine a laver"]),
         new("lavevaisselle", "Lave-vaisselle", 2500, 1, 2.5, 20, false, 5, ["lave vaisselle"]),
         new("sechelinge", "Sèche-linge", 2800, 1, 2.5, 20, false, 5, ["seche linge"]),
         new("congelateur", "Congélateur / réfrigérateur", 300, 1, 2.5, 20, false, 5, ["congelateur", "refrigerateur", "frigo"]),
         new("volets", "Volets roulants", 500, 1, 1.5, 16, false, 5, ["volet"]),
-        new("ve", "Borne de recharge VE", 7400, 1, 10, 40, true, 5, ["borne", "vehicule electrique", "irve", "wallbox"]),
+        new("ve", "Borne de recharge VE", 7400, 1, 10, 40, true, 5, ["borne", "vehicule electrique", "irve", "wallbox", "ve", "recharge"]),
         new("regulation", "Régulation", 50, 1, 1.5, 2, false, 5, ["regulation", "regulateur", "automate", "thermostat"]),
         new("autre", "Autre circuit", 1000, 1, 2.5, 16, false, 5, []),
     ];
@@ -112,7 +138,7 @@ public static class Elec
         [(1.5, 16), (2.5, 20), (4, 25), (6, 32), (10, 40), (16, 63), (25, 80), (35, 100), (50, 125)];
 
     /// Réglage du disjoncteur de branchement pour un abonnement en kVA (15 / 30 / 45 / 60 A en monophasé, 10 à 60 A par phase en triphasé).
-    public static double branchement(double kVA, bool tri) => Math.Ceiling((tri ? kVA * 5 / 3 : kVA * 5) / 5 - 1e-9) * 5;
+    public static double branchement(double kVA, bool tri) => kVA <= 0 ? 0 : Math.Ceiling((tri ? kVA * 5 / 3 : kVA * 5) / 5 - 1e-9) * 5;
 
     /// Courant d'emploi d'un circuit, en A.
     public static double courant(double puissance, double cosPhi, bool tri)
@@ -132,23 +158,18 @@ public static class Elec
         if (!t.tri && r.tri) r.alertes.Add("Un circuit triphasé demande une alimentation triphasée : le tableau est calculé en triphasé.");
         r.branchement = branchement(t.abonnement, r.tri);
 
+        // Protection et section : tableau 10-1F seulement (Normes.dimensionner). Hors tableau ou sans puissance : « à calculer », rien n'est inventé.
         var lignes = new List<ElecLigne>();
         foreach (var c in t.circuits)
         {
             var ty = type(c.type);
+            string usage = Normes.usageDe(ty.id);
             var l = new ElecLigne { circuit = c, type = ty, chuteMax = ty.chuteMax, courbe = ty.id == "moteur" ? "D" : "C" };
-            l.ib = courant(c.puissance, ty.cosPhi, c.tri);
-            double voulu = Math.Max(l.ib, ty.calibre);
-            l.calibre = calibres.Cast<double?>().FirstOrDefault(x => x >= voulu - 1e-9) ?? ElectriciteModules.calibreSuperieur(voulu) ?? voulu;
-            if (l.calibre > 63) r.alertes.Add($"{Nom(c, ty)} : {Fmt.n(l.calibre, 0)} A dépasse les disjoncteurs modulaires (63 A). Prévoir un départ séparé.");
-            int k = calibreMaxSection.FindIndex(x => x.calibre >= l.calibre - 1e-9 && x.section >= ty.section - 1e-9);
-            if (k < 0) k = calibreMaxSection.Count - 1;
-            int mini = k;
-            while (k < calibreMaxSection.Count - 1 && chute(c.longueur, l.ib, calibreMaxSection[k].section, c.tri) > l.chuteMax) k++;
-            l.section = calibreMaxSection[k].section;
-            l.sectionAugmentee = k > mini;
-            l.chute = chute(c.longueur, l.ib, l.section, c.tri);
-            if (l.chute > l.chuteMax + 1e-9) r.alertes.Add($"{Nom(c, ty)} : chute de tension de {Fmt.n(l.chute, 1)} % même en {S(l.section)} mm². Raccourcir le câble ou étudier ce départ à part.");
+            l.ib = c.puissance > 0 ? courant(c.puissance, ty.cosPhi, c.tri) : 0;
+            var (cal, sec, motif) = Normes.dimensionner(usage, c.tri, c.puissance > 0 ? c.puissance : null, l.ib, c.plaque);
+            l.calibre = cal; l.section = sec; l.aCalculer = motif;
+            if (motif != null) { l.courbe = ""; l.cable = "à calculer"; lignes.Add(l); continue; }
+            l.chute = l.ib > 0 ? chute(c.longueur, l.ib, l.section, c.tri) : 0;
             l.cable = (c.tri ? "5G" : "3G") + S(l.section);
             lignes.Add(l);
         }
@@ -169,36 +190,92 @@ public static class Elec
         }
         else r.phases = [lignes.Sum(l => l.ib)];
 
-        // Interrupteurs différentiels 30 mA : type AC d'abord, puis type A ; 8 circuits au plus par appareil, répartis également.
-        double calibreID = calibresDifferentiel.Cast<double?>().FirstOrDefault(x => x >= r.branchement - 1e-9) ?? calibresDifferentiel[^1];
-        foreach (bool typeA in new[] { false, true })
-        {
-            var lot = lignes.Where(l => l.type.typeA == typeA).ToList();
-            int n = (int)Math.Ceiling(lot.Count / (double)circuitsParDifferentiel);
-            for (int g = 0; g < n; g++)
-            {
-                int debut = (int)Math.Round(lot.Count * g / (double)n), fin = (int)Math.Round(lot.Count * (g + 1) / (double)n);
-                r.groupes.Add(new ElecGroupe { typeA = typeA, tetra = r.tri, calibre = calibreID, lignes = lot.GetRange(debut, fin - debut) });
-            }
-        }
+        r.groupes = Grouper(lignes, r.tri);
         int q = 1;
         for (int g = 0; g < r.groupes.Count; g++)
         {
-            r.groupes[g].repere = "ID" + (g + 1);
-            foreach (var l in r.groupes[g].lignes) l.repere = "Q" + q++;
+            var gr = r.groupes[g];
+            gr.repere = "ID" + (g + 1);
+            foreach (var l in gr.lignes) l.repere = "Q" + q++;
+            // Calibre (tableau 10-1G) : au moins l'AGCP, ou au moins 1 × ΣIn (chauffage, borne, chauffe-eau) + 0,5 × ΣIn (autres)
+            double somme = gr.lignes.Sum(l => (Normes.chargeDirecte.Contains(Normes.usageDe(l.type.id)) ? 1 : 0.5) * l.calibre);
+            double voulu = r.branchement > 0 ? Math.Min(r.branchement, somme) : somme;
+            gr.calibre = calibresDifferentiel.Cast<double?>().FirstOrDefault(x => x >= voulu - 1e-9) ?? calibresDifferentiel[^1];
         }
 
-        // Modules : disjoncteur Ph+N 1 module, tétrapolaire 4 ; interrupteur différentiel 2 ou 4 ; réserve de 20 %.
-        r.modules = lignes.Sum(l => l.circuit.tri ? 4.0 : 1.0) + r.groupes.Count * (r.tri ? 4.0 : 2.0);
-        r.modulesReserve = Math.Ceiling(r.modules * 1.2 - 1e-9);
+        // Parafoudre (annexe 10A) : type 1 si paratonnerre ; type 2 si ligne aérienne et Nk > 25 en AQ2, ou si la sécurité des personnes en dépend
+        if (t.paratonnerre == true) r.parafoudre = "1";
+        else if (t.securitePersonnes == true || t.ligneAerienne == true && t.nk > 25 && t.aq2 == true) r.parafoudre = "2";
+
+        // Modules : disjoncteur Ph+N 1 module, tétrapolaire 4 ; interrupteur différentiel 2 ou 4 ; parafoudre 2 ou 4 ; réserve de 20 %.
+        r.modules = lignes.Sum(l => l.circuit.tri ? 4.0 : 1.0) + r.groupes.Count * (r.tri ? 4.0 : 2.0) + (r.parafoudre.Length > 0 ? (r.tri ? 4 : 2) : 0);
+        r.modulesReserve = Math.Ceiling(r.modules * (1 + Normes.reserveMini / 100) - 1e-9);
         r.rangees = Math.Max(1, Math.Ceiling(r.modulesReserve / modulesParRangee));
         r.modulesLibres = r.rangees * modulesParRangee - r.modules;
 
+        r.constats = Verificateur.verifier(Adaptateurs.depuis(t, r));
         double charge = r.phases.Count > 0 ? r.phases.Max() : 0;
-        if (charge > r.branchement + 1e-9)
+        if (r.branchement > 0 && charge > r.branchement + 1e-9)
             r.alertes.Add($"Tous les circuits à pleine puissance : {Fmt.n(charge, 0)} A pour un branchement réglé à {Fmt.n(r.branchement, 0)} A. Vérifier le foisonnement (tout ne marche pas en même temps) ou l'abonnement.");
         return r;
     }
+
+    /// Répartition sous les interrupteurs différentiels 30 mA (règles VX-DDR-001, 002, 005, 006 et VX-IRVE-001) :
+    /// chaque borne a le sien (type A) ; plaque et lave-linge sous un type A ; PAC et clim à variateur sous un type F (B en triphasé) ;
+    /// prises et éclairage répartis sous au moins 2 différentiels ; 8 circuits au plus ; au moins 2 différentiels en tout.
+    static List<ElecGroupe> Grouper(List<ElecLigne> lignes, bool tri)
+    {
+        var groupes = new List<ElecGroupe>();
+        string Exige(ElecLigne l)
+        {
+            string u = Normes.usageDe(l.type.id);
+            if (Normes.typeFouB(u) && l.circuit.variateur == true) return l.circuit.tri ? "B" : "F";
+            return Normes.typeAExige(u) ? "A" : "AC";
+        }
+        static bool Accepte(string groupe, string exige) => exige == "AC" ? groupe is "AC" or "A" : groupe == exige;
+        ElecGroupe Nouveau(string type) { var g = new ElecGroupe { type = type, tetra = tri }; groupes.Add(g); return g; }
+
+        foreach (var b in lignes.Where(l => l.type.id == "ve")) Nouveau("A").lignes.Add(b);
+        var bornes = groupes.ToList();
+        var reste = lignes.Where(l => l.type.id != "ve").ToList();
+        int nA = reste.Count(l => Exige(l) == "A"), nAC = reste.Count(l => Exige(l) == "AC");
+        for (int k = 0; k < (int)Math.Ceiling(nA / (double)Normes.circuitsParDdr); k++) Nouveau("A");
+        int communs = groupes.Count - bornes.Count;
+        for (int k = 0; k < Math.Max((int)Math.Ceiling(nAC / (double)Normes.circuitsParDdr), Normes.ddrMini - communs); k++) Nouveau("AC");
+
+        // Les circuits exigeants d'abord, puis éclairage et prises (répartis), puis le reste
+        int Ordre(ElecLigne l) => Exige(l) != "AC" ? 0 : l.type.id == "eclairage" ? 1 : l.type.id == "prises" ? 2 : 3;
+        foreach (var l in reste.OrderBy(Ordre))
+        {
+            string ex = Exige(l);
+            var g = groupes.Where(g => !bornes.Contains(g) && Accepte(g.type, ex) && g.lignes.Count < Normes.circuitsParDdr)
+                           .OrderBy(g => g.lignes.Count(x => x.type.id == l.type.id)).ThenBy(g => g.type == "AC" ? 0 : 1).ThenBy(g => g.lignes.Count).FirstOrDefault()
+                    ?? Nouveau(ex);
+            g.lignes.Add(l);
+        }
+        // Différentiels restés vides : retirés, sauf s'il faut les garder pour en avoir 2 (VX-DDR-001 ; ils servent alors de réserve)
+        foreach (var vide in groupes.Where(g => g.lignes.Count == 0).ToList())
+            if (groupes.Count > Normes.ddrMini) groupes.Remove(vide);
+        // Ordre du tableau : AC, A, F, B, puis les bornes ; l'ordre des circuits garde celui de la saisie
+        var rang = lignes.Select((l, i) => (l, i)).ToDictionary(x => x.l, x => x.i);
+        foreach (var g in groupes) g.lignes = g.lignes.OrderBy(l => rang[l]).ToList();
+        return groupes.OrderBy(g => bornes.Contains(g) ? 9 : g.type switch { "AC" => 0, "A" => 1, "F" => 2, _ => 3 }).ToList();
+    }
+
+    /// Une ligne de contrôle qui résume le vérificateur : en échec s'il y a une erreur, en alerte s'il y a un avertissement.
+    public static Check ControleRegles(List<Constat> c)
+    {
+        int e = c.Count(k => k.Gravite == Gravite.Erreur), a = c.Count(k => k.Gravite == Gravite.Avertissement), i = c.Count(k => k.Gravite == Gravite.ControleImpossible);
+        return new Check("Règles du logement (erreurs · avertissements · contrôles impossibles)", $"{e} · {a} · {i}", "0 erreur",
+                         e > 0 ? Status.fail : a > 0 ? Status.warning : Status.ok);
+    }
+
+    public static ResultTable TableConstats(List<Constat> c) => new("Vérification des règles", ["Règle", "Niveau", "Repère", "Constat", "Source"],
+        c.Select(k => new List<string> { k.Regle, k.ACalculer ? "À calculer" : k.Gravite switch { Gravite.Erreur => "Erreur", Gravite.Avertissement => "Avertissement", _ => "Contrôle impossible" },
+                                         k.Repere, k.Message, k.Source }).ToList());
+
+    public static JsonArray constatsJson(List<Constat> c) => new(c.Select(k => (JsonNode)new JsonObject
+        { ["regle"] = k.Regle, ["gravite"] = k.Gravite.ToString(), ["repere"] = k.Repere, ["message"] = k.Message, ["source"] = k.Source, ["aCalculer"] = k.ACalculer }).ToArray());
 
     static string Nom(ElecCircuit c, ElecType ty) => c.label.Length > 0 ? c.label : ty.label;
     public static string nom(ElecLigne l) => Nom(l.circuit, l.type);
@@ -208,86 +285,91 @@ public static class Elec
     public const string summary = "Schéma unifilaire d'un tableau électrique : disjoncteurs, sections des câbles, chutes de tension et interrupteurs différentiels 30 mA.";
     public static readonly List<string> references =
     [
-        "NF C 15-100 § 525 (chutes de tension : 3 % éclairage, 5 % autres usages)",
-        "NF C 15-100 partie 7-771 (locaux d'habitation, sections et protections des circuits)",
-        "NF C 15-100 § 771.314 (8 circuits maximum en aval d'un DDR)",
-        "NF C 15-100 § 771.558 (réserve d'au moins 20 % dans le tableau)",
-        "NF C 15-100 partie 7-722 (alimentation des véhicules électriques)",
-        "UTE C 15-105 § C.5 (ρ1 = 1,25 ρ0)",
+        "NF C 15-100-10 (août 2024), tableau 10-1F (sections et calibres des circuits)",
+        "NF C 15-100-10 (août 2024), art. 10.1.7.7.3 et tableau 10-1G (interrupteurs différentiels)",
+        "NF C 15-100-7-722 (août 2024) (borne de recharge)",
+        "NF C 15-100-10 (août 2024), annexe 10A (parafoudre) ; art. 10.1.8.2 (contenu du schéma)",
+        "Règles vérifiées et leurs sources : core/Elec/Regles.cs (docs/elec/nf-c-15-100-regles-virex.md)",
     ];
     public static readonly List<string> limits =
     [
         "Schéma de principe : à faire valider par un électricien qualifié avant tout travail",
-        "Logement et petit tertiaire, câbles en cuivre, pose courante ; pas de facteur de correction (température, groupement)",
-        "Chute de tension sans réactance, calculée depuis le tableau (la chute en amont n'est pas comptée)",
-        "Pas de calcul de courant de court-circuit ni de sélectivité ; foisonnement non calculé",
-        "Interrupteurs différentiels choisis au calibre du branchement ; le nombre minimal selon la surface du logement n'est pas vérifié",
+        "Logement seulement ; câbles en cuivre ; départs du tableau 10-1F seulement, les autres sont « à calculer »",
+        "Pas de puissance par défaut : un départ sans puissance (ou sans plaque signalétique pour une PAC) est « à calculer »",
+        "Chute de tension pour information, sans seuil ; pas de calcul de courant de court-circuit ni de sélectivité ; foisonnement non calculé",
     ];
 
     public static CalcResult note(ElecTableau t)
     {
         if (t.circuits.Count == 0) return CalcResult.failure("Ajoute au moins un circuit.");
-        if (!(t.abonnement > 0)) return CalcResult.failure("La puissance de l'abonnement doit être positive.");
-        if (t.circuits.Any(c => !(c.puissance > 0) || !(c.longueur >= 0))) return CalcResult.failure("Chaque circuit doit avoir une puissance positive.");
+        if (t.abonnement < 0) return CalcResult.failure("La puissance de l'abonnement ne peut pas être négative.");
+        if (t.circuits.Any(c => c.puissance < 0 || !(c.longueur >= 0))) return CalcResult.failure("Une puissance ou une longueur est négative.");
         var x = compute(t);
         var lignes = x.lignes.ToList();
-        var pire = lignes.OrderByDescending(l => l.chute / l.chuteMax).First();
+        var dimensionnes = lignes.Where(l => l.aCalculer == null && l.ib > 0).ToList();
+        var pire = dimensionnes.OrderByDescending(l => l.chute).FirstOrDefault() ?? lignes[0];
         double charge = x.phases.Max();
         var r = new CalcResult();
         r.keyResults =
         [
             new KeyResult("Circuits", Fmt.n(lignes.Count, 0), $"sur {Fmt.n(x.groupes.Count, 0)} différentiel(s) 30 mA", highlight: true),
             new KeyResult("Puissance installée", Fmt.n(x.puissanceInstallee / 1000, 1), "kW"),
-            new KeyResult("Disjoncteur de branchement", Fmt.n(x.branchement, 0), x.tri ? "A par phase (triphasé 400 V)" : "A (monophasé 230 V)"),
+            x.branchement > 0 ? new KeyResult("Disjoncteur de branchement", Fmt.n(x.branchement, 0), x.tri ? "A par phase (triphasé 400 V)" : "A (monophasé 230 V)")
+                              : new KeyResult("Disjoncteur de branchement", "à préciser", "abonnement non dit"),
             new KeyResult("Tableau", Fmt.n(x.rangees, 0), $"rangée(s) de {Fmt.n(modulesParRangee, 0)} modules ({Fmt.n(x.modules, 0)} occupés)"),
         ];
         r.checks =
         [
-            checkLE($"Chute de tension la plus forte ({pire.repere} {nom(pire)})", pire.chute, pire.chuteMax, unit: "%", decimals: 1, warnAbove: 0.9),
-            checkLE("Circuits par différentiel (le plus chargé)", x.groupes.Max(g => g.lignes.Count), circuitsParDifferentiel, decimals: 0),
-            checkGE("Réserve du tableau", x.modulesLibres / Math.Max(x.modules, 1) * 100, 20, unit: "%", decimals: 0),
-            new Check(x.tri ? "Courant de la phase la plus chargée, tout en marche" : "Courant total, tout en marche", Fmt.u(charge, "A", 0), "≤ " + Fmt.u(x.branchement, "A", 0),
-                      charge <= x.branchement ? Status.ok : Status.warning),
+            checkGE("Réserve du tableau", x.modulesLibres / Math.Max(x.modules, 1) * 100, Normes.reserveMini, unit: "%", decimals: 0),
+            new Check(x.tri ? "Courant de la phase la plus chargée, tout en marche" : "Courant total, tout en marche", Fmt.u(charge, "A", 0), x.branchement > 0 ? "≤ " + Fmt.u(x.branchement, "A", 0) : "abonnement non dit",
+                      x.branchement <= 0 || charge <= x.branchement ? Status.ok : Status.warning),
         ];
-        if (lignes.Any(l => l.calibre > 63)) r.checks.Add(new Check("Disjoncteurs modulaires", Fmt.u(lignes.Max(l => l.calibre), "A", 0), "≤ 63 A", Status.fail));
+        r.checks.Add(ControleRegles(x.constats));
+        if (lignes.Any(l => l.aCalculer != null))
+            r.checks.Add(new Check("Départs à calculer", Fmt.n(lignes.Count(l => l.aCalculer != null), 0), "0", Status.warning));
 
         var e = pire;
         bool tri = e.circuit.tri;
-        r.steps =
+        r.steps = pire.aCalculer != null || pire.ib <= 0 ? [] :
         [
             new Step($"Courant d'emploi ({e.repere} {nom(e)})", tri ? "IB = P / (√3 × U × cos φ)" : "IB = P / (U × cos φ)",
                      tri ? $"IB = {Fmt.n(e.circuit.puissance, 0)} / (1,732 × 400 × {Fmt.n(e.type.cosPhi)})" : $"IB = {Fmt.n(e.circuit.puissance, 0)} / (230 × {Fmt.n(e.type.cosPhi)})", $"IB = {Fmt.n(e.ib, 2)} A"),
-            new Step("Disjoncteur et section", "In ≥ IB, puis section dont le calibre maximal ≥ In", $"In = {Fmt.n(e.calibre, 0)} A", $"S = {S(e.section)} mm²"),
-            new Step("Chute de tension (k = 2 en mono, √3 en tri)", "ΔU % = k × ρ1 × L × IB / S / U × 100",
+            new Step("Disjoncteur et section (tableau 10-1F)", "In ≥ IB ; section de la ligne du tableau pour cet usage", $"In = {Fmt.n(e.calibre, 0)} A", $"S = {S(e.section)} mm²"),
+            new Step("Chute de tension, pour information (k = 2 en mono, √3 en tri)", "ΔU % = k × ρ1 × L × IB / S / U × 100",
                      $"ΔU = {(tri ? "1,732" : "2")} × 0,0225 × {Fmt.n(e.circuit.longueur)} × {Fmt.n(e.ib, 2)} / {S(e.section)} / {(tri ? 400 : 230)} × 100", $"ΔU = {Fmt.n(e.chute, 2)} %"),
             new Step("Modules et rangées", "N = ⌈1,2 × modules⌉ ; rangées = ⌈N / modules par rangée⌉",
                      $"N = ⌈1,2 × {Fmt.n(x.modules, 0)}⌉ = {Fmt.n(x.modulesReserve, 0)} ; ⌈{Fmt.n(x.modulesReserve, 0)} / {Fmt.n(modulesParRangee, 0)}⌉", $"{Fmt.n(x.rangees, 0)} rangée(s)"),
         ];
 
-        var entetes = new List<string> { "Repère", "Circuit", "Puissance", "IB", "Disjoncteur", "Câble", "Longueur", "Chute", "Différentiel" };
+        var entetes = new List<string> { "Repère", "Circuit", "Pièces", "Puissance", "IB", "Disjoncteur", "Câble", "Longueur", "Chute", "Différentiel" };
         if (x.tri) entetes.Add("Phase");
         var rows = new List<List<string>>();
         foreach (var g in x.groupes)
             foreach (var l in g.lignes)
             {
-                var row = new List<string> { l.repere, nom(l), Fmt.u(l.circuit.puissance, "W", 0), Fmt.u(l.ib, "A", 1), $"{Fmt.n(l.calibre, 0)} A courbe {l.courbe}",
-                    l.cable + " mm²", Fmt.u(l.circuit.longueur, "m", 0), Fmt.u(l.chute, "%", 1), g.repere };
+                bool ok = l.aCalculer == null;
+                var row = new List<string> { l.repere, nom(l), l.circuit.pieces.Length > 0 ? l.circuit.pieces : "à préciser", l.circuit.puissance > 0 ? Fmt.u(l.circuit.puissance, "W", 0) : "—",
+                    l.ib > 0 ? Fmt.u(l.ib, "A", 1) : "—", ok ? $"{Fmt.n(l.calibre, 0)} A courbe {l.courbe}" : "à calculer (" + l.aCalculer + ")",
+                    ok ? l.cable + " mm²" : "à calculer", Fmt.u(l.circuit.longueur, "m", 0), ok && l.ib > 0 ? Fmt.u(l.chute, "%", 1) : "—", g.repere };
                 if (x.tri) row.Add(l.phase);
                 rows.Add(row);
             }
-        r.tables.Add(new ResultTable("Circuits", entetes, rows, highlightRow: lignes.IndexOf(pire)));
+        r.tables.Add(new ResultTable("Circuits", entetes, rows));
         r.tables.Add(new ResultTable("Interrupteurs différentiels 30 mA", ["Repère", "Type", "Calibre", "Pôles", "Circuits"],
-            x.groupes.Select(g => new List<string> { g.repere, g.typeA ? "Type A" : "Type AC", Fmt.u(g.calibre, "A", 0), g.tetra ? "4 (tétrapolaire)" : "2 (bipolaire)",
+            x.groupes.Select(g => new List<string> { g.repere, "Type " + g.type, Fmt.u(g.calibre, "A", 0), g.tetra ? "4 (tétrapolaire)" : "2 (bipolaire)",
                 string.Join(", ", g.lignes.Select(l => l.repere)) }).ToList()));
         if (x.tri)
             r.tables.Add(new ResultTable("Équilibrage des phases (tout en marche)", ["Phase", "Courant"],
                 x.phases.Select((i, k) => new List<string> { "L" + (k + 1), Fmt.u(i, "A", 1) }).ToList()));
 
+        if (x.constats.Count > 0) r.tables.Add(TableConstats(x.constats));
         r.notes.AddRange(x.alertes);
-        foreach (var l in lignes.Where(l => l.sectionAugmentee))
-            r.notes.Add($"{l.repere} {nom(l)} : section portée à {S(l.section)} mm² pour tenir la chute de tension sur {Fmt.n(l.circuit.longueur, 0)} m.");
-        r.notes.Add("Type A : circuits avec électronique ou courant redressé (plaque, lave-linge, pompe à chaleur, climatisation, borne de recharge). Suivre la notice du fabricant quand elle demande un autre type.");
-        r.notes.Add("Disjoncteurs courbe C par défaut, courbe D pour les moteurs (courant de démarrage).");
+        foreach (var l in lignes.Where(l => l.aCalculer != null))
+            r.notes.Add($"{l.repere} {nom(l)} : à calculer ({l.aCalculer}). Virex ne dimensionne que les départs du tableau 10-1F, avec une puissance connue.");
+        if (x.groupes.Any(g => g.lignes.Any(l => l.type.id == "ve")))
+            r.notes.Add("Borne de recharge en mode 3 : son différentiel de type A doit être complété par un dispositif 6 mA continu (RDC-DD), souvent intégré à la borne ; sinon un différentiel de type B.");
+        r.notes.Add("Chute de tension donnée pour information : les seuils de la partie 1 de la norme n'ont pas été vérifiés.");
+        r.notes.Add("Disjoncteurs courbe C, courbe D pour les moteurs (courant de démarrage, conseil de fabricant).");
         return r;
     }
 
@@ -311,6 +393,11 @@ public static class Elec
         {
             string seg = " " + brut.Trim() + " ";
             if (seg.Trim().Length == 0) continue;
+            // « pas de clim », « sans VMC » : rien à ajouter (audit B2)
+            if (Regex.IsMatch(seg, @"^\s*(pas d|pas de|sans|aucun|aucune|ni)\b")) { c.hypotheses.Add($"« {brut.Trim()} » : rien ajouté (négation)."); continue; }
+            // Ballon tampon ou ballon d'ECS chauffé par la chaudière : pas un circuit électrique (audit B3)
+            if (Regex.IsMatch(seg, @"\b(tampon|ballon)\b") && !Regex.IsMatch(seg, @"\b(electrique|cumulus|chauffe eau|resistance)\b"))
+            { c.questions.Add($"« {brut.Trim()} » : pas de circuit électrique compté. Dire s'il a une résistance électrique (puissance)."); continue; }
             bool tri = Regex.IsMatch(seg, @"\btri(phasee?s?)?\b|\b400\s*v\b"), mono = Regex.IsMatch(seg, @"\bmono(phasee?s?)?\b|\b230\s*v\b");
 
             // Alimentation : « tableau mono », « abonnement 9 kVA », « 12 kVA tri »
@@ -323,7 +410,9 @@ public static class Elec
                 seg = Regex.Replace(seg, @"(\d+(?:\.\d+)?)\s*kva\b", " ");
             }
 
-            var trouve = motsCles.FirstOrDefault(m => Regex.IsMatch(seg, $@"\b{Regex.Escape(m.mot)}s?\b"));
+            // « PAC 4 kW plaque » : le mot « plaque » parle alors de la plaque signalétique, pas d'une plaque de cuisson
+            bool machine = Regex.IsMatch(seg, @"\b(pac|pompes? a chaleur|clim\w*|split|compresseur)\b");
+            var trouve = motsCles.FirstOrDefault(m => !(machine && m.type.id == "plaque") && Regex.IsMatch(seg, $@"\b{Regex.Escape(m.mot)}s?\b"));
             var puissance = Regex.Match(seg, @"(\d+(?:\.\d+)?)\s*(kw|w)\b");
             var longueur = Regex.Match(seg, @"(\d+(?:\.\d+)?)\s*m(etres?)?\b");
             ElecType? ty = trouve.type;
@@ -340,7 +429,8 @@ public static class Elec
             bool enCircuits = Regex.IsMatch(seg, @"\bcircuits?\b");
 
             int circuits = n;
-            double parCircuit = p ?? ty.puissance;
+            double parCircuit = p ?? 0;   // aucune puissance par défaut : sans elle, le départ est « à calculer »
+            string usage = Electrique.Normes.usageDe(ty.id);
             string label = ty.label;
             if (ty.id == "prises" && !enCircuits)
             {
@@ -352,7 +442,7 @@ public static class Elec
                 circuits = (int)Math.Ceiling(n / 8.0);
                 if (nb.Success) c.hypotheses.Add($"{n} points lumineux : {circuits} circuit(s) de 8 points au plus.");
             }
-            else if (ty.id == "chauffage" && !enCircuits)
+            else if (ty.id == "chauffage" && !enCircuits && p != null)
             {
                 double total = n * parCircuit;
                 circuits = (int)Math.Ceiling(total / 4500 - 1e-9);
@@ -361,17 +451,22 @@ public static class Elec
             }
             if (ty.id == "autre") label = Etiquette(brut);
             if (ty.id == "moteur") label = char.ToUpperInvariant(trouve.mot[0]) + trouve.mot[1..];   // « Pompe », « Ventilateur »…
-            if (p == null && ty.id != "prises" && ty.id != "eclairage")
-                c.hypotheses.Add($"{ty.label} : puissance non donnée, {Fmt.n(ty.puissance, 0)} W pris par défaut.");
-            if (p != null && (ty.id == "pac" || ty.id == "clim"))
-                c.hypotheses.Add($"{ty.label} : {Fmt.n(p.Value / 1000)} kW pris comme puissance électrique absorbée (côté sécurité). Mettre la valeur de la plaque signalétique.");
-            if (ty.id == "chauffeeau" && seg.Contains(" ballon")) c.hypotheses.Add("Ballon : compté comme un chauffe-eau électrique.");
+            if (ty.id == "chauffage" && p == null) circuits = 1;
+            bool plaque = Regex.IsMatch(seg, @"\b(plaque|absorbee|signaletique)\b");
+            bool? variateur = Regex.IsMatch(seg, @"\b(inverter|variateur|vitesse variable)\b") ? true : null;
+            if (p == null && !Electrique.Normes.ligneFixe(usage))
+                c.questions.Add($"{ty.label} : puissance non donnée, départ à calculer. Quelle est sa puissance ?");
+            if (Electrique.Normes.plaqueSignaletique.Contains(usage) && p != null && !plaque)
+                c.questions.Add($"{ty.label} : {Fmt.n(p.Value / 1000)} kW, est-ce la puissance absorbée de la plaque signalétique ? Sans elle, le départ est à calculer (écrire « {Fmt.n(p.Value / 1000)} kW plaque »).");
+            string pieces = Pieces(seg);
+            bool rdc = Regex.IsMatch(seg, @"\b(rdc dd|rdcdd|rdc|6 ma)\b");
             if (tri) t.tri = true;
 
             for (int k = 0; k < circuits; k++)
                 t.circuits.Add(new ElecCircuit { type = ty.id, label = circuits > 1 ? $"{label} {k + 1}" : label, puissance = parCircuit, tri = tri,
-                                                 longueur = longueur.Success ? Nombre(longueur.Groups[1].Value) : 15 });
-            c.lignes.Add($"{circuits} × {label} : {Fmt.n(parCircuit, 0)} W{(tri ? " en triphasé" : "")}");
+                                                 longueur = longueur.Success ? Nombre(longueur.Groups[1].Value) : 15, pieces = pieces, plaque = plaque, variateur = variateur, rdcdd = rdc,
+                                                 prises = ty.id == "prises" && nb.Success && !enCircuits ? (int)Math.Ceiling(n / (double)circuits) : null });
+            c.lignes.Add($"{circuits} × {label}{(parCircuit > 0 ? $" : {Fmt.n(parCircuit, 0)} W" : "")}{(tri ? " en triphasé" : "")}{(pieces.Length > 0 ? " (" + pieces + ")" : "")}");
         }
 
         if (t.circuits.Count == 0)
@@ -383,12 +478,8 @@ public static class Elec
             foreach (var x in memes) x.label = $"{x.label} {k++}";
         }
         if (!reseauDonne && !t.tri) c.hypotheses.Add("Alimentation monophasée 230 V.");
-        if (!abonnementDonne)
-        {
-            t.abonnement = t.tri ? 12 : 9;
-            c.hypotheses.Add($"Abonnement de {Fmt.n(t.abonnement, 0)} kVA pris par défaut.");
-            c.questions.Add("Quelle est la puissance de l'abonnement (kVA) ?");
-        }
+        if (!abonnementDonne) c.questions.Add("Quelle est la puissance de l'abonnement (kVA) ? Sans elle, le disjoncteur de branchement n'est pas réglé.");
+        if (t.circuits.Any(x => x.pieces.Length == 0)) c.questions.Add("Quelles pièces dessert chaque circuit ? Le schéma doit les donner (ex. « prises cuisine »).");
         if (t.circuits.All(x => x.longueur == 15))
         {
             c.hypotheses.Add("Longueur de câble de 15 m pour chaque circuit.");
@@ -396,9 +487,21 @@ public static class Elec
         }
         c.hypotheses = c.hypotheses.Distinct().ToList();
         if (ignores.Count > 0) c.questions.Add("Non compris : " + string.Join(" ; ", ignores.Select(x => $"« {x} »")));
-        c.lignes.Insert(0, $"Tableau {(t.tri ? "triphasé 400 V" : "monophasé 230 V")}, abonnement {Fmt.n(t.abonnement, 0)} kVA");
-        t.name = nom ?? $"Tableau électrique {(t.tri ? "triphasé" : "monophasé")} {Fmt.n(t.abonnement, 0)} kVA";
+        string abo = t.abonnement > 0 ? $"{Fmt.n(t.abonnement, 0)} kVA" : "";
+        c.lignes.Insert(0, $"Tableau {(t.tri ? "triphasé 400 V" : "monophasé 230 V")}{(abo.Length > 0 ? ", abonnement " + abo : ", abonnement non dit")}");
+        t.name = nom ?? $"Tableau électrique {(t.tri ? "triphasé" : "monophasé")}{(abo.Length > 0 ? " " + abo : "")}";
         return (t, c);
+    }
+
+    /// Pièces nommées dans un morceau de texte (« prises cuisine et séjour »), pour le schéma (art. 10.1.8.2).
+    static string Pieces(string seg)
+    {
+        var mots = new (string m, string nom)[] { ("cuisine", "Cuisine"), ("sejour", "Séjour"), ("salon", "Salon"), ("salle a manger", "Salle à manger"), ("chambres", "Chambres"),
+            ("chambre", "Chambre"), ("salle de bains?", "Salle de bain"), ("sdb", "Salle de bain"), ("wc", "WC"), ("garage", "Garage"), ("chaufferie", "Chaufferie"), ("local technique", "Local technique"), ("cellier", "Cellier"),
+            ("buanderie", "Buanderie"), ("entree", "Entrée"), ("couloir", "Couloir"), ("bureau", "Bureau"), ("exterieur", "Extérieur"), ("jardin", "Jardin"), ("grenier", "Grenier"), ("cave", "Cave") };
+        var l = new List<string>();
+        foreach (var (m, n) in mots) if (Regex.IsMatch(seg, $@"\b{m}\b") && !l.Contains(n) && !(n == "Chambre" && l.Contains("Chambres"))) l.Add(n);
+        return string.Join(", ", l);
     }
 
     /// Nom d'un circuit non reconnu : le texte sans les chiffres ni les unités.
@@ -414,9 +517,11 @@ public static class Elec
 
     public static JsonObject toJson(ElecTableau t) => new()
     {
-        ["name"] = t.name, ["tri"] = t.tri, ["abonnement"] = t.abonnement,
+        ["name"] = t.name, ["tri"] = t.tri, ["abonnement"] = t.abonnement, ["sectionAlim"] = t.sectionAlim, ["longueurAlim"] = t.longueurAlim,
+        ["neuf"] = t.neuf, ["paratonnerre"] = t.paratonnerre, ["ligneAerienne"] = t.ligneAerienne, ["aq2"] = t.aq2, ["securitePersonnes"] = t.securitePersonnes, ["nk"] = t.nk,
         ["circuits"] = new JsonArray(t.circuits.Select(c => (JsonNode)new JsonObject
-            { ["type"] = c.type, ["label"] = c.label, ["puissance"] = c.puissance, ["longueur"] = c.longueur, ["tri"] = c.tri }).ToArray()),
+            { ["type"] = c.type, ["label"] = c.label, ["puissance"] = c.puissance, ["longueur"] = c.longueur, ["tri"] = c.tri,
+              ["pieces"] = c.pieces, ["plaque"] = c.plaque, ["variateur"] = c.variateur, ["rdcdd"] = c.rdcdd, ["prises"] = c.prises }).ToArray()),
     };
 
     public static ElecTableau fromJson(JsonObject o)
@@ -424,10 +529,14 @@ public static class Elec
         static double D(JsonNode? n, double d) => n is JsonValue v && v.TryGetValue<double>(out var x) ? x : d;
         static bool B(JsonNode? n) => n is JsonValue v && v.TryGetValue<bool>(out var x) && x;
         static string T(JsonNode? n, string d) => n is JsonValue v && v.TryGetValue<string>(out var x) ? x : d;
-        var t = new ElecTableau { name = T(o["name"], "Tableau électrique"), tri = B(o["tri"]), abonnement = D(o["abonnement"], 9) };
+        static bool? NB(JsonNode? n) => n is JsonValue v && v.TryGetValue<bool>(out var x) ? x : null;
+        static double? ND(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var x) ? x : null;
+        var t = new ElecTableau { name = T(o["name"], "Tableau électrique"), tri = B(o["tri"]), abonnement = D(o["abonnement"], 0), sectionAlim = D(o["sectionAlim"], 0), longueurAlim = D(o["longueurAlim"], 0),
+                                  neuf = NB(o["neuf"]), paratonnerre = NB(o["paratonnerre"]), ligneAerienne = NB(o["ligneAerienne"]), aq2 = NB(o["aq2"]), securitePersonnes = NB(o["securitePersonnes"]), nk = ND(o["nk"]) };
         foreach (var n in o["circuits"] as JsonArray ?? [])
             if (n is JsonObject c)
-                t.circuits.Add(new ElecCircuit { type = type(T(c["type"], "autre")).id, label = T(c["label"], ""), puissance = D(c["puissance"], 0), longueur = D(c["longueur"], 15), tri = B(c["tri"]) });
+                t.circuits.Add(new ElecCircuit { type = type(T(c["type"], "autre")).id, label = T(c["label"], ""), puissance = D(c["puissance"], 0), longueur = D(c["longueur"], 15), tri = B(c["tri"]),
+                                                 pieces = T(c["pieces"], ""), plaque = B(c["plaque"]), variateur = NB(c["variateur"]), rdcdd = B(c["rdcdd"]), prises = ND(c["prises"]) is double np ? (int)np : null });
         return t;
     }
 
@@ -435,15 +544,16 @@ public static class Elec
     {
         ["tri"] = r.tri, ["branchement"] = r.branchement, ["puissanceInstallee"] = r.puissanceInstallee,
         ["phases"] = new JsonArray(r.phases.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
+        ["constats"] = constatsJson(r.constats), ["parafoudre"] = r.parafoudre,
         ["modules"] = r.modules, ["modulesReserve"] = r.modulesReserve, ["rangees"] = r.rangees, ["modulesLibres"] = r.modulesLibres,
         ["alertes"] = new JsonArray(r.alertes.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
         ["groupes"] = new JsonArray(r.groupes.Select(g => (JsonNode)new JsonObject
         {
-            ["repere"] = g.repere, ["typeA"] = g.typeA, ["tetra"] = g.tetra, ["calibre"] = g.calibre,
+            ["repere"] = g.repere, ["typeA"] = g.typeA, ["type"] = g.type, ["tetra"] = g.tetra, ["calibre"] = g.calibre,
             ["lignes"] = new JsonArray(g.lignes.Select(l => (JsonNode)new JsonObject
             {
                 ["repere"] = l.repere, ["nom"] = nom(l), ["type"] = l.type.id, ["tri"] = l.circuit.tri, ["ib"] = l.ib, ["calibre"] = l.calibre, ["courbe"] = l.courbe,
-                ["section"] = l.section, ["cable"] = l.cable, ["chute"] = l.chute, ["chuteMax"] = l.chuteMax, ["phase"] = l.phase, ["sectionAugmentee"] = l.sectionAugmentee,
+                ["section"] = l.section, ["cable"] = l.cable, ["chute"] = l.chute, ["chuteMax"] = l.chuteMax, ["phase"] = l.phase, ["sectionAugmentee"] = l.sectionAugmentee, ["aCalculer"] = l.aCalculer,
             }).ToArray()),
         }).ToArray()),
     };

@@ -81,8 +81,8 @@
 - Branches réunies dans une seule : enzo/exports (interface Windows complète, cartouches, saisie rapide, exports), ethan/carte-solaire,
   ethan/tableau-realise (électricité, catalogues), ethan/installation, enzo/ci-mac, thomas/release-coeur, et la branche Virex (logo, slogan).
   Conflits réglés en gardant les deux côtés ; piège : une fusion automatique a laissé une signature en double dans Snapshot.cs (Windows).
-- Nom Virex partout (dossiers, espaces de noms, libVirexCore.dylib, Virex.app = fr.virex.app, Virex.exe). Slogan exact de Thomas :
-  « La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet ».
+- Nom Virex partout (dossiers, espaces de noms, libVirexCore.dylib, Virex.app = fr.virex.app, Virex.exe). Slogan (depuis le 30/11/2026) :
+  « Du calcul au schéma, tout le dimensionnement énergétique et fluidique » (l'ancien, avec « IA » et « coupée d'internet », est abandonné).
 - IA : plus aucun service en ligne ni Ollama, ni sur Mac ni sur Windows ; Windows passe par core/Ia.cs (PlanPapier.cs réécrit).
   core/IaSavoir.cs = savoir de lecture HYDRO (tiré de ~/Documents/Hydraulique 2D/.claude/rules). Pompes doubles dans la fiche (« ×2 »).
 - Lecture d'un plan par le petit modèle : le nombre de générateurs et de départs est bon sur le plan d'eau glacée de référence, mais il
@@ -129,3 +129,12 @@
 - Références : régénérer avec l'app Mac ; reference.json contient aussi un écart ancien sur ecl.photovoltaique (cas en plus côté Mac) :
   ne garder que les blocs touchés (sol.cesi, sol.simulation) pour ne pas mélanger.
 - L'IA : « sans ballon tampon » doit donner "aucun" ; la consigne le dit en toutes lettres (le petit modèle ne le déduit pas seul).
+
+## Schémas électriques (30/11/2026, branche thomas/elec-regles)
+- Méthode Hydro/Froid appliquée : `core/Elec/Regles.cs` (VX-…, source, certitude ; gravité tirée de la certitude), `Verificateur.cs` (donnée absente = contrôle impossible,
+  jamais erreur), `Normes.cs` (seul endroit des valeurs 10-1F, 10-1G, 8 circuits, 2 DDR, 20 %), `Adaptateurs.cs`.
+- Namespace `Virex.Core.Electrique` (le type `Elec` existe déjà dans `Virex.Core`).
+- Plan : `Plan.cs` met en page (mm, y vers le haut, A3) ; Windows (`PlanDraw.cs`), Mac (`PlanDessin` dans `ElecBridge.swift`) et DXF le lisent sans rien calculer.
+- DXF : `DxfEcrivain` commun ; un DXF par folio ; régénérer les références : `VIREX_REGENERER_ELEC=<chemin>/core.tests/reference/elec dotnet test core.tests`.
+- Pièges du texte : « plaque » d'une PAC = plaque signalétique ; « pas de… », « sans… » ignorés ; ballon tampon ou ECS sans résistance : pas de circuit.
+- Restent « non couverts » ou « à calculer » : tertiaire, chaufferie, départs hors 10-1F, Iz hors méthode A1, chute de tension (seuils non lus).

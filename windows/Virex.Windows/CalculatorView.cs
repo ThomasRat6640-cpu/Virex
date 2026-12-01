@@ -36,6 +36,13 @@ sealed class CalculatorView : UserControl
     CarteSolaireView? carte;
     /// Vue 3D d'une installation simple, sous la carte (calculateur photovoltaïque).
     Installation3D? vue3D;
+    int panneauxPV, portiquesPV;
+    /// Pages avec carte, vue 3D et prix : photovoltaïque, et ombrière de parking (même code, scène de parking).
+    bool Ombriere => calc.id == "ab.ombriere-pv";
+    bool EstPV => calc.id == "ecl.photovoltaique" || Ombriere;
+    /// Inclinaison des panneaux : « tilt » au photovoltaïque, « pente » de l'ombrière.
+    string ChampTilt => Ombriere ? "pente" : "tilt";
+    ContentControl? resumeTarifs;
 
     /// `projet` et `enregistre` : calcul rouvert depuis un projet, avec ses valeurs.
     /// `depart` : valeurs à remettre dans les champs (page redessinée après un changement d'affichage).
@@ -80,7 +87,7 @@ sealed class CalculatorView : UserControl
         actions.Children.Add(boutonDupliquer);
         if (projet != null && enregistre != null)
         {
-            var ou = Ui.Text($"📁 {projet.Name} — {enregistre.Title} (indice {enregistre.Indice})", 12, color: Ui.Secondaire);
+            var ou = Ui.Text($"📁 {projet.Name} - {enregistre.Title} (indice {enregistre.Indice})", 12, color: Ui.Secondaire);
             ou.VerticalAlignment = VerticalAlignment.Center;
             actions.Children.Add(ou);
         }
@@ -95,7 +102,7 @@ sealed class CalculatorView : UserControl
         {
             var champs = calc.fields.Where(f => f.group == nom).ToList();
             // Photovoltaïque : saisie en tableau (libellé, valeur, unité) ; les autres calculs gardent la présentation habituelle
-            bool tableau = calc.id == "ecl.photovoltaique";
+            bool tableau = EstPV;
             var contenu = new StackPanel { Spacing = tableau ? 0 : 12 };
             int rang = 0;
             StackPanel? table = null;   // tableau du groupe : en-tête puis lignes, dans un cadre
@@ -140,6 +147,7 @@ sealed class CalculatorView : UserControl
         if (carte != null && vue3D != null && blocCartePV is { } avecCarte)
         {
             avecCarte.Children.Remove(carte); avecCarte.Children.Remove(vue3D);
+            if (resumeTarifs != null) avecCarte.Children.Remove(resumeTarifs);
             vue3D.Margin = new Thickness(0);
             Border Carte(UIElement contenu) => new()
             {
@@ -152,7 +160,9 @@ sealed class CalculatorView : UserControl
             bandePV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             bandePV.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             bandePV.Children.Add(Carte(carte));
-            bandePV.Children.Add(Carte(vue3D));
+            // Vue 3D puis, juste dessous, l'encadré prix et matériel
+            var colonne3D = new StackPanel { Spacing = 0 }; colonne3D.Children.Add(vue3D); if (resumeTarifs != null) colonne3D.Children.Add(resumeTarifs);
+            bandePV.Children.Add(Carte(colonne3D));
             zoneFormulaire.Content = null; zoneResultats.Content = null;
             basPV = new Grid { ColumnSpacing = 0 };
             basPV.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
@@ -326,7 +336,7 @@ sealed class CalculatorView : UserControl
                     Recalculer();
                 };
                 controle = cb;
-                if (calc.id == "ecl.photovoltaique" && f.id == "dep")
+                if (EstPV && f.id == "dep")
                 {
                     // Carte des départements à la place de la liste ; la liste reste le premier enfant (masquée) :
                     // « Valeurs par défaut » et les calculs enregistrés la remplissent comme avant
@@ -335,7 +345,8 @@ sealed class CalculatorView : UserControl
                     // Un clic sur un département ou un pays remet la région à vide ; une région choisit son pays et sa région
                     carte = new CarteSolaireView(code => { values["region"] = Value.text(""); cb.SelectedIndex = Math.Max(0, f.choices.FindIndex(c => c.id == code)); Recalculer(); },
                                                  (adresse, batiment) => vue3D?.MettreBatiment(adresse, batiment),
-                                                 (pays, region) => Appliquer(x => x.id == "dep" ? Value.text(pays) : x.id == "region" ? Value.text(region) : values[x.id]));
+                                                 (pays, region) => Appliquer(x => x.id == "dep" ? Value.text(pays) : x.id == "region" ? Value.text(region) : values[x.id]), parking: Ombriere);
+                    carte.ParkingPose = (_, _) => Recalculer();
                     var avecCarte = new StackPanel { Spacing = 6 };
                     blocCartePV = avecCarte;
                     avecCarte.Children.Add(cb);
@@ -344,8 +355,13 @@ sealed class CalculatorView : UserControl
                     // Bouton de la vue 3D : reprendre l'orientation du toit réel dans le calcul
                     vue3D.OrientationDuToit = o => Appliquer(x => x.id == "orient" ? Value.text(o) : values[x.id]);
                     // Toit plein : puissance visée ramenée à ce qui tient (arrondie vers le bas au centième de kWc, pour que le calcul trouve ce nombre)
-                    vue3D.LimiterPanneaux = n => Appliquer(x => x.id == "pvise" ? Value.number(Math.Floor(n * values["pu"].asNumber / 10) / 100) : values[x.id]);
+                    if (!Ombriere) vue3D.LimiterPanneaux = n => Appliquer(x => x.id == "pvise" ? Value.number(Math.Floor(n * values["pu"].asNumber / 10) / 100) : values[x.id]);
                     avecCarte.Children.Add(vue3D);
+                    // Fenêtre à part : matériel indispensable et approximation des prix, selon le nombre de panneaux du calcul
+                    // Bien en vue sous la vue 3D : prix approximatif et principaux matériels, mis à jour à chaque calcul
+                    resumeTarifs = new ContentControl { Margin = new Thickness(0, 12, 0, 0), HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                                                        HorizontalAlignment = HorizontalAlignment.Stretch };
+                    avecCarte.Children.Add(resumeTarifs);
                     return avecCarte;
                 }
                 break;
@@ -512,13 +528,13 @@ sealed class CalculatorView : UserControl
             foreach (var f in champs)
             {
                 // Photovoltaïque : pas de « Zone géographique », le lieu vient du département ou de l'adresse choisis sur la carte
-                bool v = calc.isVisible(f, saisie) && !(calc.id == "ecl.photovoltaique" && f.id is "zone" or "region");   // la carte les remplace
+                bool v = calc.isVisible(f, saisie) && !(EstPV && f.id is "zone" or "region");   // la carte les remplace
                 lignes[f.id].Visibility = v ? Visibility.Visible : Visibility.Collapsed;
                 unVisible |= v;
             }
             groupe.Visibility = unVisible ? Visibility.Visible : Visibility.Collapsed;
         }
-        carte?.Mettre(values["dep"].asText, values["orient"].asText, values["tilt"].asNumber, values["region"].asText);
+        carte?.Mettre(values["dep"].asText, values["orient"].asText, values[ChampTilt].asNumber, values["region"].asText);
         CalcResult r;
         try { r = calc.compute(saisie); }
         catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
@@ -528,8 +544,17 @@ sealed class CalculatorView : UserControl
             var nb = r.keyResults.FirstOrDefault(k => k.label == "Nombre de panneaux")?.value ?? "0";
             // Lieu : le département choisi sur la carte (sa latitude donne la hauteur du soleil)
             var dep = CarteSolaire.departements.FirstOrDefault(d => d.code == values["dep"].asText);
-            vue3D.Mettre(values["orient"].asText, values["tilt"].asNumber, int.TryParse(new string(nb.Where(char.IsDigit).ToArray()), out var n) ? n : 0, values["su"].asNumber,
+            panneauxPV = int.TryParse(new string(nb.Where(char.IsDigit).ToArray()), out var n) ? n : 0;
+            var np = r.keyResults.FirstOrDefault(k => k.label == "Nombre de portiques")?.value ?? "0";
+            portiquesPV = Ombriere && int.TryParse(new string(np.Where(char.IsDigit).ToArray()), out var npp) ? npp : 0;
+            if (Ombriere)
+                vue3D.MettreParking((int)values["places"].asNumber, (int)values["rangees"].asNumber, values["hp"].asNumber, values["lc"].asNumber, values["e"].asNumber, values["pente"].asNumber, values["orient"].asText,
+                                    panneauxPV, values["su"].asNumber, carte?.LieuParking is { } lp ? $"Parking à {Fmt.n(lp.lat, 2)}° N" + (dep != null ? $", {dep.nom} ({dep.code})" : "") : dep != null ? $"{dep.nom} ({dep.code})" : "",
+                                    carte?.LieuParking?.lat ?? dep?.lat ?? 0, carte?.LieuParking);
+            else vue3D.Mettre(values["orient"].asText, values[ChampTilt].asNumber, panneauxPV, values["su"].asNumber,
                          dep != null ? $"{dep.nom} ({dep.code})" : "", dep?.lat ?? 0);
+            TarifsPV.Suivre(panneauxPV, values["pu"].asNumber, portiquesPV);
+            if (resumeTarifs != null) { double pu = values["pu"].asNumber; int nbP = panneauxPV, nPo = portiquesPV; resumeTarifs.Content = TarifsPV.Resume(nbP, pu, () => TarifsPV.Ouvrir(nbP, pu, nPo), nPo); }
         }
         Montrer(r);
     }

@@ -187,6 +187,10 @@ enum SchemaGenerator {
         let r = PidJSON.call("pid.compose", nil, extra) as? [String: Any]
         return (PidJSON.decode(r?["schema"]) ?? Schema(name: nom ?? "Schéma"), comp(r?["comprehension"]))
     }
+    /// Repères et étiquettes renumérotés et replacés par le cœur, après une modification à la main.
+    static func replacer(_ s: inout Schema) {
+        if let n = PidJSON.decode(PidJSON.call("pid.replacer", s)) { s.items = n.items; s.pipes = n.pipes; s.nomenclature = n.nomenclature }
+    }
     static func autoDN(_ s: inout Schema) {
         if let n = PidJSON.decode(PidJSON.call("pid.autoDN", s)) { s.pipes = n.pipes }
     }

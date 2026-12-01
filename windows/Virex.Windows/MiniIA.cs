@@ -117,7 +117,7 @@ static class MiniIA
                 : Contient(q, "commerc") || Contient(q, "magasin") ? "commercial"
                 : Contient(q, "industri") || Contient(q, "usine") ? "industriel" : "";
             string nom = Project.Kinds.FirstOrDefault(x => x.id == genre).label ?? "";
-            Ajouter(new Suggestion("Créer un projet" + (nom.Length > 0 ? " — " + nom.ToLowerInvariant() : ""),
+            Ajouter(new Suggestion("Créer un projet" + (nom.Length > 0 ? " - " + nom.ToLowerInvariant() : ""),
                                    "Client, site, responsable : tous vos calculs d'une affaire au même endroit", "📁", ActionIA.nouveauProjet, genre));
         }
         if (Contient(q, "profil") || Contient(q, "mes infos"))

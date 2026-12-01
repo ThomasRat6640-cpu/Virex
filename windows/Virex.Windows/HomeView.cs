@@ -1,4 +1,4 @@
-// Accueil et liste des calculateurs d'une catégorie.
+﻿// Accueil et liste des calculateurs d'une catégorie.
 using Virex.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -24,7 +24,7 @@ sealed class HomeView : UserControl
         if (File.Exists(logo)) entete.Children.Add(new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(logo)), Width = 64, Height = 64 });
         var titres = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         titres.Children.Add(Ui.Text(profil.FirstName.Length > 0 ? $"Bonjour {profil.FirstName}" : "Virex", 32, bold: true));
-        titres.Children.Add(Ui.Text("La première IA de dimensionnement énergétique et fluidique 100 % coupée d'internet", 15, bold: true, color: Ui.Res("VirexCuivre")));
+        titres.Children.Add(Ui.Text("Du calcul au schéma, tout le dimensionnement énergétique et fluidique", 15, bold: true, color: Ui.Res("VirexCuivre")));
         entete.Children.Add(titres);
         page.Children.Add(entete);
         page.Children.Add(Ui.Text($"{Catalog.all.Count} calculs pour les professionnels de l'énergie, avec leur justification. Dis ce que tu veux faire, ou choisis une catégorie.", 15, color: Ui.Secondaire));
@@ -49,7 +49,25 @@ sealed class HomeView : UserControl
             if (n != null) maj.Children.Add(Maj.Bandeau(n, fenetre));
         };
         page.Children.Add(conversation);
-        page.Children.Add(demande);
+        // L'IA embarquée se voit : bouton « Demander à l'IA » à côté de la barre, et son état (prête sur ce PC, ou absente)
+        var ligneDemande = new Grid { ColumnSpacing = 8, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
+        ligneDemande.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        ligneDemande.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        bool iaLa = MoteurIA.disponible();
+        var boutonIA = new Button { Content = "💬 Demander à l'IA", Margin = new Thickness(0, 12, 0, 0), VerticalAlignment = VerticalAlignment.Stretch, IsEnabled = iaLa };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(boutonIA, "Demander à l'IA");
+        boutonIA.Click += (_, _) =>
+        {
+            var q = demande.Text.Trim();
+            if (q.Length == 0) { demande.PlaceholderText = "Pose ta question à l'IA ici, puis clique sur « Demander à l'IA »"; demande.Focus(FocusState.Programmatic); return; }
+            demande.Text = ""; _ = DemanderIA(q);
+        };
+        Grid.SetColumn(boutonIA, 1);
+        ligneDemande.Children.Add(demande); ligneDemande.Children.Add(boutonIA);
+        page.Children.Add(ligneDemande);
+        page.Children.Add(Ui.Text(iaLa ? "✅ IA embarquée prête : elle tourne sur ce PC, sans internet. Pose-lui une question avec le bouton, ou tape Entrée quand aucun calcul ne correspond."
+                                       : "⚠️ IA embarquée absente de cette installation (dossier ia manquant) : les calculs marchent, la conversation avec l'IA non.",
+                                12, color: Ui.Secondaire));
         page.Children.Add(propositions);
         var liens = new StackPanel { Spacing = 0 };
         foreach (var ex in MiniIA.Exemples)

@@ -181,6 +181,8 @@ struct Schema: Codable, Identifiable, Equatable {
     var created = Date()
     /// Lignes de la nomenclature, regroupées par le cœur (Reperes.nomenclature).
     var nomenclature: [String] = []
+    /// Fil du plan : description de départ, fiche rangée par l'IA, et chaque demande de modification (core/Fil.cs).
+    var fil: FilPlan? = nil
 
     func item(_ id: UUID) -> SchemaItem? { items.first { $0.id == id } }
 
@@ -439,11 +441,12 @@ enum SchemaRenderer {
         return CGRect(x: r.minX + 4, y: box.maxY + 4, width: r.width - 8, height: r.height - h - 8)
     }
 
-    static func figure(_ s: Schema, title: String = "Schéma de principe", results: [UUID: PipeResult] = [:], cartouche: Bool = true) -> Figure {
+    /// `paysage` : feuille A3 couchée (plan PDF et aperçu), cartouche en bas à droite.
+    static func figure(_ s: Schema, title: String = "Schéma de principe", results: [UUID: PipeResult] = [:], cartouche: Bool = true, paysage: Bool = false) -> Figure {
         let b = SchemaGeo.bounds(s).insetBy(dx: -10, dy: -10)
         // Un schéma large est couché sur une pleine page (bas du plan à droite), comme un plan dans un dossier : il reste lisible.
-        let couche = cartouche && b.width / max(b.height, 1) > 1.5
-        let aspect = couche ? 0.78 : max(1.1, min(2.4, b.width / max(b.height, 1)))
+        let couche = !paysage && cartouche && b.width / max(b.height, 1) > 1.5
+        let aspect = paysage ? 420.0 / 297.0 : couche ? 0.78 : max(1.1, min(2.4, b.width / max(b.height, 1)))
         var legend: [String] = []
         let roles = Set(s.pipes.map(\.role))
         let couleurs = PipeRole.allCases.filter { roles.contains($0) }.map { r -> String in
@@ -451,7 +454,7 @@ enum SchemaRenderer {
             switch r { case .aller, .refoulement: n = "rouge"; case .retour: n = "orange"; case .aspiration: n = "bleu"; case .ecs: n = "rose"; case .ef: n = "vert"; case .egAller: n = "violet"; case .egRetour: n = "bleu foncé"; case .liquide: n = "orange"; case .signal: n = "pointillé gris"; case .recup: n = "vert foncé"; case .vapeur: n = "rouge sombre"; case .condensats: n = "brun"; case .huile: n = "jaune" }
             return "\(n) : \(r.rawValue.lowercased())"
         }
-        if !couleurs.isEmpty { legend.append("Traits — " + couleurs.joined(separator: " ; ") + ".") }
+        if !couleurs.isEmpty { legend.append("Traits - " + couleurs.joined(separator: " ; ") + ".") }
         return Figure(title: title, aspect: aspect, legend: legend) { cadre in
             NSColor.white.setFill(); cadre.fill()
             var page = cadre
@@ -514,4 +517,23 @@ extension Schema {
         created = try c.decodeIfPresent(Date.self, forKey: .created) ?? Date()
         nomenclature = (try? c.decodeIfPresent([String].self, forKey: .nomenclature)) ?? []
     }
+}
+
+/// Fil d'un plan : la description de départ et chaque modification demandée, dans l'ordre. Une modification ne refait pas le plan :
+/// le cœur applique seulement le changement à la fiche (core/Fil.cs). « Revenir ici » recompose le plan tel qu'il était à une étape.
+struct FilPlan: Codable, Equatable {
+    struct Etape: Codable, Equatable, Identifiable {
+        var id = UUID()
+        var demande: String
+        var changements: [String]
+        /// Fiche après cette étape (JSON) ; nil quand le plan se recompose depuis le texte.
+        var fiche: String?
+        var date = Date()
+    }
+    var texte: String
+    /// Fiche de départ rangée par l'IA (JSON) ; nil pour un plan dessiné sans l'IA ou pour le froid.
+    var ficheInitiale: String?
+    var etapes: [Etape] = []
+    /// Fiche actuelle : celle de la dernière étape, sinon celle de départ.
+    var fiche: String? { etapes.last?.fiche ?? (etapes.isEmpty ? ficheInitiale : nil) }
 }

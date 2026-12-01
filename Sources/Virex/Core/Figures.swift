@@ -161,7 +161,7 @@ enum Fig {
                             rsi: Double, rse: Double, ti: Double, te: Double,
                             dewPoint: Double? = nil) -> Figure {
         var legend = layers.enumerated().map { k, l in
-            "\(k + 1). \(l.name) — \(Fmt.n(l.e * 1000, 1)) mm — R = \(Fmt.n(l.r, 3)) m²·K/W"
+            "\(k + 1). \(l.name) - \(Fmt.n(l.e * 1000, 1)) mm - R = \(Fmt.n(l.r, 3)) m²·K/W"
         }
         if dewPoint != nil { legend.append("Trait bleu pointillé : point de rosée de l'air intérieur. Sous ce trait, la vapeur peut condenser.") }
         return Figure(title: title, aspect: 1.9, legend: legend) { r in

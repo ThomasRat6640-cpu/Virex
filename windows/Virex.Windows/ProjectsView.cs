@@ -298,7 +298,7 @@ sealed class ProjectsView : UserControl
 
             var f = x.Ajouter($"{n} {c.Title}");
             f.Ligne(true, c.Title);
-            f.Ligne(false, calc.title + " — " + calc.category.name);
+            f.Ligne(false, calc.title + " - " + calc.category.name);
             f.Ligne(false, "Indice " + c.Indice + " · " + c.Date.ToString("dd/MM/yyyy"));
             if (c.Comment.Trim().Length > 0) f.Ligne(false, "Observations : " + c.Comment.Trim());
             f.Vide();

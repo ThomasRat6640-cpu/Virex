@@ -13,7 +13,7 @@ public sealed partial class MainWindow : Window
         public override string ToString() => calc.title;
     }
 
-    readonly NavigationViewItem accueil, schemas, electriques, projets, profil, terrain;
+    readonly NavigationViewItem accueil, schemas, froid, electriques, projets, profil, terrain;
     /// Redessine la page en cours (après un changement d'affichage).
     Action? rafraichir;
     NavigationViewItem? itemCourant;
@@ -37,12 +37,15 @@ public sealed partial class MainWindow : Window
 
         // Menu : accueil, schémas, projets, puis les catégories du cœur regroupées par pôle (même ordre que l'app Mac).
         accueil = new NavigationViewItem { Content = "Accueil", Icon = new SymbolIcon(Symbol.Home) };
-        schemas = new NavigationViewItem { Content = "Schémas P&ID", Icon = new SymbolIcon(Symbol.Edit) };
-        electriques = new NavigationViewItem { Content = "Schémas électriques", Icon = new FontIcon { Glyph = "⚡", FontFamily = new FontFamily("Segoe UI Emoji") } };
+        // Trois rubriques de plans : hydraulique (eau chaude, eau glacée), frigo, électricité
+        schemas = new NavigationViewItem { Content = "Plans hydrauliques", Icon = new SymbolIcon(Symbol.Edit) };
+        froid = new NavigationViewItem { Content = "Plans frigo", Icon = new FontIcon { Glyph = "❄", FontFamily = new FontFamily("Segoe UI Emoji") } };
+        electriques = new NavigationViewItem { Content = "Plans électriques", Icon = new FontIcon { Glyph = "⚡", FontFamily = new FontFamily("Segoe UI Emoji") } };
         projets = new NavigationViewItem { Content = "Projets", Icon = new SymbolIcon(Symbol.Folder) };
         profil = new NavigationViewItem { Content = "Mon profil", Icon = new SymbolIcon(Symbol.Contact) };
         Nav.MenuItems.Add(accueil);
         Nav.MenuItems.Add(schemas);
+        Nav.MenuItems.Add(froid);
         Nav.MenuItems.Add(electriques);
         Nav.MenuItems.Add(projets);
         foreach (var pole in Cat.all.Select(c => c.pole).Distinct())
@@ -87,6 +90,8 @@ public sealed partial class MainWindow : Window
         var chercher = new Microsoft.UI.Xaml.Input.KeyboardAccelerator { Key = global::Windows.System.VirtualKey.F, Modifiers = global::Windows.System.VirtualKeyModifiers.Control };
         chercher.Invoked += (_, e) => { Recherche.Focus(FocusState.Keyboard); e.Handled = true; };
         Nav.KeyboardAccelerators.Add(chercher);
+        // Sans ça, l'infobulle « Ctrl+F » s'affiche dès que la souris s'arrête sur n'importe quel endroit de la fenêtre
+        Nav.KeyboardAcceleratorPlacementMode = Microsoft.UI.Xaml.Input.KeyboardAcceleratorPlacementMode.Hidden;
 
         Recherche.TextChanged += (box, e) =>
         {
@@ -152,11 +157,11 @@ public sealed partial class MainWindow : Window
     internal void MontrerCategorie(Category cat) => AfficherPage(() => MontrerCategorie(cat), () => Afficher(new CategoryView(cat, c => MontrerCalculateur(c)), itemsCategorie[cat.id]));
     /// Page des schémas ; depuis un projet, avec le schéma enregistré.
     /// `reprise` : schéma déjà dessiné, remis tel quel quand la page est reconstruite (mode terrain).
-    internal void MontrerSchemas(string? description = null, Project? projet = null, SavedSchema? enregistre = null, PidView.EtatPid? reprise = null)
+    internal void MontrerSchemas(string? description = null, Project? projet = null, SavedSchema? enregistre = null, PidView.EtatPid? reprise = null, bool frigo = false)
     {
         PidView? vue = null;
-        AfficherPage(() => MontrerSchemas(description, projet, enregistre, vue?.Etat()),
-                     () => { vue = new PidView(this, description, projet, enregistre, reprise); Afficher(vue, projet != null ? projets : schemas, projet != null ? () => MontrerProjets(projet) : null); });
+        AfficherPage(() => MontrerSchemas(description, projet, enregistre, vue?.Etat(), frigo),
+                     () => { vue = new PidView(this, description, projet, enregistre, reprise, frigo); Afficher(vue, projet != null ? projets : frigo ? froid : schemas, projet != null ? () => MontrerProjets(projet) : null); });
     }
     internal void MontrerProjets(Project? ouvert = null, string? creer = null) => AfficherPage(() => MontrerProjets(ouvert), () => Afficher(new ProjectsView(this, ouvert, creer), projets));
     internal void MontrerProfil() => AfficherPage(MontrerProfil, () => Afficher(new ProfilView(this), profil));
@@ -182,6 +187,7 @@ public sealed partial class MainWindow : Window
     {
         if (item?.Tag is Category cat) MontrerCategorie(cat);
         else if (item == schemas) MontrerSchemas();
+        else if (item == froid) MontrerSchemas(frigo: true);
         else if (item == electriques) MontrerSchemasElectriques();
         else if (item == projets) MontrerProjets();
         else if (item == profil) MontrerProfil();

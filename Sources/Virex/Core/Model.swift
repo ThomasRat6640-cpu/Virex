@@ -203,7 +203,7 @@ enum Fmt {
 
     /// Nombre au format français avec un nombre de décimales choisi (par défaut adaptatif).
     static func n(_ v: Double, _ decimals: Int? = nil) -> String {
-        guard v.isFinite else { return "—" }
+        guard v.isFinite else { return "-" }
         let d: Int
         if let decimals { d = decimals } else {
             let a = abs(v)

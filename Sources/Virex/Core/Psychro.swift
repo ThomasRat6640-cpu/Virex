@@ -232,7 +232,7 @@ enum PsychroRenderer {
             text(Fmt.n(abs(hh) < 0.5 ? 0 : hh, 0), at: CGPoint(x: X(ts) - 3, y: Y(ws) + 2), size: 6, color: hColor, align: .right)
         }
         text("h (kJ/kg)", at: CGPoint(x: plot.minX + 4, y: plot.maxY - 10), size: 6.5, color: hColor, bold: true)
-        text("— HR   — h   ··· v (m³/kg)", at: CGPoint(x: plot.minX + 4, y: plot.maxY - 19), size: 6, color: NSColor(calibratedWhite: 0.4, alpha: 1))
+        text("- HR   - h   ··· v (m³/kg)", at: CGPoint(x: plot.minX + 4, y: plot.maxY - 19), size: 6, color: NSColor(calibratedWhite: 0.4, alpha: 1))
 
         // Évolutions
         for s in c.segments where s.from < c.points.count && s.to < c.points.count {
@@ -272,8 +272,8 @@ enum PsychroRenderer {
         c.points.map { pt in
             let w = pt.w / 1000
             let hr = min(100, Psy.hr(t: pt.t, w: w, p: c.pressure))
-            let rosee = hr >= 99.5 ? "" : " — rosée \(Fmt.n(Psy.tRosee(w: w, p: c.pressure), 1)) °C"
-            return "\(pt.label) : \(Fmt.n(pt.t, 1)) °C — HR \(Fmt.n(hr, 0)) % — W \(Fmt.n(pt.w, 2)) g/kg — h \(Fmt.n(Psy.h(t: pt.t, w: w), 1)) kJ/kg\(rosee)"
+            let rosee = hr >= 99.5 ? "" : " - rosée \(Fmt.n(Psy.tRosee(w: w, p: c.pressure), 1)) °C"
+            return "\(pt.label) : \(Fmt.n(pt.t, 1)) °C - HR \(Fmt.n(hr, 0)) % - W \(Fmt.n(pt.w, 2)) g/kg - h \(Fmt.n(Psy.h(t: pt.t, w: w), 1)) kJ/kg\(rosee)"
         }
     }
 

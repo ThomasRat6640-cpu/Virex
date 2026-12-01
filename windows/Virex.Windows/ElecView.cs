@@ -114,12 +114,30 @@ sealed class ElecView : UserControl
         titre = ResultsView.Titre(t.name);
         sortie.Children.Add(titre);
         var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var plan = new Button { Content = "Schéma PDF" };
+        var plan = new Button { Content = "Plan PDF" };
         plan.Click += async (_, _) => await PlanPDF();
         var pdf = new Button { Content = "Note de calcul PDF" };
         pdf.Click += async (_, _) => await NotePDF();
         boutons.Children.Add(plan);
         boutons.Children.Add(pdf);
+        var dxf = new Button { Content = "Plan AutoCAD (DXF)" };
+        dxf.Click += async (_, _) => { if (tableau != null) await PlanDraw.Dxf(fenetre, tableau.name, Virex.Core.Electrique.Plan.unifilaire(tableau, Elec.compute(tableau)), sortie); };
+        boutons.Children.Add(dxf);
+        // Folios puissance et commande (schéma développé) : PDF et AutoCAD
+        var pcPdf = new Button { Content = "Puissance et commande PDF" };
+        pcPdf.Click += async (_, _) =>
+        {
+            if (tableau == null) return;
+            var chemin = await Fichiers.Enregistrer(fenetre, tableau.name + " - puissance et commande", "Document PDF", ".pdf");
+            if (chemin == null) return;
+            var p = Virex.Core.Electrique.Plan.developpe(tableau, Elec.compute(tableau));
+            if (p.folios.Count == 0) { sortie.Children.Insert(0, Ui.Info(false, "Rien à dessiner", string.Join(" ", p.alertes))); return; }
+            PlanDraw.Pdf(chemin, p); sortie.Children.Insert(0, Ui.Info(true, "Folios enregistrés", chemin, chemin));
+        };
+        var pcDxf = new Button { Content = "Puissance et commande DXF" };
+        pcDxf.Click += async (_, _) => { if (tableau != null) await PlanDraw.Dxf(fenetre, tableau.name + " - puissance et commande", Virex.Core.Electrique.Plan.developpe(tableau, Elec.compute(tableau)), sortie); };
+        boutons.Children.Add(pcPdf);
+        boutons.Children.Add(pcDxf);
         sortie.Children.Add(boutons);
 
         sortie.Children.Add(Ui.Card(blocPlan, 12));
@@ -244,7 +262,7 @@ sealed class ElecView : UserControl
         if (chemin == null) return;
         try
         {
-            NotePdf.WritePlan(chemin, tableau.name, ElecDraw.Sketch(tableau, Elec.compute(tableau)));
+            PlanDraw.Pdf(chemin, Virex.Core.Electrique.Plan.unifilaire(tableau, Elec.compute(tableau)));
             sortie.Children.Insert(0, Ui.Info(true, "Schéma enregistré", chemin, chemin));
         }
         catch (Exception e) { sortie.Children.Insert(0, Ui.Info(false, "PDF impossible", e.Message)); }

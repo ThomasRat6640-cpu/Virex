@@ -625,7 +625,7 @@ public static partial class PidCalc
                 // Rénovation sans calcul : une pompe dont on a relevé les pressions donne sa HMT même si le réseau n'est pas décrit
                 foreach (var p in s.items.filter(a0 => a0.estPompe && !res.pompes.contains(x => x.pompe.id == a0.id))) {
                     if ((hmtRelevee(p, fl)) is {} hm) {
-                        res.pompes.append(new PompeResult(pompe: p, debit: 0, hmt: 0, dp: 0, indice: "—") { hmtMesuree = hm });
+                        res.pompes.append(new PompeResult(pompe: p, debit: 0, hmt: 0, dp: 0, indice: "-") { hmtMesuree = hm });
                     }
                 }
                 if ((res.pompes.maxBy((a0, a1) => a0.hmt < a1.hmt)) is {} top) {
@@ -736,10 +736,10 @@ public static partial class PidCalc
             }
             if (!r.chemins.isEmpty()) {
                 var indices = new HashSet<string>(r.pompes.map((a0 => a0.indice)));
-                t.append(new ResultTable(title: "Chemins par terminal (le plus défavorable fixe la HMT)", headers: ["Terminal", "Pompe", "Débit (m³/h)", note ? "Tronçons" : "Tronçons parcourus", "L (m)", "Coudes", "ΔP tuyaux", "ΔP organes", "ΔP total (kPa)", "À dissiper (kPa)", "Kv de réglage"], rows: r.chemins.map(c => { var tr = note ? $"{c.pipes.count()}" : c.pipes.compactMap(id => s.pipes.first(a0 => a0.id == id)?.label).joined("+"); return new[] { c.terminal.label + (indices.contains(c.terminal.label) ? " ★" : ""), c.pompe.label, Fmt.n(c.debit / 1000, 2), tr, Fmt.n(c.longueur, 1), $"{(c.coudes)}", Fmt.n(c.dpTuyaux, 2), Fmt.n(c.dpOrganes, 2), Fmt.n(c.dpTotal, 2), Fmt.n(c.ecart, 2), c.kvReglage.map(a0 => Fmt.n(a0, 2)) ?? "—" }.ToList(); })));
+                t.append(new ResultTable(title: "Chemins par terminal (le plus défavorable fixe la HMT)", headers: ["Terminal", "Pompe", "Débit (m³/h)", note ? "Tronçons" : "Tronçons parcourus", "L (m)", "Coudes", "ΔP tuyaux", "ΔP organes", "ΔP total (kPa)", "À dissiper (kPa)", "Kv de réglage"], rows: r.chemins.map(c => { var tr = note ? $"{c.pipes.count()}" : c.pipes.compactMap(id => s.pipes.first(a0 => a0.id == id)?.label).joined("+"); return new[] { c.terminal.label + (indices.contains(c.terminal.label) ? " ★" : ""), c.pompe.label, Fmt.n(c.debit / 1000, 2), tr, Fmt.n(c.longueur, 1), $"{(c.coudes)}", Fmt.n(c.dpTuyaux, 2), Fmt.n(c.dpOrganes, 2), Fmt.n(c.dpTotal, 2), Fmt.n(c.ecart, 2), c.kvReglage.map(a0 => Fmt.n(a0, 2)) ?? "-" }.ToList(); })));
             }
             if (!r.pompes.isEmpty()) {
-                t.append(new ResultTable(title: "Pompes", headers: ["Repère", "Débit (m³/h)", "HMT calculée (mCE)", "ΔP (kPa)", "Chemin indice", "HMT relevée (mCE)", "Écart"], rows: r.pompes.map(a0 => new[] { a0.pompe.label, a0.debit > 0 ? Fmt.n(a0.debit / 1000, 2) : "—", a0.hmt > 0 ? Fmt.n(a0.hmt, 2) : "—", a0.dp > 0 ? Fmt.n(a0.dp, 1) : "—", a0.indice, a0.hmtMesuree is double hm ? Fmt.n(hm, 2) : "—", a0.hmtMesuree is double hm2 && a0.hmt > 0 ? Fmt.pct((hm2 - a0.hmt) / a0.hmt * 100, 0) : "—" }.ToList())));
+                t.append(new ResultTable(title: "Pompes", headers: ["Repère", "Débit (m³/h)", "HMT calculée (mCE)", "ΔP (kPa)", "Chemin indice", "HMT relevée (mCE)", "Écart"], rows: r.pompes.map(a0 => new[] { a0.pompe.label, a0.debit > 0 ? Fmt.n(a0.debit / 1000, 2) : "-", a0.hmt > 0 ? Fmt.n(a0.hmt, 2) : "-", a0.dp > 0 ? Fmt.n(a0.dp, 1) : "-", a0.indice, a0.hmtMesuree is double hm ? Fmt.n(hm, 2) : "-", a0.hmtMesuree is double hm2 && a0.hmt > 0 ? Fmt.pct((hm2 - a0.hmt) / a0.hmt * 100, 0) : "-" }.ToList())));
             }
             if (!r.equip.isEmpty()) {
                 t.append(new ResultTable(title: "Organes et équipements", headers: ["Repère", "Organe", "Débit (m³/h)", "ΔP (kPa)", "Base"], rows: r.equip.map(e => new[] { e.item.label, e.item.kind.nom, Fmt.n(e.debit / 1000, 2), Fmt.n(e.dp, 2), e.item.kvs != null ? $"Kvs {(Fmt.n(e.item.kvs ?? 0, 2))}" : "ΔP saisie" }.ToList())));

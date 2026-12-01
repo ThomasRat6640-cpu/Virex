@@ -13,6 +13,7 @@ struct VirexApp: App {
         Assistant.runIfRequested()
         SelfTest.runIfRequested()
         Snapshot.runIfRequested()
+        MaquetteEssai.runIfRequested()
         NSApplication.shared.setActivationPolicy(.regular)
         // Le moteur de l'IA (lancé par le cœur) s'arrête avec l'app.
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in MoteurIA.arreter() }
@@ -41,8 +42,12 @@ enum SidebarItem: Hashable {
     case favorites
     case profile
     case schemas
+    /// Plans frigo (même page que les plans hydrauliques, autre rubrique).
+    case schemasFroid
     case schema(UUID)
     case electriques
+    /// Climat du lieu (DJU, température de base) ; nil = hors projet.
+    case climat(UUID?)
 }
 
 struct CalcRoute: Hashable {
@@ -111,8 +116,10 @@ struct RootView: View {
             if !store.favorites.isEmpty {
                 Label("Favoris", systemImage: "star").badge(store.favorites.count).tag(SidebarItem.favorites)
             }
-            Label("Schémas P&ID", systemImage: "point.3.connected.trianglepath.dotted").badge(store.schemas.count).tag(SidebarItem.schemas)
-            Label("Schémas électriques", systemImage: "bolt.horizontal.circle").tag(SidebarItem.electriques)
+            Label("Plans hydrauliques", systemImage: "drop").badge(store.schemas.filter { $0.kind == .hydraulique }.count).tag(SidebarItem.schemas)
+            Label("Plans frigo", systemImage: "snowflake").badge(store.schemas.filter { $0.kind == .frigorifique }.count).tag(SidebarItem.schemasFroid)
+            Label("Plans électriques", systemImage: "bolt.horizontal.circle").badge(store.plansElec.count).tag(SidebarItem.electriques)
+            Label("Calculateur DJU", systemImage: "thermometer.snowflake").tag(SidebarItem.climat(nil))
             Section(isExpanded: $projectsOpen) {
                 if store.projects.isEmpty {
                     Text("Aucun projet").font(.callout).foregroundStyle(.tertiary)
@@ -167,7 +174,8 @@ struct RootView: View {
         case .category(let cid):
             if let c = Cat.all.first(where: { $0.id == cid }) {
                 CalculatorGridPage(title: c.name, subtitle: nil, symbol: c.symbol, tint: c.tint,
-                                   calculators: Catalog.inCategory(c), showCategory: false, emptyText: "") { perform(.open($0)) }
+                                   calculators: Catalog.inCategory(c), showCategory: false, emptyText: "", open: { perform(.open($0)) },
+                                   dju: cid == "chauffage" ? { sidebar = .climat(nil) } : nil)
             }
         case .favorites:
             CalculatorGridPage(title: "Favoris", subtitle: nil, symbol: "star.fill", tint: Theme.warn,
@@ -177,12 +185,16 @@ struct RootView: View {
             if let p = store.project(pid) {
                 ProjectView(project: p, openCalc: { perform(.open($0)) }, openSaved: { s in
                     path.append(CalcRoute(calcID: s.calculatorID, savedID: s.id, projectID: pid))
-                })
+                }, openClimat: { sidebar = .climat(pid) })
             }
         case .schemas:
-            SchemasHome { sidebar = .schema($0) }
+            SchemasHome(rubrique: .hydraulique) { sidebar = .schema($0) }
+        case .schemasFroid:
+            SchemasHome(rubrique: .frigorifique) { sidebar = .schema($0) }
         case .schema(let id):
             SchemaEditorView(schemaID: id).id(id)
+        case .climat(let pid):
+            ClimatView(projectID: pid).id(pid)
         case .electriques:
             ElecHome()
         case .profile:

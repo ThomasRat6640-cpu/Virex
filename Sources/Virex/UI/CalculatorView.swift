@@ -21,29 +21,134 @@ struct CalculatorView: View {
     @State private var collapsed: Set<String> = []
     @State private var loaded = false
 
+    /// Photovoltaïque et ombrière de parking : carte de l'ensoleillement et encadré prix et matériel.
+    private var estPV: Bool { calculator.id == "ecl.photovoltaique" || calculator.id == "ab.ombriere-pv" }
+    private var estOmbriere: Bool { calculator.id == "ab.ombriere-pv" }
+    /// Solaire thermique (chauffe-eau solaire, simulation) : plan 3D du lieu et maquette avec les capteurs.
+    private var estThermique: Bool { calculator.id == "sol.cesi" || calculator.id == "sol.simulation" }
+
+    /// Page du photovoltaïque, de l'ombrière et du solaire thermique, disposée comme sous Windows (travail d'Ethan) :
+    /// en haut, la carte (3/5 de la largeur) et la maquette 3D avec le prix (2/5) ; en dessous, la saisie (2/5) et les résultats (3/5).
+    /// Toute la page défile.
+    @ViewBuilder private func pageSolaire(_ inp: Inputs, _ result: CalcResult) -> some View {
+        GeometryReader { geo in
+            let w = max(900, geo.size.width) - 56, ecart = 20.0
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack(alignment: .top, spacing: ecart) {
+                        Group {
+                            if estThermique {
+                                CarteSolaireView(values: $values, adresse: $adresse, thermique: true)
+                            } else {
+                                CarteSolaireView(values: $values, parking: estOmbriere ? $lieuParking : nil, adresse: $adresse,
+                                                 ombriere: estOmbriere ? (Int(values["places"]?.number ?? 20), Int(values["rangees"]?.number ?? 1), values["lc"]?.number ?? 5) : nil)
+                            }
+                        }
+                        .frame(width: (w - ecart) * 0.6)
+                        VStack(alignment: .leading, spacing: 14) {
+                            if estThermique {
+                                Installation3DView(p: parametres3D(result), appliquerPan: { pente, azimut, _ in
+                                    values["pente"] = .number((pente / 5).rounded() * 5); values["azimut"] = .number(min(90, (abs(azimut) / 5).rounded() * 5))
+                                })
+                            } else {
+                                Installation3DView(p: parametres3D(result), orientationDuToit: { o in values["orient"] = .text(o) }, appliquerPan: estOmbriere ? nil : { pente, _, o in
+                                    values["tilt"] = .number((pente / 5).rounded() * 5); values["orient"] = .text(o)
+                                }, limiter: estOmbriere ? nil : { n in
+                                    // Toit plein : puissance visée ramenée à ce qui tient (arrondie vers le bas au centième de kWc)
+                                    values["pvise"] = .number((Double(n) * (values["pu"]?.number ?? 425) / 10).rounded(.down) / 100)
+                                })
+                                TarifsPVCard(result: result, puissance: values["pu"]?.number ?? 0)
+                            }
+                        }
+                        .frame(width: (w - ecart) * 0.4)
+                    }
+                    HStack(alignment: .top, spacing: ecart) {
+                        InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
+                            .frame(width: (w - ecart) * 0.4)
+                        ResultColumn(calculator: calculator, result: result)
+                            .frame(width: (w - ecart) * 0.6, alignment: .leading)
+                    }
+                }
+                .padding(.horizontal, 28).padding(.vertical, 20)
+            }
+        }
+    }
+    @State private var lieuParking: CGPoint?
+    @State private var adresse: AdresseChoisie?
+
+    /// Ce que la vue 3D dessine : panneaux du calcul (cœur), orientation, inclinaison, lieu choisi sur la carte.
+    private func parametres3D(_ r: CalcResult) -> Parametres3D {
+        func nombre(_ label: String) -> Int { Int(r.keyResults.first { $0.label == label }?.value.filter(\.isNumber) ?? "") ?? 0 }
+        func num(_ id: String, _ d: Double) -> Double { values[id]?.number ?? calculator.defaults[id]?.number ?? d }
+        func txt(_ id: String) -> String { if case .text(let t) = values[id] ?? calculator.defaults[id] ?? .text("") { return t }; return "" }
+        var p = Parametres3D()
+        if estThermique {
+            // Nombre et type de capteurs : cœur (surface saisie / surface d'un capteur du type choisi)
+            var q: [String: Any] = ["op": "solaire.thermique", "surface": num("surface", 4.6), "capteur": txt("capteur"), "site": txt("site")]
+            if let a = adresse { q["lon"] = a.lon; q["lat"] = a.lat }
+            let r = CoreBridge.call(q) ?? [:]
+            p.module = r["tubes"] as? Bool == true ? "tubes" : "capteur"
+            p.panneaux = (r["nombre"] as? NSNumber)?.intValue ?? 2
+            p.surfacePanneau = r["surfaceUnitaire"] as? Double ?? 2.3
+            p.inclinaison = num("pente", 45); p.azimut = num("azimut", 0)
+            p.adresse = adresse
+            p.latitude = adresse?.lat ?? r["latSite"] as? Double ?? 46.5
+            p.lieu = adresse == nil ? (r["nomSite"] as? String ?? "") : ""
+            return p
+        }
+        p.parking = estOmbriere
+        p.orientation = txt("orient").isEmpty ? "s" : txt("orient")
+        p.inclinaison = estOmbriere ? num("pente", 7) : num("tilt", 30)
+        p.panneaux = nombre("Nombre de panneaux")
+        p.surfacePanneau = num("su", 1.95)
+        let lieu = CoreBridge.call(["op": "solaire.carte", "orient": p.orientation, "tilt": p.inclinaison]).flatMap { r -> (String, Double)? in
+            let code = txt("dep")
+            guard let d = (r["departements"] as? [[String: Any]])?.first(where: { $0["code"] as? String == code }) else { return nil }
+            return ("\(d["nom"] as? String ?? "") (\(code))", d["lat"] as? Double ?? 46.5)
+        }
+        p.lieu = lieu?.0 ?? ""; p.latitude = lieuParking.map { Double($0.y) } ?? adresse?.lat ?? lieu?.1 ?? 46.5
+        p.adresse = adresse; p.lieuParking = lieuParking
+        if let lp = lieuParking { p.lieu = "Parking à \(Fmt.n(lp.y, 2))° N" + (lieu.map { ", " + $0.0 } ?? "") }
+        p.places = Int(num("places", 20)); p.files = Int(num("rangees", 1))
+        p.hp = num("hp", 3); p.lc = num("lc", 5); p.e = num("e", 5)
+        return p
+    }
+
     private var inputs: Inputs { Inputs(values: values, fields: calculator.fields) }
 
     var body: some View {
         let inp = inputs
         let result = calculator.compute(inp)
-        HStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    // Photovoltaïque : la carte de l'ensoleillement choisit le département ou le pays (travail d'Ethan)
-                    if calculator.id == "ecl.photovoltaique" { CarteSolaireView(values: $values).padding(.leading, 20).padding(.trailing, 14).padding(.top, 20) }
-                    InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
-                        .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 20)
+        Group {
+            if estPV || estThermique {
+                pageSolaire(inp, result)
+            } else {
+                HStack(spacing: 0) {
+                    ScrollView {
+                        InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
+                            .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 20)
+                    }
+                    .frame(width: 430)
+                    ScrollView {
+                        ResultColumn(calculator: calculator, result: result)
+                            .padding(.leading, 10).padding(.trailing, 24).padding(.vertical, 20)
+                            .frame(maxWidth: 900, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
-            }
-            .frame(width: calculator.id == "ecl.photovoltaique" ? 520 : 430)
-            ScrollView {
-                ResultColumn(calculator: calculator, result: result)
-                    .padding(.leading, 10).padding(.trailing, 24).padding(.vertical, 20)
-                    .frame(maxWidth: 900, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .background(Theme.page)
+        .onChange(of: values["dep"]) { _, nv in
+            if let a = adresse, !a.departement.isEmpty, case .text(let d) = nv ?? .text(""), d != a.departement { adresse = nil }
+        }
+        // L'adresse choisie sous la carte est la maison : le climat la reprend sans nouvelle saisie.
+        .onChange(of: adresse) {
+            guard let a = adresse, !estOmbriere else { return }
+            let lieu = LieuMaison(libelle: a.libelle, lon: a.lon, lat: a.lat, pays: a.pays, departement: a.departement)
+            store.lieuMaison = lieu
+            if let i = store.projects.firstIndex(where: { $0.id == projectID }) { store.projects[i].lieu = lieu }
+        }
         .navigationTitle(calculator.title)
         .navigationSubtitle(calculator.category.name)
         .toolbar {
@@ -88,7 +193,7 @@ struct CalculatorView: View {
     private func pdfData() -> Data {
         let project = store.project(projectID)
         var affaire = project?.name ?? ""
-        if let c = project?.clientLine, !c.isEmpty { affaire += " — " + c }
+        if let c = project?.clientLine, !c.isEmpty { affaire += " - " + c }
         let ctx = NotePDF.Context(company: store.header, affaire: affaire, indice: indice, objet: objet, comment: comment)
         let inp = inputs
         return NotePDF.data(calculator: calculator, inputs: inp, result: calculator.compute(inp), ctx: ctx)
@@ -112,6 +217,9 @@ struct CalculatorView: View {
                           values: values, indice: indice, comment: comment)
         savedID = s.id
         store.save(calc: s, in: pid)
+        if let a = adresse, !estOmbriere, let i = store.projects.firstIndex(where: { $0.id == pid }) {
+            store.projects[i].lieu = LieuMaison(libelle: a.libelle, lon: a.lon, lat: a.lat, pays: a.pays, departement: a.departement)
+        }
     }
 }
 
@@ -401,7 +509,7 @@ struct SaveSheet: View {
             }
             if !store.projects.isEmpty {
                 Picker("Projet existant", selection: $selection) {
-                    Text("—").tag(UUID?.none)
+                    Text("-").tag(UUID?.none)
                     ForEach(store.projects) { Text($0.name).tag(Optional($0.id)) }
                 }
             }

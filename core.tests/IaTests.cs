@@ -62,5 +62,48 @@ public class SavoirTests
         Assert.Contains("Bûches, plaquettes", bois);
         Assert.True(froid.Length < 9000, $"consigne trop longue : {froid.Length} caractères");
         Assert.Contains("non dit", PidCompose.consigneFiche);
+        Assert.DoesNotContain("Disconnecteur :", froid);   // le rôle des organes ne va qu'à l'assistant et à la conversation
+        Assert.DoesNotContain(Virex.Core.Hydro.Domaine.Pac, SavoirHydro.domaines("quelle capacité et quel impact"));   // « pac » est un mot, pas un bout de mot
+        Assert.Contains(Virex.Core.Hydro.Domaine.Pac, SavoirHydro.domaines("PAC air/eau 12 kW"));
+    }
+
+    /// Les 10 questions types de l'accueil (mesurées avec `Virex --ia`, voir collab/thomas/CONVERSATIONS.md) : chacune reçoit le rôle
+    /// de l'organe qu'elle nomme, en tête ; le nom le plus précis gagne (« purgeur vapeur » n'apporte pas le purgeur d'air).
+    [Theory]
+    [InlineData("à quoi sert une bouteille de découplage", "ROLE-BOUTEILLE", "")]
+    [InlineData("à quoi sert un vase d'expansion", "ROLE-VASE", "")]
+    [InlineData("à quoi sert une soupape de sécurité", "ROLE-SOUPAPE", "ROLE-SOUPAPE-DIFFERENTIELLE")]
+    [InlineData("à quoi sert une soupape différentielle", "ROLE-SOUPAPE-DIFFERENTIELLE", "ROLE-SOUPAPE")]
+    [InlineData("à quoi sert une vanne 3 voies", "ROLE-V3V", "")]
+    [InlineData("à quoi sert un clapet anti-retour", "ROLE-CLAPET", "")]
+    [InlineData("pourquoi mettre un ballon tampon sur une pompe à chaleur", "ROLE-TAMPON-PAC", "")]
+    [InlineData("à quoi sert un désemboueur", "ROLE-DESEMBOUEUR", "")]
+    [InlineData("à quoi sert un disconnecteur", "ROLE-DISCONNECTEUR", "")]
+    [InlineData("à quoi sert un purgeur vapeur", "ROLE-PURGEUR-VAPEUR", "ROLE-PURGEUR-AIR")]
+    [InlineData("pourquoi le débit primaire doit être plus grand que le débit secondaire", "ROLE-DEBIT-PRIMAIRE", "")]
+    [InlineData("pourquoi faut-il plus de débit au primaire qu'au secondaire", "ROLE-DEBIT-PRIMAIRE", "")]
+    public void RoleDesOrganes(string question, string attendu, string absent)
+    {
+        var roles = SavoirHydro.roles(question).Select(r => r.Id).ToList();
+        Assert.Equal(attendu, roles.FirstOrDefault());
+        if (absent != "") Assert.DoesNotContain(absent, roles);
+        Assert.True(roles.Count <= 6);
+        var message = Ia.questionAvecSavoir(question);
+        Assert.StartsWith(question, message);   // la question d'abord, puis le savoir ; la consigne, elle, ne change pas (cache du moteur)
+        Assert.Contains(Virex.Core.Hydro.Regles.get(attendu).Enonce, message);
+    }
+
+    /// Une question hors hydraulique ne reçoit aucun savoir ; une question de suite reprend celui du message d'avant.
+    /// Aucun rôle ne porte de chiffre de dimensionnement : un chiffre se calcule.
+    [Fact]
+    public void SavoirSeulementSiUtile()
+    {
+        Assert.Equal("", SavoirHydro.pourQuestion("quelle section de câble pour 32 A sur 25 m"));
+        Assert.Equal("bonjour", Ia.questionAvecSavoir("bonjour"));
+        var suite = Ia.questionAvecSavoir("et pourquoi on le met là ?", [("user", "à quoi sert un disconnecteur"), ("assistant", "…")]);
+        Assert.StartsWith("et pourquoi on le met là ?", suite);
+        Assert.Contains(Virex.Core.Hydro.Regles.get("ROLE-DISCONNECTEUR").Enonce, suite);
+        foreach (var r in Virex.Core.Hydro.Regles.toutes.Where(r => r.Nature == Virex.Core.Hydro.Nature.Role))
+            Assert.DoesNotMatch(@"\d\s*(kW|W|bar|°C|%|L|m3|m³|kPa|mm)\b", r.Enonce);
     }
 }
