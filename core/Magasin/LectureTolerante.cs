@@ -130,12 +130,12 @@ public static class LectureTolerante
         return info == null || info.WriteState != NullabilityState.NotNull;   // code sans annotation : on n'invente pas d'interdiction
     }
 
-    /// <summary>Les éléments d'une liste acceptent-ils null ?</summary>
+    /// <summary>Les éléments d'une liste, ou les valeurs d'un dictionnaire (dernier argument générique), acceptent-ils null ?</summary>
     [RequiresUnreferencedCode("Réflexion")]
     static bool ElementNullAutorise(JsonPropertyInfo p)
     {
         var info = Nullabilite(p);
-        return info == null || info.GenericTypeArguments.Length == 0 || info.GenericTypeArguments[0].ReadState != NullabilityState.NotNull;
+        return info == null || info.GenericTypeArguments.Length == 0 || info.GenericTypeArguments[^1].ReadState != NullabilityState.NotNull;
     }
 
     [RequiresUnreferencedCode("Réflexion")]
@@ -162,7 +162,10 @@ public static class LectureTolerante
             if (x is System.Collections.IDictionary dico)
             {
                 foreach (System.Collections.DictionaryEntry kv in dico)
+                {
+                    if (kv.Value == null && !ElementNullAutorise(p)) return $"{p.Name}[{kv.Key}]";
                     if (Invalide(kv.Value, options, profondeur + 1) is { } c) return $"{p.Name}[{kv.Key}].{c}";
+                }
             }
             else if (x is System.Collections.IList liste)
             {

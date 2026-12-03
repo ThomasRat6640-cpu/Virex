@@ -119,6 +119,23 @@ static class EssaiDonnees
             Verifier(Pareil(Octets(f), octets) && Pareil(Octets(Path.Combine(dir, "donnees-copie.json")), temoin), "fichier et dernière copie validée intacts");
         }
 
+        // I. Valeur de calcul nulle dans un dictionnaire (Values) : l'affaire est illisible, pas un plantage à l'ouverture
+        journal.Add("I · valeur de calcul nulle");
+        {
+            var dir = Dossier("i-valeur-nulle"); var f = Path.Combine(dir, "donnees.json");
+            Store.ChargerDepuis(dir);
+            var a = new Project { Name = "Avec valeur nulle" }; a.Calcs.Add(new SavedCalc { CalculatorId = "chauf.vase-expansion" });
+            var b = new Project { Name = "Saine" };
+            Store.D.Projects.AddRange([a, b]); Store.Save();
+            var j = JsonNode.Parse(File.ReadAllText(f))!.AsObject();
+            j["Projects"]![0]!["Calcs"]![0]!["Values"] = new JsonObject { ["debit"] = null };
+            var octets = System.Text.Encoding.UTF8.GetBytes(j.ToJsonString()); File.WriteAllBytes(f, octets);
+            Store.ChargerDepuis(dir);
+            Verifier(Store.EnRecuperation && Store.D.Projects.Select(p => p.Name).SequenceEqual(["Saine"])
+                     && Store.Rejets.Count == 1 && Store.Rejets[0].Erreur.Contains("Values[debit]"), "affaire avec une valeur nulle isolée, l'autre ouverte");
+            Verifier(Pareil(Octets(f), octets), "fichier intact avant validation");
+        }
+
         // G. Archive faite mais remplacement refusé : le blocage reste, nouvel essai sans seconde archive
         journal.Add("G · récupération en échec puis reprise");
         {

@@ -147,4 +147,14 @@ public class LectureToleranteTests
         var ecrit = JsonNode.Parse(LectureTolerante.Ecrire(l.Valeur, l, Options))!;
         Assert.Equal("m3/h", ecrit["Projects"]![0]!["Valeurs"]!["debit"]!["Unite"]!.GetValue<string>());
     }
+
+    [Fact]
+    public void Une_valeur_nulle_dans_un_dictionnaire_rend_l_element_illisible()
+    {
+        var l = Lire("""{"Projects":[{"Id":"a","Nom":"A","Valeurs":{"debit":null}},{"Id":"b","Nom":"B","Valeurs":{"debit":{"Id":"v","Valeur":1}}}]}""")!;
+        Assert.Equal(["B"], l.Valeur.Projects.Select(p => p.Nom));
+        var r = Assert.Single(l.Rejets);
+        Assert.Equal(0, r.Position);
+        Assert.Contains("Valeurs[debit]", r.Erreur);
+    }
 }
