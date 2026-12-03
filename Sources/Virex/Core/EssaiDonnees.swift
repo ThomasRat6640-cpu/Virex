@@ -169,7 +169,21 @@ enum EssaiDonnees {
             s1.restaurer(a.id)
             let s2 = Store(url: f)
             verifier(s2.project(a.id) == avantA && s2.project(b.id) == avantB && s2.corbeille.isEmpty, "après restauration et redémarrage : même identifiant, mêmes calculs et variantes")
-            s2.mettreALaCorbeille(b.id); s2.supprimerDefinitivement(b.id)
+            let n0 = s2.ecrituresTentees
+            s2.mettreALaCorbeille(a.id)
+            verifier(s2.ecrituresTentees == n0 + 1, "mise à la corbeille : une seule écriture (les deux listes ensemble)")
+            let n1 = s2.ecrituresTentees
+            s2.restaurer(a.id)
+            verifier(s2.ecrituresTentees == n1 + 1, "restauration : une seule écriture")
+            // Écriture refusée pendant la mise à la corbeille, puis redémarrage : l'affaire n'est ni dédoublée ni perdue
+            try? FileManager.default.setAttributes([.immutable: true], ofItemAtPath: f.path)
+            s2.mettreALaCorbeille(a.id)
+            verifier(s2.alerteDonnees?.genre == .ecriture, "écriture refusée : alerte visible")
+            try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: f.path)
+            let s2b = Store(url: f)
+            verifier(s2b.projects.filter { $0.id == a.id }.count + s2b.corbeille.filter { $0.id == a.id }.count == 1 && s2b.project(a.id) == avantA,
+                     "après redémarrage : l'affaire est à un seul endroit, intacte")
+            s2b.mettreALaCorbeille(b.id); s2b.supprimerDefinitivement(b.id)   // depuis le magasin relu (celui d'avant garde son état en mémoire)
             let s3 = Store(url: f)
             verifier(s3.project(b.id) == nil && s3.corbeille.isEmpty && s3.project(a.id) == avantA, "suppression définitive seulement depuis la corbeille, l'autre affaire intacte")
         }

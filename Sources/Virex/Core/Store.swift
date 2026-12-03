@@ -198,6 +198,10 @@ final class Store: ObservableObject {
 
     private var loading = false
     private let persistent: Bool
+    /// Plusieurs changements regroupés : une seule écriture à la fin (jamais d'état intermédiaire sur le disque).
+    private var regroupement = false
+    /// Nombre d'écritures du fichier tentées (essais).
+    private(set) var ecrituresTentees = 0
     /// Copie exacte du fichier lu, pour la sauvegarde horodatée avant d'enregistrer une récupération.
     private var original: Data?
     /// Copie horodatée déjà faite pendant cette séance (une seule, même si l'enregistrement doit être retenté).
@@ -278,6 +282,7 @@ final class Store: ObservableObject {
 
     /// Écrit le fichier (atomique). nil si c'est fait, sinon l'erreur.
     private func ecrire() -> Error? {
+        ecrituresTentees += 1
         let enc = JSONEncoder()
         enc.outputFormatting = .prettyPrinted
         do {
@@ -290,7 +295,7 @@ final class Store: ObservableObject {
     }
 
     private func save() {
-        guard !loading, persistent else { return }
+        guard !loading, persistent, !regroupement else { return }
         if ecritureBloquee { modificationsNonEnregistrees = true; return }
         if let e = ecrire() {
             alerteDonnees = AlerteDonnees(genre: .ecriture, message: "Les modifications n'ont pas pu être enregistrées (\(e.localizedDescription)). Elles restent ouvertes dans l'app.")
@@ -319,15 +324,28 @@ final class Store: ObservableObject {
     /// Retire une affaire de la liste sans rien effacer : elle va dans la corbeille, entière (identifiant, calculs, variantes).
     func mettreALaCorbeille(_ id: UUID) {
         guard let p = projects.first(where: { $0.id == id }) else { return }
-        corbeille.append(ProjetSupprime(projet: p, retireLe: Date()))   // d'abord dans la corbeille : jamais d'état où elle n'est nulle part
-        projects.removeAll { $0.id == id }
+        enUneEcriture {   // les deux listes changent ensemble sur le disque : jamais l'affaire à deux endroits, ni nulle part
+            corbeille.append(ProjetSupprime(projet: p, retireLe: Date()))
+            projects.removeAll { $0.id == id }
+        }
+    }
+
+    /// Applique plusieurs changements puis enregistre une seule fois (écriture atomique).
+    private func enUneEcriture(_ changements: () -> Void) {
+        regroupement = true
+        changements()
+        regroupement = false
+        save()
     }
 
     /// Remet l'affaire dans la liste, telle qu'elle était (même identifiant).
     func restaurer(_ id: UUID) {
         guard let k = corbeille.firstIndex(where: { $0.id == id }) else { return }
-        if !projects.contains(where: { $0.id == id }) { projects.append(corbeille[k].projet) }
-        corbeille.removeAll { $0.id == id }
+        let p = corbeille[k].projet
+        enUneEcriture {
+            if !projects.contains(where: { $0.id == id }) { projects.append(p) }
+            corbeille.removeAll { $0.id == id }
+        }
     }
 
     /// Texte de la confirmation avant la suppression définitive : nom et nombre de calculs concernés.
