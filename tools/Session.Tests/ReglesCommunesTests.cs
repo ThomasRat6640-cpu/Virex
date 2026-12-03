@@ -72,8 +72,7 @@ public class ReglesCommunesTests
         var commandes = doc.GetProperty("hooks").GetProperty("SessionStart").EnumerateArray()
             .SelectMany(m => m.GetProperty("hooks").EnumerateArray()).Select(h => h.GetProperty("command").GetString()!).ToList();
         Assert.Single(commandes);
-        Assert.Contains("tools/session.sh\" start --court", commandes[0]);   // jamais start complet, finish ni --publier dans un hook
-        Assert.DoesNotContain("--publier", commandes[0]);
-        Assert.DoesNotContain("--actualiser", commandes[0]);
+        // Exactement cette commande : jamais start complet, finish, --publier, ni une commande ajoutée à la suite
+        Assert.Equal("bash \"$CLAUDE_PROJECT_DIR/tools/session.sh\" start --court", commandes[0]);
     }
 }
