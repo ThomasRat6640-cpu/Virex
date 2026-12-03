@@ -526,7 +526,7 @@ struct SaveSheet: View {
             if !store.projects.isEmpty {
                 Picker("Projet existant", selection: $selection) {
                     Text("-").tag(UUID?.none)
-                    ForEach(store.projects) { Text($0.name).tag(Optional($0.id)) }
+                    ForEach(store.projects) { Text(store.nomDistinct($0)).tag(Optional($0.id)) }   // homonymes distingués (V-11)
                 }
             }
             TextField(store.projects.isEmpty ? "Nom du nouveau projet" : "…ou nom d'un nouveau projet", text: $newName)

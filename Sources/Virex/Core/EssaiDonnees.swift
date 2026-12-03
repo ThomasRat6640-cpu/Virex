@@ -238,6 +238,16 @@ enum EssaiDonnees {
             verifier(apres == pa.id && s1.affaireDeNote(apres) == "Chaufferie - Client Nord" && SaveSheet.destinationInitiale(apres, parmi: s1.projects) == pa.id,
                      "calcul enregistré depuis l'accueil : l'affaire choisie est reprise (note, prochain enregistrement)")
             verifier(CalculatorView.affaireCourante(origine: pb.id, enregistree: nil) == pb.id, "calcul ouvert depuis une affaire : cette affaire tant qu'il n'est pas enregistré ailleurs")
+            // Deux affaires qui coïncident en tout (nom, client, date) : encore distinguées dans les sélecteurs, choix suivi jusqu'au PDF
+            var jumelle = Project(name: "Chaufferie"); jumelle.clientCompany = "Client Nord"; jumelle.created = s1.project(pa.id)!.created
+            s1.projects.append(jumelle)
+            verifier(s1.nomDistinct(jumelle) != s1.nomDistinct(s1.project(pa.id)!) && s1.nomDistinct(jumelle).contains("réf."), "affaires identiques en tout : distinguées par une référence")
+            let calc = Catalog.calculator("chauf.vase-expansion")!
+            let noteJumelle = NotePDF.data(calculator: calc, inputs: Inputs(values: calc.defaults, fields: calc.fields), result: calc.compute(Inputs(values: calc.defaults, fields: calc.fields)),
+                                           ctx: .init(company: s1.header, affaire: s1.affaireDeNote(CalculatorView.affaireCourante(origine: nil, enregistree: pb.id)), indice: "A", objet: "Vase", comment: ""))
+            let texteCalc = PDFDocument(data: noteJumelle)?.string ?? ""
+            verifier(texteCalc.contains("Client Sud") && !texteCalc.contains("Client Nord"), "note d'un calcul enregistré dans l'affaire Sud : elle porte Sud, pas l'homonyme")
+            s1.projects.removeAll { $0.id == jumelle.id }
             s1.mettreALaCorbeille(pa.id)
             verifier(s1.schemas.first { $0.id == p1.id }?.affaire == pa.id && s1.libelleAffaire(pa.id).hasPrefix("Affaire indisponible"), "affaire à la corbeille : le plan garde son lien, « Affaire indisponible »")
             s1.restaurer(pa.id)

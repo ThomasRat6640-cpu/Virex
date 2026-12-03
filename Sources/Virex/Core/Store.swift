@@ -321,12 +321,19 @@ final class Store: ObservableObject {
 
     // MARK: Affaire d'un calcul ou d'un plan (V-11)
 
-    /// Nom d'une affaire qui la distingue de ses homonymes : nom, client, date de création.
+    /// Nom d'une affaire qui la distingue de ses homonymes : nom, client, date de création ; si tout coïncide avec une autre
+    /// affaire (liste ou corbeille), une courte référence tirée de son identifiant est ajoutée.
     func nomDistinct(_ p: Project) -> String {
-        var s = p.name
-        let client = p.clientLine
-        if !client.isEmpty { s += " — " + client }
-        return s + " — créée le " + p.created.formatted(date: .numeric, time: .omitted)
+        func base(_ x: Project) -> String {
+            var s = x.name
+            let client = x.clientLine
+            if !client.isEmpty { s += " — " + client }
+            return s + " — créée le " + x.created.formatted(date: .numeric, time: .omitted)
+        }
+        let b = base(p)
+        let toutes = projects + corbeille.map(\.projet)
+        let ambigu = toutes.contains { $0.id != p.id && base($0) == b }
+        return ambigu ? b + " — réf. " + String(p.id.uuidString.prefix(4)) : b
     }
 
     /// Libellé de l'affaire liée : son nom distinct, « Hors affaire », ou « Affaire indisponible » si elle est dans la corbeille
