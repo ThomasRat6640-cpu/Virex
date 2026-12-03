@@ -207,7 +207,7 @@ enum PsychroRenderer {
         tr.translateX(by: rect.maxX - 8, yBy: plot.midY)
         tr.rotate(byDegrees: 90)
         tr.concat()
-        text("Humidité absolue W (g/kg air sec)", at: CGPoint(x: 0, y: 0), size: 7.5, bold: true, align: .center)
+        text("Humidité absolue W (g d'eau/kg d'air sec)", at: CGPoint(x: 0, y: 0), size: 7.5, bold: true, align: .center)
         NSGraphicsContext.restoreGraphicsState()
 
         // Étiquettes HR (bord droit ou sortie par le haut), sans chevauchement en haut
@@ -273,7 +273,7 @@ enum PsychroRenderer {
             let w = pt.w / 1000
             let hr = min(100, Psy.hr(t: pt.t, w: w, p: c.pressure))
             let rosee = hr >= 99.5 ? "" : " - rosée \(Fmt.n(Psy.tRosee(w: w, p: c.pressure), 1)) °C"
-            return "\(pt.label) : \(Fmt.n(pt.t, 1)) °C - HR \(Fmt.n(hr, 0)) % - W \(Fmt.n(pt.w, 2)) g/kg - h \(Fmt.n(Psy.h(t: pt.t, w: w), 1)) kJ/kg\(rosee)"
+            return "\(pt.label) : \(Fmt.n(pt.t, 1)) °C - HR \(Fmt.n(hr, 0)) % - W \(Fmt.n(pt.w, 2)) g d'eau/kg d'air sec - h \(Fmt.n(Psy.h(t: pt.t, w: w), 1)) kJ/kg\(rosee)"
         }
     }
 

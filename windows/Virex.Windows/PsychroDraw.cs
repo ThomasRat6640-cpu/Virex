@@ -28,7 +28,7 @@ static class PsychroDraw
     {
         double w = pt.w / 1000, hr = Math.Min(100, Psy.hr(pt.t, w, c.pressure));
         string rosee = hr >= 99.5 ? "" : $" - rosée {Fmt.n(Psy.tRosee(w, c.pressure), 1)} °C";
-        return $"{pt.label} : {Fmt.n(pt.t, 1)} °C - HR {Fmt.n(hr, 0)} % - W {Fmt.n(w, 4)} kge/kgas - h {Fmt.n(Psy.h(pt.t, w), 1)} kJ/kg{rosee}";
+        return $"{pt.label} : {Fmt.n(pt.t, 1)} °C - HR {Fmt.n(hr, 0)} % - W {HumiditeAbsolue.AvecUnite(w)} - h {Fmt.n(Psy.h(pt.t, w), 1)} kJ/kg{rosee}";
     }).ToList();
 
     public static void Draw(Sk sk, PsychroChart c)
@@ -100,9 +100,9 @@ static class PsychroDraw
         // Cadre et axes
         sk.rect(plot, null, ink, 0.6);
         foreach (var tt in Pas(Math.Ceiling(t0 / 5) * 5, t1, 5)) sk.text(Fmt.n(tt, 0), new P(X(tt), plot.minY - 10), 6.5, ink, h: HA.center);
-        foreach (var ww in Pas(0, wMax, dw * (wMax > 30 ? 2 : 1))) sk.text(Fmt.n(ww / 1000, 3), new P(plot.maxX + 3, Y(ww) - 3), 6.5, ink);
+        foreach (var ww in Pas(0, wMax, dw * (wMax > 30 ? 2 : 1))) sk.text(Fmt.n(ww, 0), new P(plot.maxX + 3, Y(ww) - 3), 6.5, ink);   // axe en g d'eau/kg d'air sec (points du diagramme déjà en g/kg)
         sk.text("Température sèche (°C)", new P(plot.midX, rect.minY + 6), 7.5, ink, bold: true, h: HA.center);
-        sk.text("Humidité absolue W (kge/kgas)", new P(rect.maxX - 8, plot.midY), 7.5, ink, bold: true, h: HA.center, angle: 90);
+        sk.text($"Humidité absolue W ({HumiditeAbsolue.Unite})", new P(rect.maxX - 8, plot.midY), 7.5, ink, bold: true, h: HA.center, angle: 90);
 
         // Étiquettes posées sans chevauchement : chaque texte réserve sa place ; un texte qui ne trouve pas de place libre n'est pas écrit.
         var occupe = new List<R>();

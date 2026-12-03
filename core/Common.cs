@@ -69,7 +69,7 @@ public static class PsychroCourbes
         // Température sèche : verticale de w = 0 à la saturation
         res.Add(new(PsychroNature.temperature, t, $"T = {Fmt.n(t, 1)} °C", [(t, 0), (t, Psy.wSat(t, p) * 1000)]));
         // Humidité absolue : horizontale de la rosée au bord droit
-        res.Add(new(PsychroNature.humiditeAbsolue, pt.w, $"W = {Fmt.n(w, 4)} kge/kgas", [(Math.Max(tr, tMin), pt.w), (tMax, pt.w)]));
+        res.Add(new(PsychroNature.humiditeAbsolue, pt.w, $"W = {HumiditeAbsolue.AvecUnite(w)}", [(Math.Max(tr, tMin), pt.w), (tMax, pt.w)]));
         // Humidité relative
         var lhr = new List<(double t, double w)>();
         for (double tt = tMin; tt <= tMax + 1e-9; tt += 0.5) lhr.Add((tt, Psy.w(tt, hr, p) * 1000));
