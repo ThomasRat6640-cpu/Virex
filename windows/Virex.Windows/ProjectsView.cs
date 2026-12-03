@@ -274,26 +274,27 @@ sealed class ProjectsView : UserControl
                     var perso = Store.D.Cartouches.FirstOrDefault(x => x.Id == sc.Cartouche);
                     var modele = perso != null ? perso.VersCoeur() : (sc.Cartouche == "aucun" ? Cartouche.Aucun : Cartouche.Standard);
                     var note = new PidCalc.SchemaNote(s);
-                    entrees.Add(new(sc.Titre.Length > 0 ? sc.Titre : s.name, "Schémas P&ID", note.summary, [], note.compute(new Inputs([], [])),
+                    var rs = note.compute(new Inputs([], []));
+                    var ks = rs.keyResults.FirstOrDefault(k => k.highlight) ?? rs.keyResults.FirstOrDefault();
+                    entrees.Add(new(sc.Titre.Length > 0 ? sc.Titre : s.name, "Schémas P&ID", note.summary, [], rs,
                                     note.references, note.limits, ctx with { Comment = "" },
-                                    PidDraw.Plan(s, PidCalc.SchemaCalc.compute(s), modele, logo: Store.Header.Logo)));
+                                    PidDraw.Plan(s, PidCalc.SchemaCalc.compute(s), modele, logo: Store.Header.Logo),
+                                    Numero: entrees.Count + 1, Reference: Debut(sc.Id), Principal: ks == null ? "" : $"{ks.label} : {ks.value} {ks.unit}".TrimEnd()));
                 }
-                catch (Exception e) { erreurs.Add(($"Schéma « {sc.Titre} » ignoré", e.Message)); }
+                catch (Exception e)
+                {
+                    // Pièce gardée (V-09) : sa page dit pourquoi elle ne peut pas être dessinée
+                    erreurs.Add(($"Schéma « {sc.Titre} » impossible à dessiner", e.Message));
+                    entrees.Add(new(sc.Titre.Length > 0 ? sc.Titre : "Schéma", "Schémas P&ID", "", [], CalcResult.failure("schéma illisible : " + e.Message),
+                                    [], [], ctx with { Comment = "" }, Numero: entrees.Count + 1, Reference: Debut(sc.Id), Principal: "impossible : schéma illisible"));
+                }
             }
-            foreach (var c in p.Calcs.OrderBy(x => x.Date))
-            {
-                var calc = Catalog.calculator(c.CalculatorId);
-                if (calc == null) { erreurs.Add(($"Calcul « {c.Title} » ignoré", "Calcul inconnu de cette version.")); continue; }
-                var values = calc.fields.ToDictionary(f => f.id, f => c.Values.TryGetValue(f.id, out var v) ? v.ToValue() : f.defaultValue);
-                CalcResult r;
-                try { r = calc.compute(new Inputs(values, calc.fields)); }
-                catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
-                entrees.Add(new(c.Title.Length > 0 ? c.Title : calc.title, calc.category.name, calc.summary, NotePdf.Hypotheses(calc, values), r,
-                                calc.references, calc.limits, ctx with { Indice = c.Indice, Comment = c.Comment }));
-            }
+            entrees.AddRange(NotePdf.EntreesCalculs(p, ctx, Store.DossierDonnees, entrees.Count + 1, erreurs));
         }
         return (entrees, erreurs);
     }
+
+    static string Debut(string id) => id.Length >= 8 ? id[..8] : id;
 
     /// Classeur Excel du projet : une feuille de synthèse, puis une feuille par calcul (saisies, résultats, vérifications, tableaux).
     public static Classeur ExcelProjet(Project p)
@@ -305,25 +306,32 @@ sealed class ProjectsView : UserControl
         foreach (var (nom, val) in new[] { ("Type", p.KindLabel), ("Client", p.ClientLine), ("Site", p.Site), ("Créé le", p.Created.ToString("dd/MM/yyyy")) })
             if (val.Length > 0) synthese.Ligne(false, nom, val);
         synthese.Vide();
-        synthese.Ligne(true, "N°", "Titre", "Calcul", "Catégorie", "Indice", "Date", "Résultat principal", "Valeur", "Unité", "Statut");
+        // Mêmes numéros que le bordereau de la note de projet (les schémas viennent avant) ; aucune pièce sautée (V-09)
+        synthese.Ligne(true, "N°", "Titre", "Calcul", "Catégorie", "Indice", "Réf.", "Date", "Résultat principal", "Valeur", "Unité", "Statut", "Dernière émission");
         int n = 0;
-        foreach (var c in p.Calcs.OrderBy(c => c.Date))
+        foreach (var pc in Dossier.Pieces(p, Store.DossierDonnees, premier: p.Schemas.Count + 1))
         {
-            var calc = Catalog.calculator(c.CalculatorId);
-            if (calc == null) continue;
             n++;
-            var values = calc.fields.ToDictionary(f => f.id, f => c.Values.TryGetValue(f.id, out var v) ? v.ToValue() : f.defaultValue);
-            CalcResult r;
-            try { r = calc.compute(new Inputs(values, calc.fields)); }
-            catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
-            var principal = r.keyResults.FirstOrDefault(k => k.highlight) ?? r.keyResults.FirstOrDefault();
-            string statut = r.error != null ? "calcul impossible" : r.globalStatus switch { Status.ok => "conforme", Status.warning => "à vérifier", Status.fail => "non conforme", _ => "indicatif" };
-            synthese.Ligne(false, $"{n}", c.Title, calc.title, calc.category.name, c.Indice, c.Date.ToString("dd/MM/yyyy"), principal?.label ?? "", principal?.value ?? "", principal?.unit ?? "", statut);
+            var c = pc.Calcul;
+            var k = pc.PrincipalJoint;
+            synthese.Ligne(false, $"{pc.Numero}", c.Title, pc.Calculateur?.title ?? c.CalculatorId, pc.Calculateur?.category.name ?? "", pc.IndiceJoint, pc.Reference,
+                           c.Date.ToString("dd/MM/yyyy"), k?.Label ?? "", k?.Value ?? "", k?.Unit ?? "", pc.StatutJoint, pc.EtatEmission?.Texte ?? "");
 
-            var f = x.Ajouter($"{n} {c.Title}");
+            var f = x.Ajouter($"{pc.Numero} {c.Title}");
             f.Ligne(true, c.Title);
+            if (pc.Calculateur is not { } calc || pc.Valeurs is not { } values || pc.Resultat is not { } r)
+            {
+                f.Ligne(false, "Impossible à émettre avec cette version : " + (pc.Motif ?? ""));
+                f.Ligne(false, "Calcul " + c.CalculatorId + " · réf. " + pc.Reference + " · indice " + c.Indice + " · " + c.Date.ToString("dd/MM/yyyy"));
+                f.Vide();
+                f.Ligne(true, "Valeurs enregistrées");
+                foreach (var kv in c.Values.OrderBy(kv => kv.Key)) f.Ligne(false, kv.Key, kv.Value.ToValue().asText);
+                continue;
+            }
             f.Ligne(false, calc.title + " - " + calc.category.name);
-            f.Ligne(false, "Indice " + c.Indice + " · " + c.Date.ToString("dd/MM/yyyy"));
+            f.Ligne(false, "Indice " + c.Indice + " · réf. " + pc.Reference + " · " + c.Date.ToString("dd/MM/yyyy"));
+            if (pc.EtatEmission is { } em)
+                f.Ligne(em.Alerte, "Dernière émission : " + em.Texte + (pc.Archive != null ? $" ; la note émise donne {pc.PrincipalTexte}. Ci-dessous : le calcul d'aujourd'hui." : ""));
             if (c.Comment.Trim().Length > 0) f.Ligne(false, "Observations : " + c.Comment.Trim());
             f.Vide();
             f.Ligne(true, "Saisies");

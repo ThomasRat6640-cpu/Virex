@@ -58,6 +58,35 @@ sealed class SavedCalc
     public string Indice { get; set; } = "A";
     public DateTime Date { get; set; } = DateTime.Now;
     public string Comment { get; set; } = "";
+    /// Émissions de la note (V-09) : ce qui a été remis, figé ; null pour les anciens calculs (aucune émission).
+    public List<Emission>? Emissions { get; set; }
+}
+
+/// Un résultat clé tel qu'il a été émis (V-09).
+sealed class ResultatFige
+{
+    public string Label { get; set; } = "";
+    public string Value { get; set; } = "";
+    public string Unit { get; set; } = "";
+    public bool Principal { get; set; }
+}
+
+/// Une note émise : figée, archivée une fois pour toutes, jamais recalculée (V-09). Mêmes champs que Store.swift.
+sealed class Emission
+{
+    public DateTime Date { get; set; }
+    public string Indice { get; set; } = "";
+    public string Objet { get; set; } = "";
+    public List<ResultatFige> Resultats { get; set; } = [];
+    public string Statut { get; set; } = "";
+    public string Version { get; set; } = "";
+    /// Empreinte SHA-256 du PDF émis (hexadécimal).
+    public string Empreinte { get; set; } = "";
+    /// Chemin de l'archive, relatif au dossier des données (emissions/…).
+    public string Archive { get; set; } = "";
+    /// Saisies et observations de la note émise (pour voir un écart qui ne change pas les résultats).
+    public Dictionary<string, StoredValue>? Saisies { get; set; }
+    public string? Commentaire { get; set; }
 }
 
 /// Un schéma P&ID enregistré dans un projet : gardé tel quel (JSON du cœur), avec le texte qui l'a produit.
@@ -486,7 +515,69 @@ static class Store
         var p = Project(projectId);
         if (p == null) return;
         int k = p.Calcs.FindIndex(c => c.Id == calc.Id);
-        if (k >= 0) p.Calcs[k] = calc; else p.Calcs.Add(calc);
+        if (k >= 0) { calc.Emissions ??= p.Calcs[k].Emissions; p.Calcs[k] = calc; }   // un calcul modifié garde ses émissions (V-09)
+        else p.Calcs.Add(calc);
         Save();
+    }
+
+    // Émissions des notes (V-09)
+
+    /// Dossier des données (donnees.json, copies, archives des émissions).
+    public static string DossierDonnees => dossier;
+
+    public static string Empreinte(byte[] octets) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(octets)).ToLowerInvariant();
+
+    /// Enregistre une émission : archive les octets du PDF remis (jamais d'écrasement : nom pris → -2, -3…), puis l'ajoute à
+    /// l'historique du calcul, en une écriture. Si l'archive ou l'écriture échoue, aucune émission n'est enregistrée et l'archive
+    /// est retirée. Rend l'émission, ou l'erreur.
+    public static (Emission? Emission, string? Erreur) Emettre(byte[] pdf, List<ResultatFige> resultats, string statut, string objet, string indice,
+                                                             Dictionary<string, StoredValue>? saisies, string? commentaire,
+                                                             string calcId, string projetId, DateTime? quand = null)
+    {
+        if (!Persistant || EcritureBloquee) return (null, "les données sont en récupération ou illisibles : rien n'est enregistré");
+        var c = Project(projetId)?.Calcs.FirstOrDefault(x => x.Id == calcId);
+        if (c == null) return (null, "le calcul n'est plus dans l'affaire");
+        var date = quand ?? DateTime.Now;
+        static string Debut(string id) => id.Length >= 8 ? id[..8] : id;
+        var indiceFichier = new string(indice.Where(char.IsLetterOrDigit).ToArray());
+        var base_ = $"emissions/{Debut(projetId)}/{Debut(calcId)}-ind{(indiceFichier.Length == 0 ? "X" : indiceFichier)}-{date:yyyyMMdd-HHmmss-fff}";
+        string relatif = "", chemin = "";
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dossier, base_))!);
+            for (int n = 1; ; n++)
+            {
+                relatif = base_ + (n == 1 ? "" : $"-{n}") + ".pdf"; chemin = Path.Combine(dossier, relatif);
+                FileStream fs;
+                try { fs = new FileStream(chemin, FileMode.CreateNew, FileAccess.Write); }
+                catch (IOException) when (File.Exists(chemin) && n < 50) { continue; }
+                using (fs)
+                {
+                    try { fs.Write(pdf); }
+                    catch { fs.Dispose(); try { File.Delete(chemin); } catch { } throw; }
+                }
+                break;
+            }
+        }
+        catch (Exception e) { return (null, $"archive impossible : {e.Message}"); }
+        var emission = new Emission
+        {
+            Date = date, Indice = indice, Objet = objet, Resultats = resultats, Statut = statut,
+            Version = typeof(Store).Assembly.GetName().Version?.ToString() ?? "développement",
+            Empreinte = Empreinte(pdf), Archive = relatif, Saisies = saisies, Commentaire = commentaire,
+        };
+        var avant = c.Emissions;
+        c.Emissions = [.. avant ?? [], emission];
+        var err = Ecrire();
+        if (err != null)
+        {
+            c.Emissions = avant;   // rien n'est enregistré : l'historique revient à l'état d'avant
+            try { File.Delete(chemin); } catch { }
+            Alerte = $"La note est exportée, mais son émission n'a pas pu être enregistrée ({err.Message})."; alerteEcriture = true; Signaler();
+            return (null, err.Message);
+        }
+        if (alerteEcriture) { Alerte = null; alerteEcriture = false; }
+        Signaler();
+        return (emission, null);
     }
 }

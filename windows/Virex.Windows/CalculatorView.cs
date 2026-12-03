@@ -228,6 +228,15 @@ sealed class CalculatorView : UserControl
             }
             NotePdf.Write(chemin, enregistre?.Title ?? calc.title, calc.category.name, calc.summary, hypotheses, r, calc.references, calc.limits, ctx, Store.Header);
             messages.Children.Add(Ui.Info(true, "Note de calcul enregistrée", chemin, chemin));
+            // Émission (V-09) : les octets exportés sont archivés et ajoutés à l'historique du calcul, s'il est enregistré dans une affaire
+            if (projet != null && enregistre != null && Store.Project(projet.Id)?.Calcs.Any(c => c.Id == enregistre.Id) == true)
+            {
+                var (emission, erreur) = Store.Emettre(File.ReadAllBytes(chemin), Dossier.Figer(r), Dossier.Statut(r), enregistre.Title.Length > 0 ? enregistre.Title : calc.title,
+                                                       ctx.Indice, values.ToDictionary(kv => kv.Key, kv => StoredValue.From(kv.Value)), ctx.Comment, enregistre.Id, projet.Id);
+                messages.Children.Add(emission != null
+                    ? Ui.Info(true, "Émission enregistrée", $"Indice {emission.Indice}, le {emission.Date:dd/MM/yyyy HH:mm} : la note de projet reprendra ce PDF.")
+                    : Ui.Info(false, "Émission non enregistrée", $"La note est exportée, mais son émission n'est pas enregistrée ({erreur})."));
+            }
         }
         catch (Exception e) { messages.Children.Add(Ui.Info(false, "PDF impossible", e.Message)); }
     }

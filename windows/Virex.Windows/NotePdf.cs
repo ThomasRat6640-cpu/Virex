@@ -4,6 +4,7 @@
 using Virex.Core;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 
 namespace Virex.Windows;
 
@@ -46,16 +47,52 @@ static class NotePdf
     }
 
     /// Une entrée de la note de projet : un calcul (ou un schéma) déjà prêt à imprimer.
+    /// V-09 : `Numero`, `Reference`, `Principal` (résultat principal ou motif), `Emission` (ligne d'émission) et `Alerte` font la
+    /// ligne du bordereau ; `PdfEmis` : note déjà émise, jointe telle quelle à la place du calcul d'aujourd'hui.
     public sealed record Entree(string Titre, string Categorie, string Resume, List<Hypothese> Hypotheses, CalcResult R,
-                                List<string> References, List<string> Limites, NoteContext Ctx, Sk? Schema = null);
+                                List<string> References, List<string> Limites, NoteContext Ctx, Sk? Schema = null,
+                                int Numero = 0, string Reference = "", string Principal = "", string? Emission = null, bool Alerte = false,
+                                byte[]? PdfEmis = null);
+
+    /// Calculs d'une affaire pour la note de projet (V-09) : toutes les pièces, numérotées à partir de `premier` ; une pièce
+    /// déjà émise joint sa dernière note émise ; une pièce impossible a sa page, avec son motif et ses valeurs enregistrées.
+    public static List<Entree> EntreesCalculs(Project p, NoteContext ctx, string? archives, int premier, List<(string titre, string msg)> erreurs)
+    {
+        var entrees = new List<Entree>();
+        foreach (var pc in Dossier.Pieces(p, archives, premier))
+        {
+            var c = pc.Calcul;
+            var ligne = pc.EtatEmission;
+            var cadre = ctx with { Indice = pc.IndiceJoint, Comment = c.Comment };
+            if (pc.Archive != null)
+                entrees.Add(new(pc.Titre, pc.Calculateur?.category.name ?? "", "", [], pc.Resultat ?? CalcResult.failure(""), [], [], cadre,
+                                Numero: pc.Numero, Reference: pc.Reference, Principal: pc.PrincipalTexte, Emission: ligne?.Texte, Alerte: ligne?.Alerte ?? false,
+                                PdfEmis: pc.Archive));
+            else if (pc.Calculateur is { } calc && pc.Valeurs != null && pc.Resultat != null && pc.Motif == null)
+                entrees.Add(new(pc.Titre, calc.category.name, calc.summary, Hypotheses(calc, pc.Valeurs), pc.Resultat,
+                                calc.references, calc.limits, cadre,
+                                Numero: pc.Numero, Reference: pc.Reference, Principal: pc.PrincipalTexte, Emission: ligne?.Texte, Alerte: ligne?.Alerte ?? false));
+            else
+            {
+                // Pièce impossible : une page à son numéro, avec le motif et les valeurs enregistrées (rien n'est perdu ni deviné)
+                erreurs.Add(($"Calcul « {pc.Titre} » impossible", pc.Motif ?? ""));
+                var saisies = c.Values.OrderBy(kv => kv.Key).Select(kv => new Hypothese("Valeurs enregistrées", kv.Key, kv.Value.ToValue().asText)).ToList();
+                entrees.Add(new(pc.Titre, $"Impossible à émettre avec cette version (calcul {c.CalculatorId}, réf. {pc.Reference})", "", saisies,
+                                CalcResult.failure(pc.Motif ?? "calcul impossible"), [], [], cadre,
+                                Numero: pc.Numero, Reference: pc.Reference, Principal: "impossible : " + (pc.Motif ?? ""), Emission: ligne?.Texte, Alerte: ligne?.Alerte ?? false));
+            }
+        }
+        return entrees;
+    }
 
     /// Note de projet : page de garde avec le sommaire, puis chaque calcul et schéma du projet sur ses propres pages.
     public static void WriteProjet(string chemin, string projet, string detail, NoteContext ctx, Company entreprise, List<Entree> entrees)
     {
         var n = new Rendu(projet, ctx, entreprise, "Note de projet");
-        n.Garde(projet, detail, entrees.Select(e => (e.Titre, e.Categorie)).ToList());
+        n.Garde(projet, detail, entrees);
         foreach (var e in entrees)
         {
+            if (e.PdfEmis != null) { n.ImporterPdf(e.PdfEmis); continue; }   // la note remise, telle quelle
             n.SautDePage(e.Titre, e.Ctx);
             Corps(n, e.Categorie, e.Resume, e.Hypotheses, e.R, e.References, e.Limites, e.Ctx, e.Schema);
         }
@@ -173,6 +210,7 @@ static class NotePdf
         string titre; NoteContext ctx; readonly Company co;
         readonly string genre;
         XGraphics g = null!;
+        bool ouverte;   // une page de la note est en cours de dessin (faux juste après une note émise jointe)
         double y;
         int page;
 
@@ -190,10 +228,11 @@ static class NotePdf
 
         void NouvellePage()
         {
-            g?.Dispose();
+            if (ouverte) g.Dispose();
             var p = doc.AddPage();
             p.Size = PdfSharp.PageSize.A4;
             g = XGraphics.FromPdfPage(p);
+            ouverte = true;
             page++;
             // Pied de page
             g.DrawLine(new XPen(Trait, 0.5), M, Ht - M - 4, L - M, Ht - M - 4);
@@ -291,6 +330,15 @@ static class NotePdf
             }
         }
 
+        /// Note déjà émise (V-09) : ses pages sont jointes telles quelles, sans rien redessiner.
+        public void ImporterPdf(byte[] octets)
+        {
+            using var source = PdfReader.Open(new MemoryStream(octets), PdfDocumentOpenMode.Import);
+            if (ouverte) { g.Dispose(); ouverte = false; }
+            foreach (var pg in source.Pages) doc.AddPage(pg);
+            page += source.PageCount;
+        }
+
         /// Calcul suivant d'une note de projet : nouvelle page, avec son titre et son contexte (indice, observations).
         public void SautDePage(string titreCalcul, NoteContext ctxCalcul)
         {
@@ -299,7 +347,7 @@ static class NotePdf
         }
 
         /// Page de garde de la note de projet : nom, description, cartouche, puis le sommaire numéroté.
-        public void Garde(string projet, string detail, List<(string titre, string categorie)> sommaire)
+        public void Garde(string projet, string detail, List<Entree> sommaire)
         {
             y += 60;
             g.DrawString("NOTE DE CALCUL DU PROJET", F(10, true), B(Bleu), M, y);
@@ -309,15 +357,29 @@ static class NotePdf
             y += 10;
             Titre("", "", cartoucheSeul: true);
             y += 10;
-            Section("", "Sommaire");
+            // Bordereau des pièces (V-09) : chaque pièce de la note, avec son indice, sa référence et son résultat principal (ou son motif)
+            Section("", $"Bordereau des pièces ({sommaire.Count})");
+            void EnTetes()
+            {
+                Place(14);
+                foreach (var (t, x) in new[] { ("N°", 0.0), ("Pièce", 26.0), ("Ind.", Larg * 0.47), ("Réf.", Larg * 0.53), ("Résultat principal ou motif", Larg * 0.64) })
+                    g.DrawString(t, F(7.5, true), B(Doux), M + x, y + 9);
+                y += 14;
+            }
+            EnTetes();
             for (int k = 0; k < sommaire.Count; k++)
             {
-                Place(16);
-                g.DrawString($"{k + 1}.", F(10, true), B(Encre), M + 4, y + 10);
-                g.DrawString(Couper(sommaire[k].titre, F(10, true), Larg * 0.6), F(10, true), B(Encre), M + 26, y + 10);
-                string cat = Couper(sommaire[k].categorie, F(9), Larg * 0.35);
-                g.DrawString(cat, F(9), B(Doux), L - M - g.MeasureString(cat, F(9)).Width, y + 10);
-                y += 16;
+                var e = sommaire[k];
+                double h = e.Emission != null ? 26 : 16;
+                if (y + h > Bas) { NouvellePage(); EnTetes(); }
+                g.DrawString($"{(e.Numero > 0 ? e.Numero : k + 1)}.", F(9, true), B(Encre), M, y + 10);
+                g.DrawString(Couper(e.Titre, F(9), Larg * 0.47 - 30), F(9), B(Encre), M + 26, y + 10);
+                g.DrawString(e.Ctx.Indice, F(9), B(Encre), M + Larg * 0.47, y + 10);
+                g.DrawString(e.Reference, F(7.5), B(Doux), M + Larg * 0.53, y + 10);
+                bool impossible = e.R.error != null && e.PdfEmis == null;
+                g.DrawString(Couper(e.Principal, F(7.5), Larg * 0.36), F(7.5), B(impossible ? Rouge : Doux), M + Larg * 0.64, y + 10);
+                if (e.Emission != null) g.DrawString(Couper(e.Emission, F(7), Larg - 26), F(7), B(e.Alerte ? Rouge : Doux), M + 26, y + 20);
+                y += h;
             }
             if (sommaire.Count == 0) Paragraphe("Ce projet ne contient encore aucun calcul ni schéma.");
         }
@@ -576,6 +638,7 @@ static class NotePdf
 
         public void Fin()
         {
+            if (!ouverte) NouvellePage();   // la dernière pièce était une note émise jointe
             y += 10;
             const string avis = "Cette note de calcul est établie sous la responsabilité de son rédacteur, à partir des hypothèses déclarées ci-dessus. "
                 + "Les résultats ne valent que pour ces hypothèses. Pour tout calcul réglementaire opposable (structure, sécurité incendie, accessibilité), "
@@ -592,7 +655,7 @@ static class NotePdf
 
         public void Enregistrer(string chemin)
         {
-            g.Dispose();
+            if (ouverte) g.Dispose();
             doc.Save(chemin);
         }
     }
