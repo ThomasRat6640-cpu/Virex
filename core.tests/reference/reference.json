@@ -97554,7 +97554,7 @@
               }
             ],
             "notes" : [
-              "Humidité absolue extérieure 11,88 g\/kg, intérieure 10,47 g\/kg (formules ASHRAE).",
+              "Humidité absolue extérieure 0,0119 kge\/kgas, intérieure 0,0105 kge\/kgas (formules ASHRAE).",
               "Ordres de grandeur : 60 à 100 W\/m² en logement, 80 à 150 W\/m² en bureau fortement vitré."
             ],
             "steps" : [
@@ -97595,10 +97595,10 @@
                 "substituted" : "Qas = 0,34 × 75 × 6"
               },
               {
-                "formula" : "Qal = 0,834 × qv,eff × (We − Wi) [g\/kg]  (0,834 = 1,2 × 2501 \/ 3600)",
+                "formula" : "Qal = 834 × qv,eff × (We − Wi) [kge\/kgas]  (834 = 1,2 × 2501 000 \/ 3600 \/ 1000)",
                 "label" : "Air neuf — latent",
                 "result" : "Qal = 88 W",
-                "substituted" : "Qal = 0,834 × 75 × (11,88 − 10,47)"
+                "substituted" : "Qal = 834 × 75 × (0,0119 − 0,0105)"
               },
               {
                 "formula" : "P = (Qsensible + Qlatent) × (1 + marge)",
@@ -97716,7 +97716,7 @@
               "n" : 1
             },
             "g" : {
-              "n" : 0.59999999999999998
+              "n" : 0.6
             },
             "hre" : {
               "n" : 40
@@ -97743,13 +97743,13 @@
               "n" : 26
             },
             "um" : {
-              "n" : 0.40000000000000002
+              "n" : 0.4
             },
             "ut" : {
               "n" : 0.25
             },
             "uv" : {
-              "n" : 1.3999999999999999
+              "n" : 1.4
             },
             "v_e" : {
               "n" : 0
@@ -97887,7 +97887,7 @@
               }
             ],
             "notes" : [
-              "Humidité absolue extérieure 11,88 g\/kg, intérieure 10,47 g\/kg (formules ASHRAE).",
+              "Humidité absolue extérieure 0,0119 kge\/kgas, intérieure 0,0105 kge\/kgas (formules ASHRAE).",
               "Ordres de grandeur : 60 à 100 W\/m² en logement, 80 à 150 W\/m² en bureau fortement vitré."
             ],
             "steps" : [
@@ -97928,10 +97928,10 @@
                 "substituted" : "Qas = 0,34 × 75 × 6"
               },
               {
-                "formula" : "Qal = 0,834 × qv,eff × (We − Wi) [g\/kg]  (0,834 = 1,2 × 2501 \/ 3600)",
+                "formula" : "Qal = 834 × qv,eff × (We − Wi) [kge\/kgas]  (834 = 1,2 × 2501 000 \/ 3600 \/ 1000)",
                 "label" : "Air neuf — latent",
                 "result" : "Qal = 88 W",
-                "substituted" : "Qal = 0,834 × 75 × (11,88 − 10,47)"
+                "substituted" : "Qal = 834 × 75 × (0,0119 − 0,0105)"
               },
               {
                 "formula" : "P = (Qsensible + Qlatent) × (1 + marge)",
@@ -98049,7 +98049,7 @@
               "n" : 1
             },
             "g" : {
-              "n" : 0.59999999999999998
+              "n" : 0.6
             },
             "hre" : {
               "n" : 40
@@ -98076,13 +98076,13 @@
               "n" : 26
             },
             "um" : {
-              "n" : 0.40000000000000002
+              "n" : 0.4
             },
             "ut" : {
               "n" : 0.25
             },
             "uv" : {
-              "n" : 1.3999999999999999
+              "n" : 1.4
             },
             "v_e" : {
               "n" : 0
@@ -98220,7 +98220,7 @@
               }
             ],
             "notes" : [
-              "Humidité absolue extérieure 11,88 g\/kg, intérieure 10,47 g\/kg (formules ASHRAE).",
+              "Humidité absolue extérieure 0,0119 kge\/kgas, intérieure 0,0105 kge\/kgas (formules ASHRAE).",
               "Ordres de grandeur : 60 à 100 W\/m² en logement, 80 à 150 W\/m² en bureau fortement vitré."
             ],
             "steps" : [
@@ -98261,10 +98261,10 @@
                 "substituted" : "Qas = 0,34 × 75 × 6"
               },
               {
-                "formula" : "Qal = 0,834 × qv,eff × (We − Wi) [g\/kg]  (0,834 = 1,2 × 2501 \/ 3600)",
+                "formula" : "Qal = 834 × qv,eff × (We − Wi) [kge\/kgas]  (834 = 1,2 × 2501 000 \/ 3600 \/ 1000)",
                 "label" : "Air neuf — latent",
                 "result" : "Qal = 88 W",
-                "substituted" : "Qal = 0,834 × 75 × (11,88 − 10,47)"
+                "substituted" : "Qal = 834 × 75 × (0,0119 − 0,0105)"
               },
               {
                 "formula" : "P = (Qsensible + Qlatent) × (1 + marge)",
@@ -98382,7 +98382,7 @@
               "n" : 1
             },
             "g" : {
-              "n" : 0.59999999999999998
+              "n" : 0.6
             },
             "hre" : {
               "n" : 40
@@ -98409,13 +98409,13 @@
               "n" : 26
             },
             "um" : {
-              "n" : 0.40000000000000002
+              "n" : 0.4
             },
             "ut" : {
               "n" : 0.25
             },
             "uv" : {
-              "n" : 1.3999999999999999
+              "n" : 1.4
             },
             "v_e" : {
               "n" : 0
@@ -98553,7 +98553,7 @@
               }
             ],
             "notes" : [
-              "Humidité absolue extérieure 11,88 g\/kg, intérieure 10,47 g\/kg (formules ASHRAE).",
+              "Humidité absolue extérieure 0,0119 kge\/kgas, intérieure 0,0105 kge\/kgas (formules ASHRAE).",
               "Ordres de grandeur : 60 à 100 W\/m² en logement, 80 à 150 W\/m² en bureau fortement vitré."
             ],
             "steps" : [
@@ -98594,10 +98594,10 @@
                 "substituted" : "Qas = 0,34 × 75 × 6"
               },
               {
-                "formula" : "Qal = 0,834 × qv,eff × (We − Wi) [g\/kg]  (0,834 = 1,2 × 2501 \/ 3600)",
+                "formula" : "Qal = 834 × qv,eff × (We − Wi) [kge\/kgas]  (834 = 1,2 × 2501 000 \/ 3600 \/ 1000)",
                 "label" : "Air neuf — latent",
                 "result" : "Qal = 88 W",
-                "substituted" : "Qal = 0,834 × 75 × (11,88 − 10,47)"
+                "substituted" : "Qal = 834 × 75 × (0,0119 − 0,0105)"
               },
               {
                 "formula" : "P = (Qsensible + Qlatent) × (1 + marge)",
@@ -98715,7 +98715,7 @@
               "n" : 1
             },
             "g" : {
-              "n" : 0.59999999999999998
+              "n" : 0.6
             },
             "hre" : {
               "n" : 40
@@ -98742,13 +98742,13 @@
               "n" : 26
             },
             "um" : {
-              "n" : 0.40000000000000002
+              "n" : 0.4
             },
             "ut" : {
               "n" : 0.25
             },
             "uv" : {
-              "n" : 1.3999999999999999
+              "n" : 1.4
             },
             "v_e" : {
               "n" : 0
@@ -98819,13 +98819,13 @@
                 "points" : [
                   {
                     "label" : "Extérieur",
-                    "t" : 25.600000000000001,
-                    "w" : 6.5032422926149236
+                    "t" : 25.6,
+                    "w" : 6.503242292614924
                   },
                   {
                     "label" : "Intérieur",
-                    "t" : 20.800000000000001,
-                    "w" : 6.0779947133352454
+                    "t" : 20.8,
+                    "w" : 6.077994713335245
                   }
                 ],
                 "pressure" : 101325,
@@ -98886,7 +98886,7 @@
               }
             ],
             "notes" : [
-              "Humidité absolue extérieure 6,5 g\/kg, intérieure 6,08 g\/kg (formules ASHRAE).",
+              "Humidité absolue extérieure 0,0065 kge\/kgas, intérieure 0,0061 kge\/kgas (formules ASHRAE).",
               "Ordres de grandeur : 60 à 100 W\/m² en logement, 80 à 150 W\/m² en bureau fortement vitré."
             ],
             "steps" : [
@@ -98927,10 +98927,10 @@
                 "substituted" : "Qas = 0,34 × 60 × 4,8"
               },
               {
-                "formula" : "Qal = 0,834 × qv,eff × (We − Wi) [g\/kg]  (0,834 = 1,2 × 2501 \/ 3600)",
+                "formula" : "Qal = 834 × qv,eff × (We − Wi) [kge\/kgas]  (834 = 1,2 × 2501 000 \/ 3600 \/ 1000)",
                 "label" : "Air neuf — latent",
                 "result" : "Qal = 21 W",
-                "substituted" : "Qal = 0,834 × 60 × (6,5 − 6,08)"
+                "substituted" : "Qal = 834 × 60 × (0,0065 − 0,0061)"
               },
               {
                 "formula" : "P = (Qsensible + Qlatent) × (1 + marge)",
@@ -99036,7 +99036,7 @@
               "n" : 4
             },
             "ecl" : {
-              "n" : 6.4000000000000004
+              "n" : 6.4
             },
             "eff" : {
               "n" : 0
@@ -99045,10 +99045,10 @@
               "n" : 480
             },
             "fp" : {
-              "n" : 0.80000000000000004
+              "n" : 0.8
             },
             "g" : {
-              "n" : 0.47999999999999998
+              "n" : 0.48
             },
             "hre" : {
               "n" : 32
@@ -99069,16 +99069,16 @@
               "n" : 24
             },
             "te" : {
-              "n" : 25.600000000000001
+              "n" : 25.6
             },
             "ti" : {
-              "n" : 20.800000000000001
+              "n" : 20.8
             },
             "um" : {
               "n" : 0.32000000000000006
             },
             "ut" : {
-              "n" : 0.20000000000000001
+              "n" : 0.2
             },
             "uv" : {
               "n" : 1.1199999999999999
@@ -99102,7 +99102,7 @@
               "n" : 2.4000000000000004
             },
             "v_s" : {
-              "n" : 3.2000000000000002
+              "n" : 3.2
             },
             "v_se" : {
               "n" : 0
@@ -99152,7 +99152,7 @@
                 "points" : [
                   {
                     "label" : "Extérieur",
-                    "t" : 41.600000000000001,
+                    "t" : 41.6,
                     "w" : 26.730403000199786
                   },
                   {
@@ -99219,7 +99219,7 @@
               }
             ],
             "notes" : [
-              "Humidité absolue extérieure 26,73 g\/kg, intérieure 21,7 g\/kg (formules ASHRAE).",
+              "Humidité absolue extérieure 0,0267 kge\/kgas, intérieure 0,0217 kge\/kgas (formules ASHRAE).",
               "Ordres de grandeur : 60 à 100 W\/m² en logement, 80 à 150 W\/m² en bureau fortement vitré."
             ],
             "steps" : [
@@ -99260,10 +99260,10 @@
                 "substituted" : "Qas = 0,34 × 97,5 × 7,8"
               },
               {
-                "formula" : "Qal = 0,834 × qv,eff × (We − Wi) [g\/kg]  (0,834 = 1,2 × 2501 \/ 3600)",
+                "formula" : "Qal = 834 × qv,eff × (We − Wi) [kge\/kgas]  (834 = 1,2 × 2501 000 \/ 3600 \/ 1000)",
                 "label" : "Air neuf — latent",
                 "result" : "Qal = 409 W",
-                "substituted" : "Qal = 0,834 × 97,5 × (26,73 − 21,7)"
+                "substituted" : "Qal = 834 × 97,5 × (0,0267 − 0,0217)"
               },
               {
                 "formula" : "P = (Qsensible + Qlatent) × (1 + marge)",
@@ -99381,7 +99381,7 @@
               "n" : 1.3
             },
             "g" : {
-              "n" : 0.78000000000000003
+              "n" : 0.78
             },
             "hre" : {
               "n" : 52
@@ -99402,16 +99402,16 @@
               "n" : 39
             },
             "te" : {
-              "n" : 41.600000000000001
+              "n" : 41.6
             },
             "ti" : {
               "n" : 33.800000000000004
             },
             "um" : {
-              "n" : 0.52000000000000002
+              "n" : 0.52
             },
             "ut" : {
-              "n" : 0.32500000000000001
+              "n" : 0.325
             },
             "uv" : {
               "n" : 1.8199999999999998
@@ -99435,7 +99435,7 @@
               "n" : 3.9000000000000004
             },
             "v_s" : {
-              "n" : 5.2000000000000002
+              "n" : 5.2
             },
             "v_se" : {
               "n" : 0
@@ -99568,7 +99568,7 @@
         },
         {
           "default" : {
-            "n" : 0.40000000000000002
+            "n" : 0.4
           },
           "group" : "Parois opaques",
           "help" : null,
@@ -99576,8 +99576,8 @@
           "kind" : "number",
           "label" : "U des murs",
           "max" : 5,
-          "min" : 0.050000000000000003,
-          "step" : 0.050000000000000003,
+          "min" : 0.05,
+          "step" : 0.05,
           "unit" : "W\/(m²·K)"
         },
         {
@@ -99604,8 +99604,8 @@
           "kind" : "number",
           "label" : "U de la toiture",
           "max" : 5,
-          "min" : 0.050000000000000003,
-          "step" : 0.050000000000000003,
+          "min" : 0.05,
+          "step" : 0.05,
           "unit" : "W\/(m²·K)"
         },
         {
@@ -99624,7 +99624,7 @@
         },
         {
           "default" : {
-            "n" : 1.3999999999999999
+            "n" : 1.4
           },
           "group" : "Vitrages",
           "help" : null,
@@ -99633,21 +99633,21 @@
           "label" : "U des vitrages",
           "max" : 6,
           "min" : 0.5,
-          "step" : 0.10000000000000001,
+          "step" : 0.1,
           "unit" : "W\/(m²·K)"
         },
         {
           "default" : {
-            "n" : 0.59999999999999998
+            "n" : 0.6
           },
           "group" : "Vitrages",
           "help" : null,
           "id" : "g",
           "kind" : "number",
           "label" : "Facteur solaire du vitrage g",
-          "max" : 0.90000000000000002,
-          "min" : 0.050000000000000003,
-          "step" : 0.050000000000000003,
+          "max" : 0.9,
+          "min" : 0.05,
+          "step" : 0.05,
           "unit" : ""
         },
         {
@@ -99660,8 +99660,8 @@
           "kind" : "number",
           "label" : "Coefficient de protection solaire",
           "max" : 1,
-          "min" : 0.10000000000000001,
-          "step" : 0.050000000000000003,
+          "min" : 0.1,
+          "step" : 0.05,
           "unit" : ""
         },
         {
@@ -100785,13 +100785,13 @@
                   },
                   {
                     "label" : "Soufflage",
-                    "t" : 13.300000000000001,
+                    "t" : 13.3,
                     "w" : 8.27160440258438
                   },
                   {
                     "label" : "ADP",
                     "t" : 10,
-                    "w" : 7.6300537032615861
+                    "w" : 7.630053703261586
                   }
                 ],
                 "pressure" : 101325,
@@ -100889,7 +100889,7 @@
                 "formula" : "T2 = ADP + BF (T1 − ADP) ; W2 = WADP + BF (W1 − WADP)",
                 "label" : "Sortie de batterie",
                 "result" : "T2 = 13,3 °C ; W2 = 8,27 g\/kg ; h2 = 34,27 kJ\/kg",
-                "substituted" : "ADP = 10 °C (WADP = 7,63 g\/kg) ; BF = 0,15"
+                "substituted" : "ADP = 10 °C (WADP = 0,0076 kge\/kgas) ; BF = 0,15"
               },
               {
                 "formula" : "qm = qv \/ v1",
@@ -100919,7 +100919,7 @@
               "n" : 10
             },
             "bf" : {
-              "n" : 0.14999999999999999
+              "n" : 0.15
             },
             "hr1" : {
               "n" : 40
@@ -100952,7 +100952,7 @@
                 "points" : [
                   {
                     "label" : "Entrée",
-                    "t" : 25.600000000000001,
+                    "t" : 25.6,
                     "w" : 6.5187488123148984
                   },
                   {
@@ -101061,7 +101061,7 @@
                 "formula" : "T2 = ADP + BF (T1 − ADP) ; W2 = WADP + BF (W1 − WADP)",
                 "label" : "Sortie de batterie",
                 "result" : "T2 = 10,11 °C ; W2 = 6,52 g\/kg ; h2 = 26,6 kJ\/kg",
-                "substituted" : "ADP = 8 °C (WADP = 6,66 g\/kg) ; BF = 0,12"
+                "substituted" : "ADP = 8 °C (WADP = 0,0067 kge\/kgas) ; BF = 0,12"
               },
               {
                 "formula" : "qm = qv \/ v1",
@@ -101100,7 +101100,7 @@
               "n" : 800
             },
             "t1" : {
-              "n" : 25.600000000000001
+              "n" : 25.6
             },
             "z" : {
               "n" : 0
@@ -101124,18 +101124,18 @@
                 "points" : [
                   {
                     "label" : "Entrée",
-                    "t" : 41.600000000000001,
-                    "w" : 26.756247793185789
+                    "t" : 41.6,
+                    "w" : 26.75624779318579
                   },
                   {
                     "label" : "Soufflage",
-                    "t" : 18.577000000000002,
+                    "t" : 18.577,
                     "w" : 12.729475400143322
                   },
                   {
                     "label" : "ADP",
                     "t" : 13,
-                    "w" : 9.3316858142510473
+                    "w" : 9.331685814251047
                   }
                 ],
                 "pressure" : 101325,
@@ -101233,7 +101233,7 @@
                 "formula" : "T2 = ADP + BF (T1 − ADP) ; W2 = WADP + BF (W1 − WADP)",
                 "label" : "Sortie de batterie",
                 "result" : "T2 = 18,58 °C ; W2 = 12,73 g\/kg ; h2 = 50,96 kJ\/kg",
-                "substituted" : "ADP = 13 °C (WADP = 9,33 g\/kg) ; BF = 0,2"
+                "substituted" : "ADP = 13 °C (WADP = 0,0093 kge\/kgas) ; BF = 0,2"
               },
               {
                 "formula" : "qm = qv \/ v1",
@@ -101263,7 +101263,7 @@
               "n" : 13
             },
             "bf" : {
-              "n" : 0.19500000000000001
+              "n" : 0.195
             },
             "hr1" : {
               "n" : 52
@@ -101272,7 +101272,7 @@
               "n" : 1300
             },
             "t1" : {
-              "n" : 41.600000000000001
+              "n" : 41.6
             },
             "z" : {
               "n" : 0
@@ -101351,14 +101351,14 @@
         },
         {
           "default" : {
-            "n" : 0.14999999999999999
+            "n" : 0.15
           },
           "group" : "Batterie",
           "help" : null,
           "id" : "bf",
           "kind" : "number",
           "label" : "Facteur de bypass BF",
-          "max" : 0.90000000000000002,
+          "max" : 0.9,
           "min" : 0,
           "step" : 0.01,
           "unit" : ""
@@ -103052,17 +103052,17 @@
                   {
                     "label" : "Extérieur",
                     "t" : 26,
-                    "w" : 8.9836962866519947
+                    "w" : 8.983696286651995
                   },
                   {
                     "label" : "Halle",
                     "t" : 30,
-                    "w" : 13.280172145065899
+                    "w" : 13.2801721450659
                   },
                   {
                     "label" : "Surface d'eau",
                     "t" : 28,
-                    "w" : 24.115822805024301
+                    "w" : 24.1158228050243
                   }
                 ],
                 "pressure" : 101325,
@@ -103085,9 +103085,9 @@
             ],
             "checks" : [
               {
-                "computed" : "13,28 g\/kg",
+                "computed" : "0,0133 kge\/kgas",
                 "label" : "Humidité absolue de la halle (limite de lourdeur VDI 2089)",
-                "limit" : "≤ 14,3 g\/kg",
+                "limit" : "≤ 0,0143 kge\/kgas",
                 "status" : "ok"
               },
               {
@@ -103228,17 +103228,17 @@
                   {
                     "label" : "Extérieur",
                     "t" : 26,
-                    "w" : 8.9836962866519947
+                    "w" : 8.983696286651995
                   },
                   {
                     "label" : "Halle",
                     "t" : 30,
-                    "w" : 13.280172145065899
+                    "w" : 13.2801721450659
                   },
                   {
                     "label" : "Surface d'eau",
                     "t" : 28,
-                    "w" : 24.115822805024301
+                    "w" : 24.1158228050243
                   }
                 ],
                 "pressure" : 101325,
@@ -103261,9 +103261,9 @@
             ],
             "checks" : [
               {
-                "computed" : "13,28 g\/kg",
+                "computed" : "0,0133 kge\/kgas",
                 "label" : "Humidité absolue de la halle (limite de lourdeur VDI 2089)",
-                "limit" : "≤ 14,3 g\/kg",
+                "limit" : "≤ 0,0143 kge\/kgas",
                 "status" : "ok"
               },
               {
@@ -103404,17 +103404,17 @@
                   {
                     "label" : "Extérieur",
                     "t" : 26,
-                    "w" : 8.9836962866519947
+                    "w" : 8.983696286651995
                   },
                   {
                     "label" : "Halle",
                     "t" : 30,
-                    "w" : 13.280172145065899
+                    "w" : 13.2801721450659
                   },
                   {
                     "label" : "Surface d'eau",
                     "t" : 28,
-                    "w" : 24.115822805024301
+                    "w" : 24.1158228050243
                   }
                 ],
                 "pressure" : 101325,
@@ -103437,9 +103437,9 @@
             ],
             "checks" : [
               {
-                "computed" : "13,28 g\/kg",
+                "computed" : "0,0133 kge\/kgas",
                 "label" : "Humidité absolue de la halle (limite de lourdeur VDI 2089)",
-                "limit" : "≤ 14,3 g\/kg",
+                "limit" : "≤ 0,0143 kge\/kgas",
                 "status" : "ok"
               },
               {
@@ -103580,17 +103580,17 @@
                   {
                     "label" : "Extérieur",
                     "t" : 26,
-                    "w" : 8.9836962866519947
+                    "w" : 8.983696286651995
                   },
                   {
                     "label" : "Halle",
                     "t" : 30,
-                    "w" : 13.280172145065899
+                    "w" : 13.2801721450659
                   },
                   {
                     "label" : "Surface d'eau",
                     "t" : 28,
-                    "w" : 24.115822805024301
+                    "w" : 24.1158228050243
                   }
                 ],
                 "pressure" : 101325,
@@ -103613,9 +103613,9 @@
             ],
             "checks" : [
               {
-                "computed" : "13,28 g\/kg",
+                "computed" : "0,0133 kge\/kgas",
                 "label" : "Humidité absolue de la halle (limite de lourdeur VDI 2089)",
-                "limit" : "≤ 14,3 g\/kg",
+                "limit" : "≤ 0,0143 kge\/kgas",
                 "status" : "ok"
               },
               {
@@ -103756,17 +103756,17 @@
                   {
                     "label" : "Extérieur",
                     "t" : 26,
-                    "w" : 8.9836962866519947
+                    "w" : 8.983696286651995
                   },
                   {
                     "label" : "Halle",
                     "t" : 30,
-                    "w" : 13.280172145065899
+                    "w" : 13.2801721450659
                   },
                   {
                     "label" : "Surface d'eau",
                     "t" : 28,
-                    "w" : 24.115822805024301
+                    "w" : 24.1158228050243
                   }
                 ],
                 "pressure" : 101325,
@@ -103789,9 +103789,9 @@
             ],
             "checks" : [
               {
-                "computed" : "13,28 g\/kg",
+                "computed" : "0,0133 kge\/kgas",
                 "label" : "Humidité absolue de la halle (limite de lourdeur VDI 2089)",
-                "limit" : "≤ 14,3 g\/kg",
+                "limit" : "≤ 0,0143 kge\/kgas",
                 "status" : "ok"
               },
               {
@@ -103932,17 +103932,17 @@
                   {
                     "label" : "Extérieur",
                     "t" : 26,
-                    "w" : 8.9836962866519947
+                    "w" : 8.983696286651995
                   },
                   {
                     "label" : "Halle",
                     "t" : 30,
-                    "w" : 13.280172145065899
+                    "w" : 13.2801721450659
                   },
                   {
                     "label" : "Surface d'eau",
                     "t" : 28,
-                    "w" : 24.115822805024301
+                    "w" : 24.1158228050243
                   }
                 ],
                 "pressure" : 101325,
@@ -103965,9 +103965,9 @@
             ],
             "checks" : [
               {
-                "computed" : "13,28 g\/kg",
+                "computed" : "0,0133 kge\/kgas",
                 "label" : "Humidité absolue de la halle (limite de lourdeur VDI 2089)",
-                "limit" : "≤ 14,3 g\/kg",
+                "limit" : "≤ 0,0143 kge\/kgas",
                 "status" : "ok"
               },
               {
@@ -104107,13 +104107,13 @@
                 "points" : [
                   {
                     "label" : "Extérieur",
-                    "t" : 20.800000000000001,
-                    "w" : 5.2199337573868396
+                    "t" : 20.8,
+                    "w" : 5.21993375738684
                   },
                   {
                     "label" : "Halle",
                     "t" : 24,
-                    "w" : 7.3988882728586551
+                    "w" : 7.398888272858655
                   },
                   {
                     "label" : "Surface d'eau",
@@ -104141,9 +104141,9 @@
             ],
             "checks" : [
               {
-                "computed" : "7,4 g\/kg",
+                "computed" : "0,0074 kge\/kgas",
                 "label" : "Humidité absolue de la halle (limite de lourdeur VDI 2089)",
-                "limit" : "≤ 14,3 g\/kg",
+                "limit" : "≤ 0,0143 kge\/kgas",
                 "status" : "ok"
               },
               {
@@ -104249,7 +104249,7 @@
               "n" : 40
             },
             "hrx" : {
-              "n" : 34.399999999999999
+              "n" : 34.4
             },
             "ta" : {
               "n" : 24
@@ -104258,7 +104258,7 @@
               "n" : 22.400000000000002
             },
             "tx" : {
-              "n" : 20.800000000000001
+              "n" : 20.8
             },
             "usage" : {
               "s" : "prive"
@@ -104293,8 +104293,8 @@
                   },
                   {
                     "label" : "Surface d'eau",
-                    "t" : 36.399999999999999,
-                    "w" : 39.691547766997608
+                    "t" : 36.4,
+                    "w" : 39.69154776699761
                   }
                 ],
                 "pressure" : 101325,
@@ -104317,9 +104317,9 @@
             ],
             "checks" : [
               {
-                "computed" : "29,2 g\/kg",
+                "computed" : "0,0292 kge\/kgas",
                 "label" : "Humidité absolue de la halle (limite de lourdeur VDI 2089)",
-                "limit" : "≤ 14,3 g\/kg",
+                "limit" : "≤ 0,0143 kge\/kgas",
                 "status" : "fail"
               },
               {
@@ -104425,13 +104425,13 @@
               "n" : 65
             },
             "hrx" : {
-              "n" : 55.899999999999999
+              "n" : 55.9
             },
             "ta" : {
               "n" : 39
             },
             "tw" : {
-              "n" : 36.399999999999999
+              "n" : 36.4
             },
             "tx" : {
               "n" : 33.800000000000004
@@ -104567,7 +104567,7 @@
             "n" : 43
           },
           "group" : "Air extérieur",
-          "help" : "26 °C \/ 43 % ≈ 9 g\/kg : valeur de dimensionnement d'été retenue par VDI 2089",
+          "help" : "26 °C \/ 43 % ≈ 0,009 kge\/kgas : valeur de dimensionnement d'été retenue par VDI 2089",
           "id" : "hrx",
           "kind" : "number",
           "label" : "Humidité relative extérieure",
@@ -104581,7 +104581,7 @@
       "limits" : [
         "Formule d'évaporation VDI 2089 : mD = β \/ (RD × T) × (ps − pa) × A, T = moyenne eau\/air en K",
         "Coefficient β tabulé selon l'usage (VDI 2089 tableau 3)",
-        "Débit d'air neuf calculé sur l'humidité absolue extérieure de dimensionnement (VDI : 9 g\/kg en été)",
+        "Débit d'air neuf calculé sur l'humidité absolue extérieure de dimensionnement (VDI : 0,009 kge\/kgas en été)",
         "Hors condensation sur parois froides et hors apport des plages mouillées"
       ],
       "references" : [
@@ -104604,12 +104604,12 @@
                   {
                     "label" : "A",
                     "t" : 20,
-                    "w" : 7.2448914500519441
+                    "w" : 7.244891450051944
                   },
                   {
                     "label" : "Rosée",
-                    "t" : 9.2611066305342344,
-                    "w" : 7.2448914500519441
+                    "t" : 9.261106630534234,
+                    "w" : 7.244891450051944
                   }
                 ],
                 "pressure" : 101325,
@@ -104635,8 +104635,8 @@
               {
                 "highlight" : true,
                 "label" : "Humidité absolue",
-                "unit" : "g\/kg as",
-                "value" : "7,24"
+                "unit" : "kge\/kgas",
+                "value" : "0,0072"
               },
               {
                 "highlight" : true,
@@ -104695,7 +104695,7 @@
               {
                 "formula" : "W = 0,621945 × pv \/ (p − pv)",
                 "label" : "Humidité absolue",
-                "result" : "W = 0,00724 kg\/kg = 7,24 g\/kg",
+                "result" : "W = 0,00724 kge\/kgas",
                 "substituted" : "W = 0,621945 × 1166,7 \/ (101 325 − 1166,7)"
               },
               {
@@ -104727,7 +104727,7 @@
               {
                 "headers" : [
                   "HR",
-                  "W (g\/kg)",
+                  "W (kge\/kgas)",
                   "h (kJ\/kg)",
                   "Td (°C)",
                   "Tw (°C)"
@@ -104736,70 +104736,70 @@
                 "rows" : [
                   [
                     "10 %",
-                    "1,44",
+                    "0,0014",
                     "23,8",
                     "-11,2",
                     "7,6"
                   ],
                   [
                     "20 %",
-                    "2,88",
+                    "0,0029",
                     "27,4",
                     "-3,2",
                     "9,3"
                   ],
                   [
                     "30 %",
-                    "4,33",
+                    "0,0043",
                     "31,1",
                     "1,9",
                     "10,9"
                   ],
                   [
                     "40 %",
-                    "5,78",
+                    "0,0058",
                     "34,8",
                     "6",
                     "12,4"
                   ],
                   [
                     "50 %",
-                    "7,24",
+                    "0,0072",
                     "38,5",
                     "9,3",
                     "13,8"
                   ],
                   [
                     "60 %",
-                    "8,71",
+                    "0,0087",
                     "42,2",
                     "12",
                     "15,1"
                   ],
                   [
                     "70 %",
-                    "10,19",
+                    "0,0102",
                     "46",
                     "14,4",
                     "16,4"
                   ],
                   [
                     "80 %",
-                    "11,67",
+                    "0,0117",
                     "49,7",
                     "16,4",
                     "17,7"
                   ],
                   [
                     "90 %",
-                    "13,16",
+                    "0,0132",
                     "53,5",
                     "18,3",
                     "18,9"
                   ],
                   [
                     "100 %",
-                    "14,66",
+                    "0,0147",
                     "57,3",
                     "20",
                     "20"
@@ -104848,12 +104848,12 @@
                   {
                     "label" : "A",
                     "t" : 20,
-                    "w" : 7.2448914500519441
+                    "w" : 7.244891450051944
                   },
                   {
                     "label" : "Rosée",
-                    "t" : 9.2611066305342344,
-                    "w" : 7.2448914500519441
+                    "t" : 9.261106630534234,
+                    "w" : 7.244891450051944
                   }
                 ],
                 "pressure" : 101325,
@@ -104879,8 +104879,8 @@
               {
                 "highlight" : true,
                 "label" : "Humidité absolue",
-                "unit" : "g\/kg as",
-                "value" : "7,24"
+                "unit" : "kge\/kgas",
+                "value" : "0,0072"
               },
               {
                 "highlight" : true,
@@ -104939,7 +104939,7 @@
               {
                 "formula" : "W = 0,621945 × pv \/ (p − pv)",
                 "label" : "Humidité absolue",
-                "result" : "W = 0,00724 kg\/kg = 7,24 g\/kg",
+                "result" : "W = 0,00724 kge\/kgas",
                 "substituted" : "W = 0,621945 × 1166,7 \/ (101 325 − 1166,7)"
               },
               {
@@ -104971,7 +104971,7 @@
               {
                 "headers" : [
                   "HR",
-                  "W (g\/kg)",
+                  "W (kge\/kgas)",
                   "h (kJ\/kg)",
                   "Td (°C)",
                   "Tw (°C)"
@@ -104980,70 +104980,70 @@
                 "rows" : [
                   [
                     "10 %",
-                    "1,44",
+                    "0,0014",
                     "23,8",
                     "-11,2",
                     "7,6"
                   ],
                   [
                     "20 %",
-                    "2,88",
+                    "0,0029",
                     "27,4",
                     "-3,2",
                     "9,3"
                   ],
                   [
                     "30 %",
-                    "4,33",
+                    "0,0043",
                     "31,1",
                     "1,9",
                     "10,9"
                   ],
                   [
                     "40 %",
-                    "5,78",
+                    "0,0058",
                     "34,8",
                     "6",
                     "12,4"
                   ],
                   [
                     "50 %",
-                    "7,24",
+                    "0,0072",
                     "38,5",
                     "9,3",
                     "13,8"
                   ],
                   [
                     "60 %",
-                    "8,71",
+                    "0,0087",
                     "42,2",
                     "12",
                     "15,1"
                   ],
                   [
                     "70 %",
-                    "10,19",
+                    "0,0102",
                     "46",
                     "14,4",
                     "16,4"
                   ],
                   [
                     "80 %",
-                    "11,67",
+                    "0,0117",
                     "49,7",
                     "16,4",
                     "17,7"
                   ],
                   [
                     "90 %",
-                    "13,16",
+                    "0,0132",
                     "53,5",
                     "18,3",
                     "18,9"
                   ],
                   [
                     "100 %",
-                    "14,66",
+                    "0,0147",
                     "57,3",
                     "20",
                     "20"
@@ -105123,8 +105123,8 @@
               {
                 "highlight" : true,
                 "label" : "Humidité absolue",
-                "unit" : "g\/kg as",
-                "value" : "4,49"
+                "unit" : "kge\/kgas",
+                "value" : "0,0045"
               },
               {
                 "highlight" : true,
@@ -105183,7 +105183,7 @@
               {
                 "formula" : "W = 0,621945 × pv \/ (p − pv)",
                 "label" : "Humidité absolue",
-                "result" : "W = 0,00449 kg\/kg = 4,49 g\/kg",
+                "result" : "W = 0,00449 kge\/kgas",
                 "substituted" : "W = 0,621945 × 725,8 \/ (101 325 − 725,8)"
               },
               {
@@ -105215,7 +105215,7 @@
               {
                 "headers" : [
                   "HR",
-                  "W (g\/kg)",
+                  "W (kge\/kgas)",
                   "h (kJ\/kg)",
                   "Td (°C)",
                   "Tw (°C)"
@@ -105224,70 +105224,70 @@
                 "rows" : [
                   [
                     "10 %",
-                    "1,12",
+                    "0,0011",
                     "18,9",
                     "-14",
                     "5,2"
                   ],
                   [
                     "20 %",
-                    "2,24",
+                    "0,0022",
                     "21,8",
                     "-6,2",
                     "6,6"
                   ],
                   [
                     "30 %",
-                    "3,36",
+                    "0,0034",
                     "24,6",
                     "-1,4",
                     "8"
                   ],
                   [
                     "40 %",
-                    "4,49",
+                    "0,0045",
                     "27,5",
                     "2,4",
                     "9,3"
                   ],
                   [
                     "50 %",
-                    "5,62",
+                    "0,0056",
                     "30,3",
                     "5,6",
                     "10,5"
                   ],
                   [
                     "60 %",
-                    "6,76",
+                    "0,0068",
                     "33,2",
                     "8,2",
                     "11,7"
                   ],
                   [
                     "70 %",
-                    "7,9",
+                    "0,0079",
                     "36,1",
                     "10,5",
                     "12,8"
                   ],
                   [
                     "80 %",
-                    "9,04",
+                    "0,009",
                     "39",
                     "12,6",
                     "13,9"
                   ],
                   [
                     "90 %",
-                    "10,19",
+                    "0,0102",
                     "41,9",
                     "14,4",
                     "15"
                   ],
                   [
                     "100 %",
-                    "11,34",
+                    "0,0113",
                     "44,8",
                     "16",
                     "16"
@@ -105302,7 +105302,7 @@
               "n" : 40
             },
             "p" : {
-              "n" : 810.60000000000002
+              "n" : 810.6
             },
             "pmode" : {
               "s" : "alt"
@@ -105367,8 +105367,8 @@
               {
                 "highlight" : true,
                 "label" : "Humidité absolue",
-                "unit" : "g\/kg as",
-                "value" : "13,68"
+                "unit" : "kge\/kgas",
+                "value" : "0,0137"
               },
               {
                 "highlight" : true,
@@ -105427,7 +105427,7 @@
               {
                 "formula" : "W = 0,621945 × pv \/ (p − pv)",
                 "label" : "Humidité absolue",
-                "result" : "W = 0,01368 kg\/kg = 13,68 g\/kg",
+                "result" : "W = 0,01368 kge\/kgas",
                 "substituted" : "W = 0,621945 × 2180,9 \/ (101 325 − 2180,9)"
               },
               {
@@ -105459,7 +105459,7 @@
               {
                 "headers" : [
                   "HR",
-                  "W (g\/kg)",
+                  "W (kge\/kgas)",
                   "h (kJ\/kg)",
                   "Td (°C)",
                   "Tw (°C)"
@@ -105468,70 +105468,70 @@
                 "rows" : [
                   [
                     "10 %",
-                    "2,07",
+                    "0,0021",
                     "31,4",
                     "-7,1",
                     "11"
                   ],
                   [
                     "20 %",
-                    "4,15",
+                    "0,0041",
                     "36,7",
                     "1,3",
                     "13,2"
                   ],
                   [
                     "30 %",
-                    "6,24",
+                    "0,0062",
                     "42,1",
                     "7,1",
                     "15,1"
                   ],
                   [
                     "40 %",
-                    "8,35",
+                    "0,0083",
                     "47,4",
                     "11,4",
                     "17"
                   ],
                   [
                     "50 %",
-                    "10,47",
+                    "0,0105",
                     "52,8",
                     "14,8",
                     "18,7"
                   ],
                   [
                     "60 %",
-                    "12,61",
+                    "0,0126",
                     "58,3",
                     "17,6",
                     "20,3"
                   ],
                   [
                     "70 %",
-                    "14,76",
+                    "0,0148",
                     "63,8",
                     "20,1",
                     "21,9"
                   ],
                   [
                     "80 %",
-                    "16,92",
+                    "0,0169",
                     "69,3",
                     "22,3",
                     "23,3"
                   ],
                   [
                     "90 %",
-                    "19,1",
+                    "0,0191",
                     "74,9",
                     "24,2",
                     "24,7"
                   ],
                   [
                     "100 %",
-                    "21,3",
+                    "0,0213",
                     "80,5",
                     "26",
                     "26"
@@ -105693,12 +105693,12 @@
                   {
                     "label" : "A",
                     "t" : 5,
-                    "w" : 4.3140600801926743
+                    "w" : 4.314060080192674
                   },
                   {
                     "label" : "B",
                     "t" : 20,
-                    "w" : 7.2617372074625743
+                    "w" : 7.261737207462574
                   },
                   {
                     "label" : "C",
@@ -105712,8 +105712,8 @@
                   },
                   {
                     "label" : "E",
-                    "t" : 22.884744720357709,
-                    "w" : 6.9286749200334832
+                    "t" : 22.88474472035771,
+                    "w" : 6.928674920033483
                   }
                 ],
                 "pressure" : 101325,
@@ -105818,7 +105818,7 @@
                 "headers" : [
                   "Évolution",
                   "Point obtenu",
-                  "W (g\/kg)",
+                  "W (kge\/kgas)",
                   "Puissance"
                 ],
                 "highlightRow" : null,
@@ -105826,19 +105826,19 @@
                   [
                     "1. Mélange 60 % B",
                     "C : 14 °C \/ 61 %",
-                    "6,08",
+                    "0,0061",
                     "0 kW"
                   ],
                   [
                     "2. Chauffage",
                     "D : 25 °C \/ 31 %",
-                    "6,08",
+                    "0,0061",
                     "7,82 kW"
                   ],
                   [
                     "3. Humid. adiabatique",
                     "E : 22,9 °C \/ 40 %",
-                    "6,93",
+                    "0,0069",
                     "0 kW"
                   ]
                 ],
@@ -105909,17 +105909,17 @@
                   {
                     "label" : "A",
                     "t" : 5,
-                    "w" : 4.3140600801926743
+                    "w" : 4.314060080192674
                   },
                   {
                     "label" : "C",
                     "t" : 25,
-                    "w" : 4.3140600801926743
+                    "w" : 4.314060080192674
                   },
                   {
                     "label" : "D",
-                    "t" : 20.669840168541299,
-                    "w" : 6.0431328063891137
+                    "t" : 20.6698401685413,
+                    "w" : 6.043132806389114
                   }
                 ],
                 "pressure" : 101325,
@@ -106006,7 +106006,7 @@
                 "headers" : [
                   "Évolution",
                   "Point obtenu",
-                  "W (g\/kg)",
+                  "W (kge\/kgas)",
                   "Puissance"
                 ],
                 "highlightRow" : null,
@@ -106014,13 +106014,13 @@
                   [
                     "2. Chauffage",
                     "C : 25 °C \/ 22 %",
-                    "4,31",
+                    "0,0043",
                     "14,2 kW"
                   ],
                   [
                     "3. Humid. adiabatique",
                     "D : 20,7 °C \/ 40 %",
-                    "6,04",
+                    "0,006",
                     "0 kW"
                   ]
                 ],
@@ -106802,12 +106802,12 @@
                   {
                     "label" : "A",
                     "t" : 5,
-                    "w" : 4.3140600801926743
+                    "w" : 4.314060080192674
                   },
                   {
                     "label" : "B",
                     "t" : 20,
-                    "w" : 7.2617372074625743
+                    "w" : 7.261737207462574
                   },
                   {
                     "label" : "C",
@@ -106910,7 +106910,7 @@
                 "headers" : [
                   "Évolution",
                   "Point obtenu",
-                  "W (g\/kg)",
+                  "W (kge\/kgas)",
                   "Puissance"
                 ],
                 "highlightRow" : null,
@@ -106918,13 +106918,13 @@
                   [
                     "1. Mélange 60 % B",
                     "C : 14 °C \/ 61 %",
-                    "6,08",
+                    "0,0061",
                     "0 kW"
                   ],
                   [
                     "2. Chauffage",
                     "D : 25 °C \/ 31 %",
-                    "6,08",
+                    "0,0061",
                     "7,82 kW"
                   ]
                 ],
@@ -106995,12 +106995,12 @@
                   {
                     "label" : "A",
                     "t" : 5,
-                    "w" : 4.3140600801926743
+                    "w" : 4.314060080192674
                   },
                   {
                     "label" : "B",
                     "t" : 20,
-                    "w" : 7.2617372074625743
+                    "w" : 7.261737207462574
                   },
                   {
                     "label" : "C",
@@ -107014,8 +107014,8 @@
                   },
                   {
                     "label" : "E",
-                    "t" : 22.997415331534171,
-                    "w" : 6.5542946969177986
+                    "t" : 22.99741533153417,
+                    "w" : 6.554294696917799
                   }
                 ],
                 "pressure" : 101325,
@@ -107126,7 +107126,7 @@
                 "headers" : [
                   "Évolution",
                   "Point obtenu",
-                  "W (g\/kg)",
+                  "W (kge\/kgas)",
                   "Puissance"
                 ],
                 "highlightRow" : null,
@@ -107134,19 +107134,19 @@
                   [
                     "1. Mélange 60 % B",
                     "C : 14 °C \/ 61 %",
-                    "6,08",
+                    "0,0061",
                     "0 kW"
                   ],
                   [
                     "2. Chauffage",
                     "D : 25 °C \/ 31 %",
-                    "6,08",
+                    "0,0061",
                     "7,82 kW"
                   ],
                   [
                     "3. Mélange 40 % B",
                     "E : 23 °C \/ 38 %",
-                    "6,55",
+                    "0,0066",
                     "0 kW"
                   ]
                 ],
@@ -107217,12 +107217,12 @@
                   {
                     "label" : "A",
                     "t" : 5,
-                    "w" : 4.3140600801926743
+                    "w" : 4.314060080192674
                   },
                   {
                     "label" : "B",
                     "t" : 20,
-                    "w" : 7.2617372074625743
+                    "w" : 7.261737207462574
                   },
                   {
                     "label" : "C",
@@ -107342,7 +107342,7 @@
                 "headers" : [
                   "Évolution",
                   "Point obtenu",
-                  "W (g\/kg)",
+                  "W (kge\/kgas)",
                   "Puissance"
                 ],
                 "highlightRow" : null,
@@ -107350,19 +107350,19 @@
                   [
                     "1. Mélange 60 % B",
                     "C : 14 °C \/ 61 %",
-                    "6,08",
+                    "0,0061",
                     "0 kW"
                   ],
                   [
                     "2. Chauffage",
                     "D : 25 °C \/ 31 %",
-                    "6,08",
+                    "0,0061",
                     "7,82 kW"
                   ],
                   [
                     "3. Chauffage",
                     "E : 40 °C \/ 13 %",
-                    "6,08",
+                    "0,0061",
                     "10,68 kW"
                   ]
                 ],
@@ -107512,12 +107512,12 @@
                   {
                     "label" : "A",
                     "t" : 5,
-                    "w" : 4.3140600801926743
+                    "w" : 4.314060080192674
                   },
                   {
                     "label" : "B",
                     "t" : 20,
-                    "w" : 7.2617372074625743
+                    "w" : 7.261737207462574
                   },
                   {
                     "label" : "C",
@@ -107637,7 +107637,7 @@
                 "headers" : [
                   "Évolution",
                   "Point obtenu",
-                  "W (g\/kg)",
+                  "W (kge\/kgas)",
                   "Puissance"
                 ],
                 "highlightRow" : null,
@@ -107645,19 +107645,19 @@
                   [
                     "1. Mélange 60 % B",
                     "C : 14 °C \/ 61 %",
-                    "6,08",
+                    "0,0061",
                     "0 kW"
                   ],
                   [
                     "2. Chauffage",
                     "D : 25 °C \/ 31 %",
-                    "6,08",
+                    "0,0061",
                     "7,82 kW"
                   ],
                   [
                     "3. Humid. vapeur",
                     "E : 25 °C \/ 40 %",
-                    "7,88",
+                    "0,0079",
                     "3,37 kW"
                   ]
                 ],
@@ -107733,11 +107733,11 @@
                   {
                     "label" : "B",
                     "t" : 16,
-                    "w" : 4.4970023888776858
+                    "w" : 4.497002388877686
                   },
                   {
                     "label" : "C",
-                    "t" : 9.7670651490279781,
+                    "t" : 9.767065149027978,
                     "w" : 3.8288930620108115
                   },
                   {
@@ -107748,7 +107748,7 @@
                   {
                     "label" : "E",
                     "t" : 18.823220006991534,
-                    "w" : 4.2990098345526864
+                    "w" : 4.299009834552686
                   }
                 ],
                 "pressure" : 101325,
@@ -107853,7 +107853,7 @@
                 "headers" : [
                   "Évolution",
                   "Point obtenu",
-                  "W (g\/kg)",
+                  "W (kge\/kgas)",
                   "Puissance"
                 ],
                 "highlightRow" : null,
@@ -107861,19 +107861,19 @@
                   [
                     "1. Mélange 48 % B",
                     "C : 9,8 °C \/ 51 %",
-                    "3,83",
+                    "0,0038",
                     "0 kW"
                   ],
                   [
                     "2. Chauffage",
                     "D : 20 °C \/ 27 %",
-                    "3,83",
+                    "0,0038",
                     "5,84 kW"
                   ],
                   [
                     "3. Humid. adiabatique",
                     "E : 18,8 °C \/ 32 %",
-                    "4,3",
+                    "0,0043",
                     "0 kW"
                   ]
                 ],
@@ -107953,7 +107953,7 @@
                   },
                   {
                     "label" : "C",
-                    "t" : 21.756690279008509,
+                    "t" : 21.75669027900851,
                     "w" : 12.016852728169912
                   },
                   {
@@ -108069,7 +108069,7 @@
                 "headers" : [
                   "Évolution",
                   "Point obtenu",
-                  "W (g\/kg)",
+                  "W (kge\/kgas)",
                   "Puissance"
                 ],
                 "highlightRow" : null,
@@ -108077,19 +108077,19 @@
                   [
                     "1. Mélange 78 % B",
                     "C : 21,8 °C \/ 74 %",
-                    "12,02",
+                    "0,012",
                     "0 kW"
                   ],
                   [
                     "2. Chauffage",
                     "D : 32,5 °C \/ 39 %",
-                    "12,02",
+                    "0,012",
                     "9,98 kW"
                   ],
                   [
                     "3. Humid. adiabatique",
                     "E : 29,3 °C \/ 52 %",
-                    "13,3",
+                    "0,0133",
                     "0 kW"
                   ]
                 ],
@@ -862325,12 +862325,12 @@
                   {
                     "label" : "A",
                     "t" : 20,
-                    "w" : 7.2448914500519441
+                    "w" : 7.244891450051944
                   },
                   {
                     "label" : "Rosée",
-                    "t" : 9.2611066305342344,
-                    "w" : 7.2448914500519441
+                    "t" : 9.261106630534234,
+                    "w" : 7.244891450051944
                   }
                 ],
                 "pressure" : 101325,
@@ -862356,8 +862356,8 @@
               {
                 "highlight" : true,
                 "label" : "Humidité absolue x",
-                "unit" : "g\/kg as",
-                "value" : "7,24"
+                "unit" : "kge\/kgas",
+                "value" : "0,0072"
               },
               {
                 "highlight" : false,
@@ -862415,7 +862415,7 @@
               {
                 "formula" : "x = 0,622 × pv \/ (P − pv), pv = HR × psat",
                 "label" : "Humidité absolue",
-                "result" : "x = 7,245 g\/kg",
+                "result" : "x = 0,00724 kge\/kgas",
                 "substituted" : "x = 0,622 × 1166,7 \/ (101 325 − 1166,7)"
               },
               {
@@ -862470,12 +862470,12 @@
                   {
                     "label" : "A",
                     "t" : 20,
-                    "w" : 7.2448914500519441
+                    "w" : 7.244891450051944
                   },
                   {
                     "label" : "Rosée",
-                    "t" : 9.2611066305342344,
-                    "w" : 7.2448914500519441
+                    "t" : 9.261106630534234,
+                    "w" : 7.244891450051944
                   }
                 ],
                 "pressure" : 101325,
@@ -862501,8 +862501,8 @@
               {
                 "highlight" : true,
                 "label" : "Humidité absolue x",
-                "unit" : "g\/kg as",
-                "value" : "7,24"
+                "unit" : "kge\/kgas",
+                "value" : "0,0072"
               },
               {
                 "highlight" : false,
@@ -862560,7 +862560,7 @@
               {
                 "formula" : "x = 0,622 × pv \/ (P − pv), pv = HR × psat",
                 "label" : "Humidité absolue",
-                "result" : "x = 7,245 g\/kg",
+                "result" : "x = 0,00724 kge\/kgas",
                 "substituted" : "x = 0,622 × 1166,7 \/ (101 325 − 1166,7)"
               },
               {
@@ -862646,8 +862646,8 @@
               {
                 "highlight" : true,
                 "label" : "Humidité absolue x",
-                "unit" : "g\/kg as",
-                "value" : "4,49"
+                "unit" : "kge\/kgas",
+                "value" : "0,0045"
               },
               {
                 "highlight" : false,
@@ -862705,7 +862705,7 @@
               {
                 "formula" : "x = 0,622 × pv \/ (P − pv), pv = HR × psat",
                 "label" : "Humidité absolue",
-                "result" : "x = 4,487 g\/kg",
+                "result" : "x = 0,00449 kge\/kgas",
                 "substituted" : "x = 0,622 × 725,8 \/ (101 325 − 725,8)"
               },
               {
@@ -862733,7 +862733,7 @@
               "n" : 40
             },
             "p" : {
-              "n" : 810.60000000000002
+              "n" : 810.6
             },
             "pmode" : {
               "s" : "alt"
@@ -862791,8 +862791,8 @@
               {
                 "highlight" : true,
                 "label" : "Humidité absolue x",
-                "unit" : "g\/kg as",
-                "value" : "13,68"
+                "unit" : "kge\/kgas",
+                "value" : "0,0137"
               },
               {
                 "highlight" : false,
@@ -862850,7 +862850,7 @@
               {
                 "formula" : "x = 0,622 × pv \/ (P − pv), pv = HR × psat",
                 "label" : "Humidité absolue",
-                "result" : "x = 13,681 g\/kg",
+                "result" : "x = 0,01368 kge\/kgas",
                 "substituted" : "x = 0,622 × 2180,9 \/ (101 325 − 2180,9)"
               },
               {
@@ -862925,7 +862925,7 @@
           "kind" : "number",
           "label" : "Humidité relative",
           "max" : 100,
-          "min" : 0.10000000000000001,
+          "min" : 0.1,
           "step" : 1,
           "unit" : "%"
         },
