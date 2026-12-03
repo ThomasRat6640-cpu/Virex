@@ -238,6 +238,24 @@ public class FinishTests
     }
 
     [Fact]
+    public void Git_en_echec_sur_ce_qui_va_partir_bloque_la_publication()
+    {
+        using var b = BancAvecSujet();
+        // Un objet manquant : git log --name-only ne peut plus lire l'arbre du commit à publier
+        var arbre = Banc.G(b.A, "rev-parse", "HEAD^{tree}");
+        var gitDir = Banc.G(b.A, "rev-parse", "--absolute-git-dir");
+        var objet = Path.Combine(gitDir, "objects", arbre[..2], arbre[2..]);
+        Assert.True(File.Exists(objet));
+        File.SetAttributes(objet, FileAttributes.Normal);
+        File.Delete(objet);
+        var gh = new FauxGitHub();
+        var r = Finir(b, gh, publier: true);
+        Assert.False(r.Pousse);
+        Assert.Contains(r.Lignes, l => l.Contains("impossible de lister ce qui va partir"));
+        Assert.Empty(gh.Creees);
+    }
+
+    [Fact]
     public void Notes_ecrites_une_seule_fois_et_commitees_seules()
     {
         using var b = BancAvecSujet();

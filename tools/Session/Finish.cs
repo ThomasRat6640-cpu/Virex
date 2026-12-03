@@ -237,13 +237,15 @@ public static class Finish
         if (Commande.Git(i.Racine, "rev-parse", "--verify", "-q", distante).Ok && !Commande.Git(i.Racine, "merge-base", "--is-ancestor", distante, "HEAD").Ok)
         { Refus($"{distante} a des commits absents d'ici (divergence) : récupérer et intégrer d'abord, jamais de push forcé"); return; }
         if (!Commande.Git(i.Racine, "rev-parse", "--verify", "-q", $"{o.Remote}/{o.Base}").Ok) { Refus($"la base {o.Remote}/{o.Base} n'existe pas"); return; }
-        // Après le relevé : tout ce qui va partir (commits absents du remote, et diff depuis la base fraîche) est revu
-        string[] Noms(params string[] a) => Commande.Git(i.Racine, ["-c", "core.quotePath=false", .. a]).Texte.Split('\0', StringSplitOptions.RemoveEmptyEntries)
-                                                .Select(x => x.Trim('\n')).Where(x => x.Length > 0).ToArray();
+        // Après le relevé : tout ce qui va partir (commits absents du remote, et diff depuis la base fraîche) est revu.
+        // Si git ne peut pas donner ces listes, on ne publie pas (une liste vide ne prouve rien).
         var mbFrais = Commande.Git(i.Racine, "merge-base", "HEAD", $"{o.Remote}/{o.Base}");
-        var partants = Noms("log", "-z", "--name-only", "--format=", "HEAD", "--not", $"--remotes={o.Remote}")
-            .Concat(mbFrais.Ok ? Noms("diff", "-z", "--name-only", mbFrais.Texte, "HEAD") : []).Distinct().ToList();
-        var interdits = partants.Where(Interdit).Distinct().ToList();
+        var log = Commande.Git(i.Racine, "-c", "core.quotePath=false", "log", "-z", "--name-only", "--format=", "HEAD", "--not", $"--remotes={o.Remote}");
+        var diff = mbFrais.Ok ? Commande.Git(i.Racine, "-c", "core.quotePath=false", "diff", "-z", "--name-only", mbFrais.Texte, "HEAD") : mbFrais;
+        if (!log.Ok || !diff.Ok)
+        { Refus("impossible de lister ce qui va partir (" + ((!log.Ok ? log.Erreur : diff.Erreur).Split('\n')[0]) + ")"); return; }
+        static IEnumerable<string> Liste(string t) => t.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim('\n')).Where(x => x.Length > 0);
+        var interdits = Liste(log.Texte).Concat(Liste(diff.Texte)).Where(Interdit).Distinct().ToList();
         if (interdits.Count > 0) { r.Interdits = r.Interdits.Union(interdits).ToList(); Refus("fichiers à ne pas publier dans ce qui va partir : " + string.Join(", ", interdits)); return; }
 
         var push = Commande.Git(i.Racine, o.DelaiReseau, "push", "--quiet", "--set-upstream", o.Remote, $"HEAD:refs/heads/{i.Branche}");
