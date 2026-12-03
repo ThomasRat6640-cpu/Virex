@@ -4,7 +4,7 @@
 #   powershell -ExecutionPolicy Bypass -File inventaire-poste.ps1 -Depot "$env:USERPROFILE\Documents\Virex"
 # Résultat : un dossier privé unique $env:USERPROFILE\Virex-sauvegardes\<date-heure>-L00\ (à garder sur le poste, hors Git).
 # À transmettre à Thomas : le seul fichier resume.txt (sans code, sans données d'affaire, chemins abrégés).
-# Rédigé sur Mac, non encore exécuté sous Windows : signaler toute erreur.
+# Rédigé sur Mac, corrigé et vérifié sous Windows (PowerShell 5.1) le 2026-12-03 : PowerShell ne distingue pas $b de $B.
 param([Parameter(Mandatory=$true)][string]$Depot)
 $ErrorActionPreference = 'Stop'
 $Depot = (Resolve-Path $Depot).Path
@@ -42,9 +42,9 @@ $imbriques = Get-ChildItem $Depot -Recurse -Force -Filter .git -ErrorAction Sile
 foreach ($i in $imbriques) { Resume "Dépôt ou worktree imbriqué : $(Abrege $i.FullName)" }
 
 Resume "--- Branches locales (commits absents de toute référence distante locale)"
-foreach ($b in (G -C $Depot for-each-ref refs/heads --format='%(refname:short)')) {
-  $n = G -C $Depot rev-list --count $b --not --remotes
-  Resume "  $b  $(G -C $Depot rev-parse --short=10 $b)  non poussés=$n"
+foreach ($br in (G -C $Depot for-each-ref refs/heads --format='%(refname:short)')) {
+  $n = G -C $Depot rev-list --count $br --not --remotes
+  Resume "  $br  $(G -C $Depot rev-parse --short=10 $br)  non poussés=$n"
 }
 
 # Bundle complet (branches, distantes, tags, stash)
@@ -86,12 +86,13 @@ Get-ChildItem (Join-Path $Depot 'ia') -Recurse -File -Include *.exe,*.dll -Error
 Get-ChildItem (Join-Path $Depot 'windows') -Recurse -Filter Virex.exe -ErrorAction SilentlyContinue | ForEach-Object { Empreinte $_.FullName "construit $($_.LastWriteTime.ToString('s'))" }
 foreach ($p in @("$env:LOCALAPPDATA\Programs\Virex", "$env:ProgramFiles\Virex", "${env:ProgramFiles(x86)}\Virex")) {
   Get-ChildItem $p -Recurse -Filter Virex.exe -ErrorAction SilentlyContinue | ForEach-Object { Empreinte $_.FullName "installé v$($_.VersionInfo.FileVersion)" } }
+Get-ChildItem (Join-Path $Depot 'dist') -File -ErrorAction SilentlyContinue | ForEach-Object { Empreinte $_.FullName "paquet dist" }
 Get-Process -Name Virex, llama-server -ErrorAction SilentlyContinue | ForEach-Object { if ($_.Path) { Empreinte $_.Path "en cours (pid $($_.Id))" } }
-foreach ($d in (Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(Virex|CalculLibre)$' })) {
-  $dest = "$B\hors-git\$($d.Parent.Name)-$($d.Name)"
-  Copy-Item -LiteralPath $d.FullName -Destination $dest -Recurse
+foreach ($donnees in (Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(Virex|CalculLibre)$' })) {
+  $dest = "$B\hors-git\$($donnees.Parent.Name)-$($donnees.Name)"
+  Copy-Item -LiteralPath $donnees.FullName -Destination $dest -Recurse
   $n = (Get-ChildItem $dest -Recurse -File).Count
-  Resume "  données appli : $(Abrege $d.FullName) copiées en privé ($n fichiers, contenu non transmis)"
+  Resume "  données appli : $(Abrege $donnees.FullName) copiées en privé ($n fichiers, contenu non transmis)"
 }
 
 # Essai de restauration dans un dépôt vierge
