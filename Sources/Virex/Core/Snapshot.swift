@@ -158,7 +158,8 @@ enum Snapshot {
             shoot("resultats-" + id, size: nil,
                   ResultColumn(calculator: c, result: c.compute(inp)).padding(20).frame(width: 760).background(Theme.page))
             shoot("saisie-" + id, size: nil,
-                  InputColumn(calculator: c, inputs: inp, values: .constant(c.defaults), collapsed: .constant(Set(c.collapsedGroups)))
+                  InputColumn(calculator: c, inputs: inp, values: .constant(c.defaults), collapsed: .constant(Set(c.collapsedGroups)),
+                              affaire: args.contains("--affaire") ? pr.name : nil)   // --affaire : calcul ouvert dans une affaire (V-24)
                     .padding(20).frame(width: 430).background(Theme.page))
         }
         exit(0)

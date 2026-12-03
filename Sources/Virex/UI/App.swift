@@ -57,6 +57,9 @@ struct CalcRoute: Hashable {
     var calcID: String
     var savedID: UUID? = nil
     var projectID: UUID? = nil
+
+    /// Nouveau calcul ouvert depuis une affaire : il garde cette affaire jusqu'à l'enregistrement (V-24).
+    static func ajout(_ calcID: String, dansAffaire projet: UUID?) -> CalcRoute { CalcRoute(calcID: calcID, projectID: projet) }
 }
 
 struct RootView: View {
@@ -192,7 +195,8 @@ struct RootView: View {
                                emptyText: "Aucun favori.") { perform(.open($0)) }
         case .project(let pid):
             if let p = store.project(pid) {
-                ProjectView(project: p, openCalc: { perform(.open($0)) }, openSaved: { s in
+                // « Ajouter un calcul » depuis l'affaire : le calculateur s'ouvre DANS cette affaire (V-24)
+                ProjectView(project: p, openCalc: { id in store.touchRecent(id); path.append(CalcRoute.ajout(id, dansAffaire: pid)) }, openSaved: { s in
                     path.append(CalcRoute(calcID: s.calculatorID, savedID: s.id, projectID: pid))
                 }, openClimat: { sidebar = .climat(pid) })
             }

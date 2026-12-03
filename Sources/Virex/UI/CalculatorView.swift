@@ -63,7 +63,7 @@ struct CalculatorView: View {
                         .frame(width: (w - ecart) * 0.4)
                     }
                     HStack(alignment: .top, spacing: ecart) {
-                        InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
+                        InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed, affaire: store.project(projectID)?.name)
                             .frame(width: (w - ecart) * 0.4)
                         ResultColumn(calculator: calculator, result: result)
                             .frame(width: (w - ecart) * 0.6, alignment: .leading)
@@ -125,7 +125,7 @@ struct CalculatorView: View {
             } else {
                 HStack(spacing: 0) {
                     ScrollView {
-                        InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed)
+                        InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed, affaire: store.project(projectID)?.name)
                             .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 20)
                     }
                     .frame(width: 430)
@@ -230,6 +230,8 @@ struct InputColumn: View {
     let inputs: Inputs
     @Binding var values: [String: Value]
     @Binding var collapsed: Set<String>
+    /// Nom de l'affaire d'où vient le calcul (nil : calcul ouvert hors affaire).
+    var affaire: String? = nil
 
     var body: some View {
         let tint = calculator.category.tint
@@ -240,6 +242,10 @@ struct InputColumn: View {
                     Text(calculator.category.name.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(tint).kerning(0.5)
                     Text(calculator.title).font(.system(size: 21, weight: .bold, design: .rounded))
                         .fixedSize(horizontal: false, vertical: true)
+                    // L'affaire est visible dès la saisie, et reprise à l'enregistrement et dans la note (V-24)
+                    if let affaire {
+                        Label("Affaire : \(affaire)", systemImage: "folder").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
+                    }
                 }
             }
             Text(calculator.summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -491,6 +497,13 @@ enum NotePrinting {
 }
 
 struct SaveSheet: View {
+    /// Destination proposée : l'affaire d'où vient le calcul, et rien d'autre. Sans affaire (calcul ouvert depuis l'accueil),
+    /// aucune proposition : l'utilisateur choisit (avant : la dernière affaire créée était proposée, d'où des notes rangées chez B).
+    static func destinationInitiale(_ affaire: UUID?, parmi projets: [Project]) -> UUID? {
+        guard let affaire, projets.contains(where: { $0.id == affaire }) else { return nil }
+        return affaire
+    }
+
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     var defaultProject: UUID?
@@ -531,6 +544,6 @@ struct SaveSheet: View {
         }
         .padding(22)
         .frame(width: 420)
-        .onAppear { selection = defaultProject ?? store.projects.last?.id }
+        .onAppear { selection = SaveSheet.destinationInitiale(defaultProject, parmi: store.projects) }
     }
 }
