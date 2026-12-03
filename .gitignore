@@ -11,3 +11,5 @@ windows/**/bin/
 windows/**/obj/
 ia/
 windows/publish/
+tools/**/bin/
+tools/**/obj/
