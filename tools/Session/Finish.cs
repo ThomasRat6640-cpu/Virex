@@ -41,14 +41,14 @@ public sealed record OptionsFinish(string Depot)
     public bool Publier { get; init; }
     public string Remote { get; init; } = "origin";
     public IGitHub GitHub { get; init; } = new GhCli();
-    public Func<Controle, Sortie>? LancerControle { get; init; }   // pour les tests
+    public Func<Controle, string, Sortie>? LancerControle { get; init; }   // (contrôle, dossier du dépôt) ; pour les tests
     public TimeSpan DelaiReseau { get; init; } = TimeSpan.FromSeconds(60);
 }
 
 public sealed class RapportFinish
 {
     public List<string> Lignes = [];
-    public int Code;   // 0 fait · 1 pas un dépôt · 4 publication refusée ou en attente · 5 contrôle en échec
+    public int Code;   // 0 fait · 1 pas un dépôt · 4 publication refusée ou en attente · 5 contrôle en échec · 6 notes non commitées
     public Dictionary<string, List<string>> Zones = [];
     public List<string> HorsPerimetre = [], NonSuivis = [], Interdits = [];
     public List<Controle> AFaire = [];
@@ -96,6 +96,8 @@ public static class Finish
             if (Interdit(f)) r.Interdits.Add(f);
         }
         L(fichiers.Count == 0 ? "Aucun changement depuis la base." : $"{fichiers.Count} fichier(s) changé(s) : " + string.Join(", ", r.Zones.OrderBy(z => z.Key).Select(z => $"{z.Key} {z.Value.Count}")));
+        foreach (var z in r.Zones.OrderBy(z => z.Key))
+            L($"  {z.Key} : {string.Join(", ", z.Value.Take(12))}{(z.Value.Count > 12 ? $" … et {z.Value.Count - 12} autre(s)" : "")}");
         foreach (var f in r.HorsPerimetre) L($"  Hors périmètre (espace d'un autre) : {f}");
         foreach (var f in r.Interdits) L($"  À ne pas publier (secret, modèle ou gros fichier) : {f}");
         if (r.NonSuivis.Count > 0) L($"Non suivis, hors du lot : {string.Join(", ", r.NonSuivis.Take(8))}{(r.NonSuivis.Count > 8 ? "…" : "")}");
@@ -109,7 +111,7 @@ public static class Finish
             var faisableIci = c.Os == "tous";   // les builds natifs sont longs : toujours listés, jamais lancés tout seuls
             if (o.Controler && faisableIci && i.EtatIntermediaire == null)
             {
-                var s = (o.LancerControle ?? LancerParDefaut)(c);
+                var s = (o.LancerControle ?? LancerParDefaut)(c, i.Racine);   // toujours dans le dépôt visé, jamais le dossier courant
                 r.Faits.Add((c, s.Ok));
                 L($"Contrôle {(s.Ok ? "réussi" : "EN ÉCHEC")} : {c.Nom} ({string.Join(' ', c.Commande)}) sur {ici}, {Inspection.Court(head)}{(i.Propre ? "" : " + changements non commités")}");
                 Etat.Journal(Etat.DossierDepot(Etat.DossierRacine(o.DossierEtat), i.GitCommun),
@@ -167,10 +169,10 @@ public static class Finish
         return l;
     }
 
-    static Sortie LancerParDefaut(Controle c)
+    static Sortie LancerParDefaut(Controle c, string depot)
     {
         var prog = c.Commande[0] == "dotnet" ? Commande.TrouverDotnet() ?? "dotnet" : c.Commande[0];
-        return Commande.Lancer(prog, c.Commande.Skip(1), null, TimeSpan.FromMinutes(20));
+        return Commande.Lancer(prog, c.Commande.Skip(1), depot, TimeSpan.FromMinutes(20));
     }
 
     static void Noter(Inspection i, string auteur, string resume, RapportFinish r, Action<string> L)
@@ -202,13 +204,19 @@ public static class Finish
             else { lignes.Add(nouvelle); changes.Add(tableau); }
             if (changes.Contains(tableau)) File.WriteAllLines(tableau, lignes);
         }
-        if (changes.Count == 0) { L("Notes déjà à jour pour ce commit."); return; }
+        // Un bloc déjà écrit mais resté non commité (commit précédent en échec) est commité maintenant
+        foreach (var f in new[] { conv, tableau })
+            if (!changes.Contains(f) && File.Exists(f) && Commande.Git(i.Racine, "status", "--porcelain", "--", f).Texte.Length > 0
+                && Commande.Git(i.Racine, "diff", "HEAD", "--", f).Texte.Contains(f == conv ? marque : $"| {i.Branche} |"))
+                changes.Add(f);
+        if (changes.Count == 0) { L("Notes déjà à jour et commitées."); return; }
         var rel = changes.Select(c => Path.GetRelativePath(i.Racine, c).Replace('\\', '/')).ToArray();
         // Commit ciblé : seulement ces deux fichiers, le reste de l'index n'est pas touché
         var ajout = Commande.Git(i.Racine, ["add", "--", .. rel]);
         var commit = ajout.Ok ? Commande.Git(i.Racine, ["commit", "-q", "-m", $"Collab : séance du {date} ({i.Branche})", "--", .. rel]) : ajout;
         r.NotesEcrites = commit.Ok;
-        L(commit.Ok ? $"Notes écrites et commitées : {string.Join(", ", rel)}." : $"Notes écrites mais pas commitées : {commit.Erreur.Split('\n')[0]}");
+        if (!commit.Ok) r.Code = r.Code == 0 ? 6 : r.Code;
+        L(commit.Ok ? $"Notes écrites et commitées : {string.Join(", ", rel)}." : $"Notes écrites mais PAS commitées ({(commit.Erreur + commit.Texte).Split('\n')[0]}) : relancer session finish --noter pour les commiter.");
     }
 
     static void Publier(OptionsFinish o, string? auteur, RapportFinish r, Action<string> L)
@@ -229,6 +237,14 @@ public static class Finish
         if (Commande.Git(i.Racine, "rev-parse", "--verify", "-q", distante).Ok && !Commande.Git(i.Racine, "merge-base", "--is-ancestor", distante, "HEAD").Ok)
         { Refus($"{distante} a des commits absents d'ici (divergence) : récupérer et intégrer d'abord, jamais de push forcé"); return; }
         if (!Commande.Git(i.Racine, "rev-parse", "--verify", "-q", $"{o.Remote}/{o.Base}").Ok) { Refus($"la base {o.Remote}/{o.Base} n'existe pas"); return; }
+        // Après le relevé : tout ce qui va partir (commits absents du remote, et diff depuis la base fraîche) est revu
+        string[] Noms(params string[] a) => Commande.Git(i.Racine, ["-c", "core.quotePath=false", .. a]).Texte.Split('\0', StringSplitOptions.RemoveEmptyEntries)
+                                                .Select(x => x.Trim('\n')).Where(x => x.Length > 0).ToArray();
+        var mbFrais = Commande.Git(i.Racine, "merge-base", "HEAD", $"{o.Remote}/{o.Base}");
+        var partants = Noms("log", "-z", "--name-only", "--format=", "HEAD", "--not", $"--remotes={o.Remote}")
+            .Concat(mbFrais.Ok ? Noms("diff", "-z", "--name-only", mbFrais.Texte, "HEAD") : []).Distinct().ToList();
+        var interdits = partants.Where(Interdit).Distinct().ToList();
+        if (interdits.Count > 0) { r.Interdits = r.Interdits.Union(interdits).ToList(); Refus("fichiers à ne pas publier dans ce qui va partir : " + string.Join(", ", interdits)); return; }
 
         var push = Commande.Git(i.Racine, o.DelaiReseau, "push", "--quiet", "--set-upstream", o.Remote, $"HEAD:refs/heads/{i.Branche}");
         if (!push.Ok) { EnAttente(o, i, r, L, "push impossible : " + push.Erreur.Split('\n')[0]); return; }

@@ -43,11 +43,11 @@ public class FinishTests
     }
 
     static RapportFinish Finir(Banc b, FauxGitHub gh, bool publier = false, string? base_ = "main", bool controler = false, string? noter = null,
-                               Func<Controle, Sortie>? lancer = null) =>
+                               Func<Controle, string, Sortie>? lancer = null) =>
         Finish.Executer(new OptionsFinish(b.A)
         {
             DossierEtat = b.EtatPoste, GitHub = gh, Publier = publier, Base = base_, Controler = controler, Noter = noter,
-            LancerControle = lancer ?? (_ => new Sortie(0, "ok", "", false)), DelaiReseau = TimeSpan.FromSeconds(20),
+            LancerControle = lancer ?? ((_, _) => new Sortie(0, "ok", "", false)), DelaiReseau = TimeSpan.FromSeconds(20),
         });
 
     [Fact]
@@ -75,14 +75,14 @@ public class FinishTests
     {
         using var b = BancAvecSujet();
         var lances = new List<string>();
-        var r = Finir(b, new FauxGitHub(), controler: true, lancer: c => { lances.Add(c.Nom); return new Sortie(0, "", "", false); });
+        var r = Finir(b, new FauxGitHub(), controler: true, lancer: (c, dossier) => { lances.Add(c.Nom); Assert.Equal(Banc.G(b.A, "rev-parse", "--show-toplevel"), Path.GetFullPath(dossier)); return new Sortie(0, "", "", false); });
         Assert.Equal(["Tests du cœur"], lances);                                   // les builds natifs ne sont jamais lancés seuls
         Assert.True(r.ShaValide);
         Assert.Equal(b.Head(b.A), Etat.Lire(b.DossierDepot).DernierShaValide);
 
         Fichier(b.A, "core/Calcul.cs", "// cassé\n");
         Banc.G(b.A, "commit", "-q", "-am", "casse");
-        var r2 = Finir(b, new FauxGitHub(), controler: true, lancer: _ => new Sortie(1, "", "échec", false));
+        var r2 = Finir(b, new FauxGitHub(), controler: true, lancer: (_, _) => new Sortie(1, "", "échec", false));
         Assert.Equal(5, r2.Code);
         Assert.False(r2.ShaValide);
         Assert.NotEqual(b.Head(b.A), Etat.Lire(b.DossierDepot).DernierShaValide);   // le marqueur n'avance pas après un échec
@@ -186,6 +186,55 @@ public class FinishTests
         var r = Finir(b, gh, publier: true);
         Assert.False(r.Pousse);
         Assert.Contains(".env", r.Interdits);
+    }
+
+    [Fact]
+    public void Controle_lance_dans_le_depot_vise_pas_dans_le_dossier_courant()
+    {
+        using var b = BancAvecSujet();
+        Fichier(b.A, "core.tests/core.tests.csproj", "<Project/>");   // dotnet test échouera vite ici : seul le dossier compte
+        Banc.G(b.A, "add", "."); Banc.G(b.A, "commit", "-q", "-m", "projet d'essai");
+        var vu = "";
+        Finish.Executer(new OptionsFinish(b.A) { DossierEtat = b.EtatPoste, GitHub = new FauxGitHub(), Controler = true,
+                                                 LancerControle = (c, d) => { vu = d; return new Sortie(0, "", "", false); } });
+        Assert.Equal(Banc.G(b.A, "rev-parse", "--show-toplevel"), Path.GetFullPath(vu));   // chemin réel (sur Mac, /var est un lien vers /private/var)
+        Assert.NotEqual(Path.GetFullPath(Environment.CurrentDirectory), Path.GetFullPath(vu));
+    }
+
+    [Fact]
+    public void Commit_des_notes_en_echec_signale_puis_repris()
+    {
+        using var b = BancAvecSujet();
+        var crochets = Path.Combine(b.Racine, "crochets");
+        Directory.CreateDirectory(crochets);
+        var refus = Path.Combine(crochets, "pre-commit");
+        File.WriteAllText(refus, "#!/bin/sh\nexit 1\n");
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(refus, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        Banc.G(b.A, "config", "core.hooksPath", crochets);
+        var head = b.Head(b.A);
+        var r = Finir(b, new FauxGitHub(), noter: "Séance d'essai");
+        Assert.False(r.NotesEcrites);
+        Assert.Equal(6, r.Code);
+        Assert.Equal(head, b.Head(b.A));
+        Banc.G(b.A, "config", "--unset", "core.hooksPath");
+        var r2 = Finir(b, new FauxGitHub(), noter: "Séance d'essai");
+        Assert.True(r2.NotesEcrites);
+        Assert.Equal(0, r2.Code);
+        Assert.Contains("collab/thomas/CONVERSATIONS.md", Banc.G(b.A, "show", "--name-only", "--format=", "HEAD"));
+        Assert.Equal("", Banc.G(b.A, "status", "--porcelain", "--", "collab"));
+    }
+
+    [Fact]
+    public void Fichier_interdit_vu_meme_si_la_base_manque_en_local()
+    {
+        using var b = BancAvecSujet();
+        Fichier(b.A, ".env", "JETON=secret");
+        Banc.G(b.A, "add", "-f", ".env"); Banc.G(b.A, "commit", "-q", "-m", "oups");
+        Banc.G(b.A, "update-ref", "-d", "refs/remotes/origin/main");   // la base n'est pas dans les références locales
+        var r = Finir(b, new FauxGitHub(), publier: true);
+        Assert.False(r.Pousse);
+        Assert.Contains(".env", r.Interdits);
+        Assert.False(Commande.Git(b.B, "ls-remote", "--exit-code", "origin", "refs/heads/thomas/sujet").Ok);   // rien n'est parti
     }
 
     [Fact]
