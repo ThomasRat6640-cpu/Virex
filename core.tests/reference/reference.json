@@ -100904,7 +100904,7 @@
                 "substituted" : "P = 1135 × (62,68 − 34,27) \/ 3 600"
               },
               {
-                "formula" : "qcond = qm (W1 − W2)",
+                "formula" : "qcond = qm (W1 − W2), W1 et W2 en kg d'eau\/kg d'air sec",
                 "label" : "Condensats",
                 "result" : "qcond = 4,13 kg\/h",
                 "substituted" : ""
@@ -101076,7 +101076,7 @@
                 "substituted" : "P = 935 × (42,37 − 26,6) \/ 3 600"
               },
               {
-                "formula" : "qcond = qm (W1 − W2)",
+                "formula" : "qcond = qm (W1 − W2), W1 et W2 en kg d'eau\/kg d'air sec",
                 "label" : "Condensats",
                 "result" : "qcond = 0 kg\/h",
                 "substituted" : ""
@@ -101248,7 +101248,7 @@
                 "substituted" : "P = 1398 × (110,84 − 50,96) \/ 3 600"
               },
               {
-                "formula" : "qcond = qm (W1 − W2)",
+                "formula" : "qcond = qm (W1 − W2), W1 et W2 en kg d'eau\/kg d'air sec",
                 "label" : "Condensats",
                 "result" : "qcond = 19,61 kg\/h",
                 "substituted" : ""
@@ -104705,7 +104705,7 @@
                 "substituted" : "h = 1,006 × 20 + 0,00724 × (2501 + 1,86 × 20)"
               },
               {
-                "formula" : "v = 0,287042 × (T + 273,15) × (1 + 1,607858 W) \/ p[kPa]",
+                "formula" : "v = 0,287042 × (T + 273,15) × (1 + 1,607858 W) \/ p[kPa], W en kg d'eau\/kg d'air sec",
                 "label" : "Volume spécifique",
                 "result" : "v = 0,8401 m³\/kg as",
                 "substituted" : "v = 0,287042 × 293,15 × (1 + 1,607858 × 0,00724) \/ 101,325"
@@ -104949,7 +104949,7 @@
                 "substituted" : "h = 1,006 × 20 + 0,00724 × (2501 + 1,86 × 20)"
               },
               {
-                "formula" : "v = 0,287042 × (T + 273,15) × (1 + 1,607858 W) \/ p[kPa]",
+                "formula" : "v = 0,287042 × (T + 273,15) × (1 + 1,607858 W) \/ p[kPa], W en kg d'eau\/kg d'air sec",
                 "label" : "Volume spécifique",
                 "result" : "v = 0,8401 m³\/kg as",
                 "substituted" : "v = 0,287042 × 293,15 × (1 + 1,607858 × 0,00724) \/ 101,325"
@@ -105193,7 +105193,7 @@
                 "substituted" : "h = 1,006 × 16 + 0,00449 × (2501 + 1,86 × 16)"
               },
               {
-                "formula" : "v = 0,287042 × (T + 273,15) × (1 + 1,607858 W) \/ p[kPa]",
+                "formula" : "v = 0,287042 × (T + 273,15) × (1 + 1,607858 W) \/ p[kPa], W en kg d'eau\/kg d'air sec",
                 "label" : "Volume spécifique",
                 "result" : "v = 0,825 m³\/kg as",
                 "substituted" : "v = 0,287042 × 289,15 × (1 + 1,607858 × 0,00449) \/ 101,325"
@@ -105437,7 +105437,7 @@
                 "substituted" : "h = 1,006 × 26 + 0,01368 × (2501 + 1,86 × 26)"
               },
               {
-                "formula" : "v = 0,287042 × (T + 273,15) × (1 + 1,607858 W) \/ p[kPa]",
+                "formula" : "v = 0,287042 × (T + 273,15) × (1 + 1,607858 W) \/ p[kPa], W en kg d'eau\/kg d'air sec",
                 "label" : "Volume spécifique",
                 "result" : "v = 0,8661 m³\/kg as",
                 "substituted" : "v = 0,287042 × 299,15 × (1 + 1,607858 × 0,01368) \/ 101,325"
