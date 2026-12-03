@@ -156,6 +156,8 @@ struct ProjectView: View {
     var openCalc: (String) -> Void
     var openSaved: (SavedCalc) -> Void
     var openClimat: () -> Void = {}
+    /// Ouvre un plan lié à l'affaire (V-11).
+    var openSchema: (UUID) -> Void = { _ in }
     @State private var editing = false
     @State private var comparaison: (SavedCalc, SavedCalc)?
 
@@ -191,6 +193,19 @@ struct ProjectView: View {
                         }
                     }
                     Text("Ouvrez un calcul puis cliquez sur « Enregistrer » pour le ranger ici.").font(.caption).foregroundStyle(.secondary)
+                }
+                let plans = store.plans(deLAffaire: project.id)
+                if !plans.isEmpty {
+                    Text("Plans de l'affaire (\(plans.count))").font(.headline)
+                    VStack(spacing: 8) {
+                        ForEach(plans) { s in
+                            Button { openSchema(s.id) } label: {
+                                Label("\(s.name) · \(s.kind.rawValue) · \(s.items.count) symboles", systemImage: s.kind == .frigorifique ? "snowflake" : "drop")
+                                    .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+                                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 8))
+                            }.buttonStyle(.plain)
+                        }
+                    }
                 }
                 if !project.calcs.isEmpty {
                     Text("Calculs du projet (\(project.calcs.count))").font(.headline)

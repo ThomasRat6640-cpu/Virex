@@ -146,6 +146,8 @@ struct SchemasHome: View {
                                         .resizable().aspectRatio(1.8, contentMode: .fit)
                                         .clipShape(RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.stroke))
                                     Text(s.name).font(.headline).lineLimit(1)
+                                    Label(store.libelleAffaire(s.affaire), systemImage: s.affaire == nil ? "tray" : "folder")
+                                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                     Text("\(s.kind.rawValue) · \(s.items.count) symboles · \(s.pipes.filter { $0.role != .signal }.count) tronçons").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
@@ -661,6 +663,12 @@ struct SchemaEditorView: View {
                 Text("Schéma").font(.headline)
                 TextField("Nom", text: $store.schemas[i].name).textFieldStyle(.roundedBorder)
                 Picker("Type", selection: $store.schemas[i].kind) { ForEach(SchemaKind.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                // Affaire du plan (V-11) : homonymes distingués par le client et la date ; lien gardé si l'affaire est dans la corbeille
+                Picker("Affaire", selection: $store.schemas[i].affaire) {
+                    Text("Hors affaire").tag(UUID?.none)
+                    ForEach(store.projects) { p in Text(store.nomDistinct(p)).tag(Optional(p.id)) }
+                    if let a = s.affaire, store.project(a) == nil { Text(store.libelleAffaire(a)).tag(Optional(a)) }
+                }
                 Picker("Fluide", selection: $store.schemas[i].fluide) {
                     if s.kind == .frigorifique { Text("Fluide à préciser").tag("") }
                     ForEach(s.kind == .hydraulique ? Fluides.hydrauliques : Fluides.frigorigenes, id: \.id) { Text($0.nom).tag($0.id) }
@@ -874,16 +882,22 @@ struct SchemaTableSheet: View {
 struct SchemaNoteSheet: View {
     @EnvironmentObject var store: Store
     let schema: Schema
+
+    /// Note du plan : elle reprend l'affaire liée et son client (V-11) ; l'indice reste un réglage d'émission.
+    @MainActor static func pdf(_ schema: Schema, store: Store, objet: String, indice: String, comment: String) -> Data {
+        let note = SchemaNote(schema: schema)
+        let inp = Inputs(values: [:], fields: [])
+        return NotePDF.data(calculator: note, inputs: inp, result: note.compute(inp),
+                            ctx: .init(company: store.header, affaire: store.affaireDeNote(schema.affaire), indice: indice, objet: objet, comment: comment))
+    }
     @State private var objet = ""
     @State private var indice = "A"
     @State private var comment = ""
     var body: some View {
         let note = SchemaNote(schema: schema)
-        NoteSheet(objet: $objet, indice: $indice, comment: $comment, placeholder: schema.name, projectName: nil,
+        NoteSheet(objet: $objet, indice: $indice, comment: $comment, placeholder: schema.name, projectName: store.project(schema.affaire)?.name,
                   suggestedName: "Note - \(schema.name).pdf") {
-            let inp = Inputs(values: [:], fields: [])
-            return NotePDF.data(calculator: note, inputs: inp, result: note.compute(inp),
-                                ctx: .init(company: store.header, affaire: "", indice: indice, objet: objet, comment: comment))
+            SchemaNoteSheet.pdf(schema, store: store, objet: objet, indice: indice, comment: comment)
         }
     }
 }
