@@ -198,7 +198,7 @@ struct RootView: View {
                 // « Ajouter un calcul » depuis l'affaire : le calculateur s'ouvre DANS cette affaire (V-24)
                 ProjectView(project: p, openCalc: { id in store.touchRecent(id); path.append(CalcRoute.ajout(id, dansAffaire: pid)) }, openSaved: { s in
                     path.append(CalcRoute(calcID: s.calculatorID, savedID: s.id, projectID: pid))
-                }, openClimat: { sidebar = .climat(pid) })
+                }, openClimat: { sidebar = .climat(pid) }, openSchema: { sidebar = .schema($0) })
             }
         case .schemas:
             SchemasHome(rubrique: .hydraulique) { sidebar = .schema($0) }

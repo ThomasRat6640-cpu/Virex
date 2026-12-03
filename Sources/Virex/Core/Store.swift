@@ -319,6 +319,35 @@ final class Store: ObservableObject {
 
     func project(_ id: UUID?) -> Project? { projects.first { $0.id == id } }
 
+    // MARK: Affaire d'un calcul ou d'un plan (V-11)
+
+    /// Nom d'une affaire qui la distingue de ses homonymes : nom, client, date de création.
+    func nomDistinct(_ p: Project) -> String {
+        var s = p.name
+        let client = p.clientLine
+        if !client.isEmpty { s += " — " + client }
+        return s + " — créée le " + p.created.formatted(date: .numeric, time: .omitted)
+    }
+
+    /// Libellé de l'affaire liée : son nom distinct, « Hors affaire », ou « Affaire indisponible » si elle est dans la corbeille
+    /// ou introuvable (le lien est gardé : restaurer l'affaire le rétablit).
+    func libelleAffaire(_ id: UUID?) -> String {
+        guard let id else { return "Hors affaire" }
+        if let p = project(id) { return nomDistinct(p) }
+        if let r = corbeille.first(where: { $0.id == id }) { return "Affaire indisponible (« \(r.projet.name) » est dans la corbeille)" }
+        return "Affaire indisponible"
+    }
+
+    /// Ce que la note imprime pour l'affaire : nom et client, ou vide hors affaire.
+    func affaireDeNote(_ id: UUID?) -> String {
+        guard let p = project(id) else { return "" }
+        let c = p.clientLine
+        return c.isEmpty ? p.name : p.name + " - " + c
+    }
+
+    /// Plans liés à une affaire.
+    func plans(deLAffaire id: UUID) -> [Schema] { schemas.filter { $0.affaire == id } }
+
     // MARK: Corbeille des affaires (V-20)
 
     /// Retire une affaire de la liste sans rien effacer : elle va dans la corbeille, entière (identifiant, calculs, variantes).

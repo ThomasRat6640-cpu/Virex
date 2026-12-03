@@ -10,6 +10,11 @@ struct CalculatorView: View {
     let calculator: any Calculator
     let saved: SavedCalc?
     let projectID: UUID?
+    /// Affaire où le calcul a été enregistré pendant cette ouverture (V-11) ; sinon celle d'où il vient.
+    @State private var affaireEnregistree: UUID?
+    private var affaireCourante: UUID? { CalculatorView.affaireCourante(origine: projectID, enregistree: affaireEnregistree) }
+    /// Règle V-11 : l'affaire où le calcul vient d'être enregistré l'emporte sur celle d'où il a été ouvert (aucune depuis l'accueil).
+    static func affaireCourante(origine: UUID?, enregistree: UUID?) -> UUID? { enregistree ?? origine }
 
     @State private var values: [String: Value] = [:]
     @State private var objet = ""
@@ -63,7 +68,7 @@ struct CalculatorView: View {
                         .frame(width: (w - ecart) * 0.4)
                     }
                     HStack(alignment: .top, spacing: ecart) {
-                        InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed, affaire: store.project(projectID)?.name)
+                        InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed, affaire: store.project(affaireCourante)?.name)
                             .frame(width: (w - ecart) * 0.4)
                         ResultColumn(calculator: calculator, result: result)
                             .frame(width: (w - ecart) * 0.6, alignment: .leading)
@@ -125,7 +130,7 @@ struct CalculatorView: View {
             } else {
                 HStack(spacing: 0) {
                     ScrollView {
-                        InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed, affaire: store.project(projectID)?.name)
+                        InputColumn(calculator: calculator, inputs: inp, values: $values, collapsed: $collapsed, affaire: store.project(affaireCourante)?.name)
                             .padding(.leading, 20).padding(.trailing, 14).padding(.vertical, 20)
                     }
                     .frame(width: 430)
@@ -171,10 +176,10 @@ struct CalculatorView: View {
         }
         .sheet(isPresented: $showNote) {
             NoteSheet(objet: $objet, indice: $indice, comment: $comment, placeholder: calculator.title,
-                      projectName: store.project(projectID)?.name, suggestedName: fileName,
+                      projectName: store.project(affaireCourante)?.name, suggestedName: fileName,
                       makePDF: { pdfData() })
         }
-        .sheet(isPresented: $showSave) { SaveSheet(defaultProject: projectID, onSave: saveTo) }
+        .sheet(isPresented: $showSave) { SaveSheet(defaultProject: affaireCourante, onSave: saveTo) }
         .onAppear {
             guard !loaded else { return }
             loaded = true
@@ -191,10 +196,7 @@ struct CalculatorView: View {
     // MARK: PDF
 
     private func pdfData() -> Data {
-        let project = store.project(projectID)
-        var affaire = project?.name ?? ""
-        if let c = project?.clientLine, !c.isEmpty { affaire += " - " + c }
-        let ctx = NotePDF.Context(company: store.header, affaire: affaire, indice: indice, objet: objet, comment: comment)
+        let ctx = NotePDF.Context(company: store.header, affaire: store.affaireDeNote(affaireCourante), indice: indice, objet: objet, comment: comment)
         let inp = inputs
         return NotePDF.data(calculator: calculator, inputs: inp, result: calculator.compute(inp), ctx: ctx)
     }
@@ -217,6 +219,7 @@ struct CalculatorView: View {
                           values: values, indice: indice, comment: comment)
         savedID = s.id
         store.save(calc: s, in: pid)
+        affaireEnregistree = pid   // V-11 : l'étiquette, la note et le prochain enregistrement reprennent cette affaire
         if let a = adresse, !estOmbriere, let i = store.projects.firstIndex(where: { $0.id == pid }) {
             store.projects[i].lieu = LieuMaison(libelle: a.libelle, lon: a.lon, lat: a.lat, pays: a.pays, departement: a.departement)
         }

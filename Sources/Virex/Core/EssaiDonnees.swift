@@ -1,4 +1,5 @@
 import Foundation
+import PDFKit
 
 /// `Virex --essai-donnees <dossier>` : rejoue la récupération des données (anomalie V-01) dans des dossiers d'essai.
 /// Ne touche jamais aux vraies données ; le fichier réel est seulement LU (comptes affichés, aucun contenu).
@@ -204,6 +205,43 @@ enum EssaiDonnees {
             if let pid = proposee { s0.save(calc: SavedCalc(calculatorID: route.calcID, title: "Vase", values: [:]), in: pid) }   // l'utilisateur accepte la destination
             let s1 = Store(url: f)
             verifier(s1.project(a.id)?.calcs.count == 1 && s1.project(b.id)?.calcs.isEmpty == true, "après redémarrage : la pièce est dans A seulement")
+        }
+
+        // J. V-11 : plans liés à leur affaire, homonymes distingués, plan hors affaire, ancien plan, corbeille, note en indice B
+        print("J · plans et affaires (V-11)")
+        do {
+            let dir = racine.appendingPathComponent("j-plans"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f)
+            var pa = Project(name: "Chaufferie"); pa.clientCompany = "Client Nord"
+            var pb = Project(name: "Chaufferie"); pb.clientCompany = "Client Sud"
+            s0.projects = [pa, pb]
+            var p1 = Schema(name: "Plan chaufferie"); p1.affaire = pa.id
+            var p2 = Schema(name: "Plan chaufferie"); p2.affaire = pb.id
+            let p3 = Schema(name: "Plan hors affaire")
+            s0.schemas = [p1, p2, p3]
+            // Ancien plan, écrit sans la clé « affaire »
+            var j = (try? JSONSerialization.jsonObject(with: lireOctets(f) ?? Data())) as? [String: Any] ?? [:]
+            var t = j["schemas"] as? [[String: Any]] ?? []
+            var ancien = t[2]; ancien.removeValue(forKey: "affaire"); ancien["id"] = UUID().uuidString; ancien["name"] = "Ancien plan"; t.append(ancien)
+            j["schemas"] = t; try? JSONSerialization.data(withJSONObject: j).write(to: f)
+            let s1 = Store(url: f)
+            verifier(s1.plans(deLAffaire: pa.id).map(\.id) == [p1.id] && s1.plans(deLAffaire: pb.id).map(\.id) == [p2.id], "après redémarrage : chaque plan dans son affaire")
+            verifier(s1.libelleAffaire(pa.id) != s1.libelleAffaire(pb.id) && s1.libelleAffaire(pa.id).contains("Client Nord"), "affaires homonymes distinguées (client, date)")
+            verifier(s1.schemas.first { $0.id == p3.id }?.affaire == nil && s1.libelleAffaire(nil) == "Hors affaire", "le plan hors affaire reste hors affaire")
+            verifier(s1.schemas.first { $0.name == "Ancien plan" }?.affaire == nil && s1.illisibles.isEmpty, "un plan ancien (sans lien) est lu, hors affaire")
+            let pdf = SchemaNoteSheet.pdf(s1.schemas.first { $0.id == p1.id }!, store: s1, objet: "Plan chaufferie", indice: "B", comment: "")
+            let texte = PDFDocument(data: pdf)?.string ?? ""
+            verifier(texte.contains("Chaufferie") && texte.contains("Client Nord") && !texte.contains("Client Sud"), "la note du plan (indice B) porte son affaire et son client")
+            // Calcul ouvert depuis l'accueil puis enregistré dans l'affaire Nord : étiquette, note et prochain enregistrement la reprennent
+            let apres = CalculatorView.affaireCourante(origine: nil, enregistree: pa.id)
+            verifier(apres == pa.id && s1.affaireDeNote(apres) == "Chaufferie - Client Nord" && SaveSheet.destinationInitiale(apres, parmi: s1.projects) == pa.id,
+                     "calcul enregistré depuis l'accueil : l'affaire choisie est reprise (note, prochain enregistrement)")
+            verifier(CalculatorView.affaireCourante(origine: pb.id, enregistree: nil) == pb.id, "calcul ouvert depuis une affaire : cette affaire tant qu'il n'est pas enregistré ailleurs")
+            s1.mettreALaCorbeille(pa.id)
+            verifier(s1.schemas.first { $0.id == p1.id }?.affaire == pa.id && s1.libelleAffaire(pa.id).hasPrefix("Affaire indisponible"), "affaire à la corbeille : le plan garde son lien, « Affaire indisponible »")
+            s1.restaurer(pa.id)
+            verifier(Store(url: f).plans(deLAffaire: pa.id).map(\.id) == [p1.id] && s1.libelleAffaire(pa.id).contains("Client Nord"), "affaire restaurée : le lien est rétabli")
         }
 
         // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
