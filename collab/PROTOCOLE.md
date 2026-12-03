@@ -23,12 +23,18 @@ Commande : `tools/session.sh start` (Mac) ou `powershell -File tools\session.ps1
 6. **Résumer** : SHA d'avant et d'après, nouveautés, PR, travail local, ce qui reste à vérifier sur l'autre OS.
 
 ## 3. Fin de séance : `session finish`
-1. **Constater** : diff par rapport à la base de la PR, index, nouveaux fichiers ; chaque fichier rangé par zone (cœur, Mac, Windows, collab, outils).
-2. **Contrôler selon l'impact** : cœur → `dotnet test core.tests` ; Mac → build Swift + selftest ; Windows → build `-r win-x64` + `--snapshot`. Noter commande, poste, SHA, résultat.
-3. **Noter** : `collab/<prénom>/CONVERSATIONS.md`, ligne du `collab/TABLEAU.md` (branche, base, SHA testé, preuve, prochain responsable).
-4. **Partager** (seulement avec `--publier`, jamais par le hook) : push de la branche de sujet, PR créée ou mise à jour sans doublon, base explicite.
-   Hors ligne : rien n'est perdu, le partage est noté « en attente ».
-5. Le marqueur « dernier SHA validé » n'avance qu'après réussite. Relancer `finish` ne crée ni doublon de PR ni double commit.
+Commande : `tools/session.sh finish` (Mac) ou `powershell -File tools\session.ps1 finish` (Windows). Sans option, il ne fait que constater.
+1. **Constater** : diff depuis la base (`--base <branche>`, `main` par défaut), index, fichiers modifiés ; chaque fichier rangé par zone
+   (cœur, Mac, Windows, collab, outils). Signalés : fichiers dans l'espace `collab/` d'un autre, non suivis (hors du lot),
+   secrets, modèles ou fichiers de `ia/` (jamais publiés).
+2. **Contrôler selon l'impact** (`--controler`) : tests du cœur et de l'outil lancés sur ce poste ; builds natifs Mac et Windows
+   toujours listés avec leur commande, à faire sur l'OS concerné. Chaque contrôle est journalisé (poste, SHA, résultat).
+   Le dernier SHA validé du poste avance seulement si tous les contrôles lancés ont réussi sur un commit exact.
+3. **Noter** (`--noter "résumé"`) : un bloc daté dans `collab/<prénom>/CONVERSATIONS.md` et la ligne de la branche dans
+   `collab/TABLEAU.md`, en un commit qui ne contient que ces deux fichiers. Relancer avec le même résumé n'écrit rien de plus.
+4. **Partager** (`--publier --base <branche>`, jamais par le hook) : seulement depuis une branche de sujet propre ; relevé, refus si la
+   branche distante a des commits absents d'ici (jamais de push forcé), push, PR brouillon créée vers la base ou PR ouverte réutilisée.
+   Hors ligne ou GitHub injoignable : « partage en attente », rien n'est perdu.
 
 ## 4. Preuves et recette croisée
 - Un changement d'interface, de format de projet ou de paquet est vérifié par quelqu'un de l'autre OS, au même SHA.

@@ -27,8 +27,15 @@ switch (args_.FirstOrDefault())
         return r.Problemes == 0 ? 0 : 2;
     }
     case "finish":
-        Console.WriteLine("session finish : prévu dans la tranche suivante (collab/PROTOCOLE.md § 3). En attendant, suivre ce paragraphe à la main.");
-        return 0;
+    {
+        var r = Finish.Executer(new OptionsFinish(depot)
+        {
+            DossierEtat = etat, Base = Valeur("--base"), Controler = Drapeau("--controler"), Noter = Valeur("--noter"),
+            Auteur = Valeur("--auteur"), Publier = Drapeau("--publier"),
+        });
+        Console.WriteLine(r.Texte);
+        return r.Code;
+    }
     default:
         Console.WriteLine("""
             Virex · séances (collab/PROTOCOLE.md)
@@ -38,8 +45,12 @@ switch (args_.FirstOrDefault())
               doctor                outils, remote, verrous, empreintes de l'IA
               doctor --lever-verrou lever un verrou dont le processus est mort
               doctor --sans-ia      sans calculer les empreintes de l'IA (plus rapide)
-            Options : --depot <dossier> (défaut : dossier courant), --etat <dossier> (défaut : dossier d'application), --sans-gh
-            Codes : 0 fait · 1 pas un dépôt · 2 diagnostic avec des points à faire · 3 verrou occupé ou orphelin
+              finish                constater le diff par zone (hors périmètre, non suivis), lister les contrôles selon l'impact
+              finish --controler    en plus : lancer les contrôles faisables sur ce poste (tests du cœur, de l'outil)
+              finish --noter "…"    en plus : écrire la séance dans collab/<auteur>/CONVERSATIONS.md et collab/TABLEAU.md (commit ciblé)
+              finish --publier --base <branche>   en plus : pousser la branche (jamais forcé) et créer ou réutiliser la PR brouillon
+            Options : --depot <dossier> (défaut : dossier courant), --etat <dossier> (défaut : dossier d'application), --sans-gh, --auteur thomas|enzo|ethan
+            Codes : 0 fait · 1 pas un dépôt · 2 diagnostic avec des points à faire · 3 verrou occupé ou orphelin · 4 publication refusée ou en attente · 5 contrôle en échec
             """);
         return args_.Count == 0 || Drapeau("--help") || Drapeau("-h") ? 0 : 1;
 }
