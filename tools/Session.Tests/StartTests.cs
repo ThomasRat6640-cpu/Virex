@@ -310,6 +310,42 @@ public class StartTests
     }
 
     [Fact]
+    public void Fichier_ignore_au_nom_accentue_n_est_pas_ecrase()
+    {
+        using var b = new Banc();
+        Banc.Ecrire(b.A, ".gitignore", "été.txt\n");
+        Banc.G(b.A, "add", "."); Banc.G(b.A, "commit", "-q", "-m", "ignore"); Banc.G(b.A, "push", "-q", "origin", "main");
+        Banc.G(b.B, "pull", "-q", "origin", "main");
+        Banc.Ecrire(b.A, "été.txt", "à moi");
+        File.Delete(Path.Combine(b.B, ".gitignore"));
+        Banc.Ecrire(b.B, "été.txt", "version du collègue");
+        Banc.G(b.B, "add", "-A"); Banc.G(b.B, "commit", "-q", "-m", "été suivi"); Banc.G(b.B, "push", "-q", "origin", "main");
+        var r = b.Start(actualiser: true);
+        Assert.False(r.MainAvancee);
+        Assert.Equal("à moi", File.ReadAllText(Path.Combine(b.A, "été.txt")));
+        Assert.Contains(r.Lignes, l => l.Contains("seraient remplacés") && l.Contains("été.txt"));
+    }
+
+    [Fact]
+    public void Deux_diagnostics_ne_levent_pas_le_verrou_en_meme_temps()
+    {
+        using var b = new Banc();
+        Directory.CreateDirectory(b.DossierDepot);
+        var orphelin = new InfoVerrou(int.MaxValue - 7, Environment.MachineName, b.A, "hier", "j", 1);
+        File.WriteAllText(Verrou.Chemin(b.DossierDepot), System.Text.Json.JsonSerializer.Serialize(orphelin));
+        using (new FileStream(Path.Combine(b.DossierDepot, "levee.lock"), FileMode.CreateNew))   // un autre diagnostic est en train de lever
+        {
+            var d = Doctor.Executer(new OptionsDoctor(b.A) { DossierEtat = b.EtatPoste, SansIa = true, LeverVerrou = true });
+            Assert.False(d.VerrouLeve);
+            Assert.True(File.Exists(Verrou.Chemin(b.DossierDepot)));
+        }
+        File.Delete(Path.Combine(b.DossierDepot, "levee.lock"));
+        var d2 = Doctor.Executer(new OptionsDoctor(b.A) { DossierEtat = b.EtatPoste, SansIa = true, LeverVerrou = true });
+        Assert.True(d2.VerrouLeve);
+        Assert.False(File.Exists(Path.Combine(b.DossierDepot, "levee.lock")));   // l'exclusion est rendue
+    }
+
+    [Fact]
     public void Changement_de_branche_pendant_le_releve()
     {
         using var b = new Banc();

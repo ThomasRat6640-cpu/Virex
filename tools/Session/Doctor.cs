@@ -74,8 +74,8 @@ public static partial class Doctor
         else if (!Verrou.Orphelin(v, dossier))
             r.Lignes.Add(v.Pid > 0 ? $"  info  séance en cours : processus {v.Pid} sur {v.Poste} depuis {v.Debut}" : "  info  verrou en cours d'écriture (moins d'une minute)");
         else if (!o.LeverVerrou) Ko($"verrou orphelin (processus {v.Pid} du {v.Debut}) : session doctor --lever-verrou");
-        else if (texteVerrou == null || !SupprimerSiInchange(fichierVerrou, texteVerrou))
-            Ko("verrou modifié pendant le diagnostic : relancer session doctor");
+        else if (texteVerrou == null || !LeverSousExclusion(dossier, fichierVerrou, texteVerrou))
+            Ko("verrou modifié pendant le diagnostic, ou autre diagnostic en cours : relancer session doctor");
         else
         {
             r.VerrouLeve = true;
@@ -89,6 +89,23 @@ public static partial class Doctor
 
         r.Lignes.Add(r.Problemes == 0 ? "Tout est en ordre." : $"{r.Problemes} point(s) à faire.");
         return r;
+    }
+
+    /// <summary>
+    /// Un seul diagnostic à la fois peut lever un verrou (fichier levee.lock créé en exclusif) : sinon deux diagnostics
+    /// pourraient juger le même orphelin et le second supprimer le verrou neuf d'une séance. start ne peut pas créer son
+    /// verrou tant que l'orphelin existe (création exclusive) : comparer puis supprimer sous cette exclusion est sûr.
+    /// </summary>
+    static bool LeverSousExclusion(string dossier, string fichierVerrou, string texte)
+    {
+        var levee = Path.Combine(dossier, "levee.lock");
+        try
+        {
+            if (File.Exists(levee) && DateTime.UtcNow - File.GetLastWriteTimeUtc(levee) > TimeSpan.FromMinutes(1)) File.Delete(levee);   // reste d'un diagnostic interrompu
+            using var exclusif = new FileStream(levee, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+            return SupprimerSiInchange(fichierVerrou, texte);
+        }
+        catch (IOException) { return false; }
     }
 
     /// <summary>Supprime le verrou seulement si son contenu est exactement celui qui a été jugé orphelin.</summary>

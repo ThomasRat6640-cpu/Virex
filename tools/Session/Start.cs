@@ -159,8 +159,9 @@ public static class Start
         if (refus != null) { L($"Avance rapide non faite : {refus}."); return; }
 
         // git écrase sans prévenir un fichier ignoré qui devient suivi : on refuse si un fichier à créer existe déjà sur le poste
-        var aCreer = Commande.Git(i.Racine, "diff", "--name-only", "--no-renames", "--diff-filter=A", "HEAD", distante).Texte
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        // -z : noms bruts, sans guillemets ni échappement (accents, espaces)
+        var aCreer = Commande.Git(i.Racine, "-c", "core.quotePath=false", "diff", "-z", "--name-only", "--no-renames", "--diff-filter=A", "HEAD", distante).Texte
+            .Split('\0', StringSplitOptions.RemoveEmptyEntries);
         var presents = aCreer.Where(f => File.Exists(Path.Combine(i.Racine, f)) || Directory.Exists(Path.Combine(i.Racine, f))).ToList();
         if (presents.Count > 0)
         {
@@ -171,7 +172,7 @@ public static class Start
         // Dernier contrôle, juste avant d'écrire : même branche, même commit qu'à l'examen
         if (Commande.Git(i.Racine, "symbolic-ref", "-q", "HEAD").Texte != $"refs/heads/{o.Principale}" || Commande.Git(i.Racine, "rev-parse", "HEAD").Texte != i.Head)
         { L("Avance rapide non faite : le dépôt a changé pendant l'examen."); return; }
-        var m = Commande.Git(i.Racine, "merge", "--ff-only", "--quiet", distante);
+        var m = Commande.Git(i.Racine, "merge", "--ff-only", "--no-overwrite-ignore", "--quiet", distante);   // double sécurité pour les fichiers ignorés
         if (m.Ok) { r.MainAvancee = true; L($"{o.Principale} avancé en avance rapide jusqu'à {Inspection.Court(Commande.Git(i.Racine, "rev-parse", "HEAD").Texte)}."); }
         else L($"Avance rapide refusée par git : {Premiere(m.Erreur)}");
     }
