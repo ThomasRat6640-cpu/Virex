@@ -172,8 +172,8 @@ struct ProjectView: View {
                     }
                     Spacer()
                     if !project.calcs.isEmpty {
-                        Button { enregistrer(ProjetOutils.notePDF(project, company: store.header), "Note de projet - \(project.name).pdf", .pdf) } label: { Label("Note de projet PDF…", systemImage: "doc.richtext") }
-                        Button { enregistrer(ProjetOutils.tableur(project), "\(project.name).csv", .commaSeparatedText) } label: { Label("Exporter pour tableur…", systemImage: "tablecells") }
+                        Button { enregistrer(ProjetOutils.notePDF(project, company: store.header, archives: store.dossierDonnees), "Note de projet - \(project.name).pdf", .pdf) } label: { Label("Note de projet PDF…", systemImage: "doc.richtext") }
+                        Button { enregistrer(ProjetOutils.tableur(project, archives: store.dossierDonnees), "\(project.name).csv", .commaSeparatedText) } label: { Label("Exporter pour tableur…", systemImage: "tablecells") }
                     }
                     Button(action: openClimat) { Label("Calculateur DJU", systemImage: "thermometer.snowflake") }
                     Button { editing = true } label: { Label("Modifier", systemImage: "pencil") }
