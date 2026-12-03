@@ -364,9 +364,23 @@ enum NotePDF {
                     let p = NSBezierPath(rect: box); p.lineWidth = r.highlight ? 1.0 : 0.6; p.stroke()
                     drawWrapped(r.label, x: box.minX + 8, y: box.maxY - 6, width: box.width - 16,
                                 font: f(7.6, .semibold), color: inkSoft)
-                    let val = r.unit.isEmpty ? r.value : "\(r.value) \(r.unit)"
-                    draw(val, at: CGPoint(x: box.minX + 8, y: box.minY + 9),
-                         font: f(r.highlight ? 17 : 14, .bold), color: r.highlight ? accent : ink)
+                    // La valeur et son unité tiennent toujours dans le cadre (unités longues, ex. « g d'eau/kg d'air sec ») :
+                    // même taille si possible, sinon unité plus petite à côté, sinon les deux réduites jusqu'à tenir.
+                    let dispo = box.width - 16
+                    func larg(_ t: String, _ fo: NSFont) -> CGFloat { (t as NSString).size(withAttributes: [.font: fo]).width }
+                    var taille: CGFloat = r.highlight ? 17 : 14
+                    let couleur = r.highlight ? accent : ink
+                    if r.unit.isEmpty || larg("\(r.value) \(r.unit)", f(taille, .bold)) <= dispo {
+                        draw(r.unit.isEmpty ? r.value : "\(r.value) \(r.unit)", at: CGPoint(x: box.minX + 8, y: box.minY + 9), font: f(taille, .bold), color: couleur)
+                    } else {
+                        var tailleUnite = max(7.5, taille * 0.55)
+                        while taille > 9, larg(r.value + " ", f(taille, .bold)) + larg(r.unit, f(tailleUnite, .semibold)) > dispo {
+                            taille -= 0.5; tailleUnite = max(6.5, min(tailleUnite, taille * 0.55))
+                        }
+                        let fv = f(taille, .bold)
+                        draw(r.value, at: CGPoint(x: box.minX + 8, y: box.minY + 9), font: fv, color: couleur)
+                        draw(r.unit, at: CGPoint(x: box.minX + 8 + larg(r.value + " ", fv), y: box.minY + 9), font: f(tailleUnite, .semibold), color: couleur)
+                    }
                 }
                 y -= h + 10
                 i += cols
@@ -468,7 +482,14 @@ enum NotePDF {
             let rowH: CGFloat = 17
             // Largeur de chaque colonne selon son contenu ; si le tableau est trop large, l'écriture rétrécit et les textes trop longs sont coupés.
             func larg(_ s: String, _ font: NSFont) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
-            var natur = (0..<n).map { i in larg(t.headers[i], f(7.8, .semibold)) + 12 }
+            // En-tête long (libellé et unité) : sur deux lignes, coupé avant la parenthèse de l'unité
+            func lignesEntete(_ h: String) -> [String] {
+                guard let k = h.range(of: " (", options: .backwards), larg(h, f(7.8, .semibold)) > 70 else { return [h] }
+                return [String(h[..<k.lowerBound]), String(h[k.upperBound...]).isEmpty ? h : "(" + String(h[k.upperBound...])]
+            }
+            let entetes = t.headers.map(lignesEntete)
+            let hauteurEntete: CGFloat = entetes.contains { $0.count > 1 } ? rowH * 1.75 : rowH
+            var natur = (0..<n).map { i in (entetes[i].map { larg($0, f(7.8, .semibold)) }.max() ?? 0) + 12 }
             for row in t.rows { for (ci, c) in row.enumerated() where ci < n { natur[ci] = max(natur[ci], min(larg(c, f(8.2, .regular)) + 12, contentW * 0.42)) } }
             let total = natur.reduce(0, +)
             let ech = min(1, max(0.72, contentW / total))                       // réduction de l'écriture
@@ -479,14 +500,16 @@ enum NotePDF {
                 var c = s; while c.count > 1 && larg(c + "…", font) > w - 8 { c.removeLast() }
                 return c + "…"
             }
-            ensure(rowH * 3)
+            ensure(rowH * 2 + hauteurEntete)
 
             func drawHeader(_ r: inout Renderer) {
-                let head = CGRect(x: margin, y: r.y - rowH, width: contentW, height: rowH)
+                let head = CGRect(x: margin, y: r.y - hauteurEntete, width: contentW, height: hauteurEntete)
                 r.fill(head, ink)
-                for (i, h) in t.headers.enumerated() {
+                for (i, lignes) in entetes.enumerated() {
                     let fh = f(7.8 * ech, .semibold)
-                    r.draw(coupe(h, fh, cols[i]), at: CGPoint(x: xs[i] + 5, y: head.minY + 4.5), font: fh, color: .white)
+                    for (l, texte) in lignes.enumerated() {
+                        r.draw(coupe(texte, fh, cols[i]), at: CGPoint(x: xs[i] + 5, y: head.maxY - 12.5 - CGFloat(l) * 10), font: fh, color: .white)
+                    }
                 }
                 r.y = head.minY
             }

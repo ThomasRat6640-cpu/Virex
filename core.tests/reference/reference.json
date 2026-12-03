@@ -100880,15 +100880,15 @@
             ],
             "steps" : [
               {
-                "formula" : "W1 = 0,621945 pv \/ (p − pv) ; h1 = 1,006 T + W (2501 + 1,86 T)",
+                "formula" : "W1 = 0,621945 pv \/ (p − pv) ; h1 = 1,006 T + W (2501 + 1,86 T), W en kg d'eau\/kg d'air sec dans ces formules",
                 "label" : "État d'entrée",
-                "result" : "W1 = 11,91 g\/kg ; h1 = 62,68 kJ\/kg",
+                "result" : "W1 = 11,91 g d'eau\/kg d'air sec ; h1 = 62,68 kJ\/kg",
                 "substituted" : "T1 = 32 °C ; HR1 = 40 %"
               },
               {
                 "formula" : "T2 = ADP + BF (T1 − ADP) ; W2 = WADP + BF (W1 − WADP)",
                 "label" : "Sortie de batterie",
-                "result" : "T2 = 13,3 °C ; W2 = 8,27 g\/kg ; h2 = 34,27 kJ\/kg",
+                "result" : "T2 = 13,3 °C ; W2 = 8,27 g d'eau\/kg d'air sec ; h2 = 34,27 kJ\/kg",
                 "substituted" : "ADP = 10 °C (WADP = 7,63 g d'eau\/kg d'air sec) ; BF = 0,15"
               },
               {
@@ -101052,15 +101052,15 @@
             ],
             "steps" : [
               {
-                "formula" : "W1 = 0,621945 pv \/ (p − pv) ; h1 = 1,006 T + W (2501 + 1,86 T)",
+                "formula" : "W1 = 0,621945 pv \/ (p − pv) ; h1 = 1,006 T + W (2501 + 1,86 T), W en kg d'eau\/kg d'air sec dans ces formules",
                 "label" : "État d'entrée",
-                "result" : "W1 = 6,52 g\/kg ; h1 = 42,37 kJ\/kg",
+                "result" : "W1 = 6,52 g d'eau\/kg d'air sec ; h1 = 42,37 kJ\/kg",
                 "substituted" : "T1 = 25,6 °C ; HR1 = 32 %"
               },
               {
                 "formula" : "T2 = ADP + BF (T1 − ADP) ; W2 = WADP + BF (W1 − WADP)",
                 "label" : "Sortie de batterie",
-                "result" : "T2 = 10,11 °C ; W2 = 6,52 g\/kg ; h2 = 26,6 kJ\/kg",
+                "result" : "T2 = 10,11 °C ; W2 = 6,52 g d'eau\/kg d'air sec ; h2 = 26,6 kJ\/kg",
                 "substituted" : "ADP = 8 °C (WADP = 6,66 g d'eau\/kg d'air sec) ; BF = 0,12"
               },
               {
@@ -101224,15 +101224,15 @@
             ],
             "steps" : [
               {
-                "formula" : "W1 = 0,621945 pv \/ (p − pv) ; h1 = 1,006 T + W (2501 + 1,86 T)",
+                "formula" : "W1 = 0,621945 pv \/ (p − pv) ; h1 = 1,006 T + W (2501 + 1,86 T), W en kg d'eau\/kg d'air sec dans ces formules",
                 "label" : "État d'entrée",
-                "result" : "W1 = 26,76 g\/kg ; h1 = 110,84 kJ\/kg",
+                "result" : "W1 = 26,76 g d'eau\/kg d'air sec ; h1 = 110,84 kJ\/kg",
                 "substituted" : "T1 = 41,6 °C ; HR1 = 52 %"
               },
               {
                 "formula" : "T2 = ADP + BF (T1 − ADP) ; W2 = WADP + BF (W1 − WADP)",
                 "label" : "Sortie de batterie",
-                "result" : "T2 = 18,58 °C ; W2 = 12,73 g\/kg ; h2 = 50,96 kJ\/kg",
+                "result" : "T2 = 18,58 °C ; W2 = 12,73 g d'eau\/kg d'air sec ; h2 = 50,96 kJ\/kg",
                 "substituted" : "ADP = 13 °C (WADP = 9,33 g d'eau\/kg d'air sec) ; BF = 0,2"
               },
               {
@@ -103141,7 +103141,7 @@
               {
                 "highlight" : false,
                 "label" : "Humidité absolue halle \/ extérieur",
-                "unit" : "g\/kg",
+                "unit" : "g d'eau\/kg d'air sec",
                 "value" : "13,28 \/ 8,98"
               }
             ],
@@ -103169,7 +103169,7 @@
                 "substituted" : "mD = 21 \/ (461,52 × 302,15) × (3774 − 2118) × 50"
               },
               {
-                "formula" : "qm = mD \/ (Wi − We)",
+                "formula" : "qm = mD \/ (Wi − We), Wi et We en kg d'eau\/kg d'air sec",
                 "label" : "Débit d'air sec à renouveler",
                 "result" : "qm = 2901 kg\/h",
                 "substituted" : "qm = 12,46 \/ (0,01328 − 0,00898)"
@@ -103317,7 +103317,7 @@
               {
                 "highlight" : false,
                 "label" : "Humidité absolue halle \/ extérieur",
-                "unit" : "g\/kg",
+                "unit" : "g d'eau\/kg d'air sec",
                 "value" : "13,28 \/ 8,98"
               }
             ],
@@ -103345,7 +103345,7 @@
                 "substituted" : "mD = 0,7 \/ (461,52 × 302,15) × (3774 − 2118) × 50"
               },
               {
-                "formula" : "qm = mD \/ (Wi − We)",
+                "formula" : "qm = mD \/ (Wi − We), Wi et We en kg d'eau\/kg d'air sec",
                 "label" : "Débit d'air sec à renouveler",
                 "result" : "qm = 97 kg\/h",
                 "substituted" : "qm = 0,42 \/ (0,01328 − 0,00898)"
@@ -103493,7 +103493,7 @@
               {
                 "highlight" : false,
                 "label" : "Humidité absolue halle \/ extérieur",
-                "unit" : "g\/kg",
+                "unit" : "g d'eau\/kg d'air sec",
                 "value" : "13,28 \/ 8,98"
               }
             ],
@@ -103521,7 +103521,7 @@
                 "substituted" : "mD = 7 \/ (461,52 × 302,15) × (3774 − 2118) × 50"
               },
               {
-                "formula" : "qm = mD \/ (Wi − We)",
+                "formula" : "qm = mD \/ (Wi − We), Wi et We en kg d'eau\/kg d'air sec",
                 "label" : "Débit d'air sec à renouveler",
                 "result" : "qm = 967 kg\/h",
                 "substituted" : "qm = 4,15 \/ (0,01328 − 0,00898)"
@@ -103669,7 +103669,7 @@
               {
                 "highlight" : false,
                 "label" : "Humidité absolue halle \/ extérieur",
-                "unit" : "g\/kg",
+                "unit" : "g d'eau\/kg d'air sec",
                 "value" : "13,28 \/ 8,98"
               }
             ],
@@ -103697,7 +103697,7 @@
                 "substituted" : "mD = 28 \/ (461,52 × 302,15) × (3774 − 2118) × 50"
               },
               {
-                "formula" : "qm = mD \/ (Wi − We)",
+                "formula" : "qm = mD \/ (Wi − We), Wi et We en kg d'eau\/kg d'air sec",
                 "label" : "Débit d'air sec à renouveler",
                 "result" : "qm = 3868 kg\/h",
                 "substituted" : "qm = 16,62 \/ (0,01328 − 0,00898)"
@@ -103845,7 +103845,7 @@
               {
                 "highlight" : false,
                 "label" : "Humidité absolue halle \/ extérieur",
-                "unit" : "g\/kg",
+                "unit" : "g d'eau\/kg d'air sec",
                 "value" : "13,28 \/ 8,98"
               }
             ],
@@ -103873,7 +103873,7 @@
                 "substituted" : "mD = 40 \/ (461,52 × 302,15) × (3774 − 2118) × 50"
               },
               {
-                "formula" : "qm = mD \/ (Wi − We)",
+                "formula" : "qm = mD \/ (Wi − We), Wi et We en kg d'eau\/kg d'air sec",
                 "label" : "Débit d'air sec à renouveler",
                 "result" : "qm = 5525 kg\/h",
                 "substituted" : "qm = 23,74 \/ (0,01328 − 0,00898)"
@@ -104021,7 +104021,7 @@
               {
                 "highlight" : false,
                 "label" : "Humidité absolue halle \/ extérieur",
-                "unit" : "g\/kg",
+                "unit" : "g d'eau\/kg d'air sec",
                 "value" : "13,28 \/ 8,98"
               }
             ],
@@ -104049,7 +104049,7 @@
                 "substituted" : "mD = 50 \/ (461,52 × 302,15) × (3774 − 2118) × 50"
               },
               {
-                "formula" : "qm = mD \/ (Wi − We)",
+                "formula" : "qm = mD \/ (Wi − We), Wi et We en kg d'eau\/kg d'air sec",
                 "label" : "Débit d'air sec à renouveler",
                 "result" : "qm = 6907 kg\/h",
                 "substituted" : "qm = 29,67 \/ (0,01328 − 0,00898)"
@@ -104197,7 +104197,7 @@
               {
                 "highlight" : false,
                 "label" : "Humidité absolue halle \/ extérieur",
-                "unit" : "g\/kg",
+                "unit" : "g d'eau\/kg d'air sec",
                 "value" : "7,4 \/ 5,22"
               }
             ],
@@ -104225,7 +104225,7 @@
                 "substituted" : "mD = 21 \/ (461,52 × 296,35) × (2704 − 1191) × 40"
               },
               {
-                "formula" : "qm = mD \/ (Wi − We)",
+                "formula" : "qm = mD \/ (Wi − We), Wi et We en kg d'eau\/kg d'air sec",
                 "label" : "Débit d'air sec à renouveler",
                 "result" : "qm = 4263 kg\/h",
                 "substituted" : "qm = 9,29 \/ (0,0074 − 0,00522)"
@@ -104373,7 +104373,7 @@
               {
                 "highlight" : false,
                 "label" : "Humidité absolue halle \/ extérieur",
-                "unit" : "g\/kg",
+                "unit" : "g d'eau\/kg d'air sec",
                 "value" : "29,2 \/ 18,57"
               }
             ],
@@ -104401,7 +104401,7 @@
                 "substituted" : "mD = 21 \/ (461,52 × 310,85) × (6068 − 4543) × 65"
               },
               {
-                "formula" : "qm = mD \/ (Wi − We)",
+                "formula" : "qm = mD \/ (Wi − We), Wi et We en kg d'eau\/kg d'air sec",
                 "label" : "Débit d'air sec à renouveler",
                 "result" : "qm = 1366 kg\/h",
                 "substituted" : "qm = 14,51 \/ (0,0292 − 0,01857)"
@@ -104699,7 +104699,7 @@
                 "substituted" : "W = 0,621945 × 1166,7 \/ (101 325 − 1166,7)"
               },
               {
-                "formula" : "h = 1,006 T + W (2501 + 1,86 T)",
+                "formula" : "h = 1,006 T + W (2501 + 1,86 T), W en kg d'eau\/kg d'air sec",
                 "label" : "Enthalpie",
                 "result" : "h = 38,51 kJ\/kg as",
                 "substituted" : "h = 1,006 × 20 + 0,00724 × (2501 + 1,86 × 20)"
@@ -104943,7 +104943,7 @@
                 "substituted" : "W = 0,621945 × 1166,7 \/ (101 325 − 1166,7)"
               },
               {
-                "formula" : "h = 1,006 T + W (2501 + 1,86 T)",
+                "formula" : "h = 1,006 T + W (2501 + 1,86 T), W en kg d'eau\/kg d'air sec",
                 "label" : "Enthalpie",
                 "result" : "h = 38,51 kJ\/kg as",
                 "substituted" : "h = 1,006 × 20 + 0,00724 × (2501 + 1,86 × 20)"
@@ -105187,7 +105187,7 @@
                 "substituted" : "W = 0,621945 × 725,8 \/ (101 325 − 725,8)"
               },
               {
-                "formula" : "h = 1,006 T + W (2501 + 1,86 T)",
+                "formula" : "h = 1,006 T + W (2501 + 1,86 T), W en kg d'eau\/kg d'air sec",
                 "label" : "Enthalpie",
                 "result" : "h = 27,45 kJ\/kg as",
                 "substituted" : "h = 1,006 × 16 + 0,00449 × (2501 + 1,86 × 16)"
@@ -105431,7 +105431,7 @@
                 "substituted" : "W = 0,621945 × 2180,9 \/ (101 325 − 2180,9)"
               },
               {
-                "formula" : "h = 1,006 T + W (2501 + 1,86 T)",
+                "formula" : "h = 1,006 T + W (2501 + 1,86 T), W en kg d'eau\/kg d'air sec",
                 "label" : "Enthalpie",
                 "result" : "h = 61,03 kJ\/kg as",
                 "substituted" : "h = 1,006 × 26 + 0,01368 × (2501 + 1,86 × 26)"
@@ -105798,19 +105798,19 @@
                 "formula" : "W = (1 − x) WA + x WB ; h = (1 − x) hA + x hB",
                 "label" : "Évolution 1 : Mélange avec 60 % d'air B",
                 "result" : "C : 14 °C, 61 % HR ; P = 0 kW",
-                "substituted" : "h : 15,86 → 29,47 kJ\/kg ; W : 4,31 → 6,08 g\/kg"
+                "substituted" : "h : 15,86 → 29,47 kJ\/kg ; W : 4,31 → 6,08 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 2 : Chauffage à 25 °C",
                 "result" : "D : 25 °C, 31 % HR ; P = 7,82 kW",
-                "substituted" : "h : 29,47 → 40,65 kJ\/kg ; W : 6,08 → 6,08 g\/kg"
+                "substituted" : "h : 29,47 → 40,65 kJ\/kg ; W : 6,08 → 6,08 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 3 : Humidification adiabatique à 40 % HR",
                 "result" : "E : 22,9 °C, 40 % HR ; P = 0 kW",
-                "substituted" : "h : 40,65 → 40,65 kJ\/kg ; W : 6,08 → 6,93 g\/kg"
+                "substituted" : "h : 40,65 → 40,65 kJ\/kg ; W : 6,08 → 6,93 g d'eau\/kg d'air sec"
               }
             ],
             "tables" : [
@@ -105992,13 +105992,13 @@
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 2 : Chauffage à 25 °C",
                 "result" : "C : 25 °C, 22 % HR ; P = 14,2 kW",
-                "substituted" : "h : 15,86 → 36,14 kJ\/kg ; W : 4,31 → 4,31 g\/kg"
+                "substituted" : "h : 15,86 → 36,14 kJ\/kg ; W : 4,31 → 4,31 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 3 : Humidification adiabatique à 40 % HR",
                 "result" : "D : 20,7 °C, 40 % HR ; P = 0 kW",
-                "substituted" : "h : 36,14 → 36,14 kJ\/kg ; W : 4,31 → 6,04 g\/kg"
+                "substituted" : "h : 36,14 → 36,14 kJ\/kg ; W : 4,31 → 6,04 g d'eau\/kg d'air sec"
               }
             ],
             "tables" : [
@@ -106896,13 +106896,13 @@
                 "formula" : "W = (1 − x) WA + x WB ; h = (1 − x) hA + x hB",
                 "label" : "Évolution 1 : Mélange avec 60 % d'air B",
                 "result" : "C : 14 °C, 61 % HR ; P = 0 kW",
-                "substituted" : "h : 15,86 → 29,47 kJ\/kg ; W : 4,31 → 6,08 g\/kg"
+                "substituted" : "h : 15,86 → 29,47 kJ\/kg ; W : 4,31 → 6,08 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 2 : Chauffage à 25 °C",
                 "result" : "D : 25 °C, 31 % HR ; P = 7,82 kW",
-                "substituted" : "h : 29,47 → 40,65 kJ\/kg ; W : 6,08 → 6,08 g\/kg"
+                "substituted" : "h : 29,47 → 40,65 kJ\/kg ; W : 6,08 → 6,08 g d'eau\/kg d'air sec"
               }
             ],
             "tables" : [
@@ -107106,19 +107106,19 @@
                 "formula" : "W = (1 − x) WA + x WB ; h = (1 − x) hA + x hB",
                 "label" : "Évolution 1 : Mélange avec 60 % d'air B",
                 "result" : "C : 14 °C, 61 % HR ; P = 0 kW",
-                "substituted" : "h : 15,86 → 29,47 kJ\/kg ; W : 4,31 → 6,08 g\/kg"
+                "substituted" : "h : 15,86 → 29,47 kJ\/kg ; W : 4,31 → 6,08 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 2 : Chauffage à 25 °C",
                 "result" : "D : 25 °C, 31 % HR ; P = 7,82 kW",
-                "substituted" : "h : 29,47 → 40,65 kJ\/kg ; W : 6,08 → 6,08 g\/kg"
+                "substituted" : "h : 29,47 → 40,65 kJ\/kg ; W : 6,08 → 6,08 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "W = (1 − x) WA + x WB ; h = (1 − x) hA + x hB",
                 "label" : "Évolution 3 : Mélange avec 40 % d'air B",
                 "result" : "E : 23 °C, 38 % HR ; P = 0 kW",
-                "substituted" : "h : 40,65 → 39,81 kJ\/kg ; W : 6,08 → 6,55 g\/kg"
+                "substituted" : "h : 40,65 → 39,81 kJ\/kg ; W : 6,08 → 6,55 g d'eau\/kg d'air sec"
               }
             ],
             "tables" : [
@@ -107322,19 +107322,19 @@
                 "formula" : "W = (1 − x) WA + x WB ; h = (1 − x) hA + x hB",
                 "label" : "Évolution 1 : Mélange avec 60 % d'air B",
                 "result" : "C : 14 °C, 61 % HR ; P = 0 kW",
-                "substituted" : "h : 15,86 → 29,47 kJ\/kg ; W : 4,31 → 6,08 g\/kg"
+                "substituted" : "h : 15,86 → 29,47 kJ\/kg ; W : 4,31 → 6,08 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 2 : Chauffage à 25 °C",
                 "result" : "D : 25 °C, 31 % HR ; P = 7,82 kW",
-                "substituted" : "h : 29,47 → 40,65 kJ\/kg ; W : 6,08 → 6,08 g\/kg"
+                "substituted" : "h : 29,47 → 40,65 kJ\/kg ; W : 6,08 → 6,08 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 3 : Chauffage à 40 °C",
                 "result" : "E : 40 °C, 13 % HR ; P = 10,68 kW",
-                "substituted" : "h : 40,65 → 55,91 kJ\/kg ; W : 6,08 → 6,08 g\/kg"
+                "substituted" : "h : 40,65 → 55,91 kJ\/kg ; W : 6,08 → 6,08 g d'eau\/kg d'air sec"
               }
             ],
             "tables" : [
@@ -107617,19 +107617,19 @@
                 "formula" : "W = (1 − x) WA + x WB ; h = (1 − x) hA + x hB",
                 "label" : "Évolution 1 : Mélange avec 60 % d'air B",
                 "result" : "C : 14 °C, 61 % HR ; P = 0 kW",
-                "substituted" : "h : 15,86 → 29,47 kJ\/kg ; W : 4,31 → 6,08 g\/kg"
+                "substituted" : "h : 15,86 → 29,47 kJ\/kg ; W : 4,31 → 6,08 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 2 : Chauffage à 25 °C",
                 "result" : "D : 25 °C, 31 % HR ; P = 7,82 kW",
-                "substituted" : "h : 29,47 → 40,65 kJ\/kg ; W : 6,08 → 6,08 g\/kg"
+                "substituted" : "h : 29,47 → 40,65 kJ\/kg ; W : 6,08 → 6,08 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 3 : Humidification vapeur à 40 % HR",
                 "result" : "E : 25 °C, 40 % HR ; P = 3,37 kW",
-                "substituted" : "h : 40,65 → 45,45 kJ\/kg ; W : 6,08 → 7,88 g\/kg"
+                "substituted" : "h : 40,65 → 45,45 kJ\/kg ; W : 6,08 → 7,88 g d'eau\/kg d'air sec"
               }
             ],
             "tables" : [
@@ -107833,19 +107833,19 @@
                 "formula" : "W = (1 − x) WA + x WB ; h = (1 − x) hA + x hB",
                 "label" : "Évolution 1 : Mélange avec 48 % d'air B",
                 "result" : "C : 9,8 °C, 51 % HR ; P = 0 kW",
-                "substituted" : "h : 12,08 → 19,47 kJ\/kg ; W : 3,21 → 3,83 g\/kg"
+                "substituted" : "h : 12,08 → 19,47 kJ\/kg ; W : 3,21 → 3,83 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 2 : Chauffage à 20 °C",
                 "result" : "D : 20 °C, 27 % HR ; P = 5,84 kW",
-                "substituted" : "h : 19,47 → 29,84 kJ\/kg ; W : 3,83 → 3,83 g\/kg"
+                "substituted" : "h : 19,47 → 29,84 kJ\/kg ; W : 3,83 → 3,83 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 3 : Humidification adiabatique à 32 % HR",
                 "result" : "E : 18,8 °C, 32 % HR ; P = 0 kW",
-                "substituted" : "h : 29,84 → 29,84 kJ\/kg ; W : 3,83 → 4,3 g\/kg"
+                "substituted" : "h : 29,84 → 29,84 kJ\/kg ; W : 3,83 → 4,3 g d'eau\/kg d'air sec"
               }
             ],
             "tables" : [
@@ -108049,19 +108049,19 @@
                 "formula" : "W = (1 − x) WA + x WB ; h = (1 − x) hA + x hB",
                 "label" : "Évolution 1 : Mélange avec 78 % d'air B",
                 "result" : "C : 21,8 °C, 74 % HR ; P = 0 kW",
-                "substituted" : "h : 21,62 → 52,43 kJ\/kg ; W : 6 → 12,02 g\/kg"
+                "substituted" : "h : 21,62 → 52,43 kJ\/kg ; W : 6 → 12,02 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 2 : Chauffage à 32,5 °C",
                 "result" : "D : 32,5 °C, 39 % HR ; P = 9,98 kW",
-                "substituted" : "h : 52,43 → 63,48 kJ\/kg ; W : 12,02 → 12,02 g\/kg"
+                "substituted" : "h : 52,43 → 63,48 kJ\/kg ; W : 12,02 → 12,02 g d'eau\/kg d'air sec"
               },
               {
                 "formula" : "P = qm × Δh \/ 3 600",
                 "label" : "Évolution 3 : Humidification adiabatique à 52 % HR",
                 "result" : "E : 29,3 °C, 52 % HR ; P = 0 kW",
-                "substituted" : "h : 63,48 → 63,48 kJ\/kg ; W : 12,02 → 13,3 g\/kg"
+                "substituted" : "h : 63,48 → 63,48 kJ\/kg ; W : 12,02 → 13,3 g d'eau\/kg d'air sec"
               }
             ],
             "tables" : [
@@ -923506,7 +923506,7 @@
               }
             ],
             "notes" : [
-              "Exemple de contrôle (ASHRAE) : 20 °C, 50 %, 101 325 Pa → x ≈ 7,3 g\/kg, h ≈ 38,6 kJ\/kg, rosée ≈ 9,3 °C, humide ≈ 13,8 °C."
+              "Exemple de contrôle (ASHRAE) : 20 °C, 50 %, 101 325 Pa → x ≈ 7,3 g d'eau\/kg d'air sec, h ≈ 38,6 kJ\/kg, rosée ≈ 9,3 °C, humide ≈ 13,8 °C."
             ],
             "steps" : [
               {
@@ -923522,7 +923522,7 @@
                 "substituted" : "x = 0,622 × 1166,7 \/ (101 325 − 1166,7)"
               },
               {
-                "formula" : "h = 1,006 t + x (2501 + 1,86 t)",
+                "formula" : "h = 1,006 t + x (2501 + 1,86 t), x en kg d'eau\/kg d'air sec",
                 "label" : "Enthalpie",
                 "result" : "h = 38,51 kJ\/kg as",
                 "substituted" : "h = 1,006 × 20 + 0,00724 × (2501 + 1,86 × 20)"
@@ -923651,7 +923651,7 @@
               }
             ],
             "notes" : [
-              "Exemple de contrôle (ASHRAE) : 20 °C, 50 %, 101 325 Pa → x ≈ 7,3 g\/kg, h ≈ 38,6 kJ\/kg, rosée ≈ 9,3 °C, humide ≈ 13,8 °C."
+              "Exemple de contrôle (ASHRAE) : 20 °C, 50 %, 101 325 Pa → x ≈ 7,3 g d'eau\/kg d'air sec, h ≈ 38,6 kJ\/kg, rosée ≈ 9,3 °C, humide ≈ 13,8 °C."
             ],
             "steps" : [
               {
@@ -923667,7 +923667,7 @@
                 "substituted" : "x = 0,622 × 1166,7 \/ (101 325 − 1166,7)"
               },
               {
-                "formula" : "h = 1,006 t + x (2501 + 1,86 t)",
+                "formula" : "h = 1,006 t + x (2501 + 1,86 t), x en kg d'eau\/kg d'air sec",
                 "label" : "Enthalpie",
                 "result" : "h = 38,51 kJ\/kg as",
                 "substituted" : "h = 1,006 × 20 + 0,00724 × (2501 + 1,86 × 20)"
@@ -923796,7 +923796,7 @@
               }
             ],
             "notes" : [
-              "Exemple de contrôle (ASHRAE) : 20 °C, 50 %, 101 325 Pa → x ≈ 7,3 g\/kg, h ≈ 38,6 kJ\/kg, rosée ≈ 9,3 °C, humide ≈ 13,8 °C."
+              "Exemple de contrôle (ASHRAE) : 20 °C, 50 %, 101 325 Pa → x ≈ 7,3 g d'eau\/kg d'air sec, h ≈ 38,6 kJ\/kg, rosée ≈ 9,3 °C, humide ≈ 13,8 °C."
             ],
             "steps" : [
               {
@@ -923812,7 +923812,7 @@
                 "substituted" : "x = 0,622 × 725,8 \/ (101 325 − 725,8)"
               },
               {
-                "formula" : "h = 1,006 t + x (2501 + 1,86 t)",
+                "formula" : "h = 1,006 t + x (2501 + 1,86 t), x en kg d'eau\/kg d'air sec",
                 "label" : "Enthalpie",
                 "result" : "h = 27,45 kJ\/kg as",
                 "substituted" : "h = 1,006 × 16 + 0,00449 × (2501 + 1,86 × 16)"
@@ -923941,7 +923941,7 @@
               }
             ],
             "notes" : [
-              "Exemple de contrôle (ASHRAE) : 20 °C, 50 %, 101 325 Pa → x ≈ 7,3 g\/kg, h ≈ 38,6 kJ\/kg, rosée ≈ 9,3 °C, humide ≈ 13,8 °C."
+              "Exemple de contrôle (ASHRAE) : 20 °C, 50 %, 101 325 Pa → x ≈ 7,3 g d'eau\/kg d'air sec, h ≈ 38,6 kJ\/kg, rosée ≈ 9,3 °C, humide ≈ 13,8 °C."
             ],
             "steps" : [
               {
@@ -923957,7 +923957,7 @@
                 "substituted" : "x = 0,622 × 2180,9 \/ (101 325 − 2180,9)"
               },
               {
-                "formula" : "h = 1,006 t + x (2501 + 1,86 t)",
+                "formula" : "h = 1,006 t + x (2501 + 1,86 t), x en kg d'eau\/kg d'air sec",
                 "label" : "Enthalpie",
                 "result" : "h = 61,03 kJ\/kg as",
                 "substituted" : "h = 1,006 × 26 + 0,01368 × (2501 + 1,86 × 26)"

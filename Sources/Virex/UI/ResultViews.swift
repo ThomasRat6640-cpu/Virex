@@ -200,6 +200,7 @@ struct TableCard: View {
             GridRow {
                 ForEach(Array(table.headers.enumerated()), id: \.offset) { _, h in
                     Text(h).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)   // libellé complet (unité longue) sur deux lignes
                         .padding(.horizontal, 9).padding(.vertical, 6)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
