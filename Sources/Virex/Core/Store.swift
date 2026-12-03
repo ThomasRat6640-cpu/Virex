@@ -109,6 +109,8 @@ final class Store: ObservableObject {
     @Published var lieuMaison: LieuMaison? { didSet { save() } }
     /// Plans électriques enregistrés (unifilaire, câblage, tableau réalisé) : leur entrée, recalculée par le cœur à l'ouverture.
     @Published var plansElec: [PlanElecSauve] = [] { didSet { save() } }
+    /// Affaires retirées (V-20) : gardées entières, restaurables avec leurs identifiants, jusqu'à la suppression définitive.
+    @Published var corbeille: [ProjetSupprime] = [] { didSet { save() } }
 
     /// Société imprimée en tête des notes : l'entreprise si renseignée, sinon la personne.
     var header: Company {
@@ -140,6 +142,7 @@ final class Store: ObservableObject {
         var schemas: [Schema]?
         var lieuMaison: LieuMaison?
         var plansElec: [PlanElecSauve]?
+        var corbeille: [ProjetSupprime]?
         var illisibles: [DonneeIllisible]?
     }
 
@@ -153,6 +156,7 @@ final class Store: ObservableObject {
         var schemas: [Schema]?
         var lieuMaison: LieuMaison?
         var plansElec: [PlanElecSauve]?
+        var corbeille: [ProjetSupprime]?
         var rejets: [DonneeIllisible] = []
         var gardes: [DonneeIllisible] = []
     }
@@ -188,11 +192,16 @@ final class Store: ObservableObject {
         l.gardes = liste("illisibles") ?? []
         l.company = un("company"); l.projects = liste("projects"); l.favorites = liste("favorites"); l.recents = liste("recents")
         l.profile = un("profile"); l.schemas = liste("schemas"); l.lieuMaison = un("lieuMaison"); l.plansElec = liste("plansElec")
+        l.corbeille = liste("corbeille")
         return l
     }
 
     private var loading = false
     private let persistent: Bool
+    /// Plusieurs changements regroupés : une seule écriture à la fin (jamais d'état intermédiaire sur le disque).
+    private var regroupement = false
+    /// Nombre d'écritures du fichier tentées (essais).
+    private(set) var ecrituresTentees = 0
     /// Copie exacte du fichier lu, pour la sauvegarde horodatée avant d'enregistrer une récupération.
     private var original: Data?
     /// Copie horodatée déjà faite pendant cette séance (une seule, même si l'enregistrement doit être retenté).
@@ -236,6 +245,7 @@ final class Store: ObservableObject {
         schemas = l.schemas ?? []
         lieuMaison = l.lieuMaison
         plansElec = l.plansElec ?? []
+        corbeille = l.corbeille ?? []
         illisibles = l.gardes + l.rejets
         if !l.rejets.isEmpty {
             enRecuperation = true; ecritureBloquee = true
@@ -272,18 +282,20 @@ final class Store: ObservableObject {
 
     /// Écrit le fichier (atomique). nil si c'est fait, sinon l'erreur.
     private func ecrire() -> Error? {
+        ecrituresTentees += 1
         let enc = JSONEncoder()
         enc.outputFormatting = .prettyPrinted
         do {
             let d = try enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile,
-                                            schemas: schemas, lieuMaison: lieuMaison, plansElec: plansElec, illisibles: illisibles.isEmpty ? nil : illisibles))
+                                            schemas: schemas, lieuMaison: lieuMaison, plansElec: plansElec, corbeille: corbeille.isEmpty ? nil : corbeille,
+                                            illisibles: illisibles.isEmpty ? nil : illisibles))
             try d.write(to: url, options: .atomic)
             return nil
         } catch { return error }
     }
 
     private func save() {
-        guard !loading, persistent else { return }
+        guard !loading, persistent, !regroupement else { return }
         if ecritureBloquee { modificationsNonEnregistrees = true; return }
         if let e = ecrire() {
             alerteDonnees = AlerteDonnees(genre: .ecriture, message: "Les modifications n'ont pas pu être enregistrées (\(e.localizedDescription)). Elles restent ouvertes dans l'app.")
@@ -307,6 +319,45 @@ final class Store: ObservableObject {
 
     func project(_ id: UUID?) -> Project? { projects.first { $0.id == id } }
 
+    // MARK: Corbeille des affaires (V-20)
+
+    /// Retire une affaire de la liste sans rien effacer : elle va dans la corbeille, entière (identifiant, calculs, variantes).
+    func mettreALaCorbeille(_ id: UUID) {
+        guard let p = projects.first(where: { $0.id == id }) else { return }
+        enUneEcriture {   // les deux listes changent ensemble sur le disque : jamais l'affaire à deux endroits, ni nulle part
+            corbeille.append(ProjetSupprime(projet: p, retireLe: Date()))
+            projects.removeAll { $0.id == id }
+        }
+    }
+
+    /// Applique plusieurs changements puis enregistre une seule fois (écriture atomique).
+    private func enUneEcriture(_ changements: () -> Void) {
+        regroupement = true
+        changements()
+        regroupement = false
+        save()
+    }
+
+    /// Remet l'affaire dans la liste, telle qu'elle était (même identifiant).
+    func restaurer(_ id: UUID) {
+        guard let k = corbeille.firstIndex(where: { $0.id == id }) else { return }
+        let p = corbeille[k].projet
+        enUneEcriture {
+            if !projects.contains(where: { $0.id == id }) { projects.append(p) }
+            corbeille.removeAll { $0.id == id }
+        }
+    }
+
+    /// Texte de la confirmation avant la suppression définitive : nom et nombre de calculs concernés.
+    func resumeSuppression(_ id: UUID) -> String? {
+        guard let p = corbeille.first(where: { $0.id == id })?.projet else { return nil }
+        let n = p.calcs.count
+        return "« \(p.name) » et \(n == 0 ? "aucun calcul" : n == 1 ? "son calcul" : "ses \(n) calculs") seront effacés définitivement. Cette action ne peut pas être annulée."
+    }
+
+    /// Efface définitivement une affaire de la corbeille (après confirmation de l'utilisateur).
+    func supprimerDefinitivement(_ id: UUID) { corbeille.removeAll { $0.id == id } }
+
     func savedCalc(_ id: UUID?, in projectID: UUID?) -> SavedCalc? {
         guard let id else { return nil }
         return project(projectID)?.calcs.first { $0.id == id }
@@ -323,6 +374,13 @@ final class Store: ObservableObject {
         r.insert(id, at: 0)
         recents = Array(r.prefix(6))
     }
+}
+
+/// Une affaire retirée, gardée entière dans la corbeille.
+struct ProjetSupprime: Codable, Identifiable, Equatable {
+    var projet: Project
+    var retireLe: Date
+    var id: UUID { projet.id }
 }
 
 /// Un élément du fichier de données que l'app n'a pas su lire : gardé tel quel et réécrit à l'identique.

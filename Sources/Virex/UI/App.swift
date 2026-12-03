@@ -49,6 +49,8 @@ enum SidebarItem: Hashable {
     case electriques
     /// Climat du lieu (DJU, température de base) ; nil = hors projet.
     case climat(UUID?)
+    /// Affaires retirées, restaurables (V-20).
+    case corbeille
 }
 
 struct CalcRoute: Hashable {
@@ -131,11 +133,14 @@ struct RootView: View {
                 ForEach(store.projects) { p in
                     Label(p.name, systemImage: p.kind.symbol).tag(SidebarItem.project(p.id))
                         .contextMenu {
-                            Button("Supprimer le projet", role: .destructive) {
+                            Button("Mettre à la corbeille") {
                                 if sidebar == .project(p.id) { sidebar = .home }
-                                store.projects.removeAll { $0.id == p.id }
+                                store.mettreALaCorbeille(p.id)   // rien n'est effacé : restaurable depuis la corbeille
                             }
                         }
+                }
+                if !store.corbeille.isEmpty {
+                    Label("Corbeille", systemImage: "trash").badge(store.corbeille.count).tag(SidebarItem.corbeille)
                 }
             } header: { Text("Mes projets") }
             Section(isExpanded: $toolsOpen) {
@@ -201,6 +206,8 @@ struct RootView: View {
             ClimatView(projectID: pid).id(pid)
         case .electriques:
             ElecHome()
+        case .corbeille:
+            CorbeilleView()
         case .profile:
             ScrollView { ProfileForm(onboarding: false).frame(maxWidth: 680).padding(30).frame(maxWidth: .infinity) }
                 .background(Theme.page).navigationTitle("Mon profil")
@@ -244,5 +251,45 @@ struct BandeauDonnees: View {
         .padding(.horizontal, 14).padding(.vertical, 10)
         .background(Theme.warn.opacity(0.12))
         .overlay(alignment: .bottom) { Divider() }
+    }
+}
+
+
+/// Affaires retirées : restaurer telles quelles, ou effacer définitivement après confirmation (V-20).
+struct CorbeilleView: View {
+    @EnvironmentObject var store: Store
+    @State private var aEffacer: UUID?
+
+    var body: some View {
+        List {
+            if store.corbeille.isEmpty {
+                Text("La corbeille est vide.").foregroundStyle(.secondary)
+            }
+            ForEach(store.corbeille) { r in
+                HStack(spacing: 12) {
+                    Image(systemName: r.projet.kind.symbol).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(r.projet.name).font(.body.weight(.semibold))
+                        Text("\(r.projet.calcs.count) calcul(s) · retirée le \(r.retireLe.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Restaurer") { store.restaurer(r.id) }
+                    Button("Supprimer définitivement…", role: .destructive) { aEffacer = r.id }
+                }
+                .padding(.vertical, 4)
+            }
+        }
+        .navigationTitle("Corbeille")
+        .confirmationDialog("Supprimer définitivement ?", isPresented: Binding(get: { aEffacer != nil }, set: { if !$0 { aEffacer = nil } }),
+                            titleVisibility: .visible) {
+            Button("Supprimer définitivement", role: .destructive) {
+                if let id = aEffacer { store.supprimerDefinitivement(id) }
+                aEffacer = nil
+            }
+            Button("Annuler", role: .cancel) { aEffacer = nil }   // l'affaire reste dans la corbeille
+        } message: {
+            Text(aEffacer.flatMap { store.resumeSuppression($0) } ?? "")
+        }
     }
 }

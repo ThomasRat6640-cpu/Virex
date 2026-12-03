@@ -147,6 +147,47 @@ enum EssaiDonnees {
             verifier(Store(url: f).projects.map(\.name) == ["Saine"] && Store(url: f).illisibles.count == 1, "après reprise : l'affaire saine et l'élément illisible gardé")
         }
 
+        // H. V-20 : corbeille des affaires (deux affaires homonymes, variantes, redémarrages)
+        print("H · corbeille des affaires (V-20)")
+        do {
+            let dir = racine.appendingPathComponent("h-corbeille"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f)
+            let a = s0.addProject("Chaufferie"); let b = s0.addProject("Chaufferie")   // homonymes
+            for (k, ind) in ["A", "B", "C"].enumerated() {
+                s0.save(calc: SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase", values: ["v": .number(Double(100 + k))], indice: ind), in: a.id)
+            }
+            s0.save(calc: SavedCalc(calculatorID: "elec.section-cable", title: "Câble", values: ["i": .number(16)]), in: b.id)
+            let avantA = s0.project(a.id)!, avantB = s0.project(b.id)!
+            s0.mettreALaCorbeille(a.id)
+            verifier(s0.projects.map(\.id) == [b.id] && s0.corbeille.map(\.id) == [a.id], "l'affaire retirée va dans la corbeille, l'homonyme reste")
+            let s1 = Store(url: f)
+            verifier(s1.corbeille.first?.projet == avantA && s1.project(b.id) == avantB, "après redémarrage : affaire entière dans la corbeille (3 variantes), l'autre intacte")
+            verifier(s1.resumeSuppression(a.id)?.contains("« Chaufferie » et ses 3 calculs") == true, "la confirmation donne le nom et le nombre de calculs")
+            // « Annuler » dans la confirmation : aucun appel, l'affaire reste dans la corbeille
+            verifier(Store(url: f).corbeille.map(\.id) == [a.id], "sans confirmation, rien n'est effacé")
+            s1.restaurer(a.id)
+            let s2 = Store(url: f)
+            verifier(s2.project(a.id) == avantA && s2.project(b.id) == avantB && s2.corbeille.isEmpty, "après restauration et redémarrage : même identifiant, mêmes calculs et variantes")
+            let n0 = s2.ecrituresTentees
+            s2.mettreALaCorbeille(a.id)
+            verifier(s2.ecrituresTentees == n0 + 1, "mise à la corbeille : une seule écriture (les deux listes ensemble)")
+            let n1 = s2.ecrituresTentees
+            s2.restaurer(a.id)
+            verifier(s2.ecrituresTentees == n1 + 1, "restauration : une seule écriture")
+            // Écriture refusée pendant la mise à la corbeille, puis redémarrage : l'affaire n'est ni dédoublée ni perdue
+            try? FileManager.default.setAttributes([.immutable: true], ofItemAtPath: f.path)
+            s2.mettreALaCorbeille(a.id)
+            verifier(s2.alerteDonnees?.genre == .ecriture, "écriture refusée : alerte visible")
+            try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: f.path)
+            let s2b = Store(url: f)
+            verifier(s2b.projects.filter { $0.id == a.id }.count + s2b.corbeille.filter { $0.id == a.id }.count == 1 && s2b.project(a.id) == avantA,
+                     "après redémarrage : l'affaire est à un seul endroit, intacte")
+            s2b.mettreALaCorbeille(b.id); s2b.supprimerDefinitivement(b.id)   // depuis le magasin relu (celui d'avant garde son état en mémoire)
+            let s3 = Store(url: f)
+            verifier(s3.project(b.id) == nil && s3.corbeille.isEmpty && s3.project(a.id) == avantA, "suppression définitive seulement depuis la corbeille, l'autre affaire intacte")
+        }
+
         // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {

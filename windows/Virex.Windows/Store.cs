@@ -180,6 +180,15 @@ sealed class Donnees
     public double PasModule { get; set; } = 18;
     /// Adresse de la maison du calculateur DJU (comme store.lieuMaison sur Mac) ; nulle tant qu'aucune n'est choisie.
     public LieuMaison? Lieu { get; set; }
+    /// Projets retirés (V-20) : gardés entiers, restaurables avec leurs identifiants, jusqu'à la suppression définitive.
+    public List<ProjetSupprime> Corbeille { get; set; } = [];
+}
+
+/// Un projet retiré, gardé entier dans la corbeille.
+sealed class ProjetSupprime
+{
+    public Project Projet { get; set; } = new();
+    public DateTime RetireLe { get; set; } = DateTime.Now;
 }
 
 /// Lieu d'une maison : libellé de l'adresse, coordonnées, pays et département (pour la température de base normative).
@@ -215,6 +224,8 @@ static class Store
     static byte[]? original;                 // octets du fichier lu, archivés tels quels avant d'enregistrer une récupération
     static string? copieRecuperation;        // une seule copie horodatée par séance, même si l'enregistrement est retenté
     static bool alerteEcriture;
+    /// Nombre d'écritures de donnees.json tentées (essais).
+    public static int EcrituresTentees { get; private set; }
 
     /// Données de l'utilisateur, lues au premier accès.
     public static Donnees D => d ??= Charger();
@@ -311,6 +322,7 @@ static class Store
     /// Écrit donnees.json (une seule opération). null si c'est fait, sinon l'erreur.
     static Exception? Ecrire()
     {
+        EcrituresTentees++;
         try { EcrireAtomique(fichier, new UTF8Encoding(false).GetBytes(LectureTolerante.Ecrire(D, lecture, options))); return null; }
         catch (Exception e) { return e; }
     }
@@ -394,6 +406,45 @@ static class Store
     }
 
     public static Project? Project(string? id) => D.Projects.FirstOrDefault(p => p.Id == id);
+
+    // Corbeille des projets (V-20) : chaque opération change les deux listes puis enregistre une seule fois.
+
+    /// Retire un projet sans rien effacer : il va dans la corbeille, entier (identifiant, calculs, schémas, variantes).
+    public static void MettreALaCorbeille(string id)
+    {
+        var p = Project(id);
+        if (p == null) return;
+        D.Corbeille.Add(new ProjetSupprime { Projet = p, RetireLe = DateTime.Now });
+        D.Projects.RemoveAll(x => x.Id == id);
+        Save();
+    }
+
+    /// Remet le projet dans la liste, tel qu'il était (même identifiant).
+    public static void Restaurer(string id)
+    {
+        var r = D.Corbeille.FirstOrDefault(x => x.Projet.Id == id);
+        if (r == null) return;
+        if (Project(id) == null) D.Projects.Add(r.Projet);
+        D.Corbeille.RemoveAll(x => x.Projet.Id == id);
+        Save();
+    }
+
+    /// Texte de la confirmation avant la suppression définitive : nom et nombre de pièces concernées.
+    public static string? ResumeSuppression(string id)
+    {
+        var p = D.Corbeille.FirstOrDefault(x => x.Projet.Id == id)?.Projet;
+        if (p == null) return null;
+        string Compte(int n, string un, string plusieurs) => n == 0 ? "" : n == 1 ? $"1 {un}" : $"{n} {plusieurs}";
+        var pieces = string.Join(" et ", new[] { Compte(p.Calcs.Count, "calcul", "calculs"), Compte(p.Schemas.Count, "schéma", "schémas") }.Where(x => x.Length > 0));
+        return $"« {p.Name} »{(pieces.Length > 0 ? $" et ses {pieces}" : "")} seront effacés définitivement. Cette action ne peut pas être annulée.";
+    }
+
+    /// Efface définitivement un projet de la corbeille (après confirmation de l'utilisateur).
+    public static void SupprimerDefinitivement(string id)
+    {
+        D.Corbeille.RemoveAll(x => x.Projet.Id == id);
+        Save();
+    }
 
     /// Copie indépendante d'un objet enregistré (calcul, schéma, projet).
     public static T Copie<T>(T original) => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(original, options), options)!;

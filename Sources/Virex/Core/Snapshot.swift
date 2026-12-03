@@ -54,6 +54,15 @@ enum Snapshot {
         }
 
         let window = CGSize(width: 1400, height: 880)
+        // --corbeille : page Corbeille avec une affaire retirée (V-20), affaire fictive
+        if args.contains("--corbeille") {
+            var retiree = Project(name: "Chaufferie école (essai)")
+            retiree.calcs = ["A", "B", "C"].map { SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase d'expansion", values: [:], indice: $0) }
+            store.projects.append(retiree)
+            store.mettreALaCorbeille(retiree.id)
+            shoot("corbeille", size: CGSize(width: 900, height: 360), NavigationStack { CorbeilleView() })
+            exit(0)
+        }
         // --climat <cache.json> : écran « Calculateur DJU » avec un cache déjà téléchargé (lieu public lu dans le cache)
         if let kc = args.firstIndex(of: "--climat"), kc + 1 < args.count {
             let l = ((try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: args[kc + 1])))) as? [String: Any])?["lieu"] as? [String: Any] ?? [:]

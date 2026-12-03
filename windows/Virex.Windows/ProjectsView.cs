@@ -35,10 +35,7 @@ sealed class ProjectsView : UserControl
         page.Children.Add(nouveau);
 
         if (Store.D.Projects.Count == 0)
-        {
             page.Children.Add(Ui.Card(Ui.Text("Aucun projet pour l'instant. Crée-en un, ou enregistre un calcul depuis sa page avec « Enregistrer dans un projet ».", 14, color: Ui.Secondaire)));
-            return;
-        }
         foreach (var p in Store.D.Projects.OrderByDescending(x => x.Created))
         {
             var texte = new StackPanel { Spacing = 3 };
@@ -50,6 +47,37 @@ sealed class ProjectsView : UserControl
             var b = new Button { Content = texte, Padding = new Thickness(16, 12, 16, 12), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
             b.Click += (_, _) => Fiche(p);
             page.Children.Add(b);
+        }
+        Corbeille();
+    }
+
+    /// Projets retirés (V-20) : Restaurer tel quel, ou Supprimer définitivement après une confirmation qui donne le nom et les pièces.
+    void Corbeille()
+    {
+        if (Store.D.Corbeille.Count == 0) return;
+        page.Children.Add(Ui.Text($"Corbeille ({Store.D.Corbeille.Count})", 18, bold: true));
+        foreach (var r in Store.D.Corbeille.OrderByDescending(x => x.RetireLe))
+        {
+            var ligne = new Grid { ColumnSpacing = 8 };
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var texte = new StackPanel { Spacing = 2 };
+            texte.Children.Add(Ui.Text($"{r.Projet.KindEmoji}  {r.Projet.Name}", 15, bold: true));
+            texte.Children.Add(Ui.Text($"{r.Projet.Calcs.Count} calcul(s) · {r.Projet.Schemas.Count} schéma(s) · retiré le {r.RetireLe:dd/MM/yyyy HH:mm}", 13, color: Ui.Secondaire));
+            var restaurer = new Button { Content = "Restaurer", VerticalAlignment = VerticalAlignment.Center };
+            var id = r.Projet.Id;
+            restaurer.Click += (_, _) => { Store.Restaurer(id); Liste(); };
+            var effacer = new Button { Content = "Supprimer définitivement…", VerticalAlignment = VerticalAlignment.Center };
+            effacer.Click += async (_, _) =>
+            {
+                if (!await Dialogues.Confirmer(XamlRoot, "Supprimer définitivement ?", Store.ResumeSuppression(id) ?? "", "Supprimer définitivement")) return;   // Annuler : il reste dans la corbeille
+                Store.SupprimerDefinitivement(id);
+                Liste();
+            };
+            Grid.SetColumn(restaurer, 1); Grid.SetColumn(effacer, 2);
+            ligne.Children.Add(texte); ligne.Children.Add(restaurer); ligne.Children.Add(effacer);
+            page.Children.Add(Ui.Card(ligne));
         }
     }
 
@@ -74,14 +102,10 @@ sealed class ProjectsView : UserControl
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var modifier = new Button { Content = "Modifier le projet" };
         modifier.Click += async (_, _) => { if (await Dialogues.Projet(XamlRoot, p) != null) Fiche(p); };
-        var supprimer = new Button { Content = "Supprimer le projet" };
-        supprimer.Click += async (_, _) =>
+        var supprimer = new Button { Content = "Mettre à la corbeille" };
+        supprimer.Click += (_, _) =>
         {
-            string msg = p.Calcs.Count + p.Schemas.Count > 0 ? $"Le projet « {p.Name} », ses {p.Calcs.Count} calcul(s) et ses {p.Schemas.Count} schéma(s) enregistrés seront supprimés. Cette action est définitive."
-                                           : $"Le projet « {p.Name} » sera supprimé. Cette action est définitive.";
-            if (!await Dialogues.Confirmer(XamlRoot, "Supprimer le projet ?", msg, "Supprimer")) return;
-            Store.D.Projects.RemoveAll(x => x.Id == p.Id);
-            Store.Save();
+            Store.MettreALaCorbeille(p.Id);   // rien n'est effacé : restaurable depuis la corbeille, en bas de la liste des projets
             Liste();
         };
         // Copie complète du projet, avec ses calculs et ses schémas (nouvelle affaire semblable)
