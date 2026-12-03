@@ -46,6 +46,28 @@ public class MaquetteSimpleTests
     }
 
     [Fact]
+    public void MaisonEnLChaqueAileSonFaitage()
+    {
+        // Corps de bâtiment est-ouest (16 × 6 m, faîtage est-ouest) et aile au sud-ouest (6 × 10 m, faîtage nord-sud), pente 30°
+        int n = 128; double demi = 16, pas = 2 * demi / n, t = Math.Tan(30 * Math.PI / 180);
+        var mns = new float[n * n]; var mnt = new float[n * n];
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++)
+        {
+            double x = -demi + (j + 0.5) * pas, y = demi - (i + 0.5) * pas, z = 0;
+            if (x > -8 && x < 8 && y > 0 && y < 6) z = 5 + t * (3 - Math.Abs(y - 3));
+            if (x > -8 && x < -2 && y > -10 && y <= 0) z = Math.Max(z, 5 + t * (3 - Math.Abs(x + 5)));
+            mnt[i * n + j] = 50; mns[i * n + j] = (float)(50 + z);
+        }
+        List<(double, double)> l = [(-8, -10), (-2, -10), (-2, 0), (8, 0), (8, 6), (-8, 6)];
+        var lidar = ToitLidar.analyser(mns, mnt, n, demi, l, 1.13, 1.72, 0);
+        var m = MaquetteSimple.construire(l, 5, 6.7, lidar, null, 1.13, 1.72, 0);
+        Assert.True(m.rectangles.Count >= 2);
+        // Pans du modèle : des faces vers le sud ou le nord (corps) ET des faces vers l'est ou l'ouest (aile)
+        Assert.Contains(m.pans, p => Math.Abs(p.azimut) < 15 || Math.Abs(Math.Abs(p.azimut) - 180) < 15);
+        Assert.Contains(m.pans, p => Math.Abs(Math.Abs(p.azimut) - 90) < 15);
+    }
+
+    [Fact]
     public void MaisonDeRangee()
     {
         // Maison de 12 m (est-ouest) sur 10 m, collée au sud à la maison voisine : rangée nord-sud, faîtage nord-sud malgré la longueur est-ouest

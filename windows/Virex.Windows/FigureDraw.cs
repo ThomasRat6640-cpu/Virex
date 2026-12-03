@@ -44,7 +44,35 @@ static class FigureDraw
     {
         var sk = new Sk(PsychroDraw.Width, PsychroDraw.Height);
         try { PsychroDraw.Draw(sk, c); } catch (Exception) { }
-        return Cadre(sk, 820);
+        var bouton = new Button { Content = "⛶ Plein écran", HorizontalAlignment = HorizontalAlignment.Left };
+        bouton.Click += (_, _) => PsychroPleinEcran(c);
+        var pile = new StackPanel { Spacing = 6 };
+        pile.Children.Add(bouton);
+        pile.Children.Add(Cadre(sk, 820));
+        return pile;
+    }
+
+    /// Diagramme de l'air humide dans une fenêtre plein écran (un nouveau dessin : un élément n'a qu'un parent).
+    static void PsychroPleinEcran(PsychroChart c)
+    {
+        var sk = new Sk(PsychroDraw.Width, PsychroDraw.Height);
+        try { PsychroDraw.Draw(sk, c); } catch (Exception) { }
+        var w = new Window { Title = c.title + " — plein écran" };
+        var quitter = new Button { Content = "✕ Quitter le plein écran (Échap)", Margin = new Thickness(20, 12, 20, 8) };
+        quitter.Click += (_, _) => w.Close();
+        var fond = new Border { Child = sk.canvas, Background = new SolidColorBrush(Microsoft.UI.Colors.White), CornerRadius = new CornerRadius(8) };
+        var grand = new Viewbox { Child = fond, Stretch = Stretch.Uniform, Margin = new Thickness(20, 0, 20, 20) };
+        var grille = new Grid { Background = Ui.Res("SolidBackgroundFillColorBaseBrush") };
+        grille.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grille.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        Grid.SetRow(grand, 1);
+        grille.Children.Add(quitter); grille.Children.Add(grand);
+        var echap = new Microsoft.UI.Xaml.Input.KeyboardAccelerator { Key = global::Windows.System.VirtualKey.Escape };
+        echap.Invoked += (_, e) => { e.Handled = true; w.Close(); };
+        grille.KeyboardAccelerators.Add(echap);
+        w.Content = grille;
+        w.AppWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen);
+        w.Activate();
     }
 
     // MARK: Lecture des paramètres JSON

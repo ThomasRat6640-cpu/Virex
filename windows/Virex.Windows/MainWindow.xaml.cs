@@ -13,7 +13,7 @@ public sealed partial class MainWindow : Window
         public override string ToString() => calc.title;
     }
 
-    readonly NavigationViewItem accueil, schemas, froid, electriques, projets, profil, terrain;
+    readonly NavigationViewItem accueil, schemas, froid, electriques, climat, projets, profil, terrain;
     /// Redessine la page en cours (après un changement d'affichage).
     Action? rafraichir;
     NavigationViewItem? itemCourant;
@@ -41,12 +41,15 @@ public sealed partial class MainWindow : Window
         schemas = new NavigationViewItem { Content = "Plans hydrauliques", Icon = new SymbolIcon(Symbol.Edit) };
         froid = new NavigationViewItem { Content = "Plans frigo", Icon = new FontIcon { Glyph = "❄", FontFamily = new FontFamily("Segoe UI Emoji") } };
         electriques = new NavigationViewItem { Content = "Plans électriques", Icon = new FontIcon { Glyph = "⚡", FontFamily = new FontFamily("Segoe UI Emoji") } };
+        // Calculateur DJU : sa propre page (adresse, photo), juste après les plans comme sur Mac
+        climat = new NavigationViewItem { Content = "Calculateur DJU", Icon = new FontIcon { Glyph = "🌡", FontFamily = new FontFamily("Segoe UI Emoji") } };
         projets = new NavigationViewItem { Content = "Projets", Icon = new SymbolIcon(Symbol.Folder) };
         profil = new NavigationViewItem { Content = "Mon profil", Icon = new SymbolIcon(Symbol.Contact) };
         Nav.MenuItems.Add(accueil);
         Nav.MenuItems.Add(schemas);
         Nav.MenuItems.Add(froid);
         Nav.MenuItems.Add(electriques);
+        Nav.MenuItems.Add(climat);
         Nav.MenuItems.Add(projets);
         foreach (var pole in Cat.all.Select(c => c.pole).Distinct())
         {
@@ -165,6 +168,8 @@ public sealed partial class MainWindow : Window
     }
     internal void MontrerProjets(Project? ouvert = null, string? creer = null) => AfficherPage(() => MontrerProjets(ouvert), () => Afficher(new ProjectsView(this, ouvert, creer), projets));
     internal void MontrerProfil() => AfficherPage(MontrerProfil, () => Afficher(new ProfilView(this), profil));
+    /// Calculateur DJU : degrés-jours et température de base d'une maison.
+    internal void MontrerClimat() => AfficherPage(MontrerClimat, () => Afficher(new ClimatView(), climat));
     /// Page des schémas électriques : unifilaire d'un tableau, ou câblage d'une chaufferie.
     internal void MontrerSchemasElectriques(string? description = null, bool cablage = false, bool tableau = false)
         => AfficherPage(() => MontrerSchemasElectriques(description, cablage, tableau),
@@ -189,6 +194,7 @@ public sealed partial class MainWindow : Window
         else if (item == schemas) MontrerSchemas();
         else if (item == froid) MontrerSchemas(frigo: true);
         else if (item == electriques) MontrerSchemasElectriques();
+        else if (item == climat) MontrerClimat();
         else if (item == projets) MontrerProjets();
         else if (item == profil) MontrerProfil();
         else MontrerAccueil();

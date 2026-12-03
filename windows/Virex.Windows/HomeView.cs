@@ -36,7 +36,8 @@ sealed class HomeView : UserControl
         {
             if (e.Key != global::Windows.System.VirtualKey.Enter) return;
             if (fil.Count > 0) { var q = demande.Text; demande.Text = ""; _ = DemanderIA(q); return; }   // conversation en cours : Entrée répond à l'IA
-            var premiere = MiniIA.Suggestions(demande.Text).FirstOrDefault();
+            // Une question (« à quoi sert… ? », « bonjour ») part à l'IA ; une demande d'action ouvre la première suggestion
+            var premiere = MiniIA.Entree(demande.Text);
             if (premiere != null) fenetre.Agir(premiere);
             else { var q = demande.Text; demande.Text = ""; _ = DemanderIA(q); }
         };

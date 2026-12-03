@@ -124,14 +124,8 @@ public static class MaquetteSimple
                     int q = ((int)Math.Round(phi / (Math.PI / 2)) % 4 + 4) % 4; parQuadrant[q] += x.aire;
                 }
                 double tp = penchés.Sum(x => x.aire);
-                var presents = Enumerable.Range(0, 4).Where(q => parQuadrant[q] >= 0.12 * tp).ToList();
                 pente = Math.Clamp(penchés.Sum(x => x.p.pente * x.aire) / tp, 8, 60);
-                if (presents.Count >= 3) forme = "quatre pans";
-                else if (presents.Count == 1) { forme = "un pan"; quadrantFace = presents[0]; }
-                else { forme = "deux pans"; faitageSelonU = presents.Contains(1) || presents.Contains(3); }
-                if (presents.Count == 2 && presents.Contains(0) && presents.Contains(1) || presents.Count == 2 && presents.Contains(2) && presents.Contains(3)
-                    || presents.Count == 2 && presents.Contains(0) && presents.Contains(3) || presents.Count == 2 && presents.Contains(1) && presents.Contains(2))
-                    forme = "quatre pans";   // deux pans voisins (en équerre) : toit à croupes
+                (forme, faitageSelonU, quadrantFace) = FormeParQuadrants(parQuadrant, tp);
                 // Égout : 10 % les plus bas des hauteurs des pans en pente aux bords, au plus la hauteur BD TOPO + 1 m
                 var basPans = penchés.Select(x => x.p.a * x.cx + x.p.b * x.cy + x.p.c).ToList();
                 double hMoy = basPans.Average();
@@ -172,9 +166,30 @@ public static class MaquetteSimple
 
         // 4. Faces de chaque rectangle
         double faitageMax = egout;
+        // Toit de chaque volume : décidé sur les pans LiDAR qui tombent dans ce rectangle (maison en L, aile, garage accolé),
+        // sinon la forme générale. Faces des pans par quart de tour dans le repère des murs (0 : +u, 1 : +v, 2 : −u, 3 : −v).
+        (string forme, bool selonU, int quadrant) DecisionVolume(double u0, double v0, double u1, double v1)
+        {
+            if (forme == "plat" || pansLidar.Count == 0) return (forme, faitageSelonU, quadrantFace);
+            var parQ = new double[4]; double tot = 0, plats = 0;
+            foreach (var x in pansLidar)
+            {
+                var (lu, lv) = VersLocal((x.cx, x.cy));
+                if (lu < u0 - 0.5 || lu > u1 + 0.5 || lv < v0 - 0.5 || lv > v1 + 0.5) continue;
+                if (x.p.pente < 6) { plats += x.aire; continue; }
+                double phi = Math.Atan2(-x.p.b, -x.p.a) - th;
+                int q = ((int)Math.Round(phi / (Math.PI / 2)) % 4 + 4) % 4; parQ[q] += x.aire; tot += x.aire;
+            }
+            if (plats > 1.5 * tot && plats >= 6) return ("plat", true, 3);
+            if (tot < 4) return (forme == "un pan" ? "deux pans" : forme, faitageSelonU, quadrantFace);
+            // Même règle que pour toute la maison (un pan de croupe caché par un arbre ne fait pas un toit à deux pans)
+            return FormeParQuadrants(parQ, tot);
+        }
+
         foreach (var (u0, v0, u1, v1) in rects)
         {
             double L = u1 - u0, W = v1 - v0;
+            var (formeV, selonUV, quadrantV) = DecisionVolume(u0, v0, u1, v1);
             void Mur(double ua, double va, double ub, double vb, double za, double zb) =>
                 faces.Add(new Face("mur", [VersMonde(ua, va, 0), VersMonde(ub, vb, 0), VersMonde(ub, vb, zb), VersMonde(ua, va, za)]));
             void Toit(string nature, params (double u, double v, double z)[] p) => faces.Add(new Face(nature, p.Select(q => VersMonde(q.u, q.v, q.z)).ToList()));
@@ -190,7 +205,7 @@ public static class MaquetteSimple
                 pans.Add(new Pan(pts, Math.Round(pente < 1 ? 0 : az, 1), Math.Round(pente, 1), Math.Round(aire, 1)));
             }
             const double o = 0.35;   // débord de toit
-            if (forme == "plat")
+            if (formeV == "plat")
             {
                 Mur(u0, v0, u1, v0, egout, egout); Mur(u1, v0, u1, v1, egout, egout); Mur(u1, v1, u0, v1, egout, egout); Mur(u0, v1, u0, v0, egout, egout);
                 Toit("terrasse", (u0, v0, egout), (u1, v0, egout), (u1, v1, egout), (u0, v1, egout));
@@ -205,12 +220,12 @@ public static class MaquetteSimple
                 PanUtile((u0 + 0.5, v0 + 0.5, egout), (u1 - 0.5, v0 + 0.5, egout), (u1 - 0.5, v1 - 0.5, egout), (u0 + 0.5, v1 - 0.5, egout));
                 continue;
             }
-            if (forme == "un pan")
+            if (formeV == "un pan")
             {
-                // Pente vers le côté `quadrantFace` : bas de pente de ce côté
-                bool selonV = quadrantFace is 1 or 3; double portee = selonV ? W : L;
+                // Pente vers le côté `quadrantV` : bas de pente de ce côté
+                bool selonV = quadrantV is 1 or 3; double portee = selonV ? W : L;
                 double zh = egout + t * portee;
-                double Z(double u, double v) => quadrantFace switch { 1 => egout + t * (v1 - v), 3 => egout + t * (v - v0), 0 => egout + t * (u1 - u), _ => egout + t * (u - u0) };
+                double Z(double u, double v) => quadrantV switch { 1 => egout + t * (v1 - v), 3 => egout + t * (v - v0), 0 => egout + t * (u1 - u), _ => egout + t * (u - u0) };
                 Mur(u0, v0, u1, v0, Z(u0, v0), Z(u1, v0)); Mur(u1, v0, u1, v1, Z(u1, v0), Z(u1, v1));
                 Mur(u1, v1, u0, v1, Z(u1, v1), Z(u0, v1)); Mur(u0, v1, u0, v0, Z(u0, v1), Z(u0, v0));
                 Toit("toit", (u0, v0, Z(u0, v0)), (u1, v0, Z(u1, v0)), (u1, v1, Z(u1, v1)), (u0, v1, Z(u0, v1)));
@@ -219,12 +234,12 @@ public static class MaquetteSimple
                 continue;
             }
             // Deux pans ou quatre pans : on travaille dans un repère (a le long du faîtage, b en travers)
-            bool selonU = forme == "quatre pans" ? L >= W : faitageSelonU;
+            bool selonU = formeV == "quatre pans" ? L >= W : selonUV;
             double a0 = selonU ? u0 : v0, a1 = selonU ? u1 : v1, b0 = selonU ? v0 : u0, b1 = selonU ? v1 : u1;
             (double u, double v, double z) P(double a, double b, double z) => selonU ? (a, b, z) : (b, a, z);
             double bm = (b0 + b1) / 2, demiB = (b1 - b0) / 2, zf = egout + t * demiB;
             faitageMax = Math.Max(faitageMax, zf);
-            if (forme == "deux pans")
+            if (formeV == "deux pans")
             {
                 // Murs, pignons, deux pans avec débord
                 foreach (var (pa, pb) in new[] { (P(a0, b0, 0), P(a1, b0, 0)), (P(a1, b1, 0), P(a0, b1, 0)) }) Mur(pa.u, pa.v, pb.u, pb.v, egout, egout);
@@ -304,6 +319,18 @@ public static class MaquetteSimple
         resume += $" (d'après : {source}).";
         return new Modele(faces, pans, obstacles, poses.Take(Math.Max(0, nombre)).ToList(), poses.Count, forme, Math.Round(pente, 1), Math.Round(egout, 1), Math.Round(faitageMax, 1),
                           Math.Round(((th * 180 / Math.PI) + (faitageSelonU ? 0 : 90) + 360) % 180, 1), resume, rects.Select(r => (r.u0, r.v0, r.u1, r.v1)).ToList(), Math.Round(th * 180 / Math.PI, 2));
+    }
+
+    /// Forme du toit d'après la surface des pans en pente par quart de tour (0 : +u, 1 : +v, 2 : −u, 3 : −v) : un quart présent
+    /// s'il porte au moins 12 % des pans. Trois ou quatre quarts, ou deux quarts en équerre : quatre pans (croupes). Deux quarts
+    /// opposés : deux pans, faîtage en travers des faces. Un seul : un pan, bas de pente de ce côté.
+    static (string forme, bool selonU, int quadrant) FormeParQuadrants(double[] parQ, double tot)
+    {
+        var presents = Enumerable.Range(0, 4).Where(q => parQ[q] >= 0.12 * tot).ToList();
+        if (presents.Count >= 3) return ("quatre pans", true, 3);
+        if (presents.Count == 1) return ("un pan", true, presents[0]);
+        if (presents.Count == 2 && (presents[1] - presents[0]) % 2 == 1) return ("quatre pans", true, 3);
+        return ("deux pans", presents.Contains(1) || presents.Contains(3), 3);
     }
 
     static double DistanceContour(List<(double x, double y)> c, double x, double y)

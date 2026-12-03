@@ -225,11 +225,48 @@ sealed class CarteSolaireView : UserControl
         // Fond du cadre : la mer et les lacs, en bleu (tout ce qui n'est pas une terre)
         var cadre = new Border { Width = Largeur, Height = VueHauteur, Child = monde, Background = new SolidColorBrush(Color.FromArgb(255, 158, 202, 236)),
                                  Clip = new RectangleGeometry { Rect = new global::Windows.Foundation.Rect(0, 0, Largeur, VueHauteur) } };
+        // Molette de la souris : zoom par crans (multiples de 120). Pavé tactile : le pincement arrive comme une molette avec Ctrl
+        // (petites valeurs, zoom progressif), le glissement à deux doigts comme une molette sans Ctrl, verticale ou horizontale (déplacement).
         cadre.PointerWheelChanged += (_, e) =>
         {
             var p = e.GetCurrentPoint(cadre);
-            ZoomerAutour(p.Position, p.Properties.MouseWheelDelta > 0 ? 1.4 : 1 / 1.4);
+            int delta = p.Properties.MouseWheelDelta;
+            bool horizontal = p.Properties.IsHorizontalMouseWheel;
+            bool ctrl = (e.KeyModifiers & global::Windows.System.VirtualKeyModifiers.Control) != 0;
+            bool cran = delta % 120 == 0;
             e.Handled = true;
+            if (delta == 0) return;
+            if (!horizontal && (ctrl || cran))
+            {
+                if (cran) ZoomerAutour(p.Position, delta > 0 ? 1.4 : 1 / 1.4);
+                else ZoomerSansAnimation(p.Position, Math.Pow(1.006, delta));
+            }
+            else
+            {
+                // Glissement à deux doigts : la carte suit les doigts
+                FigerAnimation(); canvas.CacheMode ??= new BitmapCache();
+                if (horizontal) tx -= delta; else ty += delta;
+                DemanderDeplacement();
+            }
+        };
+        // Écran tactile : pincement et glissement par les manipulations (la souris garde son propre glisser)
+        cadre.ManipulationMode = Microsoft.UI.Xaml.Input.ManipulationModes.Scale | Microsoft.UI.Xaml.Input.ManipulationModes.TranslateX | Microsoft.UI.Xaml.Input.ManipulationModes.TranslateY;
+        cadre.ManipulationStarted += (_, e) => { if (e.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Mouse) e.Complete(); };
+        cadre.ManipulationDelta += (_, e) =>
+        {
+            if (e.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Mouse) return;
+            e.Handled = true;
+            FigerAnimation(); canvas.CacheMode ??= new BitmapCache();
+            var d = e.Delta;
+            if (d.Scale > 0 && Math.Abs(d.Scale - 1) > 1e-4)
+            {
+                double nouveau = Math.Clamp(zoom * d.Scale, 1, ZoomMax);
+                tx = e.Position.X - (e.Position.X - tx) * nouveau / zoom;
+                ty = e.Position.Y - (e.Position.Y - ty) * nouveau / zoom;
+                zoom = nouveau;
+            }
+            if (!glisse) { tx += d.Translation.X; ty += d.Translation.Y; }
+            DemanderDeplacement();
         };
         cadre.PointerPressed += (_, e) => { FigerAnimation(); var p = e.GetCurrentPoint(cadre).Position; appui = true; glisse = false; xDepart = p.X; yDepart = p.Y; txDepart = tx; tyDepart = ty; };
         cadre.PointerMoved += (_, e) =>
@@ -241,9 +278,7 @@ sealed class CarteSolaireView : UserControl
             if (!glisse) { glisse = true; cadre.CapturePointer(e.Pointer); canvas.CacheMode ??= new BitmapCache(); }
             tx = txDepart + p.X - xDepart; ty = tyDepart + p.Y - yDepart;
             // Fluidité : un seul déplacement par image affichée, même si la souris envoie plus d'événements
-            if (deplacementDemande) return;
-            deplacementDemande = true;
-            CompositionTarget.Rendering += DeplacerAuProchainAffichage;
+            DemanderDeplacement();
         };
         cadre.PointerReleased += (_, e) =>
         {
@@ -275,7 +310,7 @@ sealed class CarteSolaireView : UserControl
         AutomationProperties.SetName(vueSat, "Fond satellite");
         vueSat.Click += (_, _) => { satelliteActif = vueSat.IsChecked == true; MettreAEchelle(); };
         zoomBoutons.Children.Add(vueSat);
-        zoomBoutons.Children.Add(Ui.Text("Molette pour zoomer, glisser pour se déplacer.", 12, color: Ui.Secondaire));
+        zoomBoutons.Children.Add(Ui.Text("Molette ou pincement du pavé tactile pour zoomer ; glisser ou deux doigts pour se déplacer.", 12, color: Ui.Secondaire));
         var corps = new StackPanel { Spacing = 8 };
         corps.Children.Add(Ui.Text("Lieu de l'installation", 14, bold: true));
         corps.Children.Add(champVille);
@@ -503,6 +538,24 @@ sealed class CarteSolaireView : UserControl
     }
 
     bool deplacementDemande;
+    /// Un seul déplacement par image affichée, même si la souris ou le pavé envoient plus d'événements.
+    void DemanderDeplacement()
+    {
+        if (deplacementDemande) return;
+        deplacementDemande = true;
+        CompositionTarget.Rendering += DeplacerAuProchainAffichage;
+    }
+
+    /// Zoom continu (pincement) : posé à l'image suivante, sans animation, en gardant fixe le point `p`.
+    void ZoomerSansAnimation(global::Windows.Foundation.Point p, double facteur)
+    {
+        FigerAnimation(); canvas.CacheMode ??= new BitmapCache();
+        double nouveau = Math.Clamp(zoom * facteur, 1, ZoomMax);
+        tx = p.X - (p.X - tx) * nouveau / zoom;
+        ty = p.Y - (p.Y - ty) * nouveau / zoom;
+        zoom = nouveau;
+        DemanderDeplacement();
+    }
     void DeplacerAuProchainAffichage(object? sender, object e)
     {
         CompositionTarget.Rendering -= DeplacerAuProchainAffichage;

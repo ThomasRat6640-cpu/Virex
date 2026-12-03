@@ -48,6 +48,57 @@ public sealed class PsychroChart
     { this.title = title; this.points = points ?? []; this.segments = segments ?? []; this.pressure = pressure; this.comfort = comfort; }
 }
 
+/// Nature d'une courbe qui passe par un point du diagramme.
+public enum PsychroNature { temperature, humiditeAbsolue, humiditeRelative, enthalpie, temperatureHumide, volume }
+
+/// Courbe passant par un point : nature, valeur lue au point, libellé, tracé (t en °C, w en g/kg as).
+public sealed record PsychroCourbe(PsychroNature nature, double valeur, string libelle, List<(double t, double w)> trace);
+
+/// Courbes qui passent par un point : elles donnent la lecture des six grandeurs du point
+/// (température sèche, humidité absolue, humidité relative, enthalpie, température humide, volume spécifique).
+public static class PsychroCourbes
+{
+    public const double tMin = -30, tMax = 80;
+
+    public static List<PsychroCourbe> passantPar(PsychroPoint pt, double p = 101_325)
+    {
+        double t = pt.t, w = pt.w / 1000;
+        double hr = Math.Min(Psy.hr(t, w, p), 100), h = Psy.h(t, w), v = Psy.v(t, w, p);
+        double tr = Psy.tRosee(w, p), tw = Psy.tHumide(t, w, p);
+        var res = new List<PsychroCourbe>();
+        // Température sèche : verticale de w = 0 à la saturation
+        res.Add(new(PsychroNature.temperature, t, $"T = {Fmt.n(t, 1)} °C", [(t, 0), (t, Psy.wSat(t, p) * 1000)]));
+        // Humidité absolue : horizontale de la rosée au bord droit
+        res.Add(new(PsychroNature.humiditeAbsolue, pt.w, $"W = {Fmt.n(w, 4)} kge/kgas", [(Math.Max(tr, tMin), pt.w), (tMax, pt.w)]));
+        // Humidité relative
+        var lhr = new List<(double t, double w)>();
+        for (double tt = tMin; tt <= tMax + 1e-9; tt += 0.5) lhr.Add((tt, Psy.w(tt, hr, p) * 1000));
+        res.Add(new(PsychroNature.humiditeRelative, hr, $"HR = {Fmt.n(hr, 0)} %", lhr));
+        // Enthalpie : droite de la saturation à w = 0
+        double ts = Psy.tSatH(h, p);
+        res.Add(new(PsychroNature.enthalpie, h, $"h = {Fmt.n(h, 1)} kJ/kg", [(ts, Psy.wSat(ts, p) * 1000), (Psy.tFromH(h, 0), 0)]));
+        // Température humide (ASHRAE éq. 35) : de la saturation à w = 0
+        var ltw = new List<(double t, double w)>();
+        for (double tt = tw; ; tt += 0.5)
+        {
+            double ww = Psy.wHumide(tt, tw, p);
+            if (ww <= 0 || tt > tMax) { ltw.Add((Psy.tHumideW0(tw, p), 0)); break; }
+            ltw.Add((tt, ww * 1000));
+        }
+        res.Add(new(PsychroNature.temperatureHumide, tw, $"Th = {Fmt.n(tw, 1)} °C", ltw));
+        // Volume spécifique : de w = 0 à la saturation
+        var lv = new List<(double t, double w)>();
+        for (double tt = v * p / 1000 / 0.287042 - 273.15; tt >= tMin; tt -= 0.25)
+        {
+            double ww = (v * p / 1000 / (0.287042 * (tt + 273.15)) - 1) / 1.607858, wsat = Psy.wSat(tt, p);
+            if (ww >= wsat) { lv.Add((tt, wsat * 1000)); break; }
+            lv.Add((tt, ww * 1000));
+        }
+        res.Add(new(PsychroNature.volume, v, $"v = {Fmt.n(v, 3)} m³/kg", lv));
+        return res;
+    }
+}
+
 /// Relations psychrométriques (ASHRAE Handbook — Fundamentals, chap. 1).
 public static class Psy
 {
@@ -83,6 +134,18 @@ public static class Psy
         if (!(pv > 1)) return -60;
         double lo = -60.0, hi = 100.0;
         for (int k = 0; k < 60; k++) { double m = (lo + hi) / 2; if (psat(m) < pv) lo = m; else hi = m; }
+        return (lo + hi) / 2;
+    }
+    /// Humidité absolue (kg/kg) d'un air à t dont la température humide vaut tw (ASHRAE Fundamentals, chap. 1, éq. 35).
+    public static double wHumide(double t, double tw, double p = 101_325)
+        => ((2501 - 2.326 * tw) * wSat(tw, p) - 1.006 * (t - tw)) / (2501 + 1.86 * t - 4.186 * tw);
+    /// Température sèche où la droite de température humide tw atteint w = 0.
+    public static double tHumideW0(double tw, double p = 101_325) => tw + (2501 - 2.326 * tw) * wSat(tw, p) / 1.006;
+    /// Température humide (°C) d'un air (t, w), par dichotomie sur l'éq. 35.
+    public static double tHumide(double t, double w, double p = 101_325)
+    {
+        double lo = -60, hi = t;
+        for (int k = 0; k < 60; k++) { double m = (lo + hi) / 2; if (wHumide(t, m, p) < w) lo = m; else hi = m; }
         return (lo + hi) / 2;
     }
     /// Température de saturation à enthalpie donnée.
