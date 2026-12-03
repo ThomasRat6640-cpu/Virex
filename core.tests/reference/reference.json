@@ -740922,110 +740922,142 @@
         {
           "name" : "defaut",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 79 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 240",
+                "unit" : "taux 68 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "68,3",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "68,3 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "68,3 kN·m",
                 "limit" : "≤ 100,9 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "30 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,79",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 79 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 68 %",
-                "value" : "IPE 240"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "68,3"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,4 kN\/m² ; le massif doit reprendre un moment de 20,9 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,22 \/ -0,4 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,509 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,509 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,22 / -0,4 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,01 kN\/m² ; soulèvement G + 1,5W− = -0,4 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,22"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,22",
+                "result" : "p = 1,01 kN/m² ; soulèvement G + 1,5W− = -0,4 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 68,3 kN·m",
-                "substituted" : "MEd = (1,01 × 5 + 1,35 × 0,3) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,01 × 5 + 1,35 × 0,3) × 5² / 2",
+                "result" : "MEd = 68,3 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,79",
-                "substituted" : "NEd = 22,3 kN ; MEd = 68,3 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 22,3 kN ; MEd = 68,3 kN·m",
+                "result" : "0,79"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,9 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -741069,116 +741101,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "neige=A1",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 79 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 240",
+                "unit" : "taux 68 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "68,3",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "68,3 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "68,3 kN·m",
                 "limit" : "≤ 100,9 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "30 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,79",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 79 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 68 %",
-                "value" : "IPE 240"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "68,3"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,4 kN\/m² ; le massif doit reprendre un moment de 20,9 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,22 \/ -0,4 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,509 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,509 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,22 / -0,4 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,01 kN\/m² ; soulèvement G + 1,5W− = -0,4 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,22"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,22",
+                "result" : "p = 1,01 kN/m² ; soulèvement G + 1,5W− = -0,4 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 68,3 kN·m",
-                "substituted" : "MEd = (1,01 × 5 + 1,35 × 0,3) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,01 × 5 + 1,35 × 0,3) × 5² / 2",
+                "result" : "MEd = 68,3 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,79",
-                "substituted" : "NEd = 22,3 kN ; MEd = 68,3 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 22,3 kN ; MEd = 68,3 kN·m",
+                "result" : "0,79"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,9 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -741222,116 +741294,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "neige=B1",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 89 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 270",
+                "unit" : "taux 58 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,44",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "76,7",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "76,7 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "76,7 kN·m",
                 "limit" : "≤ 133,1 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "23 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,89",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 89 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 58 %",
-                "value" : "IPE 270"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,44"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "76,7"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,4 kN\/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,44 kN\/m²",
-                "substituted" : "s = 0,8 × 0,55"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,55",
+                "result" : "s = 0,44 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,22 \/ -0,4 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,509 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,509 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,22 / -0,4 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,13 kN\/m² ; soulèvement G + 1,5W− = -0,4 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,44 ; W+ = 0,22"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,44 ; W+ = 0,22",
+                "result" : "p = 1,13 kN/m² ; soulèvement G + 1,5W− = -0,4 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 76,7 kN·m",
-                "substituted" : "MEd = (1,13 × 5 + 1,35 × 0,35) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,13 × 5 + 1,35 × 0,35) × 5² / 2",
+                "result" : "MEd = 76,7 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,89",
-                "substituted" : "NEd = 25,6 kN ; MEd = 76,7 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 25,6 kN ; MEd = 76,7 kN·m",
+                "result" : "0,89"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -741375,116 +741487,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "neige=B2",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 89 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 270",
+                "unit" : "taux 58 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,44",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "76,7",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "76,7 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "76,7 kN·m",
                 "limit" : "≤ 133,1 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "23 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,89",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 89 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 58 %",
-                "value" : "IPE 270"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,44"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "76,7"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,4 kN\/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,44 kN\/m²",
-                "substituted" : "s = 0,8 × 0,55"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,55",
+                "result" : "s = 0,44 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,22 \/ -0,4 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,509 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,509 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,22 / -0,4 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,13 kN\/m² ; soulèvement G + 1,5W− = -0,4 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,44 ; W+ = 0,22"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,44 ; W+ = 0,22",
+                "result" : "p = 1,13 kN/m² ; soulèvement G + 1,5W− = -0,4 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 76,7 kN·m",
-                "substituted" : "MEd = (1,13 × 5 + 1,35 × 0,35) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,13 × 5 + 1,35 × 0,35) × 5² / 2",
+                "result" : "MEd = 76,7 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,89",
-                "substituted" : "NEd = 25,6 kN ; MEd = 76,7 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 25,6 kN ; MEd = 76,7 kN·m",
+                "result" : "0,89"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -741528,116 +741680,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "neige=C1",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 98 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 270",
+                "unit" : "taux 63 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,52",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "84,2",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "84,2 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "84,2 kN·m",
                 "limit" : "≤ 133,1 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "26 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,98",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 98 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 63 %",
-                "value" : "IPE 270"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,52"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "84,2"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,4 kN\/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,52 kN\/m²",
-                "substituted" : "s = 0,8 × 0,65"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,65",
+                "result" : "s = 0,52 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,22 \/ -0,4 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,509 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,509 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,22 / -0,4 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,25 kN\/m² ; soulèvement G + 1,5W− = -0,4 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,52 ; W+ = 0,22"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,52 ; W+ = 0,22",
+                "result" : "p = 1,25 kN/m² ; soulèvement G + 1,5W− = -0,4 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 84,2 kN·m",
-                "substituted" : "MEd = (1,25 × 5 + 1,35 × 0,35) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,25 × 5 + 1,35 × 0,35) × 5² / 2",
+                "result" : "MEd = 84,2 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,98",
-                "substituted" : "NEd = 28,6 kN ; MEd = 84,2 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 28,6 kN ; MEd = 84,2 kN·m",
+                "result" : "0,98"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -741681,116 +741873,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "neige=C2",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 98 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 270",
+                "unit" : "taux 63 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,52",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "84,2",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "84,2 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "84,2 kN·m",
                 "limit" : "≤ 133,1 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "26 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,98",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 98 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 63 %",
-                "value" : "IPE 270"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,52"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "84,2"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,4 kN\/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,52 kN\/m²",
-                "substituted" : "s = 0,8 × 0,65"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,65",
+                "result" : "s = 0,52 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,22 \/ -0,4 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,509 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,509 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,22 / -0,4 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,25 kN\/m² ; soulèvement G + 1,5W− = -0,4 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,52 ; W+ = 0,22"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,52 ; W+ = 0,22",
+                "result" : "p = 1,25 kN/m² ; soulèvement G + 1,5W− = -0,4 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 84,2 kN·m",
-                "substituted" : "MEd = (1,25 × 5 + 1,35 × 0,35) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,25 × 5 + 1,35 × 0,35) × 5² / 2",
+                "result" : "MEd = 84,2 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,98",
-                "substituted" : "NEd = 28,6 kN ; MEd = 84,2 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 28,6 kN ; MEd = 84,2 kN·m",
+                "result" : "0,98"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -741834,116 +742066,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "neige=D",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 200",
+                "unit" : "S275 — taux 91 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 270",
+                "unit" : "taux 77 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,72",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "102,9",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "102,9 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "102,9 kN·m",
                 "limit" : "≤ 133,1 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "32 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,91",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 91 %",
-                "value" : "HEA 200"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 77 %",
-                "value" : "IPE 270"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,72"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "102,9"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,4 kN\/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,72 kN\/m²",
-                "substituted" : "s = 0,8 × 0,9"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,9",
+                "result" : "s = 0,72 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,22 \/ -0,4 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,509 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,509 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,22 / -0,4 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,55 kN\/m² ; soulèvement G + 1,5W− = -0,4 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,72 ; W+ = 0,22"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,72 ; W+ = 0,22",
+                "result" : "p = 1,55 kN/m² ; soulèvement G + 1,5W− = -0,4 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 102,9 kN·m",
-                "substituted" : "MEd = (1,55 × 5 + 1,35 × 0,35) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,55 × 5 + 1,35 × 0,35) × 5² / 2",
+                "result" : "MEd = 102,9 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,703)",
-                "result" : "0,91",
-                "substituted" : "NEd = 36,1 kN ; MEd = 102,9 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 36,1 kN ; MEd = 102,9 kN·m",
+                "result" : "0,91"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,3 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -741987,116 +742259,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "neige=E",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 220",
+                "unit" : "S275 — taux 94 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 300",
+                "unit" : "taux 82 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "1,12",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "141,5",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "141,5 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "141,5 kN·m",
                 "limit" : "≤ 172,7 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "31 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,94",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 94 %",
-                "value" : "HEA 220"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 82 %",
-                "value" : "IPE 300"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "1,12"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "141,5"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,4 kN\/m² ; le massif doit reprendre un moment de 19,5 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 1,12 kN\/m²",
-                "substituted" : "s = 0,8 × 1,4"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 1,4",
+                "result" : "s = 1,12 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,22 \/ -0,4 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,509 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,509 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,22 / -0,4 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 2,15 kN\/m² ; soulèvement G + 1,5W− = -0,4 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 1,12 ; W+ = 0,22"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 1,12 ; W+ = 0,22",
+                "result" : "p = 2,15 kN/m² ; soulèvement G + 1,5W− = -0,4 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 141,5 kN·m",
-                "substituted" : "MEd = (2,15 × 5 + 1,35 × 0,41) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (2,15 × 5 + 1,35 × 0,41) × 5² / 2",
+                "result" : "MEd = 141,5 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,753)",
-                "result" : "0,94",
-                "substituted" : "NEd = 51,5 kN ; MEd = 141,5 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 51,5 kN ; MEd = 141,5 kN·m",
+                "result" : "0,94"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 19,5 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -742140,116 +742452,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "vent=1",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 77 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 240",
+                "unit" : "taux 66 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,43",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "66,3",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "66,3 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "66,3 kN·m",
                 "limit" : "≤ 100,9 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "30 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,77",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 77 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 66 %",
-                "value" : "IPE 240"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,43"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "66,3"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,3 kN\/m² ; le massif doit reprendre un moment de 15 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,19 \/ -0,33 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,427 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,427 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,19 / -0,33 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 0,98 kN\/m² ; soulèvement G + 1,5W− = -0,3 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,19"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,19",
+                "result" : "p = 0,98 kN/m² ; soulèvement G + 1,5W− = -0,3 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 66,3 kN·m",
-                "substituted" : "MEd = (0,98 × 5 + 1,35 × 0,3) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (0,98 × 5 + 1,35 × 0,3) × 5² / 2",
+                "result" : "MEd = 66,3 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,77",
-                "substituted" : "NEd = 22,3 kN ; MEd = 66,3 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 22,3 kN ; MEd = 66,3 kN·m",
+                "result" : "0,77"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,3 kN/m² ; le massif doit reprendre un moment de 15 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -742293,116 +742645,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "vent=3",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 82 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 240",
+                "unit" : "taux 70 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,6",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "70,5",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "70,5 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "70,5 kN·m",
                 "limit" : "≤ 100,9 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "30 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,82",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 82 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 70 %",
-                "value" : "IPE 240"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,6"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "70,5"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,5 kN\/m² ; le massif doit reprendre un moment de 27,4 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,26 \/ -0,47 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,597 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,597 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,26 / -0,47 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,05 kN\/m² ; soulèvement G + 1,5W− = -0,5 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,26"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,26",
+                "result" : "p = 1,05 kN/m² ; soulèvement G + 1,5W− = -0,5 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 70,5 kN·m",
-                "substituted" : "MEd = (1,05 × 5 + 1,35 × 0,3) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,05 × 5 + 1,35 × 0,3) × 5² / 2",
+                "result" : "MEd = 70,5 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,82",
-                "substituted" : "NEd = 22,3 kN ; MEd = 70,5 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 22,3 kN ; MEd = 70,5 kN·m",
+                "result" : "0,82"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,5 kN/m² ; le massif doit reprendre un moment de 27,4 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -742446,116 +742838,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "vent=4",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 84 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 240",
+                "unit" : "taux 72 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,69",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "72,8",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "72,8 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "72,8 kN·m",
                 "limit" : "≤ 100,9 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "30 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,84",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 84 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 72 %",
-                "value" : "IPE 240"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,69"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "72,8"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,61 kN\/m² ; le massif doit reprendre un moment de 34,4 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,3 \/ -0,54 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,692 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,692 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,3 / -0,54 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,08 kN\/m² ; soulèvement G + 1,5W− = -0,61 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,3"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,3",
+                "result" : "p = 1,08 kN/m² ; soulèvement G + 1,5W− = -0,61 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 72,8 kN·m",
-                "substituted" : "MEd = (1,08 × 5 + 1,35 × 0,3) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,08 × 5 + 1,35 × 0,3) × 5² / 2",
+                "result" : "MEd = 72,8 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,84",
-                "substituted" : "NEd = 22,3 kN ; MEd = 72,8 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 22,3 kN ; MEd = 72,8 kN·m",
+                "result" : "0,84"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,61 kN/m² ; le massif doit reprendre un moment de 34,4 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -742599,116 +743031,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "terrain=0",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 88 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 240",
+                "unit" : "taux 75 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,82",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "76,1",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "76,1 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "76,1 kN·m",
                 "limit" : "≤ 100,9 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "30 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,88",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 88 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 75 %",
-                "value" : "IPE 240"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,82"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "76,1"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,77 kN\/m² ; le massif doit reprendre un moment de 44 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,36 \/ -0,64 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,825 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,825 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,36 / -0,64 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,14 kN\/m² ; soulèvement G + 1,5W− = -0,77 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,36"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,36",
+                "result" : "p = 1,14 kN/m² ; soulèvement G + 1,5W− = -0,77 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 76,1 kN·m",
-                "substituted" : "MEd = (1,14 × 5 + 1,35 × 0,3) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,14 × 5 + 1,35 × 0,3) × 5² / 2",
+                "result" : "MEd = 76,1 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,88",
-                "substituted" : "NEd = 22,3 kN ; MEd = 76,1 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 22,3 kN ; MEd = 76,1 kN·m",
+                "result" : "0,88"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,77 kN/m² ; le massif doit reprendre un moment de 44 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -742752,116 +743224,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "terrain=II",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 82 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 240",
+                "unit" : "taux 70 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,61",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "70,9",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "70,9 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "70,9 kN·m",
                 "limit" : "≤ 100,9 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "30 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,82",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 82 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 70 %",
-                "value" : "IPE 240"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,61"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "70,9"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,52 kN\/m² ; le massif doit reprendre un moment de 28,7 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,27 \/ -0,48 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,615 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,615 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,27 / -0,48 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,05 kN\/m² ; soulèvement G + 1,5W− = -0,52 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,27"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,27",
+                "result" : "p = 1,05 kN/m² ; soulèvement G + 1,5W− = -0,52 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 70,9 kN·m",
-                "substituted" : "MEd = (1,05 × 5 + 1,35 × 0,3) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,05 × 5 + 1,35 × 0,3) × 5² / 2",
+                "result" : "MEd = 70,9 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,82",
-                "substituted" : "NEd = 22,3 kN ; MEd = 70,9 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 22,3 kN ; MEd = 70,9 kN·m",
+                "result" : "0,82"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,52 kN/m² ; le massif doit reprendre un moment de 28,7 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -742905,116 +743417,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "terrain=IIIb",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 79 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 240",
+                "unit" : "taux 68 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,5",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "68,1",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "68,1 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "68,1 kN·m",
                 "limit" : "≤ 100,9 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "30 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,79",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 79 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 68 %",
-                "value" : "IPE 240"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,5"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "68,1"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,39 kN\/m² ; le massif doit reprendre un moment de 20,5 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,22 \/ -0,39 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,503 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,503 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,22 / -0,39 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,01 kN\/m² ; soulèvement G + 1,5W− = -0,39 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,22"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,22",
+                "result" : "p = 1,01 kN/m² ; soulèvement G + 1,5W− = -0,39 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 68,1 kN·m",
-                "substituted" : "MEd = (1,01 × 5 + 1,35 × 0,3) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,01 × 5 + 1,35 × 0,3) × 5² / 2",
+                "result" : "MEd = 68,1 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,79",
-                "substituted" : "NEd = 22,3 kN ; MEd = 68,1 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 22,3 kN ; MEd = 68,1 kN·m",
+                "result" : "0,79"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,39 kN/m² ; le massif doit reprendre un moment de 20,5 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -743058,116 +743610,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "terrain=IV",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S275 — taux 79 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 240",
+                "unit" : "taux 68 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "68,3",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "68,3 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "68,3 kN·m",
                 "limit" : "≤ 100,9 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "30 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,79",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 79 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 68 %",
-                "value" : "IPE 240"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "68,3"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,4 kN\/m² ; le massif doit reprendre un moment de 21 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,22 \/ -0,4 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,509 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,509 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,22 / -0,4 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,01 kN\/m² ; soulèvement G + 1,5W− = -0,4 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,22"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,22",
+                "result" : "p = 1,01 kN/m² ; soulèvement G + 1,5W− = -0,4 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 68,3 kN·m",
-                "substituted" : "MEd = (1,01 × 5 + 1,35 × 0,3) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,01 × 5 + 1,35 × 0,3) × 5² / 2",
+                "result" : "MEd = 68,3 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,643)",
-                "result" : "0,79",
-                "substituted" : "NEd = 22,3 kN ; MEd = 68,3 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 22,3 kN ; MEd = 68,3 kN·m",
+                "result" : "0,79"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 21 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -743211,116 +743803,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "nuance=235",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 180",
+                "unit" : "S235 — taux 92 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 240",
+                "unit" : "taux 79 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "68,3",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "68,3 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "68,3 kN·m",
                 "limit" : "≤ 86,2 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "30 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,92",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S235 — taux 92 %",
-                "value" : "HEA 180"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 79 %",
-                "value" : "IPE 240"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "68,3"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,4 kN\/m² ; le massif doit reprendre un moment de 20,9 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,22 \/ -0,4 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,509 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,509 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,22 / -0,4 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,01 kN\/m² ; soulèvement G + 1,5W− = -0,4 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,22"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,22",
+                "result" : "p = 1,01 kN/m² ; soulèvement G + 1,5W− = -0,4 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 68,3 kN·m",
-                "substituted" : "MEd = (1,01 × 5 + 1,35 × 0,3) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,01 × 5 + 1,35 × 0,3) × 5² / 2",
+                "result" : "MEd = 68,3 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,688)",
-                "result" : "0,92",
-                "substituted" : "NEd = 22,3 kN ; MEd = 68,3 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 22,3 kN ; MEd = 68,3 kN·m",
+                "result" : "0,92"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,9 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -743364,116 +743996,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "nuance=355",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 160",
+                "unit" : "S355 — taux 82 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 240",
+                "unit" : "taux 52 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "68,3",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "25",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "11",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F529",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "68,3 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "68,3 kN·m",
                 "limit" : "≤ 130,3 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "30 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 33 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,82",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,92",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S355 — taux 82 %",
-                "value" : "HEA 160"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 52 %",
-                "value" : "IPE 240"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "68,3"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "25"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,4 kN\/m² ; le massif doit reprendre un moment de 20,9 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,22 \/ -0,4 kN\/m²",
-                "substituted" : "z = 3,61 m ; qp = 0,509 kN\/m² ; cf = +0,44 \/ -0,78"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 3,61 m ; qp = 0,509 kN/m² ; cf = +0,44 / -0,78",
+                "result" : "w = +0,22 / -0,4 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,01 kN\/m² ; soulèvement G + 1,5W− = -0,4 kN\/m²",
-                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,22"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,2 ; S = 0,36 ; W+ = 0,22",
+                "result" : "p = 1,01 kN/m² ; soulèvement G + 1,5W− = -0,4 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 68,3 kN·m",
-                "substituted" : "MEd = (1,01 × 5 + 1,35 × 0,3) × 5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,01 × 5 + 1,35 × 0,3) × 5² / 2",
+                "result" : "MEd = 68,3 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,48)",
-                "result" : "0,82",
-                "substituted" : "NEd = 22,3 kN ; MEd = 68,3 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 22,3 kN ; MEd = 68,3 kN·m",
+                "result" : "0,82"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 20,9 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 5,2 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 11 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -743517,116 +744189,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "nombres×0.8",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 140",
+                "unit" : "S275 — taux 70 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 180",
+                "unit" : "taux 71 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "32,2",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "16",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "14",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "86",
+                "unit" : "u — 43 × 2 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "36,55",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "33\u202F256",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "32,2 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "32,2 kN·m",
                 "limit" : "≤ 45,6 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "26 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 27 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,7",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,91",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 70 %",
-                "value" : "HEA 140"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 71 %",
-                "value" : "IPE 180"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "32,2"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "16"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,39 kN\/m² ; le massif doit reprendre un moment de 11,1 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 3,4 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,21 \/ -0,37 kN\/m²",
-                "substituted" : "z = 2,79 m ; qp = 0,509 kN\/m² ; cf = +0,41 \/ -0,72"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 2,79 m ; qp = 0,509 kN/m² ; cf = +0,41 / -0,72",
+                "result" : "w = +0,21 / -0,37 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 0,94 kN\/m² ; soulèvement G + 1,5W− = -0,39 kN\/m²",
-                "substituted" : "G = 0,16 ; S = 0,36 ; W+ = 0,21"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,16 ; S = 0,36 ; W+ = 0,21",
+                "result" : "p = 0,94 kN/m² ; soulèvement G + 1,5W− = -0,39 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 32,2 kN·m",
-                "substituted" : "MEd = (0,94 × 4 + 1,35 × 0,18) × 4² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (0,94 × 4 + 1,35 × 0,18) × 4² / 2",
+                "result" : "MEd = 32,2 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,62)",
-                "result" : "0,7",
-                "substituted" : "NEd = 13,1 kN ; MEd = 32,2 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 13,1 kN ; MEd = 32,2 kN·m",
+                "result" : "0,7"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,39 kN/m² ; le massif doit reprendre un moment de 11,1 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 3,4 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 14 portiques ; panneaux en portrait, 43 par rangée de panneaux et 2 rangée(s) de panneaux sur chaque console de 4 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -743670,116 +744382,156 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         },
         {
           "name" : "nombres×1.3",
           "result" : {
-            "charts" : [
-
+            "keyResults" : [
+              {
+                "label" : "Poteau",
+                "value" : "HEA 240",
+                "unit" : "S275 — taux 84 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Poutre console",
+                "value" : "IPE 330",
+                "unit" : "taux 75 %",
+                "highlight" : true
+              },
+              {
+                "label" : "Charge de neige s",
+                "value" : "0,36",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Pression de pointe qp",
+                "value" : "0,51",
+                "unit" : "kN/m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Moment d'encastrement ELU",
+                "value" : "166,4",
+                "unit" : "kN·m",
+                "highlight" : false
+              },
+              {
+                "label" : "Surface couverte par portique",
+                "value" : "42,2",
+                "unit" : "m²",
+                "highlight" : false
+              },
+              {
+                "label" : "Places de parking couvertes",
+                "value" : "20",
+                "unit" : "u — 50 m de long",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de portiques",
+                "value" : "9",
+                "unit" : "u",
+                "highlight" : false
+              },
+              {
+                "label" : "Nombre de panneaux",
+                "value" : "129",
+                "unit" : "u — 43 × 3 par ombrière",
+                "highlight" : false
+              },
+              {
+                "label" : "Puissance crête installée",
+                "value" : "54,82",
+                "unit" : "kWc",
+                "highlight" : false
+              },
+              {
+                "label" : "Production annuelle estimée",
+                "value" : "50\u202F907",
+                "unit" : "kWh/an",
+                "highlight" : true
+              }
             ],
             "checks" : [
               {
-                "computed" : "166,4 kN·m",
                 "label" : "Console : MEd ≤ Mc,Rd",
+                "computed" : "166,4 kN·m",
                 "limit" : "≤ 221,1 kN·m",
                 "status" : "ok"
               },
               {
+                "label" : "Console : flèche ≤ L/150",
                 "computed" : "41 mm",
-                "label" : "Console : flèche ≤ L\/150",
                 "limit" : "≤ 43 mm",
                 "status" : "ok"
               },
               {
+                "label" : "Poteau : N/(χ Npl) + M/Mpl",
                 "computed" : "0,84",
-                "label" : "Poteau : N\/(χ Npl) + M\/Mpl",
                 "limit" : "≤ 1",
+                "status" : "ok"
+              },
+              {
+                "label" : "Facteur d'orientation / inclinaison",
+                "computed" : "0,93",
+                "limit" : "≥ 0,90 conseillé",
                 "status" : "ok"
               }
             ],
-            "error" : null,
-            "figures" : [
-
-            ],
-            "keyResults" : [
-              {
-                "highlight" : true,
-                "label" : "Poteau",
-                "unit" : "S275 — taux 84 %",
-                "value" : "HEA 240"
-              },
-              {
-                "highlight" : true,
-                "label" : "Poutre console",
-                "unit" : "taux 75 %",
-                "value" : "IPE 330"
-              },
-              {
-                "highlight" : false,
-                "label" : "Charge de neige s",
-                "unit" : "kN\/m²",
-                "value" : "0,36"
-              },
-              {
-                "highlight" : false,
-                "label" : "Pression de pointe qp",
-                "unit" : "kN\/m²",
-                "value" : "0,51"
-              },
-              {
-                "highlight" : false,
-                "label" : "Moment d'encastrement ELU",
-                "unit" : "kN·m",
-                "value" : "166,4"
-              },
-              {
-                "highlight" : false,
-                "label" : "Surface couverte par portique",
-                "unit" : "m²",
-                "value" : "42,2"
-              }
-            ],
-            "notes" : [
-              "Soulèvement au vent : charge nette -0,4 kN\/m² ; le massif doit reprendre un moment de 44,6 kN·m vers le haut.",
-              "Puissance PV indicative par portique : 8,9 kWc (≈ 210 Wc\/m²)."
-            ],
             "steps" : [
               {
-                "formula" : "s = μ1 × (sk + Δs)",
                 "label" : "Neige",
-                "result" : "s = 0,36 kN\/m²",
-                "substituted" : "s = 0,8 × 0,45"
+                "formula" : "s = μ1 × (sk + Δs)",
+                "substituted" : "s = 0,8 × 0,45",
+                "result" : "s = 0,36 kN/m²"
               },
               {
-                "formula" : "w = cf × qp(z)",
                 "label" : "Vent",
-                "result" : "w = +0,25 \/ -0,44 kN\/m²",
-                "substituted" : "z = 4,93 m ; qp = 0,509 kN\/m² ; cf = +0,48 \/ -0,86"
+                "formula" : "w = cf × qp(z)",
+                "substituted" : "z = 4,93 m ; qp = 0,509 kN/m² ; cf = +0,48 / -0,86",
+                "result" : "w = +0,25 / -0,44 kN/m²"
               },
               {
-                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
                 "label" : "Charge ELU descendante",
-                "result" : "p = 1,11 kN\/m² ; soulèvement G + 1,5W− = -0,4 kN\/m²",
-                "substituted" : "G = 0,26 ; S = 0,36 ; W+ = 0,25"
+                "formula" : "max(1,35G + 1,5S + 0,9W+ ; 1,35G + 1,5W+ + 0,75S)",
+                "substituted" : "G = 0,26 ; S = 0,36 ; W+ = 0,25",
+                "result" : "p = 1,11 kN/m² ; soulèvement G + 1,5W− = -0,4 kN/m²"
               },
               {
-                "formula" : "MEd = (p × e + 1,35 pp) × Lc² \/ 2",
                 "label" : "Moment d'encastrement de la console",
-                "result" : "MEd = 166,4 kN·m",
-                "substituted" : "MEd = (1,11 × 6,5 + 1,35 × 0,48) × 6,5² \/ 2"
+                "formula" : "MEd = (p × e + 1,35 pp) × Lc² / 2",
+                "substituted" : "MEd = (1,11 × 6,5 + 1,35 × 0,48) × 6,5² / 2",
+                "result" : "MEd = 166,4 kN·m"
               },
               {
-                "formula" : "NEd \/ (χ Npl,Rd) + MEd \/ Mpl,Rd ≤ 1",
                 "label" : "Poteau (Lcr = 2 H, χ = 0,665)",
-                "result" : "0,84",
-                "substituted" : "NEd = 41,9 kN ; MEd = 166,4 kN·m"
+                "formula" : "NEd / (χ Npl,Rd) + MEd / Mpl,Rd ≤ 1",
+                "substituted" : "NEd = 41,9 kN ; MEd = 166,4 kN·m",
+                "result" : "0,84"
               }
             ],
-            "tables" : [
-
-            ]
+            "tables" : [],
+            "notes" : [
+              "Soulèvement au vent : charge nette -0,4 kN/m² ; le massif doit reprendre un moment de 44,6 kN·m vers le haut.",
+              "Puissance PV indicative par portique : 8,9 kWc (≈ 210 Wc/m²).",
+              "Parking : 1 rangée(s) de 20 places de 2,5 m, couvertes par 9 portiques ; panneaux en portrait, 43 par rangée de panneaux et 3 rangée(s) de panneaux sur chaque console de 6,5 m.",
+              "Production : calcul du photovoltaïque avec l'inclinaison des panneaux égale à la pente de l'ombrière (souvent faible : production un peu réduite, mais moins de prise au vent)."
+            ],
+            "charts" : [],
+            "figures" : [],
+            "error" : null
           },
           "values" : {
             "alt" : {
@@ -743823,172 +744575,186 @@
             "alt",
             "vent",
             "terrain",
-            "nuance"
+            "nuance",
+            "places",
+            "rangees",
+            "dep",
+            "zone",
+            "orient",
+            "pu",
+            "su",
+            "pr"
           ]
         }
       ],
       "category" : "eclairage",
-      "collapsedGroups" : [
-
-      ],
+      "collapsedGroups" : [],
       "fields" : [
         {
+          "id" : "hp",
+          "label" : "Hauteur du poteau",
+          "group" : "Géométrie",
           "default" : {
             "n" : 3
           },
-          "group" : "Géométrie",
           "help" : null,
-          "id" : "hp",
           "kind" : "number",
-          "label" : "Hauteur du poteau",
-          "max" : null,
+          "unit" : "m",
           "min" : 1,
-          "step" : 0.10000000000000001,
-          "unit" : "m"
+          "max" : null,
+          "step" : 0.1
         },
         {
-          "default" : {
-            "n" : 5
-          },
-          "group" : "Géométrie",
-          "help" : null,
           "id" : "lc",
-          "kind" : "number",
           "label" : "Porte-à-faux de la console",
-          "max" : null,
-          "min" : 0.5,
-          "step" : 0.25,
-          "unit" : "m"
-        },
-        {
+          "group" : "Géométrie",
           "default" : {
             "n" : 5
           },
-          "group" : "Géométrie",
           "help" : null,
-          "id" : "e",
           "kind" : "number",
-          "label" : "Entraxe des portiques",
-          "max" : null,
+          "unit" : "m",
           "min" : 0.5,
-          "step" : 0.25,
-          "unit" : "m"
+          "max" : null,
+          "step" : 0.25
         },
         {
+          "id" : "e",
+          "label" : "Entraxe des portiques",
+          "group" : "Géométrie",
+          "default" : {
+            "n" : 5
+          },
+          "help" : null,
+          "kind" : "number",
+          "unit" : "m",
+          "min" : 0.5,
+          "max" : null,
+          "step" : 0.25
+        },
+        {
+          "id" : "pente",
+          "label" : "Pente des panneaux",
+          "group" : "Géométrie",
           "default" : {
             "n" : 7
           },
-          "group" : "Géométrie",
           "help" : null,
-          "id" : "pente",
           "kind" : "number",
-          "label" : "Pente des panneaux",
+          "unit" : "°",
+          "min" : 0,
           "max" : 30,
-          "min" : 0,
-          "step" : 1,
-          "unit" : "°"
+          "step" : 1
         },
         {
-          "default" : {
-            "n" : 0.20000000000000001
-          },
-          "group" : "Charges",
-          "help" : null,
           "id" : "g",
-          "kind" : "number",
           "label" : "Poids panneaux + pannes",
-          "max" : null,
+          "group" : "Charges",
+          "default" : {
+            "n" : 0.2
+          },
+          "help" : null,
+          "kind" : "number",
+          "unit" : "kN/m²",
           "min" : 0,
-          "step" : 0.050000000000000003,
-          "unit" : "kN\/m²"
+          "max" : null,
+          "step" : 0.05
         },
         {
-          "choices" : [
-            {
-              "id" : "A1",
-              "label" : "Région A1 — sk = 0,45 kN\/m²"
-            },
-            {
-              "id" : "A2",
-              "label" : "Région A2 — sk = 0,45 kN\/m²"
-            },
-            {
-              "id" : "B1",
-              "label" : "Région B1 — sk = 0,55 kN\/m²"
-            },
-            {
-              "id" : "B2",
-              "label" : "Région B2 — sk = 0,55 kN\/m²"
-            },
-            {
-              "id" : "C1",
-              "label" : "Région C1 — sk = 0,65 kN\/m²"
-            },
-            {
-              "id" : "C2",
-              "label" : "Région C2 — sk = 0,65 kN\/m²"
-            },
-            {
-              "id" : "D",
-              "label" : "Région D — sk = 0,9 kN\/m²"
-            },
-            {
-              "id" : "E",
-              "label" : "Région E — sk = 1,4 kN\/m²"
-            }
-          ],
+          "id" : "neige",
+          "label" : "Région de neige",
+          "group" : "Charges",
           "default" : {
             "s" : "A2"
           },
-          "group" : "Charges",
           "help" : null,
-          "id" : "neige",
           "kind" : "choice",
-          "label" : "Région de neige"
+          "choices" : [
+            {
+              "id" : "A1",
+              "label" : "Région A1 — sk = 0,45 kN/m²"
+            },
+            {
+              "id" : "A2",
+              "label" : "Région A2 — sk = 0,45 kN/m²"
+            },
+            {
+              "id" : "B1",
+              "label" : "Région B1 — sk = 0,55 kN/m²"
+            },
+            {
+              "id" : "B2",
+              "label" : "Région B2 — sk = 0,55 kN/m²"
+            },
+            {
+              "id" : "C1",
+              "label" : "Région C1 — sk = 0,65 kN/m²"
+            },
+            {
+              "id" : "C2",
+              "label" : "Région C2 — sk = 0,65 kN/m²"
+            },
+            {
+              "id" : "D",
+              "label" : "Région D — sk = 0,9 kN/m²"
+            },
+            {
+              "id" : "E",
+              "label" : "Région E — sk = 1,4 kN/m²"
+            }
+          ]
         },
         {
+          "id" : "alt",
+          "label" : "Altitude",
+          "group" : "Charges",
           "default" : {
             "n" : 100
           },
-          "group" : "Charges",
           "help" : null,
-          "id" : "alt",
           "kind" : "number",
-          "label" : "Altitude",
-          "max" : 2000,
+          "unit" : "m",
           "min" : 0,
-          "step" : 50,
-          "unit" : "m"
+          "max" : 2000,
+          "step" : 50
         },
         {
-          "choices" : [
-            {
-              "id" : "1",
-              "label" : "Région 1 — 22 m\/s"
-            },
-            {
-              "id" : "2",
-              "label" : "Région 2 — 24 m\/s"
-            },
-            {
-              "id" : "3",
-              "label" : "Région 3 — 26 m\/s"
-            },
-            {
-              "id" : "4",
-              "label" : "Région 4 — 28 m\/s"
-            }
-          ],
+          "id" : "vent",
+          "label" : "Région de vent",
+          "group" : "Charges",
           "default" : {
             "s" : "2"
           },
-          "group" : "Charges",
           "help" : null,
-          "id" : "vent",
           "kind" : "choice",
-          "label" : "Région de vent"
+          "choices" : [
+            {
+              "id" : "1",
+              "label" : "Région 1 — 22 m/s"
+            },
+            {
+              "id" : "2",
+              "label" : "Région 2 — 24 m/s"
+            },
+            {
+              "id" : "3",
+              "label" : "Région 3 — 26 m/s"
+            },
+            {
+              "id" : "4",
+              "label" : "Région 4 — 28 m/s"
+            }
+          ]
         },
         {
+          "id" : "terrain",
+          "label" : "Catégorie de terrain",
+          "group" : "Charges",
+          "default" : {
+            "s" : "IIIa"
+          },
+          "help" : null,
+          "kind" : "choice",
           "choices" : [
             {
               "id" : "0",
@@ -744010,17 +744776,17 @@
               "id" : "IV",
               "label" : "IV — zone urbaine dense"
             }
-          ],
-          "default" : {
-            "s" : "IIIa"
-          },
-          "group" : "Charges",
-          "help" : null,
-          "id" : "terrain",
-          "kind" : "choice",
-          "label" : "Catégorie de terrain"
+          ]
         },
         {
+          "id" : "nuance",
+          "label" : "Nuance d'acier",
+          "group" : "Acier",
+          "default" : {
+            "s" : "275"
+          },
+          "help" : null,
+          "kind" : "choice",
           "choices" : [
             {
               "id" : "235",
@@ -744034,23 +744800,739 @@
               "id" : "355",
               "label" : "S355"
             }
-          ],
+          ]
+        },
+        {
+          "id" : "places",
+          "label" : "Places par rangée",
+          "group" : "Parking",
           "default" : {
-            "s" : "275"
+            "n" : 20
           },
-          "group" : "Acier",
-          "help" : null,
-          "id" : "nuance",
+          "help" : "Places de 2,5 × 5 m côte à côte sous la console ; un portique toutes les deux places avec l'entraxe de 5 m.",
+          "kind" : "number",
+          "unit" : "u",
+          "min" : 1,
+          "max" : null,
+          "step" : 1
+        },
+        {
+          "id" : "rangees",
+          "label" : "Nombre de rangées d'ombrières",
+          "group" : "Parking",
+          "default" : {
+            "n" : 1
+          },
+          "help" : "Rangées de places parallèles, chacune sous sa propre ombrière, séparées par une allée de circulation de 6 m.",
+          "kind" : "number",
+          "unit" : "u",
+          "min" : 1,
+          "max" : 100,
+          "step" : 1
+        },
+        {
+          "id" : "dep",
+          "label" : "Département ou pays",
+          "group" : "Site",
+          "default" : {
+            "s" : ""
+          },
+          "help" : "Ensoleillement du département ou du pays européen (PVGIS). Laisser « Par grande zone » pour l'ancienne méthode.",
           "kind" : "choice",
-          "label" : "Nuance d'acier"
+          "choices" : [
+            {
+              "id" : "",
+              "label" : "— Par grande zone —"
+            },
+            {
+              "id" : "01",
+              "label" : "01 — Ain"
+            },
+            {
+              "id" : "02",
+              "label" : "02 — Aisne"
+            },
+            {
+              "id" : "03",
+              "label" : "03 — Allier"
+            },
+            {
+              "id" : "04",
+              "label" : "04 — Alpes-de-Haute-Provence"
+            },
+            {
+              "id" : "05",
+              "label" : "05 — Hautes-Alpes"
+            },
+            {
+              "id" : "06",
+              "label" : "06 — Alpes-Maritimes"
+            },
+            {
+              "id" : "07",
+              "label" : "07 — Ardèche"
+            },
+            {
+              "id" : "08",
+              "label" : "08 — Ardennes"
+            },
+            {
+              "id" : "09",
+              "label" : "09 — Ariège"
+            },
+            {
+              "id" : "10",
+              "label" : "10 — Aube"
+            },
+            {
+              "id" : "11",
+              "label" : "11 — Aude"
+            },
+            {
+              "id" : "12",
+              "label" : "12 — Aveyron"
+            },
+            {
+              "id" : "13",
+              "label" : "13 — Bouches-du-Rhône"
+            },
+            {
+              "id" : "14",
+              "label" : "14 — Calvados"
+            },
+            {
+              "id" : "15",
+              "label" : "15 — Cantal"
+            },
+            {
+              "id" : "16",
+              "label" : "16 — Charente"
+            },
+            {
+              "id" : "17",
+              "label" : "17 — Charente-Maritime"
+            },
+            {
+              "id" : "18",
+              "label" : "18 — Cher"
+            },
+            {
+              "id" : "19",
+              "label" : "19 — Corrèze"
+            },
+            {
+              "id" : "21",
+              "label" : "21 — Côte-d'Or"
+            },
+            {
+              "id" : "22",
+              "label" : "22 — Côtes-d'Armor"
+            },
+            {
+              "id" : "23",
+              "label" : "23 — Creuse"
+            },
+            {
+              "id" : "24",
+              "label" : "24 — Dordogne"
+            },
+            {
+              "id" : "25",
+              "label" : "25 — Doubs"
+            },
+            {
+              "id" : "26",
+              "label" : "26 — Drôme"
+            },
+            {
+              "id" : "27",
+              "label" : "27 — Eure"
+            },
+            {
+              "id" : "28",
+              "label" : "28 — Eure-et-Loir"
+            },
+            {
+              "id" : "29",
+              "label" : "29 — Finistère"
+            },
+            {
+              "id" : "2A",
+              "label" : "2A — Corse-du-Sud"
+            },
+            {
+              "id" : "2B",
+              "label" : "2B — Haute-Corse"
+            },
+            {
+              "id" : "30",
+              "label" : "30 — Gard"
+            },
+            {
+              "id" : "31",
+              "label" : "31 — Haute-Garonne"
+            },
+            {
+              "id" : "32",
+              "label" : "32 — Gers"
+            },
+            {
+              "id" : "33",
+              "label" : "33 — Gironde"
+            },
+            {
+              "id" : "34",
+              "label" : "34 — Hérault"
+            },
+            {
+              "id" : "35",
+              "label" : "35 — Ille-et-Vilaine"
+            },
+            {
+              "id" : "36",
+              "label" : "36 — Indre"
+            },
+            {
+              "id" : "37",
+              "label" : "37 — Indre-et-Loire"
+            },
+            {
+              "id" : "38",
+              "label" : "38 — Isère"
+            },
+            {
+              "id" : "39",
+              "label" : "39 — Jura"
+            },
+            {
+              "id" : "40",
+              "label" : "40 — Landes"
+            },
+            {
+              "id" : "41",
+              "label" : "41 — Loir-et-Cher"
+            },
+            {
+              "id" : "42",
+              "label" : "42 — Loire"
+            },
+            {
+              "id" : "43",
+              "label" : "43 — Haute-Loire"
+            },
+            {
+              "id" : "44",
+              "label" : "44 — Loire-Atlantique"
+            },
+            {
+              "id" : "45",
+              "label" : "45 — Loiret"
+            },
+            {
+              "id" : "46",
+              "label" : "46 — Lot"
+            },
+            {
+              "id" : "47",
+              "label" : "47 — Lot-et-Garonne"
+            },
+            {
+              "id" : "48",
+              "label" : "48 — Lozère"
+            },
+            {
+              "id" : "49",
+              "label" : "49 — Maine-et-Loire"
+            },
+            {
+              "id" : "50",
+              "label" : "50 — Manche"
+            },
+            {
+              "id" : "51",
+              "label" : "51 — Marne"
+            },
+            {
+              "id" : "52",
+              "label" : "52 — Haute-Marne"
+            },
+            {
+              "id" : "53",
+              "label" : "53 — Mayenne"
+            },
+            {
+              "id" : "54",
+              "label" : "54 — Meurthe-et-Moselle"
+            },
+            {
+              "id" : "55",
+              "label" : "55 — Meuse"
+            },
+            {
+              "id" : "56",
+              "label" : "56 — Morbihan"
+            },
+            {
+              "id" : "57",
+              "label" : "57 — Moselle"
+            },
+            {
+              "id" : "58",
+              "label" : "58 — Nièvre"
+            },
+            {
+              "id" : "59",
+              "label" : "59 — Nord"
+            },
+            {
+              "id" : "60",
+              "label" : "60 — Oise"
+            },
+            {
+              "id" : "61",
+              "label" : "61 — Orne"
+            },
+            {
+              "id" : "62",
+              "label" : "62 — Pas-de-Calais"
+            },
+            {
+              "id" : "63",
+              "label" : "63 — Puy-de-Dôme"
+            },
+            {
+              "id" : "64",
+              "label" : "64 — Pyrénées-Atlantiques"
+            },
+            {
+              "id" : "65",
+              "label" : "65 — Hautes-Pyrénées"
+            },
+            {
+              "id" : "66",
+              "label" : "66 — Pyrénées-Orientales"
+            },
+            {
+              "id" : "67",
+              "label" : "67 — Bas-Rhin"
+            },
+            {
+              "id" : "68",
+              "label" : "68 — Haut-Rhin"
+            },
+            {
+              "id" : "69",
+              "label" : "69 — Rhône"
+            },
+            {
+              "id" : "70",
+              "label" : "70 — Haute-Saône"
+            },
+            {
+              "id" : "71",
+              "label" : "71 — Saône-et-Loire"
+            },
+            {
+              "id" : "72",
+              "label" : "72 — Sarthe"
+            },
+            {
+              "id" : "73",
+              "label" : "73 — Savoie"
+            },
+            {
+              "id" : "74",
+              "label" : "74 — Haute-Savoie"
+            },
+            {
+              "id" : "75",
+              "label" : "75 — Paris"
+            },
+            {
+              "id" : "76",
+              "label" : "76 — Seine-Maritime"
+            },
+            {
+              "id" : "77",
+              "label" : "77 — Seine-et-Marne"
+            },
+            {
+              "id" : "78",
+              "label" : "78 — Yvelines"
+            },
+            {
+              "id" : "79",
+              "label" : "79 — Deux-Sèvres"
+            },
+            {
+              "id" : "80",
+              "label" : "80 — Somme"
+            },
+            {
+              "id" : "81",
+              "label" : "81 — Tarn"
+            },
+            {
+              "id" : "82",
+              "label" : "82 — Tarn-et-Garonne"
+            },
+            {
+              "id" : "83",
+              "label" : "83 — Var"
+            },
+            {
+              "id" : "84",
+              "label" : "84 — Vaucluse"
+            },
+            {
+              "id" : "85",
+              "label" : "85 — Vendée"
+            },
+            {
+              "id" : "86",
+              "label" : "86 — Vienne"
+            },
+            {
+              "id" : "87",
+              "label" : "87 — Haute-Vienne"
+            },
+            {
+              "id" : "88",
+              "label" : "88 — Vosges"
+            },
+            {
+              "id" : "89",
+              "label" : "89 — Yonne"
+            },
+            {
+              "id" : "90",
+              "label" : "90 — Territoire de Belfort"
+            },
+            {
+              "id" : "91",
+              "label" : "91 — Essonne"
+            },
+            {
+              "id" : "92",
+              "label" : "92 — Hauts-de-Seine"
+            },
+            {
+              "id" : "93",
+              "label" : "93 — Seine-Saint-Denis"
+            },
+            {
+              "id" : "94",
+              "label" : "94 — Val-de-Marne"
+            },
+            {
+              "id" : "95",
+              "label" : "95 — Val-d'Oise"
+            },
+            {
+              "id" : "pays:ALD",
+              "label" : "Åland (pays)"
+            },
+            {
+              "id" : "pays:ALB",
+              "label" : "Albanie (pays)"
+            },
+            {
+              "id" : "pays:DEU",
+              "label" : "Allemagne (pays)"
+            },
+            {
+              "id" : "pays:AND",
+              "label" : "Andorre (pays)"
+            },
+            {
+              "id" : "pays:AUT",
+              "label" : "Autriche (pays)"
+            },
+            {
+              "id" : "pays:BEL",
+              "label" : "Belgique (pays)"
+            },
+            {
+              "id" : "pays:BLR",
+              "label" : "Biélorussie (pays)"
+            },
+            {
+              "id" : "pays:BIH",
+              "label" : "Bosnie-Herzégovine (pays)"
+            },
+            {
+              "id" : "pays:BGR",
+              "label" : "Bulgarie (pays)"
+            },
+            {
+              "id" : "pays:HRV",
+              "label" : "Croatie (pays)"
+            },
+            {
+              "id" : "pays:DNK",
+              "label" : "Danemark (pays)"
+            },
+            {
+              "id" : "pays:ESP",
+              "label" : "Espagne (pays)"
+            },
+            {
+              "id" : "pays:EST",
+              "label" : "Estonie (pays)"
+            },
+            {
+              "id" : "pays:FIN",
+              "label" : "Finlande (pays)"
+            },
+            {
+              "id" : "pays:GRC",
+              "label" : "Grèce (pays)"
+            },
+            {
+              "id" : "pays:HUN",
+              "label" : "Hongrie (pays)"
+            },
+            {
+              "id" : "pays:IMN",
+              "label" : "île de Man (pays)"
+            },
+            {
+              "id" : "pays:FRO",
+              "label" : "îles Féroé (pays)"
+            },
+            {
+              "id" : "pays:IRL",
+              "label" : "Irlande (pays)"
+            },
+            {
+              "id" : "pays:ISL",
+              "label" : "Islande (pays)"
+            },
+            {
+              "id" : "pays:ITA",
+              "label" : "Italie (pays)"
+            },
+            {
+              "id" : "pays:JEY",
+              "label" : "Jersey (pays)"
+            },
+            {
+              "id" : "pays:KOS",
+              "label" : "Kosovo (pays)"
+            },
+            {
+              "id" : "pays:LVA",
+              "label" : "Lettonie (pays)"
+            },
+            {
+              "id" : "pays:LIE",
+              "label" : "Liechtenstein (pays)"
+            },
+            {
+              "id" : "pays:LTU",
+              "label" : "Lituanie (pays)"
+            },
+            {
+              "id" : "pays:LUX",
+              "label" : "Luxembourg (pays)"
+            },
+            {
+              "id" : "pays:MKD",
+              "label" : "Macédoine du Nord (pays)"
+            },
+            {
+              "id" : "pays:MLT",
+              "label" : "Malte (pays)"
+            },
+            {
+              "id" : "pays:MDA",
+              "label" : "Moldavie (pays)"
+            },
+            {
+              "id" : "pays:MNE",
+              "label" : "Monténégro (pays)"
+            },
+            {
+              "id" : "pays:NOR",
+              "label" : "Norvège (pays)"
+            },
+            {
+              "id" : "pays:NLD",
+              "label" : "Pays-Bas (pays)"
+            },
+            {
+              "id" : "pays:POL",
+              "label" : "Pologne (pays)"
+            },
+            {
+              "id" : "pays:PRT",
+              "label" : "Portugal (pays)"
+            },
+            {
+              "id" : "pays:ROU",
+              "label" : "Roumanie (pays)"
+            },
+            {
+              "id" : "pays:GBR",
+              "label" : "Royaume-Uni (pays)"
+            },
+            {
+              "id" : "pays:RUS",
+              "label" : "Russie (pays)"
+            },
+            {
+              "id" : "pays:SRB",
+              "label" : "Serbie (pays)"
+            },
+            {
+              "id" : "pays:SVK",
+              "label" : "Slovaquie (pays)"
+            },
+            {
+              "id" : "pays:SVN",
+              "label" : "Slovénie (pays)"
+            },
+            {
+              "id" : "pays:SWE",
+              "label" : "Suède (pays)"
+            },
+            {
+              "id" : "pays:CHE",
+              "label" : "Suisse (pays)"
+            },
+            {
+              "id" : "pays:CZE",
+              "label" : "Tchéquie (pays)"
+            },
+            {
+              "id" : "pays:UKR",
+              "label" : "Ukraine (pays)"
+            }
+          ]
+        },
+        {
+          "id" : "region",
+          "label" : "Région du pays",
+          "group" : "Site",
+          "default" : {
+            "s" : ""
+          },
+          "help" : "Province, canton ou comté du pays choisi (code rempli par la carte ou l'adresse) ; vide = valeur du pays entier.",
+          "kind" : "text"
+        },
+        {
+          "id" : "zone",
+          "label" : "Zone géographique",
+          "group" : "Site",
+          "default" : {
+            "s" : "idf"
+          },
+          "help" : null,
+          "kind" : "choice",
+          "choices" : [
+            {
+              "id" : "nord",
+              "label" : "Nord, Hauts-de-France, Normandie (Lille, Rouen)"
+            },
+            {
+              "id" : "idf",
+              "label" : "Île-de-France, Centre, Grand Est (Paris, Orléans, Strasbourg)"
+            },
+            {
+              "id" : "ouest",
+              "label" : "Bretagne, Pays de la Loire (Rennes, Nantes)"
+            },
+            {
+              "id" : "centre-est",
+              "label" : "Bourgogne, Auvergne-Rhône-Alpes (Dijon, Lyon)"
+            },
+            {
+              "id" : "so",
+              "label" : "Nouvelle-Aquitaine, Occitanie ouest (Bordeaux, Toulouse)"
+            },
+            {
+              "id" : "sud",
+              "label" : "Provence, Languedoc, Côte d'Azur (Marseille, Montpellier, Nice)"
+            },
+            {
+              "id" : "corse",
+              "label" : "Corse"
+            }
+          ]
+        },
+        {
+          "id" : "orient",
+          "label" : "Orientation",
+          "group" : "Site",
+          "default" : {
+            "s" : "s"
+          },
+          "help" : null,
+          "kind" : "choice",
+          "choices" : [
+            {
+              "id" : "s",
+              "label" : "Sud"
+            },
+            {
+              "id" : "seso",
+              "label" : "Sud-Est / Sud-Ouest"
+            },
+            {
+              "id" : "eo",
+              "label" : "Est / Ouest"
+            }
+          ]
+        },
+        {
+          "id" : "pu",
+          "label" : "Puissance d'un panneau",
+          "group" : "Installation",
+          "default" : {
+            "n" : 425
+          },
+          "help" : null,
+          "kind" : "number",
+          "unit" : "Wc",
+          "min" : 10,
+          "max" : null,
+          "step" : 5
+        },
+        {
+          "id" : "su",
+          "label" : "Surface d'un panneau",
+          "group" : "Installation",
+          "default" : {
+            "n" : 1.95
+          },
+          "help" : null,
+          "kind" : "number",
+          "unit" : "m²",
+          "min" : 0.1,
+          "max" : null,
+          "step" : 0.05
+        },
+        {
+          "id" : "pr",
+          "label" : "Ratio de performance PR",
+          "group" : "Installation",
+          "default" : {
+            "n" : 0.8
+          },
+          "help" : null,
+          "kind" : "number",
+          "unit" : "",
+          "min" : 0.4,
+          "max" : 1,
+          "step" : 0.01
         }
       ],
       "id" : "ab.ombriere-pv",
       "limits" : [
         "Prédimensionnement : poteau encastré en pied, console encastrée en tête, efforts par portique selon l'entraxe",
         "Ombrière vide en dessous (φ = 0) ; véhicules stationnés → majoration à étudier",
-        "Interaction N-M simplifiée N\/(χ Npl) + M\/Mpl ≤ 1, sans déversement ; assemblages, platine et fondations non vérifiés",
-        "Flèche en bout de console limitée à L\/150 (indicatif)"
+        "Interaction N-M simplifiée N/(χ Npl) + M/Mpl ≤ 1, sans déversement ; assemblages, platine et fondations non vérifiés",
+        "Flèche en bout de console limitée à L/150 (indicatif)"
       ],
       "references" : [
         "NF EN 1991-1-3 et AN France (neige : régions, altitude, μ1)",

@@ -6,6 +6,7 @@ using Virex.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Color = global::Windows.UI.Color;
@@ -80,7 +81,8 @@ sealed class CarteSolaireView : UserControl
     }
 
     /// `choisirRegion` : région d'un pays européen choisie (choix « pays:XXX » et identifiant de la région).
-    public CarteSolaireView(Action<string> choisir, Action<AdresseTrouvee?, Batiment?> adresseChoisie, Action<string, string>? choisirRegion = null)
+    /// `parking` : ombrière de parking. Pas de recherche d'adresse ; un clic sur la carte pose l'épingle du parking (et choisit le département).
+    public CarteSolaireView(Action<string> choisir, Action<AdresseTrouvee?, Batiment?> adresseChoisie, Action<string, string>? choisirRegion = null, bool parking = false)
     {
         this.choisirRegion = choisirRegion;
         this.adresseChoisie = adresseChoisie;
@@ -216,17 +218,55 @@ sealed class CarteSolaireView : UserControl
             canvas.Children.Add(repere);
         }
         epingle.RenderTransform = echelleEpingle;
-        canvas.Children.Add(epingle);
+        // Monde : photo satellite (tuiles) sous le dessin des pays et départements, épingle par-dessus ; tout zoome ensemble
+        monde.Children.Add(tuiles); monde.Children.Add(canvas); monde.Children.Add(epingle);
         // Zoom de la carte : molette (autour du pointeur), boutons + / −, glisser pour se déplacer
-        canvas.RenderTransform = vue;
+        monde.RenderTransform = vue;
         // Fond du cadre : la mer et les lacs, en bleu (tout ce qui n'est pas une terre)
-        var cadre = new Border { Width = Largeur, Height = VueHauteur, Child = canvas, Background = new SolidColorBrush(Color.FromArgb(255, 158, 202, 236)),
+        var cadre = new Border { Width = Largeur, Height = VueHauteur, Child = monde, Background = new SolidColorBrush(Color.FromArgb(255, 158, 202, 236)),
                                  Clip = new RectangleGeometry { Rect = new global::Windows.Foundation.Rect(0, 0, Largeur, VueHauteur) } };
+        // Molette de la souris : zoom par crans (multiples de 120). Pavé tactile : le pincement arrive comme une molette avec Ctrl
+        // (petites valeurs, zoom progressif), le glissement à deux doigts comme une molette sans Ctrl, verticale ou horizontale (déplacement).
         cadre.PointerWheelChanged += (_, e) =>
         {
             var p = e.GetCurrentPoint(cadre);
-            ZoomerAutour(p.Position, p.Properties.MouseWheelDelta > 0 ? 1.4 : 1 / 1.4);
+            int delta = p.Properties.MouseWheelDelta;
+            bool horizontal = p.Properties.IsHorizontalMouseWheel;
+            bool ctrl = (e.KeyModifiers & global::Windows.System.VirtualKeyModifiers.Control) != 0;
+            bool cran = delta % 120 == 0;
             e.Handled = true;
+            if (delta == 0) return;
+            if (!horizontal && (ctrl || cran))
+            {
+                if (cran) ZoomerAutour(p.Position, delta > 0 ? 1.4 : 1 / 1.4);
+                else ZoomerSansAnimation(p.Position, Math.Pow(1.006, delta));
+            }
+            else
+            {
+                // Glissement à deux doigts : la carte suit les doigts
+                FigerAnimation(); canvas.CacheMode ??= new BitmapCache();
+                if (horizontal) tx -= delta; else ty += delta;
+                DemanderDeplacement();
+            }
+        };
+        // Écran tactile : pincement et glissement par les manipulations (la souris garde son propre glisser)
+        cadre.ManipulationMode = Microsoft.UI.Xaml.Input.ManipulationModes.Scale | Microsoft.UI.Xaml.Input.ManipulationModes.TranslateX | Microsoft.UI.Xaml.Input.ManipulationModes.TranslateY;
+        cadre.ManipulationStarted += (_, e) => { if (e.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Mouse) e.Complete(); };
+        cadre.ManipulationDelta += (_, e) =>
+        {
+            if (e.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Mouse) return;
+            e.Handled = true;
+            FigerAnimation(); canvas.CacheMode ??= new BitmapCache();
+            var d = e.Delta;
+            if (d.Scale > 0 && Math.Abs(d.Scale - 1) > 1e-4)
+            {
+                double nouveau = Math.Clamp(zoom * d.Scale, 1, ZoomMax);
+                tx = e.Position.X - (e.Position.X - tx) * nouveau / zoom;
+                ty = e.Position.Y - (e.Position.Y - ty) * nouveau / zoom;
+                zoom = nouveau;
+            }
+            if (!glisse) { tx += d.Translation.X; ty += d.Translation.Y; }
+            DemanderDeplacement();
         };
         cadre.PointerPressed += (_, e) => { FigerAnimation(); var p = e.GetCurrentPoint(cadre).Position; appui = true; glisse = false; xDepart = p.X; yDepart = p.Y; txDepart = tx; tyDepart = ty; };
         cadre.PointerMoved += (_, e) =>
@@ -235,11 +275,25 @@ sealed class CarteSolaireView : UserControl
             var p = e.GetCurrentPoint(cadre).Position;
             // On ne déplace qu'au-delà de quelques pixels : un simple clic choisit toujours le département
             if (!glisse && Math.Abs(p.X - xDepart) + Math.Abs(p.Y - yDepart) < 5) return;
-            if (!glisse) { glisse = true; cadre.CapturePointer(e.Pointer); }
+            if (!glisse) { glisse = true; cadre.CapturePointer(e.Pointer); canvas.CacheMode ??= new BitmapCache(); }
             tx = txDepart + p.X - xDepart; ty = tyDepart + p.Y - yDepart;
-            Appliquer();
+            // Fluidité : un seul déplacement par image affichée, même si la souris envoie plus d'événements
+            DemanderDeplacement();
         };
-        cadre.PointerReleased += (_, e) => { appui = false; if (glisse) { glisse = false; cadre.ReleasePointerCapture(e.Pointer); } };
+        cadre.PointerReleased += (_, e) =>
+        {
+            appui = false;
+            if (glisse) { glisse = false; cadre.ReleasePointerCapture(e.Pointer); return; }
+            // Parking : simple clic = lieu du parking (épingle) ; le département vient du clic sur sa forme
+            if (parking) PoserParking(e.GetCurrentPoint(cadre).Position);
+            else if (canvas.Visibility == Visibility.Collapsed)
+            {
+                // Zoom très proche (dessin masqué) : le clic choisit le département sous le pointeur
+                var p = e.GetCurrentPoint(cadre).Position;
+                double x = (p.X - tx) / zoom, y = (p.Y - ty) / zoom;
+                if (CarteSolaire.departementEn(x / (kx * echelle) + LonMin, LatMax - y / echelle) is { } d) choisir(d.code);
+            }
+        };
         cadre.PointerCaptureLost += (_, _) => { appui = false; glisse = false; };
         var fond = new Border { Background = new SolidColorBrush(Color.FromArgb(255, 158, 202, 236)), CornerRadius = new CornerRadius(8), Padding = new Thickness(10), Child = cadre,
                                 HorizontalAlignment = HorizontalAlignment.Left };
@@ -252,14 +306,21 @@ sealed class CarteSolaireView : UserControl
         europe.Click += (_, _) => { zoom = 1; tx = 0; ty = (VueHauteur - Hauteur) / 2; Appliquer(); };
         var zoomBoutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         zoomBoutons.Children.Add(moins); zoomBoutons.Children.Add(plus); zoomBoutons.Children.Add(france); zoomBoutons.Children.Add(europe);
-        zoomBoutons.Children.Add(Ui.Text("Molette pour zoomer, glisser pour se déplacer.", 12, color: Ui.Secondaire));
+        var vueSat = new ToggleButton { Content = "🛰 Satellite", IsChecked = true };
+        AutomationProperties.SetName(vueSat, "Fond satellite");
+        vueSat.Click += (_, _) => { satelliteActif = vueSat.IsChecked == true; MettreAEchelle(); };
+        zoomBoutons.Children.Add(vueSat);
+        zoomBoutons.Children.Add(Ui.Text("Molette ou pincement du pavé tactile pour zoomer ; glisser ou deux doigts pour se déplacer.", 12, color: Ui.Secondaire));
         var corps = new StackPanel { Spacing = 8 };
         corps.Children.Add(Ui.Text("Lieu de l'installation", 14, bold: true));
-        corps.Children.Add(Ui.Text("Clique sur ton département. Couleur : énergie reçue par les panneaux avec l'orientation et l'inclinaison saisies plus bas. Le nombre écrit sur chaque département est son inclinaison optimale (plein sud).", 12, color: Ui.Secondaire));
+        corps.Children.Add(champVille);
+        corps.Children.Add(Ui.Text(parking ? "Clique sur la carte à l'endroit du parking : une épingle s'y pose et son département est choisi pour le calcul (zoome pour placer plus précisément). Couleur : énergie reçue par les panneaux avec l'orientation et l'inclinaison saisies plus bas." : "Clique sur ton département. Couleur : énergie reçue par les panneaux avec l'orientation et l'inclinaison saisies plus bas. Le nombre écrit sur chaque département est son inclinaison optimale (plein sud).", 12, color: Ui.Secondaire));
         corps.Children.Add(new Viewbox { Child = fond, Stretch = Stretch.Uniform, MaxWidth = Largeur + 20, HorizontalAlignment = HorizontalAlignment.Left });
         corps.Children.Add(zoomBoutons);
+        corps.Children.Add(Ui.Text("Fond satellite : Esri World Imagery (Internet nécessaire). Zoome jusqu'à voir les rues et les parkings.", 11, color: Ui.Secondaire));
         corps.Children.Add(info);
         corps.Children.Add(legende);
+        int debutAdresse = corps.Children.Count;
         corps.Children.Add(Ui.Text("Adresse précise", 14, bold: true));
         corps.Children.Add(Ui.Text("Tape l'adresse du projet : une épingle se pose sur la carte, le lieu est choisi pour le calcul et la vue 3D dessine le bâtiment réel. En France : services publics de l'IGN ; hors de France : OpenStreetMap. Il faut Internet.", 12, color: Ui.Secondaire));
         AutomationProperties.SetName(champAdresse, "Adresse en France");
@@ -348,15 +409,70 @@ sealed class CarteSolaireView : UserControl
             satellite.Mettre(adresse, b);
         };
         corps.Children.Add(satellite);
+        // Parking : pas d'adresse précise ni de photo aérienne, le lieu se choisit sur la carte
+        if (parking) for (int k = debutAdresse; k < corps.Children.Count; k++) corps.Children[k].Visibility = Visibility.Collapsed;
+        corps.Children.Add(lieuParking);
+        lieuParking.Visibility = parking ? Visibility.Visible : Visibility.Collapsed;
         corps.Children.Add(Ui.Text("Ensoleillement PVGIS au centre de chaque département, sans masque de relief : pour un projet, reprendre la valeur PVGIS de l'adresse exacte. " + CarteSolaire.source + ".", 11, color: Ui.Secondaire));
+        BrancherRechercheVille();
         Content = corps;
         VueFrance();
+    }
+
+    // Recherche d'une ville en Europe : la carte s'y centre (rien n'est choisi pour le calcul ; on clique ensuite sur la carte)
+    readonly AutoSuggestBox champVille = new() { PlaceholderText = "Chercher une ville en Europe (ex. Lyon, Barcelone, Munich…)", QueryIcon = new SymbolIcon(Symbol.Find), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Left, Width = 520 };
+    int demandeVille;
+    void BrancherRechercheVille()
+    {
+        AutomationProperties.SetName(champVille, "Chercher une ville en Europe");
+        champVille.TextChanged += async (box, e) =>
+        {
+            if (e.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
+            if (box.Text.Trim().Length < 2) { box.ItemsSource = null; return; }
+            int n = ++demandeVille;
+            await Task.Delay(300);
+            if (n != demandeVille) return;
+            List<AdresseTrouvee> l;
+            try { l = AdresseSolaire.lireAdressesPhoton(await client.GetStringAsync(AdresseSolaire.urlSuggestionsMonde(box.Text))); } catch { l = []; }
+            if (n == demandeVille) box.ItemsSource = l.Select(a => new Proposition(a)).ToList();
+        };
+        champVille.QuerySubmitted += async (box, e) =>
+        {
+            if (e.QueryText.Trim().Length == 0 && e.ChosenSuggestion == null) return;
+            int n = ++demandeVille;
+            var a = (e.ChosenSuggestion as Proposition)?.adresse ?? await ChercherMonde(e.QueryText);
+            if (n != demandeVille) return;
+            if (a == null) { info.Text = "Ville introuvable (vérifie l'orthographe ou la connexion Internet)."; return; }
+            champVille.Text = a.libelle;
+            zoom = 1; CentrerSur(Projeter(a.lon, a.lat), 350);
+        };
     }
 
     // Zoom de la carte : échelle et décalage du dessin dans son cadre
     readonly CompositeTransform vue = new();
     readonly List<TextBlock> nomsPays = new();
     readonly List<Polygon> bordsPays = new();
+
+    // Ombrière de parking : lieu choisi d'un clic sur la carte
+    readonly TextBlock lieuParking = new() { FontSize = 13, TextWrapping = TextWrapping.Wrap, Text = "Aucun lieu de parking posé : clique sur la carte." };
+    /// Lieu du parking (longitude, latitude), après un clic sur la carte.
+    public (double lon, double lat)? LieuParking { get; private set; }
+    /// Appelé quand le lieu du parking change (la latitude donne la course du soleil de la vue 3D).
+    public Action<double, double>? ParkingPose;
+
+    void PoserParking(global::Windows.Foundation.Point p)
+    {
+        // Point du cadre → point de la carte (avant zoom) → longitude, latitude
+        double x = (p.X - tx) / zoom, y = (p.Y - ty) / zoom;
+        double lon = x / (kx * echelle) + LonMin, lat = LatMax - y / echelle;
+        LieuParking = (lon, lat);
+        Canvas.SetLeft(epingle, x); Canvas.SetTop(epingle, y);
+        epingle.Visibility = Visibility.Visible;
+        var dep = CarteSolaire.departementEn(lon, lat);
+        lieuParking.Text = $"📍 Parking posé à {Fmt.n(Math.Abs(lat), 3)}° {(lat >= 0 ? "N" : "S")}, {Fmt.n(Math.Abs(lon), 3)}° {(lon >= 0 ? "E" : "O")}"
+                         + (dep != null ? $" — {dep.nom} ({dep.code})." : ".");
+        ParkingPose?.Invoke(lon, lat);
+    }
 
     /// Vue de départ : la France entière, au centre du cadre.
     void VueFrance() { zoom = ZoomFrance; var c = Projeter(2.55, 46.45); tx = Largeur / 2 - c.X * zoom; ty = VueHauteur / 2 - c.Y * zoom; Appliquer(); }
@@ -368,7 +484,7 @@ sealed class CarteSolaireView : UserControl
     /// Zoome d'un facteur en gardant fixe le point `p` du cadre (sous la souris, ou le centre).
     void ZoomerAutour(global::Windows.Foundation.Point p, double facteur)
     {
-        double nouveau = Math.Clamp(zoom * facteur, 1, 60);
+        double nouveau = Math.Clamp(zoom * facteur, 1, ZoomMax);
         tx = p.X - (p.X - tx) * nouveau / zoom;
         ty = p.Y - (p.Y - ty) * nouveau / zoom;
         zoom = nouveau;
@@ -421,22 +537,95 @@ sealed class CarteSolaireView : UserControl
         vue.ScaleX = vue.ScaleY = zoom; vue.TranslateX = tx; vue.TranslateY = ty;
     }
 
+    bool deplacementDemande;
+    /// Un seul déplacement par image affichée, même si la souris ou le pavé envoient plus d'événements.
+    void DemanderDeplacement()
+    {
+        if (deplacementDemande) return;
+        deplacementDemande = true;
+        CompositionTarget.Rendering += DeplacerAuProchainAffichage;
+    }
+
+    /// Zoom continu (pincement) : posé à l'image suivante, sans animation, en gardant fixe le point `p`.
+    void ZoomerSansAnimation(global::Windows.Foundation.Point p, double facteur)
+    {
+        FigerAnimation(); canvas.CacheMode ??= new BitmapCache();
+        double nouveau = Math.Clamp(zoom * facteur, 1, ZoomMax);
+        tx = p.X - (p.X - tx) * nouveau / zoom;
+        ty = p.Y - (p.Y - ty) * nouveau / zoom;
+        zoom = nouveau;
+        DemanderDeplacement();
+    }
+    void DeplacerAuProchainAffichage(object? sender, object e)
+    {
+        CompositionTarget.Rendering -= DeplacerAuProchainAffichage;
+        deplacementDemande = false;
+        Appliquer();
+    }
+
     void Appliquer(bool anime = false)
     {
         // La carte couvre toujours le cadre : pas de vide sur les bords
         tx = Math.Clamp(tx, Largeur - Largeur * zoom, 0); ty = Math.Clamp(ty, Math.Min(0, VueHauteur - Hauteur * zoom), Math.Max(0, VueHauteur - Hauteur * zoom));
         if (anime) Animer(); else { FigerAnimation(); vue.ScaleX = vue.ScaleY = zoom; vue.TranslateX = tx; vue.TranslateY = ty; }
-        // Déplacement : rien d'autre à refaire. Zoom : étiquettes et traits remis à l'échelle un instant après la fin du geste
-        if (zoom == zoomApplique) return;
+        // Étiquettes, traits et photo satellite remis à jour un instant après la fin du geste (zoom ou déplacement)
         if (zoomApplique < 0 || DispatcherQueue == null) { MettreAEchelle(); return; }
         if (minuterieZoom == null)
         {
             minuterieZoom = DispatcherQueue.CreateTimer();
-            minuterieZoom.Interval = TimeSpan.FromMilliseconds(220);
+            minuterieZoom.Interval = TimeSpan.FromMilliseconds(150);
             minuterieZoom.IsRepeating = false;
-            minuterieZoom.Tick += (_, _) => MettreAEchelle();
+            minuterieZoom.Tick += (_, _) => { if (zoom != zoomApplique) MettreAEchelle(); else { canvas.CacheMode = null; ChargerTuiles(); } };
         }
         minuterieZoom.Stop(); minuterieZoom.Start();
+    }
+
+    // Fond satellite : tuiles d'images aériennes (Esri World Imagery, projection Web Mercator) posées dans les coordonnées
+    // de la carte, sous le dessin. Le niveau des tuiles suit le zoom ; les tuiles plus grossières restent dessous en attendant.
+    const double ZoomMax = 9000;   // jusqu'à environ 1 m par pixel : on voit les rues et les places de parking
+    readonly Canvas monde = new() { Width = Largeur, Height = Hauteur };
+    readonly Canvas tuiles = new() { Width = Largeur, Height = Hauteur, IsHitTestVisible = false };
+    readonly Dictionary<(int z, int x, int y), Image> tuilesChargees = new();
+    bool satelliteActif = true;
+
+    void ChargerTuiles()
+    {
+        tuiles.Visibility = satelliteActif ? Visibility.Visible : Visibility.Collapsed;
+        // Dessin des pays et départements : transparent sur la photo (de plus en plus en zoomant), plein sans elle
+        canvas.Opacity = !satelliteActif ? 1 : zoom < 6 ? 0.55 : zoom < 40 ? 0.35 : 0.12;
+        // Très près : seule la photo est affichée (les frontières de toute l'Europe à cette échelle ralentiraient tout)
+        canvas.Visibility = satelliteActif && zoom >= 60 ? Visibility.Collapsed : Visibility.Visible;
+        if (!satelliteActif) return;
+        int z = (int)Math.Clamp(Math.Round(Math.Log2(360 * kx * echelle * zoom / 256)), 3, 19), n = 1 << z;
+        double degX = 1 / (kx * echelle);
+        double lonA = (-tx / zoom) * degX + LonMin, lonB = ((Largeur - tx) / zoom) * degX + LonMin;
+        double latH = LatMax - (-ty / zoom) / echelle, latB = LatMax - ((VueHauteur - ty) / zoom) / echelle;
+        int TX(double lon) => Math.Clamp((int)Math.Floor((lon + 180) / 360 * n), 0, n - 1);
+        int TY(double lat) { double r = Math.Clamp(lat, -85, 85) * Math.PI / 180; return Math.Clamp((int)Math.Floor((1 - Math.Log(Math.Tan(r) + 1 / Math.Cos(r)) / Math.PI) / 2 * n), 0, n - 1); }
+        double Lon(int x) => x * 360.0 / n - 180;
+        double Lat(int y) => Math.Atan(Math.Sinh(Math.PI * (1 - 2.0 * y / n))) * 180 / Math.PI;
+        var voulues = new HashSet<(int, int, int)>();
+        for (int y = TY(latH); y <= TY(latB) && voulues.Count < 200; y++)
+            for (int x = TX(lonA); x <= TX(lonB) && voulues.Count < 200; x++)
+            {
+                voulues.Add((z, x, y));
+                if (tuilesChargees.ContainsKey((z, x, y))) continue;
+                var p0 = Projeter(Lon(x), Lat(y)); var p1 = Projeter(Lon(x + 1), Lat(y + 1));
+                var img = new Image
+                {
+                    Stretch = Stretch.Fill, Width = p1.X - p0.X, Height = p1.Y - p0.Y,
+                    Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri($"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}")),
+                };
+                Canvas.SetLeft(img, p0.X); Canvas.SetTop(img, p0.Y); Canvas.SetZIndex(img, z);
+                tuilesChargees[(z, x, y)] = img; tuiles.Children.Add(img);
+            }
+        // Ménage : tuiles plus fines que le niveau actuel, trop grossières, ou hors de vue quand il y en a beaucoup
+        foreach (var (cle, img) in tuilesChargees.ToList())
+        {
+            bool garder = cle.z <= z && cle.z >= z - 3 && (voulues.Contains(cle) || cle.z < z || tuilesChargees.Count < 300);
+            if (garder) continue;
+            tuiles.Children.Remove(img); tuilesChargees.Remove(cle);
+        }
     }
 
     /// Épingle, étiquettes, traits et villes à la taille voulue pour le zoom actuel (opération plus lourde, faite après le geste).
@@ -452,6 +641,7 @@ sealed class CarteSolaireView : UserControl
         foreach (var (repere, toujours) in villesCarte) { repere.Visibility = toujours || zoom >= 3 ? Visibility.Visible : Visibility.Collapsed; }
         foreach (var (code, polys) in parDep)
             foreach (var p in polys) p.StrokeThickness = (code == departementChoisi ? 1.6 : 0.5) / zoom;
+        ChargerTuiles();
     }
 
     /// Forme de l'épingle : une goutte dont la pointe (0, 0) est sur l'adresse (`taille` : 1 sur la carte).

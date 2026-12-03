@@ -149,6 +149,24 @@ static class Snapshot
                 // Même carte zoomée sur Clermont-Ferrand (une vue n'a qu'un parent : on la garde dans le même cadre)
                 carte.ZoomerSur(3.08, 45.77, 6);
                 await Enregistrer(cadreCarte, hote, Path.Combine(dossier, "ecl-carte-zoom.png"), journal);
+                // Ombrière de parking : 20 places, puis le matériel avec portiques
+                var ombriere = new Installation3D();
+                ombriere.MettreParking(12, 3, 3, 5, 5, 7, "s", 150, 1.95, "Puy-de-Dôme (63)", 45.7, (3.09, 45.78));
+                ombriere.Moment(6, 14);
+                await Task.Delay(5000);   // photo satellite du sol (tuiles téléchargées)
+                await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = ombriere, Width = 680 },
+                                  hote, Path.Combine(dossier, "ecl-ombriere-3d.png"), journal);
+                ombriere.Moment(6, 14, 3.5);
+                (ombriere.Parent as Border)!.Child = null;
+                await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(12), Child = ombriere, Width = 680 },
+                                  hote, Path.Combine(dossier, "ecl-ombriere-voitures.png"), journal);
+                await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(16), Child = TarifsPV.Contenu(86, 425, 11), Width = 900, RequestedTheme = ElementTheme.Light },
+                                  hote, Path.Combine(dossier, "ecl-ombriere-tarifs.png"), journal);
+                // Fenêtre « Tarifs et matériel » : petite installation (micro-onduleurs) et grande (onduleurs de chaîne)
+                await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(16), Child = TarifsPV.Resume(30, 425, () => { }), Width = 680, RequestedTheme = ElementTheme.Light }, hote, Path.Combine(dossier, "ecl-tarifs-resume.png"), journal);
+                foreach (var (nb, nom) in new[] { (8, "ecl-tarifs-8.png"), (2000, "ecl-tarifs-2000.png") })
+                    await Enregistrer(new Border { Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White), Padding = new Thickness(16), Child = TarifsPV.Contenu(nb, 425), Width = 900, RequestedTheme = ElementTheme.Light },
+                                      hote, Path.Combine(dossier, nom), journal);
             }            // Schémas P&ID types, avec leurs calculs (flèches de sens, diamètres)
             string[] textes =
             [
