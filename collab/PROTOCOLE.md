@@ -43,7 +43,7 @@ Commande : `tools/session.sh finish` (Mac) ou `powershell -File tools\session.ps
 
 ## 5. Revenir en arrière
 - Sur une branche partagée : `git revert`, jamais de réécriture d'historique.
-- Avant une intégration ou une migration : sauvegarde du poste (`collab/mission-majeure/L00-PROTOCOLE-CONSERVATION.md`).
+- Avant une intégration ou une migration : sauvegarde du poste (protocole de conservation L00, apporté par la PR #57 dans `collab/mission-majeure/`).
 - Une installation de test se fait à côté de l'installation utilisée, jamais à sa place ; la version précédente est gardée.
 
 ## 6. Diagnostic : `session doctor`
