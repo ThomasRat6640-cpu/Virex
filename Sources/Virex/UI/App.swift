@@ -14,6 +14,7 @@ struct VirexApp: App {
         SelfTest.runIfRequested()
         Snapshot.runIfRequested()
         MaquetteEssai.runIfRequested()
+        EssaiDonnees.runIfRequested()
         NSApplication.shared.setActivationPolicy(.regular)
         // Le moteur de l'IA (lancé par le cœur) s'arrête avec l'app.
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in MoteurIA.arreter() }
@@ -81,6 +82,9 @@ struct RootView: View {
                         }
                     }
             }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let a = store.alerteDonnees { BandeauDonnees(alerte: a) }
         }
         .onChange(of: sidebar) { path = [] }
         .sheet(item: Binding(get: { newProject.map { NewProjectRequest(kind: $0) } }, set: { newProject = $0.map { $0.kind } })) { req in
@@ -211,5 +215,34 @@ private struct NewProjectRequest: Identifiable { let kind: ProjectKind?; var id:
 extension Catalog {
     static func search(_ query: String) -> [any Calculator] {
         Assistant.suggestions(for: query).compactMap { if case .open(let id) = $0.action { return calculator(id) } else { return nil } }
+    }
+}
+
+
+/// Problème de données (lecture partielle, fichier illisible, écriture impossible) : visible tant qu'il n'est pas résolu.
+struct BandeauDonnees: View {
+    @EnvironmentObject var store: Store
+    let alerte: AlerteDonnees
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: alerte.genre == .ecriture ? "exclamationmark.triangle.fill" : "externaldrive.badge.exclamationmark")
+                .foregroundStyle(Theme.warn)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(alerte.message).font(.callout).fixedSize(horizontal: false, vertical: true)
+                if store.modificationsNonEnregistrees {
+                    Text("Des modifications faites depuis l'ouverture ne sont pas enregistrées.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if alerte.genre == .recuperation && store.enRecuperation {
+                Button("Enregistrer la récupération") { store.enregistrerRecuperation() }
+                    .help("Copie d'abord le fichier d'origine à côté (donnees-avant-recuperation-…), puis enregistre en gardant les éléments illisibles tels quels")
+            }
+            Button("Afficher le dossier") { NSWorkspace.shared.activateFileViewerSelecting([store.url]) }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(Theme.warn.opacity(0.12))
+        .overlay(alignment: .bottom) { Divider() }
     }
 }

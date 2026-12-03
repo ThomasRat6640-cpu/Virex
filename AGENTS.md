@@ -126,6 +126,7 @@ tools/telecharger_ia.sh                    # une seule fois : l'IA (3,4 Go)
 core/build_native.sh                       # bibliothèque native universelle du cœur → core/out/libVirexCore.dylib
 DEVELOPER_DIR=/Library/Developer/CommandLineTools swift build --scratch-path "$HOME/Library/Developer/Virex-build"
 "$HOME/Library/Developer/Virex-build/debug/Virex" --selftest /tmp/virex-selftest        # 65 calculateurs, 0 échec
+"$HOME/Library/Developer/Virex-build/debug/Virex" --essai-donnees /tmp/virex-donnees    # récupération des affaires (V-01), 0 échec ; lit seulement le vrai fichier
 "$HOME/Library/Developer/Virex-build/debug/Virex" --ia "à quoi sert une bouteille de découplage"   # essai de l'IA
 "$HOME/Library/Developer/Virex-build/debug/Virex" --snapshot /tmp/shots --fiche "<texte ou plan.pdf>" # schéma composé par l'IA
 "$HOME/Library/Developer/Virex-build/debug/Virex" --snapshot /tmp/shots --fiche '<json>'                # schéma composé depuis une fiche, sans l'IA

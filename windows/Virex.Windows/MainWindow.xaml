@@ -15,6 +15,14 @@
         <NavigationView.AutoSuggestBox>
             <AutoSuggestBox x:Name="Recherche" PlaceholderText="Rechercher un calcul" QueryIcon="Find" />
         </NavigationView.AutoSuggestBox>
-        <Grid x:Name="Contenu" />
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <!-- Problème de données (lecture partielle, fichier illisible, enregistrement impossible) : Store.Alerte -->
+            <InfoBar x:Name="BandeauDonnees" Grid.Row="0" IsOpen="False" IsClosable="False" Severity="Warning" Title="Données" />
+            <Grid x:Name="Contenu" Grid.Row="1" />
+        </Grid>
     </NavigationView>
 </Window>
