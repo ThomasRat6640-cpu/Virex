@@ -299,6 +299,33 @@ enum EssaiDonnees {
             print("  info   dossier écrit : \(dir.path)/dossier.pdf et dossier.csv")
         } catch {}
 
+        // L. Humidité absolue (décision de Thomas) : ancienne affaire rouverte, 0,008 kg/kg affiché 8 g d'eau/kg d'air sec partout
+        print("L · humidité absolue en g d'eau/kg d'air sec")
+        do {
+            let dir = racine.appendingPathComponent("l-humidite"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            // Air à 20 °C, 101 325 Pa, dont l'humidité absolue vaut 0,008 kg/kg, avec les constantes du cœur (imprimées dans les étapes) :
+            // pvs = 610,94 exp(17,625 T / (T + 243,04)) ; W = 0,621945 pv / (p − pv)
+            let pvs = 610.94 * exp(17.625 * 20 / (20 + 243.04)), pv = 0.008 * 101_325 / (0.621945 + 0.008)
+            let hr = pv / pvs * 100
+            // Ancienne affaire, écrite à la main comme avant (calcul enregistré : seulement ses saisies)
+            let ancien = "{\"company\":{\"name\":\"Entreprise d'essai\",\"trade\":\"\",\"address\":\"\",\"phone\":\"\",\"email\":\"\",\"siret\":\"\",\"author\":\"\"},"
+                + "\"projects\":[{\"id\":\"\(UUID().uuidString)\",\"name\":\"Ancienne affaire (fictive)\",\"calcs\":[{\"id\":\"\(UUID().uuidString)\","
+                + "\"calculatorID\":\"vent.air-humide\",\"title\":\"Air de la salle\",\"values\":{\"t\":{\"number\":{\"_0\":20}},\"hr\":{\"number\":{\"_0\":\(hr)}}},"
+                + "\"indice\":\"A\",\"date\":700000000,\"comment\":\"\"}]}]}"
+            try? Data(ancien.utf8).write(to: f)
+            let s = Store(url: f)
+            verifier(s.illisibles.isEmpty && s.projects.first?.calcs.count == 1, "ancienne affaire rouverte sans rejet")
+            if let p = s.projects.first, let c = p.calcs.first, let (_, _, r) = ProjetOutils.calculer(c) {
+                let k = r.keyResults.first { $0.label == "Humidité absolue" }
+                verifier(k?.value == "8" && k?.unit == "g d'eau/kg d'air sec", "écran : \(k?.value ?? "?") \(k?.unit ?? "?") (témoin 0,008 kg/kg)")
+                let texte = PDFDocument(data: ProjetOutils.notePDF(p, company: s.company))?.string ?? ""
+                verifier(texte.contains("8 g d'eau/kg d'air sec") && !texte.contains("kge"), "note : 8 g d'eau/kg d'air sec, plus de kge/kgas")
+                let csv = String(data: ProjetOutils.tableur(p), encoding: .utf8) ?? ""
+                verifier(csv.contains("\"8\";\"g d'eau/kg d'air sec\""), "tableur : 8 g d'eau/kg d'air sec")
+            } else { verifier(false, "calcul d'air humide relu") }
+        }
+
         // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {
