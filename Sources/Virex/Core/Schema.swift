@@ -506,7 +506,7 @@ extension SchemaPipe {
 }
 
 extension Schema {
-    enum CodingKeys: String, CodingKey { case id, name, kind, items, pipes, fluide, temperature, created, nomenclature, affaire }
+    enum CodingKeys: String, CodingKey { case id, name, kind, items, pipes, fluide, temperature, created, nomenclature, fil, affaire }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
@@ -518,6 +518,7 @@ extension Schema {
         temperature = try c.decodeIfPresent(Double.self, forKey: .temperature) ?? 60
         created = try c.decodeIfPresent(Date.self, forKey: .created) ?? Date()
         nomenclature = (try? c.decodeIfPresent([String].self, forKey: .nomenclature)) ?? []
+        fil = try c.decodeIfPresent(FilPlan.self, forKey: .fil)           // absent (plan d'avant le 04/12) : sans fil ; illisible : plan gardé de côté (V-01)
         affaire = try c.decodeIfPresent(UUID.self, forKey: .affaire)   // absent (plan ancien) : hors affaire ; illisible : plan gardé de côté (V-01)
     }
 }
