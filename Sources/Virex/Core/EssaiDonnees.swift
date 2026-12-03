@@ -188,6 +188,24 @@ enum EssaiDonnees {
             verifier(s3.project(b.id) == nil && s3.corbeille.isEmpty && s3.project(a.id) == avantA, "suppression définitive seulement depuis la corbeille, l'autre affaire intacte")
         }
 
+        // I. V-24 : depuis l'affaire A, un nouveau calcul se range dans A, même si B a été créée après
+        print("I · destination d'un calcul ajouté depuis une affaire (V-24)")
+        do {
+            let dir = racine.appendingPathComponent("i-destination"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f)
+            let a = s0.addProject("Client A"); let b = s0.addProject("Client B")   // B créée en dernier
+            let route = CalcRoute.ajout("chauf.vase-expansion", dansAffaire: a.id)
+            verifier(route.projectID == a.id && route.savedID == nil, "« Ajouter un calcul » depuis A ouvre le calculateur dans A")
+            let proposee = SaveSheet.destinationInitiale(route.projectID, parmi: s0.projects)
+            verifier(proposee == a.id, "la destination proposée est A, pas la dernière affaire créée (B)")
+            verifier(SaveSheet.destinationInitiale(nil, parmi: s0.projects) == nil, "depuis l'accueil : aucune affaire proposée d'office")
+            verifier(SaveSheet.destinationInitiale(UUID(), parmi: s0.projects) == nil, "affaire disparue : aucune proposition")
+            if let pid = proposee { s0.save(calc: SavedCalc(calculatorID: route.calcID, title: "Vase", values: [:]), in: pid) }   // l'utilisateur accepte la destination
+            let s1 = Store(url: f)
+            verifier(s1.project(a.id)?.calcs.count == 1 && s1.project(b.id)?.calcs.isEmpty == true, "après redémarrage : la pièce est dans A seulement")
+        }
+
         // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {
