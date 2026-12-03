@@ -28,7 +28,7 @@ static class PsychroDraw
     {
         double w = pt.w / 1000, hr = Math.Min(100, Psy.hr(pt.t, w, c.pressure));
         string rosee = hr >= 99.5 ? "" : $" - rosée {Fmt.n(Psy.tRosee(w, c.pressure), 1)} °C";
-        return $"{pt.label} : {Fmt.n(pt.t, 1)} °C - HR {Fmt.n(hr, 0)} % - W {Fmt.n(pt.w, 2)} g/kg - h {Fmt.n(Psy.h(pt.t, w), 1)} kJ/kg{rosee}";
+        return $"{pt.label} : {Fmt.n(pt.t, 1)} °C - HR {Fmt.n(hr, 0)} % - W {Fmt.n(w, 4)} kge/kgas - h {Fmt.n(Psy.h(pt.t, w), 1)} kJ/kg{rosee}";
     }).ToList();
 
     public static void Draw(Sk sk, PsychroChart c)
@@ -100,12 +100,48 @@ static class PsychroDraw
         // Cadre et axes
         sk.rect(plot, null, ink, 0.6);
         foreach (var tt in Pas(Math.Ceiling(t0 / 5) * 5, t1, 5)) sk.text(Fmt.n(tt, 0), new P(X(tt), plot.minY - 10), 6.5, ink, h: HA.center);
-        foreach (var ww in Pas(0, wMax, dw * (wMax > 30 ? 2 : 1))) sk.text(Fmt.n(ww, 0), new P(plot.maxX + 3, Y(ww) - 3), 6.5, ink);
+        foreach (var ww in Pas(0, wMax, dw * (wMax > 30 ? 2 : 1))) sk.text(Fmt.n(ww / 1000, 3), new P(plot.maxX + 3, Y(ww) - 3), 6.5, ink);
         sk.text("Température sèche (°C)", new P(plot.midX, rect.minY + 6), 7.5, ink, bold: true, h: HA.center);
-        sk.text("Humidité absolue W (g/kg air sec)", new P(rect.maxX - 8, plot.midY), 7.5, ink, bold: true, h: HA.center, angle: 90);
+        sk.text("Humidité absolue W (kge/kgas)", new P(rect.maxX - 8, plot.midY), 7.5, ink, bold: true, h: HA.center, angle: 90);
+
+        // Étiquettes posées sans chevauchement : chaque texte réserve sa place ; un texte qui ne trouve pas de place libre n'est pas écrit.
+        var occupe = new List<R>();
+        R Boite(string s, P q, double size, HA h)
+        {
+            double w = s.Length * size * 0.56 + 4, ht = size * 1.35;
+            double x = h == HA.center ? q.x - w / 2 : h == HA.right ? q.x - w : q.x;
+            return new R(x - 1, q.y - 1, w + 2, ht + 2);
+        }
+        bool Libre(R r) => occupe.All(o => r.maxX < o.minX || r.minX > o.maxX || r.maxY < o.minY || r.minY > o.maxY);
+        bool Poser(string s, IEnumerable<P> candidats, double size, Color col, HA h = HA.left, bool fond = false, bool gras = false, R? dans = null)
+        {
+            foreach (var q in candidats)
+            {
+                var r = Boite(s, q, size, h);
+                if (dans is R d && !(r.minX >= d.minX && r.maxX <= d.maxX && r.minY >= d.minY && r.maxY <= d.maxY)) continue;
+                if (!Libre(r)) continue;
+                occupe.Add(r);
+                sk.text(s, q, size, col, bold: gras, h: h, bg: fond ? Sk.alpha(Sk.white, 0.85) : null);
+                return true;
+            }
+            return false;
+        }
+
+        // Places réservées : points et leurs noms, légende
+        var pc0 = c.points.Select(pt => new P(X(pt.t), Y(pt.w))).ToList();
+        foreach (var q in pc0) occupe.Add(new R(q.x - 5, q.y - 5, 10, 10));
+        for (int k = 0; k < c.points.Count; k++)
+        {
+            if (!plot.insetBy(-2, -2).contains(pc0[k])) continue;
+            var q = pc0[k]; var lab = c.points[k].label; var col = pointColors[k % pointColors.Length];
+            Poser(lab, [new P(q.x + 7, q.y + 3), new P(q.x - 7 - lab.Length * 5, q.y + 3), new P(q.x + 7, q.y - 15), new P(q.x - 7 - lab.Length * 5, q.y - 15)], 8, col,
+                  h: HA.left, gras: true);
+        }
+        sk.text("h (kJ/kg)", new P(plot.minX + 4, plot.maxY - 10), 6.5, hC, bold: true);
+        sk.text("— HR   — h   ··· v (m³/kg)", new P(plot.minX + 4, plot.maxY - 19), 6, Sk.gray(0.4));
+        occupe.Add(new R(plot.minX, plot.maxY - 22, 110, 22));
 
         // Étiquettes HR (bord droit ou sortie par le haut)
-        double lastTopX = -1000;
         foreach (var hr in Pas(10, 100, 10))
         {
             double tt = t1;
@@ -113,22 +149,30 @@ static class PsychroDraw
             {
                 double lo = t0, hi = t1;
                 for (int k = 0; k < 40; k++) { double m = (lo + hi) / 2; if (Psy.w(m, hr, p) * 1000 < wMax) lo = m; else hi = m; }
-                tt = lo;
-                if (!(Math.Abs(X(tt) - lastTopX) > 26)) continue;
-                lastTopX = X(tt);
-                sk.text($"{Fmt.n(hr, 0)} %", new P(X(tt) - 2, plot.maxY + 2), 6, rh, h: HA.center);
+                Poser($"{Fmt.n(hr, 0)} %", [new P(X(lo) - 2, plot.maxY + 2)], 6, rh, h: HA.center);
             }
-            else sk.text($"{Fmt.n(hr, 0)} %", new P(X(tt) - 2, Y(Psy.w(tt, hr, p) * 1000) + 1), 6, rh, h: HA.right);
+            else Poser($"{Fmt.n(hr, 0)} %", [new P(X(tt) - 2, Y(Psy.w(tt, hr, p) * 1000) + 1)], 6, rh, h: HA.right, fond: true);
         }
         // Étiquettes d'enthalpie le long de la saturation
         foreach (var hh in Pas(Math.Ceiling(hMin / 20) * 20, hMax, 20))
         {
             double tsat = Psy.tSatH(hh, p), wsat = Psy.wSat(tsat, p) * 1000;
             if (!(wsat < wMax * 0.97 && tsat > t0 + 1)) continue;
-            sk.text(Fmt.n(Math.Abs(hh) < 0.5 ? 0 : hh, 0), new P(X(tsat) - 3, Y(wsat) + 2), 6, hC, h: HA.right);
+            Poser(Fmt.n(Math.Abs(hh) < 0.5 ? 0 : hh, 0), [new P(X(tsat) - 3, Y(wsat) + 2)], 6, hC, h: HA.right);
         }
-        sk.text("h (kJ/kg)", new P(plot.minX + 4, plot.maxY - 10), 6.5, hC, bold: true);
-        sk.text("— HR   — h   ··· v (m³/kg)", new P(plot.minX + 4, plot.maxY - 19), 6, Sk.gray(0.4));
+
+        // Courbes qui passent par chaque point (calculées par le cœur), sous les évolutions
+        var etiquettes = new List<(string s, List<P> pts, Color col)>();
+        for (int k = 0; k < c.points.Count; k++)
+        {
+            var col = pointColors[k % pointColors.Length];
+            foreach (var cb in PsychroCourbes.passantPar(c.points[k], p))
+            {
+                var pts = cb.trace.Select(q => new P(X(q.t), Y(q.w))).ToList();
+                sk.clip(plot, () => sk.path(pts, Sk.alpha(col, 0.6), w: 0.55, dash: [4, 2]));
+                etiquettes.Add((cb.libelle, pts, col));
+            }
+        }
 
         // Évolutions
         foreach (var s in c.segments)
@@ -145,17 +189,36 @@ static class PsychroDraw
                 sk.path([tip, new P(tip.x - len * Math.Cos(ang - 0.4), tip.y - len * Math.Sin(ang - 0.4)),
                          new P(tip.x - len * Math.Cos(ang + 0.4), tip.y - len * Math.Sin(ang + 0.4))], null, close: true, fill: col);
             }
-            if (s.label.Length > 0) sk.text(s.label, new P((pa.x + pb.x) / 2 + 4, (pa.y + pb.y) / 2 + 3), 6.5, col);
+            if (s.label.Length > 0)
+            {
+                var m = new P((pa.x + pb.x) / 2, (pa.y + pb.y) / 2);
+                Poser(s.label, [new P(m.x + 4, m.y + 3), new P(m.x - 4, m.y + 3), new P(m.x + 4, m.y - 11)], 6.5, col,
+                      h: HA.left, fond: true);
+            }
         }
+
+        // Valeurs lues sur les courbes du point : de l'extrémité vers le point, à la première place libre
+        var zone = plot.insetBy(2, 2);
+        foreach (var (s, pts, col) in etiquettes)
+        {
+            var cands = new List<P>();
+            for (int i = pts.Count - 1; i >= 0; i -= Math.Max(1, pts.Count / 24))
+            {
+                cands.Add(new P(pts[i].x + 3, pts[i].y + 2));
+                cands.Add(new P(pts[i].x - 3, pts[i].y + 2));
+            }
+            if (pts.Count == 2)   // droite : on essaie aussi le long du segment
+                for (double u = 0.9; u >= 0.1; u -= 0.1)
+                    cands.Add(new P(pts[0].x + (pts[1].x - pts[0].x) * u + 3, pts[0].y + (pts[1].y - pts[0].y) * u + 2));
+            Poser(s, cands, 6, col, fond: true, dans: zone);
+        }
+
         // Points
         for (int k = 0; k < c.points.Count; k++)
         {
-            var pt = c.points[k];
-            var pc = new P(X(pt.t), Y(pt.w));
+            var pc = pc0[k];
             if (!plot.insetBy(-2, -2).contains(pc)) continue;
-            var col = pointColors[k % pointColors.Length];
-            sk.circle(pc, 3.2, col, Sk.white, 0.8);
-            sk.text(pt.label, new P(pc.x + 5, pc.y + 3), 8, col, bold: true);
+            sk.circle(pc, 3.2, pointColors[k % pointColors.Length], Sk.white, 0.8);
         }
     }
 }
