@@ -177,7 +177,7 @@ struct CalculatorView: View {
         .sheet(isPresented: $showNote) {
             NoteSheet(objet: $objet, indice: $indice, comment: $comment, placeholder: calculator.title,
                       projectName: store.project(affaireCourante)?.name, suggestedName: fileName,
-                      makePDF: { pdfData() })
+                      makePDF: { pdfData() }, exporter: { exportPDF() })
         }
         .sheet(isPresented: $showSave) { SaveSheet(defaultProject: affaireCourante, onSave: saveTo) }
         .onAppear {
@@ -206,17 +206,21 @@ struct CalculatorView: View {
         return "Note de calcul - \(base) - ind \(indice).pdf"
     }
 
+    /// Émission d'une note (V-09) : le PDF est produit une seule fois ; après l'export choisi par l'utilisateur, les mêmes octets
+    /// sont archivés et l'émission est ajoutée à l'historique du calcul (seulement s'il est enregistré dans une affaire).
     private func exportPDF() {
         let p = NSSavePanel()
         p.allowedContentTypes = [.pdf]
         p.nameFieldStringValue = fileName
-        if p.runModal() == .OK, let url = p.url { try? pdfData().write(to: url) }
+        let url = p.runModal() == .OK ? p.url : nil
+        ProjetOutils.exporterEtEmettre(vers: url, pdf: pdfData(), resultat: calculator.compute(inputs), objet: objet.isEmpty ? calculator.title : objet,
+                                       indice: indice, saisies: values, commentaire: comment, calcul: savedID, dans: affaireCourante, store: store)
     }
 
     private func saveTo(_ pid: UUID) {
         let s = SavedCalc(id: savedID ?? UUID(), calculatorID: calculator.id,
                           title: objet.isEmpty ? calculator.title : objet,
-                          values: values, indice: indice, comment: comment)
+                          values: values, indice: indice, comment: comment)   // ses émissions sont gardées par le magasin (V-09)
         savedID = s.id
         store.save(calc: s, in: pid)
         affaireEnregistree = pid   // V-11 : l'étiquette, la note et le prochain enregistrement reprennent cette affaire
@@ -423,6 +427,8 @@ struct NoteSheet: View {
     let projectName: String?
     let suggestedName: String
     var makePDF: () -> Data
+    /// Export propre à l'écran appelant (calculateur : enregistre l'émission, V-09) ; sinon simple export du PDF.
+    var exporter: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 0) {
@@ -453,6 +459,7 @@ struct NoteSheet: View {
                 Button { NotePrinting.print(makePDF()) } label: { Label("Imprimer…", systemImage: "printer").frame(maxWidth: .infinity) }
                     .controlSize(.large).buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 Button {
+                    if let exporter { exporter(); return }
                     let p = NSSavePanel()
                     p.allowedContentTypes = [.pdf]
                     p.nameFieldStringValue = suggestedName

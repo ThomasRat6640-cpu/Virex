@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import CryptoKit
 
 /// Informations de l'entreprise imprimées en en-tête de chaque note.
 struct Company: Codable, Equatable {
@@ -22,6 +23,33 @@ struct SavedCalc: Codable, Identifiable, Equatable {
     var indice: String = "A"
     var date = Date()
     var comment: String = ""
+    /// Émissions de la note (V-09) : ce qui a été remis, figé ; facultatif (anciens calculs : aucune émission).
+    var emissions: [Emission]? = nil
+}
+
+/// Un résultat clé tel qu'il a été émis.
+struct ResultatFige: Codable, Equatable {
+    var label: String
+    var value: String
+    var unit: String
+    var principal: Bool? = nil
+}
+
+/// Une note émise : figée, archivée une fois pour toutes, jamais recalculée (V-09).
+struct Emission: Codable, Equatable {
+    var date: Date
+    var indice: String
+    var objet: String
+    var resultats: [ResultatFige]
+    var statut: String
+    var version: String
+    /// Empreinte SHA-256 du PDF émis.
+    var empreinte: String
+    /// Chemin de l'archive, relatif au dossier des données (emissions/…).
+    var archive: String
+    /// Saisies et observations de la note émise (pour voir un écart qui ne change pas les résultats).
+    var saisies: [String: Value]? = nil
+    var commentaire: String? = nil
 }
 
 enum ProjectKind: String, Codable, CaseIterable, Identifiable {
@@ -311,13 +339,75 @@ final class Store: ObservableObject {
     func save(calc: SavedCalc, in projectID: UUID) {
         guard let i = projects.firstIndex(where: { $0.id == projectID }) else { return }
         if let j = projects[i].calcs.firstIndex(where: { $0.id == calc.id }) {
-            projects[i].calcs[j] = calc
+            var c = calc
+            if c.emissions == nil { c.emissions = projects[i].calcs[j].emissions }   // un calcul modifié garde ses émissions (V-09)
+            projects[i].calcs[j] = c
         } else {
             projects[i].calcs.append(calc)
         }
     }
 
     func project(_ id: UUID?) -> Project? { projects.first { $0.id == id } }
+    func savedCalc(_ id: UUID?, in projet: UUID) -> SavedCalc? { project(projet)?.calcs.first { $0.id == id } }
+
+    // MARK: Émissions des notes (V-09)
+
+    /// Dossier des données (donnees.json, copies, archives des émissions).
+    var dossierDonnees: URL { url.deletingLastPathComponent() }
+
+    nonisolated static func empreinte(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
+
+    enum ErreurEmission: LocalizedError {
+        case calculIntrouvable, ecritureBloquee, enregistrement(String)
+        var errorDescription: String? {
+            switch self {
+            case .calculIntrouvable: return "le calcul n'est plus dans l'affaire"
+            case .ecritureBloquee: return "les données sont en récupération ou illisibles : rien n'est enregistré"
+            case .enregistrement(let m): return m
+            }
+        }
+    }
+
+    /// Enregistre une émission : archive les octets du PDF remis (sans jamais écraser), puis l'ajoute à l'historique du calcul,
+    /// en une écriture. Si l'archive ou l'écriture échoue, aucune émission n'est enregistrée et l'archive est retirée.
+    @discardableResult
+    func emettre(pdf: Data, resultats: [ResultatFige], statut: String, objet: String, indice: String,
+                 saisies: [String: Value]? = nil, commentaire: String? = nil,
+                 calcul id: UUID, dans projet: UUID, le date: Date = Date()) -> Result<Emission, Error> {
+        guard persistent, !ecritureBloquee else { return .failure(ErreurEmission.ecritureBloquee) }
+        guard let i = projects.firstIndex(where: { $0.id == projet }), let j = projects[i].calcs.firstIndex(where: { $0.id == id }) else {
+            return .failure(ErreurEmission.calculIntrouvable)
+        }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss-SSS"
+        let indiceFichier = indice.filter { $0.isLetter || $0.isNumber }
+        let base = "emissions/\(projet.uuidString.prefix(8))/\(id.uuidString.prefix(8))-ind\(indiceFichier.isEmpty ? "X" : indiceFichier)-\(f.string(from: date))"
+        // Chemin unique, jamais écrasé : si le nom est déjà pris, -2, -3…
+        var relatif = "", fichier = dossierDonnees
+        do {
+            try FileManager.default.createDirectory(at: dossierDonnees.appendingPathComponent(base).deletingLastPathComponent(), withIntermediateDirectories: true)
+            var n = 1
+            while true {
+                relatif = base + (n == 1 ? "" : "-\(n)") + ".pdf"; fichier = dossierDonnees.appendingPathComponent(relatif)
+                do { try pdf.write(to: fichier, options: .withoutOverwriting); break }
+                catch CocoaError.fileWriteFileExists where n < 50 { n += 1 }
+            }
+        } catch { return .failure(ErreurEmission.enregistrement("archive impossible : \(error.localizedDescription)")) }
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "développement"
+        let e = Emission(date: date, indice: indice, objet: objet, resultats: resultats, statut: statut, version: version,
+                         empreinte: Store.empreinte(pdf), archive: relatif, saisies: saisies, commentaire: commentaire)
+        let avant = projects
+        regroupement = true
+        projects[i].calcs[j].emissions = (projects[i].calcs[j].emissions ?? []) + [e]
+        regroupement = false
+        if let err = ecrire() {
+            regroupement = true; projects = avant; regroupement = false   // rien n'est enregistré : l'historique revient à l'état d'avant
+            try? FileManager.default.removeItem(at: fichier)
+            alerteDonnees = AlerteDonnees(genre: .ecriture, message: "La note est exportée, mais son émission n'a pas pu être enregistrée (\(err.localizedDescription)).")
+            return .failure(ErreurEmission.enregistrement(err.localizedDescription))
+        }
+        if alerteDonnees?.genre == .ecriture { alerteDonnees = nil }
+        return .success(e)
+    }
 
     // MARK: Affaire d'un calcul ou d'un plan (V-11)
 

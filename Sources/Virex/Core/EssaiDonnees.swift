@@ -326,6 +326,126 @@ enum EssaiDonnees {
             } else { verifier(false, "calcul d'air humide relu") }
         }
 
+        // M. V-09 : instantané à l'émission. La note remise est archivée telle quelle ; le dossier la reprend, même si le calcul change
+        print("M · émission des notes : archive, réémission, écart, annulation, échec (V-09)")
+        do {
+            let dir = racine.appendingPathComponent("m-emission"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f)
+            var p = Project(name: "Chaufferie collège (fictive)"); p.clientCompany = "Client d'essai"
+            let t0 = Date(timeIntervalSince1970: 1_780_000_000)
+            let a = SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase indice A", values: ["v": .number(120)], indice: "A", date: t0)
+            p.calcs = [a]; s0.projects = [p]
+            let calc = Catalog.calculator("chauf.vase-expansion")!
+            func note(_ c: SavedCalc, _ s: Store) -> (Data, CalcResult) {
+                let (_, inp, r) = ProjetOutils.calculer(c)!
+                return (NotePDF.data(calculator: calc, inputs: inp, result: r, ctx: .init(company: s.header, affaire: s.affaireDeNote(p.id), indice: c.indice, objet: c.title, comment: "")), r)
+            }
+            func emettre(_ c: SavedCalc, _ s: Store, le d: Date, vers u: URL?) -> Emission? {
+                let (pdf, r) = note(c, s)
+                return ProjetOutils.exporterEtEmettre(vers: u, pdf: pdf, resultat: r, objet: c.title, indice: c.indice, saisies: c.values, commentaire: c.comment,
+                                                      calcul: c.id, dans: p.id, store: s, le: d)
+            }
+            // Annulation : rien d'exporté, rien d'émis
+            verifier(emettre(a, s0, le: t0, vers: nil) == nil && s0.savedCalc(a.id, in: p.id)?.emissions == nil
+                     && !FileManager.default.fileExists(atPath: dir.appendingPathComponent("emissions").path), "export annulé : aucune émission, aucune archive")
+            // Export impossible (dossier choisi absent) : aucune émission
+            verifier(emettre(a, s0, le: t0, vers: dir.appendingPathComponent("absent/note.pdf")) == nil && s0.savedCalc(a.id, in: p.id)?.emissions == nil,
+                     "export en échec : aucune émission enregistrée")
+            // 1re émission de A
+            let e1 = emettre(a, s0, le: t0.addingTimeInterval(10), vers: dir.appendingPathComponent("A-1.pdf"))
+            let octets1 = lireOctets(dir.appendingPathComponent("A-1.pdf"))
+            verifier(e1 != nil && octets1 != nil && lireOctets(dir.appendingPathComponent(e1?.archive ?? "x")) == octets1,
+                     "1re émission de A : les octets exportés sont ceux archivés (\(e1?.archive ?? "?"))")
+            let valeurA = e1?.resultats.first(where: { $0.principal == true })?.value ?? "?"
+            // B est créé, puis A est réémis au même indice
+            let b = SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase indice B", values: ["v": .number(300)], indice: "B", date: t0.addingTimeInterval(60))
+            s0.save(calc: b, in: p.id)
+            let e2 = emettre(a, s0, le: t0.addingTimeInterval(120), vers: dir.appendingPathComponent("A-2.pdf"))
+            verifier(e2 != nil && e2?.archive != e1?.archive && e2?.indice == "A", "A réémis au même indice : deuxième archive, sans écraser la première")
+            // Nom d'archive déjà pris (même instant) : un autre nom, le fichier présent n'est pas touché
+            let tPris = t0.addingTimeInterval(180)
+            let fPris = DateFormatter(); fPris.locale = Locale(identifier: "en_US_POSIX"); fPris.dateFormat = "yyyyMMdd-HHmmss-SSS"
+            let pris = dir.appendingPathComponent("emissions/\(p.id.uuidString.prefix(8))/\(b.id.uuidString.prefix(8))-indB-\(fPris.string(from: tPris)).pdf")
+            try? Data("DÉJÀ-LÀ".utf8).write(to: pris)
+            let eB = emettre(b, s0, le: tPris, vers: dir.appendingPathComponent("B-0.pdf"))
+            verifier(eB?.archive.hasSuffix("-2.pdf") == true && lireOctets(pris) == Data("DÉJÀ-LÀ".utf8), "nom d'archive déjà pris : nouveau nom (-2), l'existant intact")
+            if var c = s0.project(p.id)?.calcs.first(where: { $0.id == b.id }) { c.emissions = nil; s0.save(calc: c, in: p.id) }   // l'écran réenregistre sans historique
+            verifier(s0.savedCalc(b.id, in: p.id)?.emissions?.count == 1, "réenregistrer un calcul (sans historique, comme l'écran) garde ses émissions")
+            // Redémarrage
+            let s1 = Store(url: f)
+            let hist = s1.savedCalc(a.id, in: p.id)?.emissions ?? []
+            verifier(hist.count == 2 && hist.map(\.archive) == [e1?.archive, e2?.archive].compactMap { $0 }, "après redémarrage : deux émissions de A dans l'historique")
+            let archives1 = hist.map { lireOctets(dir.appendingPathComponent($0.archive)) }
+            verifier(zip(hist, archives1).allSatisfy { e, d in d.map { Store.empreinte($0) == e.empreinte } == true }, "les deux archives ont leur empreinte SHA-256")
+            verifier(archives1.first.flatMap { $0 } == octets1, "le premier PDF de A est intact, octet pour octet")
+            verifier(s1.savedCalc(b.id, in: p.id)?.emissions?.count == 1, "B : son émission seule, A les siennes")
+            // Calcul modifié après l'émission (comme une formule qui change), réenregistré comme le fait l'écran (sans historique) :
+            // le dossier reprend la note émise, le bordereau dit l'écart
+            var a2 = SavedCalc(calculatorID: a.calculatorID, title: a.title, values: a.values, indice: a.indice, date: a.date); a2.id = a.id; a2.values["v"] = .number(200)
+            s1.save(calc: a2, in: p.id)
+            let s2 = Store(url: f)
+            verifier(s2.savedCalc(a.id, in: p.id)?.emissions?.count == 2, "calcul modifié : l'historique des émissions est gardé")
+            let rp = s2.project(p.id)!
+            let valeurActuelle = ProjetOutils.calculer(a2)?.2.keyResults.first(where: \.highlight)?.value ?? "?"
+            let dossier = ProjetOutils.notePDF(rp, company: s2.company, archives: s2.dossierDonnees)
+            try? dossier.write(to: dir.appendingPathComponent("dossier.pdf"))
+            let csv = String(data: ProjetOutils.tableur(rp, archives: s2.dossierDonnees), encoding: .utf8) ?? ""
+            try? Data(csv.utf8).write(to: dir.appendingPathComponent("dossier.csv"))
+            let doc = PDFDocument(data: dossier)
+            let pages = (0..<(doc?.pageCount ?? 0)).compactMap { doc?.page(at: $0)?.string }
+            let bord = pages.filter { $0.contains("Bordereau des pièces") }.joined(separator: "\n")
+            let emise = PDFDocument(data: archives1.last.flatMap { $0 } ?? Data())
+            let texteEmis = (0..<(emise?.pageCount ?? 0)).compactMap { emise?.page(at: $0)?.string }.joined(separator: "\n")
+            // A est la pièce 1 : ses pages suivent le bordereau, autant que la note émise en compte
+            let nbBord = pages.filter { $0.contains("Bordereau des pièces") }.count
+            let notesA = pages.dropFirst(nbBord).prefix(emise?.pageCount ?? 0).joined(separator: "\n")
+            verifier(valeurA != valeurActuelle && !texteEmis.isEmpty && notesA == texteEmis,
+                     "le dossier reprend la dernière note émise de A (\(valeurA)), pas le calcul d'aujourd'hui (\(valeurActuelle))")
+            verifier(bord.contains("diffère de l'émission du") && bord.contains("(ind. A)") && bord.contains(valeurA), "bordereau : date, indice de la dernière émission et écart signalé")
+            let ligneA = csv.components(separatedBy: "\r\n").first { $0.contains("Vase indice A") } ?? ""
+            verifier(ligneA.contains("\"\(valeurA)\"") && ligneA.contains("diffère de l'émission du"), "tableur : valeur émise et écart")
+            // Échec d'écriture du fichier des données : aucune émission enregistrée, l'archive est retirée
+            let compte = (try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("emissions/\(p.id.uuidString.prefix(8))").path).count) ?? -1
+            try? FileManager.default.moveItem(at: f, to: dir.appendingPathComponent("donnees-de-cote.json"))
+            try? FileManager.default.createDirectory(at: f.appendingPathComponent("bloque"), withIntermediateDirectories: true)   // donnees.json devient un dossier : l'écriture échoue
+            let e3 = emettre(b, s2, le: t0.addingTimeInterval(300), vers: dir.appendingPathComponent("B-1.pdf"))
+            let compteApres = (try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("emissions/\(p.id.uuidString.prefix(8))").path).count) ?? -1
+            verifier(e3 == nil && s2.savedCalc(b.id, in: p.id)?.emissions?.count == 1 && compte == compteApres && s2.alerteDonnees?.genre == .ecriture,
+                     "écriture des données en échec : aucune émission, archive retirée, alerte affichée")
+            try? FileManager.default.removeItem(at: f)
+            try? FileManager.default.moveItem(at: dir.appendingPathComponent("donnees-de-cote.json"), to: f)
+            verifier(Store(url: f).savedCalc(b.id, in: p.id)?.emissions?.count == 1, "après redémarrage : toujours une seule émission de B")
+            // Écarts qui ne changent pas les résultats (revue de Codex) : observations, saisies, objet. Ligne de B trouvée par sa référence
+            let s4 = Store(url: f)
+            let refB = String(b.id.uuidString.prefix(8))
+            func ligneB() -> String {
+                let t = String(data: ProjetOutils.tableur(s4.project(p.id)!, archives: s4.dossierDonnees), encoding: .utf8) ?? ""
+                return t.components(separatedBy: "\r\n").first { $0.contains(refB) } ?? ""
+            }
+            var bDefauts = b; bDefauts.values = calc.defaults.merging(b.values) { _, n in n }   // saisies complétées comme à l'écran : pas un écart
+            s4.save(calc: bDefauts, in: p.id)
+            verifier(ligneB().contains("émise le") && !ligneB().contains("diffère"), "B inchangé (saisies complétées par les défauts) : émise, sans écart")
+            var bObs = b; bObs.comment = "Observation ajoutée après l'émission"; s4.save(calc: bObs, in: p.id)
+            verifier(ligneB().contains("diffère de l'émission du") && ligneB().contains("observations") && !ligneB().contains("résultats"), "observations changées, résultats identiques : écart signalé")
+            var bSaisie = b; bSaisie.values["champ-sans-effet"] = .number(1); s4.save(calc: bSaisie, in: p.id)
+            verifier(ligneB().contains("saisies") && !ligneB().contains("résultats"), "saisie changée sans effet sur les résultats : écart signalé")
+            var bObjet = b; bObjet.title = "Vase B renommé"; s4.save(calc: bObjet, in: p.id)
+            verifier(ligneB().contains("objet") && !ligneB().contains("saisies"), "objet changé : écart signalé")
+            s4.save(calc: b, in: p.id)
+            // Données en récupération : émission refusée
+            var j = (try? JSONSerialization.jsonObject(with: lireOctets(f) ?? Data())) as? [String: Any] ?? [:]
+            j["schemas"] = [["id": "pas-un-uuid"]]; try? JSONSerialization.data(withJSONObject: j).write(to: f)
+            let s3 = Store(url: f)
+            verifier(s3.enRecuperation && emettre(b, s3, le: t0.addingTimeInterval(400), vers: dir.appendingPathComponent("B-2.pdf")) == nil,
+                     "données en récupération : émission refusée")
+            // Archive altérée : rien d'altéré n'est joint, le bordereau le dit
+            if let dernier = hist.last { try? Data("altéré".utf8).write(to: dir.appendingPathComponent(dernier.archive)) }
+            let texteAltere = PDFDocument(data: ProjetOutils.notePDF(s2.project(p.id)!, company: s2.company, archives: s2.dossierDonnees))?.string ?? ""
+            verifier(texteAltere.contains("archive introuvable ou altérée"), "archive altérée : signalée au bordereau, note recalculée")
+            print("  info   dossier écrit : \(dir.path)/dossier.pdf et dossier.csv")
+        }
+
         // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {

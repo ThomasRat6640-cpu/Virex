@@ -23,6 +23,9 @@ enum ProjetOutils {
         let calculateur: (any Calculator)?
         let inputs: Inputs?
         let resultat: CalcResult?
+        /// Dernière émission de la pièce, et ses octets archivés quand l'empreinte est intacte.
+        var emission: Emission? = nil
+        var archive: Data? = nil
         var reference: String { String(calcul.id.uuidString.prefix(8)) }
         var motif: String? {
             if calculateur == nil { return "calculateur « \(calcul.calculatorID) » inconnu de cette version de Virex" }
@@ -31,13 +34,75 @@ enum ProjetOutils {
         }
         var principal: KeyResult? { resultat.flatMap { r in r.keyResults.first(where: \.highlight) ?? r.keyResults.first } }
         var libelleCalcul: String { calculateur?.title ?? calcul.calculatorID }
+
+        /// Ligne d'émission du bordereau : date et indice de la dernière émission, et l'écart avec le calcul d'aujourd'hui.
+        var etatEmission: (texte: String, alerte: Bool)? {
+            guard let e = emission else { return nil }
+            let date = e.date.formatted(date: .numeric, time: .omitted)
+            if archive == nil {
+                return ("émise le \(date) (ind. \(e.indice)) : archive introuvable ou altérée, note recalculée", true)
+            }
+            var ecarts: [String] = []
+            if let r = resultat, motif == nil {
+                let actuels = r.keyResults.map { ResultatFige(label: $0.label, value: $0.value, unit: $0.unit, principal: $0.highlight) }
+                if actuels.map({ [$0.label, $0.value, $0.unit] }) != e.resultats.map({ [$0.label, $0.value, $0.unit] }) {
+                    ecarts.append(principal.map { "résultats (aujourd'hui : \($0.value) \($0.unit))" } ?? "résultats")
+                }
+                if r.globalStatus.label != e.statut { ecarts.append("statut") }
+            } else if e.statut != "impossible" { ecarts.append("calcul impossible aujourd'hui") }
+            // Saisies comparées une fois complétées par les valeurs par défaut (l'écran les complète aussi)
+            let defauts = calculateur?.defaults ?? [:]
+            if let s = e.saisies, defauts.merging(s, uniquingKeysWith: { _, n in n }) != defauts.merging(calcul.values, uniquingKeysWith: { _, n in n }) { ecarts.append("saisies") }
+            if e.objet != calcul.title { ecarts.append("objet") }
+            if let c = e.commentaire, c != calcul.comment { ecarts.append("observations") }
+            if calcul.indice != e.indice { ecarts.append("indice \(calcul.indice) non émis") }
+            if ecarts.isEmpty { return ("émise le \(date) (ind. \(e.indice)), note émise jointe", false) }
+            return ("diffère de l'émission du \(date) (ind. \(e.indice)) : \(ecarts.joined(separator: ", ")) ; note émise jointe", true)
+        }
+        /// Résultat principal tel qu'il figure dans la note jointe (l'émis si l'archive est jointe).
+        var principalJoint: ResultatFige? {
+            if archive != nil, let e = emission { return e.resultats.first(where: { $0.principal == true }) ?? e.resultats.first }
+            return principal.map { ResultatFige(label: $0.label, value: $0.value, unit: $0.unit) }
+        }
+        var principalTexte: String { principalJoint.map { "\($0.label) : \($0.value) \($0.unit)" } ?? "" }
+        var statutJoint: String {
+            if archive != nil, let e = emission { return e.statut == "impossible" ? "impossible" : e.statut }
+            return motif.map { "impossible : " + $0 } ?? (resultat?.globalStatus.label ?? "")
+        }
+        var indiceJoint: String { archive != nil ? (emission?.indice ?? calcul.indice) : calcul.indice }
+    }
+
+    /// Export d'une note puis enregistrement de son émission (V-09). `url` nil : export annulé, rien n'est émis. Les octets
+    /// exportés sont ceux archivés ; l'émission n'est enregistrée qu'après l'export réussi, et seulement pour un calcul
+    /// enregistré dans une affaire. Rend l'émission enregistrée, ou nil.
+    @MainActor @discardableResult
+    static func exporterEtEmettre(vers url: URL?, pdf: Data, resultat r: CalcResult, objet: String, indice: String,
+                                  saisies: [String: Value], commentaire: String,
+                                  calcul: UUID?, dans projet: UUID?, store: Store, le date: Date = Date()) -> Emission? {
+        guard let url else { return nil }
+        do { try pdf.write(to: url) } catch { return nil }
+        guard let calcul, let projet else { return nil }
+        let figes = r.keyResults.map { ResultatFige(label: $0.label, value: $0.value, unit: $0.unit, principal: $0.highlight) }
+        if case .success(let e) = store.emettre(pdf: pdf, resultats: figes, statut: r.error != nil ? "impossible" : r.globalStatus.label,
+                                                 objet: objet, indice: indice, saisies: saisies, commentaire: commentaire,
+                                                 calcul: calcul, dans: projet, le: date) { return e }
+        return nil
+    }
+
+    /// Octets de l'archive d'une émission, seulement si leur empreinte est celle enregistrée (sinon nil : on ne joint rien d'altéré).
+    static func archiveIntacte(_ e: Emission, dans dossier: URL) -> Data? {
+        guard !e.archive.contains(".."), let d = try? Data(contentsOf: dossier.appendingPathComponent(e.archive)), Store.empreinte(d) == e.empreinte else { return nil }
+        return d
     }
 
     /// Toutes les pièces de l'affaire, dans l'ordre des dates, sans en sauter aucune.
-    static func pieces(_ p: Project) -> [Piece] {
+    /// `archives` : dossier des données ; une pièce déjà émise reprend alors le PDF archivé de sa dernière émission.
+    static func pieces(_ p: Project, archives: URL? = nil) -> [Piece] {
         p.calcs.sorted { $0.date < $1.date }.enumerated().map { n, c in
             let r = calculer(c)
-            return Piece(numero: n + 1, calcul: c, calculateur: r?.0, inputs: r?.1, resultat: r?.2)
+            let e = archives == nil ? nil : c.emissions?.last
+            return Piece(numero: n + 1, calcul: c, calculateur: r?.0, inputs: r?.1, resultat: r?.2,
+                         emission: e, archive: e.flatMap { archiveIntacte($0, dans: archives!) })
         }
     }
 
@@ -61,13 +126,20 @@ enum ProjetOutils {
     }
 
     /// Note de projet : le bordereau des pièces (sur autant de pages que nécessaire), puis chaque pièce dans le même ordre.
-    static func notePDF(_ p: Project, company: Company) -> Data {
+    /// Une pièce déjà émise (V-09) : sa note est le PDF archivé de la dernière émission, jamais recalculé ; le bordereau dit
+    /// la date et l'indice de cette émission, et si le calcul d'aujourd'hui en diffère.
+    static func notePDF(_ p: Project, company: Company, archives: URL? = nil) -> Data {
         let doc = PDFDocument()
-        let liste = pieces(p)
-        let parPage1 = 38, parPageSuite = 46
-        var tranches: [[Piece]] = [Array(liste.prefix(parPage1))]
-        var reste = Array(liste.dropFirst(parPage1))
-        while !reste.isEmpty { tranches.append(Array(reste.prefix(parPageSuite))); reste = Array(reste.dropFirst(parPageSuite)) }
+        let liste = pieces(p, archives: archives)
+        // Pagination à la hauteur : une pièce émise prend une ligne de plus
+        func hauteur(_ pc: Piece) -> CGFloat { pc.emission == nil ? 15 : 25 }
+        let utile1: CGFloat = 38 * 15, utileSuite: CGFloat = 46 * 15
+        var tranches: [[Piece]] = [[]]
+        var reste = utile1
+        for pc in liste {
+            if hauteur(pc) > reste { tranches.append([]); reste = utileSuite }
+            tranches[tranches.count - 1].append(pc); reste -= hauteur(pc)
+        }
         for (k, tranche) in tranches.enumerated() {
             ajouter(pageA4 {
                 var y: CGFloat = 790
@@ -88,21 +160,25 @@ enum ProjetOutils {
                 for pc in tranche {
                     Sk.text("\(pc.numero).", CGPoint(x: 50, y: y), size: 8.5, bold: true)
                     Sk.text(Sk.fitted(pc.calcul.title, maxWidth: 222, size: 8.5), CGPoint(x: 72, y: y), size: 8.5)
-                    Sk.text(pc.calcul.indice, CGPoint(x: 300, y: y), size: 8.5)
+                    Sk.text(pc.indiceJoint, CGPoint(x: 300, y: y), size: 8.5)
                     Sk.text(pc.reference, CGPoint(x: 325, y: y), size: 7.5, color: Sk.soft)
                     if let m = pc.motif {
                         Sk.text(Sk.fitted("impossible : " + m, maxWidth: 167, size: 7.5), CGPoint(x: 378, y: y), size: 7.5, color: Sk.red)
                     } else {
-                        let t = pc.principal.map { "\($0.label) : \($0.value) \($0.unit)" } ?? ""
-                        Sk.text(Sk.fitted(t, maxWidth: 167, size: 7.5), CGPoint(x: 378, y: y), size: 7.5, color: Sk.soft)
+                        Sk.text(Sk.fitted(pc.principalTexte, maxWidth: 167, size: 7.5), CGPoint(x: 378, y: y), size: 7.5, color: Sk.soft)
                     }
-                    y -= 15
+                    if let (t, alerte) = pc.etatEmission {
+                        Sk.text(Sk.fitted(t, maxWidth: 473, size: 7), CGPoint(x: 72, y: y - 10), size: 7, color: alerte ? Sk.red : Sk.soft)
+                    }
+                    y -= hauteur(pc)
                 }
                 Sk.text("Virex - bordereau page \(k + 1)/\(tranches.count) · \(liste.count) pièce(s) ; chaque note qui suit porte son indice.", CGPoint(x: 50, y: 40), size: 8, color: Sk.soft)
             }, a: doc)
         }
         for pc in liste {
-            if let calc = pc.calculateur, let inp = pc.inputs, let r = pc.resultat, pc.motif == nil {
+            if let d = pc.archive, let emise = PDFDocument(data: d) {
+                ajouter(emise, a: doc)   // la note remise, telle quelle
+            } else if let calc = pc.calculateur, let inp = pc.inputs, let r = pc.resultat, pc.motif == nil {
                 ajouter(PDFDocument(data: NotePDF.data(calculator: calc, inputs: inp, result: r,
                                                        ctx: .init(company: company, affaire: p.name, indice: pc.calcul.indice, objet: pc.calcul.title, comment: pc.calcul.comment))), a: doc)
             } else {
@@ -136,15 +212,15 @@ enum ProjetOutils {
 
     /// Export pour tableur (CSV en UTF-8, séparateur « ; », s'ouvre dans Excel ou Numbers) : une ligne par pièce, mêmes
     /// numéros que le bordereau ; une pièce impossible a sa ligne, avec son motif.
-    static func tableur(_ p: Project) -> Data {
+    static func tableur(_ p: Project, archives: URL? = nil) -> Data {
         func champ(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
         var lignes = [["Projet", p.name].map(champ).joined(separator: ";"), ""]
-        lignes.append(["N°", "Titre", "Calcul", "Catégorie", "Indice", "Réf.", "Date", "Résultat principal", "Valeur", "Unité", "Statut"].map(champ).joined(separator: ";"))
-        for pc in pieces(p) {
-            let k = pc.principal
-            let statut = pc.motif.map { "impossible : " + $0 } ?? (pc.resultat?.globalStatus.label ?? "")
-            lignes.append([String(pc.numero), pc.calcul.title, pc.libelleCalcul, pc.calculateur?.category.name ?? "", pc.calcul.indice, pc.reference,
-                           pc.calcul.date.formatted(date: .numeric, time: .omitted), k?.label ?? "", k?.value ?? "", k?.unit ?? "", statut].map(champ).joined(separator: ";"))
+        lignes.append(["N°", "Titre", "Calcul", "Catégorie", "Indice", "Réf.", "Date", "Résultat principal", "Valeur", "Unité", "Statut", "Dernière émission"].map(champ).joined(separator: ";"))
+        for pc in pieces(p, archives: archives) {
+            let k = pc.principalJoint
+            lignes.append([String(pc.numero), pc.calcul.title, pc.libelleCalcul, pc.calculateur?.category.name ?? "", pc.indiceJoint, pc.reference,
+                           pc.calcul.date.formatted(date: .numeric, time: .omitted), k?.label ?? "", k?.value ?? "", k?.unit ?? "", pc.statutJoint,
+                           pc.etatEmission?.texte ?? ""].map(champ).joined(separator: ";"))
         }
         return Data(("\u{FEFF}" + lignes.joined(separator: "\r\n")).utf8)
     }
