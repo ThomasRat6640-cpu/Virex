@@ -446,6 +446,34 @@ enum EssaiDonnees {
             print("  info   dossier écrit : \(dir.path)/dossier.pdf et dossier.csv")
         }
 
+        // N. Fil d'un plan (issue 68) : description, fiche et demandes gardées après redémarrage
+        print("N · fil d'un plan (demandes à l'IA) gardé au redémarrage")
+        do {
+            let dir = racine.appendingPathComponent("n-fil"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f)
+            var plan = Schema(name: "Chaufferie avec fil (fictive)")
+            plan.fil = FilPlan(texte: "chaudière gaz 24 kW, 4 radiateurs", ficheInitiale: "{\"generateurs\":1}",
+                               etapes: [FilPlan.Etape(demande: "ajoute un ballon ECS 200 L", changements: ["ballon ECS ajouté"], fiche: "{\"ecs\":200}"),
+                                        FilPlan.Etape(demande: "passe à 6 radiateurs", changements: ["6 radiateurs"], fiche: "{\"radiateurs\":6}")])
+            s0.schemas = [plan, Schema(name: "Plan sans fil")]
+            let s1 = Store(url: f)
+            let relu = s1.schemas.first { $0.id == plan.id }
+            verifier(relu?.fil == plan.fil && relu?.fil?.etapes.map(\.demande) == ["ajoute un ballon ECS 200 L", "passe à 6 radiateurs"],
+                     "après redémarrage : le fil et ses deux étapes sont là")
+            verifier(relu?.fil?.fiche == "{\"radiateurs\":6}", "« Revenir ici » possible : la fiche de chaque étape est relue")
+            // Plan d'avant (sans champ fil) : lu sans fil, sans rejet
+            var j = (try? JSONSerialization.jsonObject(with: lireOctets(f) ?? Data())) as? [String: Any] ?? [:]
+            var t = j["schemas"] as? [[String: Any]] ?? []
+            var ancien = t[0]; ancien.removeValue(forKey: "fil"); ancien["id"] = UUID().uuidString; ancien["name"] = "Plan ancien"; t.append(ancien)
+            var abime = t[0]; abime["fil"] = ["texte": 12]; abime["id"] = UUID().uuidString; abime["name"] = "Plan au fil abîmé"; t.append(abime)
+            j["schemas"] = t; try? JSONSerialization.data(withJSONObject: j).write(to: f)
+            let s2 = Store(url: f)
+            verifier(s2.schemas.first { $0.name == "Plan ancien" }.map { $0.fil == nil } == true, "plan d'avant : lu, sans fil")
+            verifier(s2.schemas.first { $0.name == "Plan au fil abîmé" } == nil && s2.illisibles.contains { $0.collection == "schemas" && $0.json.contains("Plan au fil abîmé") },
+                     "fil illisible : le plan est gardé de côté tel quel, rien n'est perdu")
+        }
+
         // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {
