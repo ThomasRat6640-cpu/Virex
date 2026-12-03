@@ -198,8 +198,9 @@ static class Dialogues
     {
         var noms = Store.D.Projects.Select(x => $"{x.KindEmoji}  {x.Name}").ToList();
         noms.Add("➕  Nouveau projet…");
-        var choix = new ComboBox { Header = "Projet", ItemsSource = noms, MinWidth = 380,
-                                   SelectedIndex = projet != null ? Math.Max(0, Store.D.Projects.FindIndex(x => x.Id == projet.Id)) : 0 };
+        // Destination proposée : l'affaire d'où vient le calcul, sinon aucune (V-24)
+        var choix = new ComboBox { Header = "Projet", ItemsSource = noms, MinWidth = 380, PlaceholderText = "Choisir un projet…",
+                                   SelectedIndex = Store.IndexDestinationInitiale(projet, Store.D.Projects) };
         var nouveau = Champ("Nom du nouveau projet", "");
         var titre = Champ("Titre du schéma", existant?.Titre ?? titreDefaut);
         void Adapter() => nouveau.Visibility = choix.SelectedIndex == noms.Count - 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -209,8 +210,9 @@ static class Dialogues
         foreach (var x in new FrameworkElement[] { choix, nouveau, titre }) p.Children.Add(x);
         if (!await Montrer(racine, existant == null ? "Enregistrer le schéma" : "Mettre à jour le schéma", p, "Enregistrer")) return null;
 
+        if (choix.SelectedIndex < 0) return null;   // aucun projet choisi : rien n'est enregistré (plus de « Projet sans nom » créé d'office)
         Project cible;
-        if (choix.SelectedIndex == noms.Count - 1 || choix.SelectedIndex < 0)
+        if (choix.SelectedIndex == noms.Count - 1)
         {
             cible = new Project { Name = nouveau.Text.Trim().Length > 0 ? nouveau.Text.Trim() : "Projet sans nom" };
             Store.D.Projects.Add(cible);
@@ -229,8 +231,9 @@ static class Dialogues
     {
         var noms = Store.D.Projects.Select(x => $"{x.KindEmoji}  {x.Name}").ToList();
         noms.Add("➕  Nouveau projet…");
-        var choix = new ComboBox { Header = "Projet", ItemsSource = noms, MinWidth = 380,
-                                   SelectedIndex = projet != null ? Math.Max(0, Store.D.Projects.FindIndex(x => x.Id == projet.Id)) : 0 };
+        // Destination proposée : l'affaire d'où vient le calcul, sinon aucune (V-24)
+        var choix = new ComboBox { Header = "Projet", ItemsSource = noms, MinWidth = 380, PlaceholderText = "Choisir un projet…",
+                                   SelectedIndex = Store.IndexDestinationInitiale(projet, Store.D.Projects) };
         var nouveau = Champ("Nom du nouveau projet", "");
         var titre = Champ("Titre du calcul", existant?.Title ?? titreDefaut);
         var indice = Champ("Indice", existant?.Indice ?? "A");
@@ -242,8 +245,9 @@ static class Dialogues
         foreach (var x in new FrameworkElement[] { choix, nouveau, titre, indice, obs }) p.Children.Add(x);
         if (!await Montrer(racine, existant == null ? "Enregistrer le calcul" : "Mettre à jour le calcul", p, "Enregistrer")) return null;
 
+        if (choix.SelectedIndex < 0) return null;   // aucun projet choisi : rien n'est enregistré (plus de « Projet sans nom » créé d'office)
         Project cible;
-        if (choix.SelectedIndex == noms.Count - 1 || choix.SelectedIndex < 0)
+        if (choix.SelectedIndex == noms.Count - 1)
         {
             cible = new Project { Name = nouveau.Text.Trim().Length > 0 ? nouveau.Text.Trim() : "Projet sans nom" };
             Store.D.Projects.Add(cible);

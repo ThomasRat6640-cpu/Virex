@@ -188,6 +188,22 @@ static class EssaiDonnees
             Verifier(Store.Project(b.Id) == null && Store.D.Corbeille.Count == 0 && Store.Project(a.Id) != null, "suppression définitive seulement depuis la corbeille, l'autre projet intact");
         }
 
+        // K. V-24 : projet proposé à l'enregistrement d'un calcul
+        journal.Add("K · projet proposé à l'enregistrement (V-24)");
+        {
+            var dir = Dossier("k-destination");
+            Store.ChargerDepuis(dir);
+            Verifier(Store.IndexDestinationInitiale(null, Store.D.Projects) == 0, "aucun projet : « Nouveau projet » proposé");
+            var a = new Project { Name = "Client A" }; var b = new Project { Name = "Client B" };
+            Store.D.Projects.AddRange([a, b]); Store.Save();
+            Verifier(Store.IndexDestinationInitiale(a, Store.D.Projects) == 0 && Store.IndexDestinationInitiale(b, Store.D.Projects) == 1, "calcul venant d'une affaire : cette affaire est proposée");
+            Verifier(Store.IndexDestinationInitiale(null, Store.D.Projects) == -1, "depuis l'accueil : aucun projet proposé d'office");
+            Verifier(Store.IndexDestinationInitiale(new Project { Name = "Disparu" }, Store.D.Projects) == -1, "affaire disparue : aucune proposition");
+            Store.SaveCalc(new SavedCalc { CalculatorId = "chauf.vase-expansion" }, a.Id);
+            Store.ChargerDepuis(dir);
+            Verifier(Store.Project(a.Id)?.Calcs.Count == 1 && Store.Project(b.Id)?.Calcs.Count == 0, "après redémarrage : la pièce est dans A seulement");
+        }
+
         // E. Profil réel : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         journal.Add("E · fichier réel (lecture seule)");
         if (!OperatingSystem.IsWindows()) journal.Add("  info   profil réel lu seulement sous Windows (ailleurs, ce dossier peut être celui d'une autre app)");

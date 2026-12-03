@@ -407,6 +407,14 @@ static class Store
 
     public static Project? Project(string? id) => D.Projects.FirstOrDefault(p => p.Id == id);
 
+    /// Projet proposé à l'enregistrement d'un calcul (V-24) : l'affaire d'origine si elle existe encore ; « Nouveau projet »
+    /// (index = nombre de projets) s'il n'y en a aucun ; sinon aucun (-1) : l'utilisateur choisit (avant : le premier de la liste).
+    public static int IndexDestinationInitiale(Project? origine, List<Project> projets)
+    {
+        if (origine != null) { int k = projets.FindIndex(x => x.Id == origine.Id); if (k >= 0) return k; }
+        return projets.Count == 0 ? 0 : -1;
+    }
+
     // Corbeille des projets (V-20) : chaque opération change les deux listes puis enregistre une seule fois.
 
     /// Retire un projet sans rien effacer : il va dans la corbeille, entier (identifiant, calculs, schémas, variantes).
