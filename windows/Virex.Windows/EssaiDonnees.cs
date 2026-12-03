@@ -152,6 +152,42 @@ static class EssaiDonnees
             Verifier(Directory.GetFiles(dir, "donnees-avant-recuperation-*.json").Length == 1, "une seule archive de l'original");
         }
 
+        // J. V-20 : corbeille des projets (homonymes, variantes, redémarrages, une écriture par opération)
+        journal.Add("J · corbeille des projets (V-20)");
+        {
+            var dir = Dossier("j-corbeille"); var f = Path.Combine(dir, "donnees.json");
+            Store.ChargerDepuis(dir);
+            var a = new Project { Name = "Chaufferie" }; var b = new Project { Name = "Chaufferie" };
+            foreach (var ind in new[] { "A", "B", "C" }) a.Calcs.Add(new SavedCalc { CalculatorId = "chauf.vase-expansion", Indice = ind });
+            b.Calcs.Add(new SavedCalc { CalculatorId = "elec.section-cable" });
+            Store.D.Projects.AddRange([a, b]); Store.Save();
+            string Json(object o) => JsonSerializer.Serialize(o);
+            var avantA = Json(a); var avantB = Json(b);
+            int n0 = Store.EcrituresTentees;
+            Store.MettreALaCorbeille(a.Id);
+            Verifier(Store.EcrituresTentees == n0 + 1, "mise à la corbeille : une seule écriture");
+            Verifier(Store.D.Projects.Select(p => p.Id).SequenceEqual([b.Id]) && Store.D.Corbeille.Select(r => r.Projet.Id).SequenceEqual([a.Id]), "le projet retiré va dans la corbeille, l'homonyme reste");
+            Store.ChargerDepuis(dir);
+            Verifier(Store.D.Corbeille.Count == 1 && Json(Store.D.Corbeille[0].Projet) == avantA && Json(Store.Project(b.Id)!) == avantB, "après redémarrage : projet entier dans la corbeille, l'autre intact");
+            Verifier(Store.ResumeSuppression(a.Id)?.Contains("« Chaufferie » et ses 3 calculs") == true, "la confirmation donne le nom et le nombre de pièces");
+            Store.ChargerDepuis(dir);
+            Verifier(Store.D.Corbeille.Count == 1, "sans confirmation, rien n'est effacé");
+            int n1 = Store.EcrituresTentees;
+            Store.Restaurer(a.Id);
+            Verifier(Store.EcrituresTentees == n1 + 1, "restauration : une seule écriture");
+            Store.ChargerDepuis(dir);
+            Verifier(Store.Project(a.Id) is { } ra && Json(ra) == avantA && Store.D.Corbeille.Count == 0, "après restauration et redémarrage : même identifiant, mêmes calculs");
+            Directory.CreateDirectory(f + ".tmp");   // écriture refusée pendant la mise à la corbeille
+            Store.MettreALaCorbeille(a.Id);
+            Verifier(Store.Alerte != null, "écriture refusée : alerte visible");
+            Directory.Delete(f + ".tmp");
+            Store.ChargerDepuis(dir);
+            Verifier(Store.D.Projects.Count(p => p.Id == a.Id) + Store.D.Corbeille.Count(r => r.Projet.Id == a.Id) == 1, "après redémarrage : le projet est à un seul endroit");
+            Store.MettreALaCorbeille(b.Id); Store.SupprimerDefinitivement(b.Id);
+            Store.ChargerDepuis(dir);
+            Verifier(Store.Project(b.Id) == null && Store.D.Corbeille.Count == 0 && Store.Project(a.Id) != null, "suppression définitive seulement depuis la corbeille, l'autre projet intact");
+        }
+
         // E. Profil réel : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         journal.Add("E · fichier réel (lecture seule)");
         if (!OperatingSystem.IsWindows()) journal.Add("  info   profil réel lu seulement sous Windows (ailleurs, ce dossier peut être celui d'une autre app)");
