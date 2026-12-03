@@ -11,6 +11,7 @@ public sealed class DonneesEssai
     public List<AffaireEssai> Projects { get; set; } = [];
     public List<string> Favoris { get; set; } = [];
     public ProfilEssai Profil { get; set; } = new();
+    public ProfilEssai? Option { get; set; }
 }
 public sealed class AffaireEssai
 {
@@ -18,6 +19,7 @@ public sealed class AffaireEssai
     public string Nom { get; set; } = "";
     public int Version { get; set; }
     public List<CalculEssai> Calculs { get; set; } = [];
+    public Dictionary<string, CalculEssai> Valeurs { get; set; } = new();
 }
 public sealed class CalculEssai { public string Id { get; set; } = ""; public double Valeur { get; set; } }
 public sealed class ProfilEssai { public string Prenom { get; set; } = ""; }
@@ -90,7 +92,7 @@ public class LectureToleranteTests
     [Fact]
     public void Aller_retour_a_l_identique_quand_tout_est_lisible()
     {
-        const string propre = """{"Projects":[{"Id":"a","Nom":"A","Version":1,"Calculs":[{"Id":"c","Valeur":2.5}]}],"Favoris":["x"],"Profil":{"Prenom":"P"}}""";
+        const string propre = """{"Projects":[{"Id":"a","Nom":"A","Version":1,"Calculs":[{"Id":"c","Valeur":2.5}],"Valeurs":{}}],"Favoris":["x"],"Profil":{"Prenom":"P"},"Option":null}""";
         var l = Lire(propre)!;
         Assert.True(l.Complete);
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(propre), JsonNode.Parse(LectureTolerante.Ecrire(l.Valeur, l, Options))));
@@ -123,4 +125,26 @@ public class LectureToleranteTests
     [InlineData("{ pas du JSON")]
     [InlineData("")]
     public void Ce_qui_n_est_pas_un_fichier_de_donnees_est_refuse(string json) => Assert.Null(Lire(json));
+
+    [Fact]
+    public void Les_nulls_interdits_sont_rejetes_les_nulls_permis_acceptes()
+    {
+        var l = Lire("""{"Projects":[null,{"Id":"a","Nom":"A"},{"Id":"b","Nom":"B","Calculs":null}],"Profil":null,"Option":null}""")!;
+        Assert.Equal(["A"], l.Valeur.Projects.Select(p => p.Nom));
+        Assert.Equal(["Profil", "Projects", "Projects"], l.Rejets.Select(r => r.Collection).Order());
+        Assert.Contains(l.Rejets, r => r.Collection == "Projects" && r.Position == 0);
+        Assert.Contains(l.Rejets, r => r.Collection == "Projects" && r.Position == 2 && r.Erreur.Contains("Calculs"));
+        Assert.NotNull(l.Valeur.Profil);            // la valeur par défaut est gardée
+        Assert.Null(l.Valeur.Option);               // null permis : pas un rejet
+        Assert.DoesNotContain(l.Rejets, r => r.Collection == "Option");
+    }
+
+    [Fact]
+    public void Les_champs_inconnus_des_valeurs_d_un_dictionnaire_survivent()
+    {
+        var l = Lire("""{"Projects":[{"Id":"a","Nom":"A","Valeurs":{"debit":{"Id":"v","Valeur":1.5,"Unite":"m3/h"}}}]}""")!;
+        Assert.True(l.Complete);
+        var ecrit = JsonNode.Parse(LectureTolerante.Ecrire(l.Valeur, l, Options))!;
+        Assert.Equal("m3/h", ecrit["Projects"]![0]!["Valeurs"]!["debit"]!["Unite"]!.GetValue<string>());
+    }
 }

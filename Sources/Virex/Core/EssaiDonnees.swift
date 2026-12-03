@@ -8,9 +8,12 @@ enum EssaiDonnees {
     static func runIfRequested() {
         let args = CommandLine.arguments
         guard let k = args.firstIndex(of: "--essai-donnees"), k + 1 < args.count else { return }
+        // Jamais de suppression : un sous-dossier neuf est créé dans le dossier demandé (un mauvais chemin ne peut rien effacer)
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
         let racine = URL(fileURLWithPath: args[k + 1], isDirectory: true)
-        try? FileManager.default.removeItem(at: racine)
+            .appendingPathComponent("essai-donnees-\(f.string(from: Date()))-\(UUID().uuidString.prefix(6))", isDirectory: true)
         try? FileManager.default.createDirectory(at: racine, withIntermediateDirectories: true)
+        print("Dossier de l'essai : \(racine.path)")
         var echecs = 0
         func verifier(_ ok: Bool, _ texte: String) { print("  \(ok ? "ok    " : "ÉCHEC ") \(texte)"); if !ok { echecs += 1 } }
         func lireOctets(_ u: URL) -> Data? { try? Data(contentsOf: u) }

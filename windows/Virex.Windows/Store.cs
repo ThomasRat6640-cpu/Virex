@@ -218,8 +218,8 @@ static class Store
 
     /// Données de l'utilisateur, lues au premier accès.
     public static Donnees D => d ??= Charger();
-    /// Faux en mode contrôle (--snapshot) : rien n'est écrit sur le disque.
-    public static bool Persistant = true;
+    /// Faux en mode contrôle (--snapshot) : rien n'est écrit sur le disque, dès la première lecture des données.
+    public static bool Persistant = !Environment.GetCommandLineArgs().Contains("--snapshot");
     public static string Fichier => fichier;
     public static string CopieValidee => Path.Combine(dossier, "donnees-copie.json");
     /// Lecture partielle non encore validée : écritures bloquées jusqu'à EnregistrerRecuperation().
@@ -273,9 +273,9 @@ static class Store
             var quoi = string.Join(", ", l.Rejets.GroupBy(x => x.Collection).OrderBy(g => g.Key).Select(g => $"{g.Count()} dans {g.Key}"));
             Alerte = $"Des éléments des données sont illisibles ({quoi}). Le reste est ouvert. Rien n'est enregistré tant que la récupération n'est pas validée ; l'original et les éléments illisibles seront archivés à part.";
         }
-        else
+        else if (Persistant)
         {
-            // Lecture complète : dernière copie validée, en une seule opération
+            // Lecture complète : dernière copie validée, en une seule opération (jamais en mode capture)
             try { EcrireAtomique(CopieValidee, original); }
             catch (Exception e) { Alerte = $"La copie de secours n'a pas pu être écrite ({e.Message})."; alerteEcriture = true; }
         }

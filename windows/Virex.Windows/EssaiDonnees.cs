@@ -16,10 +16,11 @@ static class EssaiDonnees
         return k >= 0 && k + 1 < args.Length ? args[k + 1] : null;
     }
 
-    public static int Lancer(string racine)
+    public static int Lancer(string dossierDemande)
     {
         var reel = Store.Fichier;   // chemin du profil réel, avant de changer de dossier (aucune lecture des données ici)
-        try { if (Directory.Exists(racine)) Directory.Delete(racine, true); } catch { }
+        // Jamais de suppression : un sous-dossier neuf est créé dans le dossier demandé (un mauvais chemin ne peut rien effacer)
+        var racine = Path.Combine(dossierDemande, $"essai-donnees-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6]}");
         Directory.CreateDirectory(racine);
         var journal = new List<string>();
         int echecs = 0;
@@ -107,6 +108,17 @@ static class EssaiDonnees
             Verifier(!Store.EnregistrerRecuperation(), "pas de « récupération » sur un fichier qui n'est pas lisible");
         }
 
+        // H. Valeurs nulles là où le magasin exige une valeur : rejetées, pas de copie validée remplacée
+        journal.Add("H · valeurs nulles interdites");
+        {
+            var dir = Dossier("h-nulls"); var f = Path.Combine(dir, "donnees.json");
+            var octets = "{\"Projects\":[null],\"Profile\":null}"u8.ToArray();
+            File.WriteAllBytes(f, octets); File.WriteAllBytes(Path.Combine(dir, "donnees-copie.json"), temoin);
+            Store.ChargerDepuis(dir);
+            Verifier(Store.EnRecuperation && Store.Rejets.Count == 2 && Store.D.Profile != null && Store.D.Projects.Count == 0, "élément nul et profil nul rejetés, profil par défaut gardé");
+            Verifier(Pareil(Octets(f), octets) && Pareil(Octets(Path.Combine(dir, "donnees-copie.json")), temoin), "fichier et dernière copie validée intacts");
+        }
+
         // G. Archive faite mais remplacement refusé : le blocage reste, nouvel essai sans seconde archive
         journal.Add("G · récupération en échec puis reprise");
         {
@@ -139,6 +151,7 @@ static class EssaiDonnees
         else journal.Add("  info   pas de fichier réel sur ce poste");
 
         journal.Add(echecs == 0 ? "Essai des données : tout est conforme." : $"Essai des données : {echecs} échec(s).");
+        journal.Insert(0, $"Dossier de l'essai : {racine}");
         File.WriteAllLines(Path.Combine(racine, "essai-donnees.txt"), journal);
         foreach (var l in journal) Console.WriteLine(l);
         return echecs == 0 ? 0 : 1;

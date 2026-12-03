@@ -3,6 +3,7 @@
 // Le contrat JSON est celui de System.Text.Json (noms, convertisseurs, options) : on lit propriété par propriété,
 // chaque liste de la racine élément par élément ; les champs inconnus (version plus récente) sont gardés et réécrits.
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -66,6 +67,8 @@ public static class LectureTolerante
                     try
                     {
                         var e = tableau[k] is null ? null : tableau[k]!.Deserialize(element, options);
+                        if (e == null && !ElementNullAutorise(p)) throw new JsonException("élément nul dans une liste qui n'en accepte pas");
+                        if (Invalide(e, options, 0) is { } chemin) throw new JsonException($"valeur nulle interdite : {chemin}");
                         liste.Add(e);
                         Retenir(lecture, e, tableau[k], options);
                     }
@@ -81,6 +84,8 @@ public static class LectureTolerante
                 try
                 {
                     var v = noeud is null ? null : noeud.Deserialize(p.PropertyType, options);
+                    if (v == null && !NullAutorise(p)) throw new JsonException("valeur nulle pour une propriété obligatoire");
+                    if (Invalide(v, options, 0) is { } chemin) throw new JsonException($"valeur nulle interdite : {chemin}");
                     if (v != null || !p.PropertyType.IsValueType) p.Set(valeur, v);
                     Retenir(lecture, v, noeud, options);
                 }
@@ -116,6 +121,62 @@ public static class LectureTolerante
         return null;
     }
 
+    /// <summary>Une propriété accepte-t-elle null ? Lu dans les annotations de nullabilité du code (Nullable activé).</summary>
+    [RequiresUnreferencedCode("Réflexion")]
+    static bool NullAutorise(JsonPropertyInfo p)
+    {
+        if (p.PropertyType.IsValueType) return Nullable.GetUnderlyingType(p.PropertyType) != null;
+        var info = Nullabilite(p);
+        return info == null || info.WriteState != NullabilityState.NotNull;   // code sans annotation : on n'invente pas d'interdiction
+    }
+
+    /// <summary>Les éléments d'une liste acceptent-ils null ?</summary>
+    [RequiresUnreferencedCode("Réflexion")]
+    static bool ElementNullAutorise(JsonPropertyInfo p)
+    {
+        var info = Nullabilite(p);
+        return info == null || info.GenericTypeArguments.Length == 0 || info.GenericTypeArguments[0].ReadState != NullabilityState.NotNull;
+    }
+
+    [RequiresUnreferencedCode("Réflexion")]
+    static NullabilityInfo? Nullabilite(JsonPropertyInfo p) => p.AttributeProvider switch
+    {
+        PropertyInfo pi => new NullabilityInfoContext().Create(pi),
+        FieldInfo fi => new NullabilityInfoContext().Create(fi),
+        _ => null,
+    };
+
+    /// <summary>Chemin de la première valeur nulle interdite dans un objet lu (objets, listes et dictionnaires imbriqués), sinon null.</summary>
+    [RequiresUnreferencedCode("Réflexion")]
+    [RequiresDynamicCode("Réflexion")]
+    static string? Invalide(object? v, JsonSerializerOptions options, int profondeur)
+    {
+        if (v == null || profondeur > 32) return null;
+        var info = options.GetTypeInfo(v.GetType());
+        if (info.Kind != JsonTypeInfoKind.Object) return null;
+        foreach (var p in info.Properties)
+        {
+            if (p.Get == null) continue;
+            var x = p.Get(v);
+            if (x == null) { if (!NullAutorise(p)) return p.Name; continue; }
+            if (x is System.Collections.IDictionary dico)
+            {
+                foreach (System.Collections.DictionaryEntry kv in dico)
+                    if (Invalide(kv.Value, options, profondeur + 1) is { } c) return $"{p.Name}[{kv.Key}].{c}";
+            }
+            else if (x is System.Collections.IList liste)
+            {
+                for (int k = 0; k < liste.Count; k++)
+                {
+                    if (liste[k] == null && !ElementNullAutorise(p)) return $"{p.Name}[{k}]";
+                    if (Invalide(liste[k], options, profondeur + 1) is { } c) return $"{p.Name}[{k}].{c}";
+                }
+            }
+            else if (Invalide(x, options, profondeur + 1) is { } c) return $"{p.Name}.{c}";
+        }
+        return null;
+    }
+
     static Type? TypeElement(Type t) =>
         t.IsGenericType && t.GetGenericTypeDefinition() == typeof(List<>) ? t.GetGenericArguments()[0] : null;
 
@@ -132,7 +193,12 @@ public static class LectureTolerante
         {
             if (p.Get == null || Trouver(o, p.Name, options) is not { } enfant) continue;
             var valeurEnfant = p.Get(v);
-            if (valeurEnfant is System.Collections.IList liste && enfant is JsonArray t)
+            if (valeurEnfant is System.Collections.IDictionary dico && enfant is JsonObject jo)
+            {
+                foreach (System.Collections.DictionaryEntry kv in dico)
+                    if (jo.TryGetPropertyValue(kv.Key.ToString()!, out var n2)) Retenir(l, kv.Value, n2, options);
+            }
+            else if (valeurEnfant is System.Collections.IList liste && enfant is JsonArray t)
                 for (int k = 0; k < Math.Min(liste.Count, t.Count); k++) Retenir(l, liste[k], t[k], options);
             else Retenir(l, valeurEnfant, enfant, options);
         }
@@ -156,7 +222,12 @@ public static class LectureTolerante
         {
             if (p.Get == null || !o.TryGetPropertyValue(p.Name, out var enfant)) continue;
             var valeurEnfant = p.Get(v);
-            if (valeurEnfant is System.Collections.IList liste && enfant is JsonArray t)
+            if (valeurEnfant is System.Collections.IDictionary dico && enfant is JsonObject jo)
+            {
+                foreach (System.Collections.DictionaryEntry kv in dico)
+                    if (jo.TryGetPropertyValue(kv.Key.ToString()!, out var n2)) Fusionner(n2, kv.Value, l, options);
+            }
+            else if (valeurEnfant is System.Collections.IList liste && enfant is JsonArray t)
                 for (int k = 0; k < Math.Min(liste.Count, t.Count); k++) Fusionner(t[k], liste[k], l, options);
             else Fusionner(enfant, valeurEnfant, l, options);
         }
