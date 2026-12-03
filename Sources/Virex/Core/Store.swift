@@ -333,7 +333,7 @@ final class Store: ObservableObject {
         let b = base(p)
         let toutes = projects + corbeille.map(\.projet)
         let ambigu = toutes.contains { $0.id != p.id && base($0) == b }
-        return ambigu ? b + " — réf. " + String(p.id.uuidString.prefix(4)) : b
+        return ambigu ? b + " — réf. " + String(p.id.uuidString.replacingOccurrences(of: "-", with: "").prefix(8)) : b
     }
 
     /// Libellé de l'affaire liée : son nom distinct, « Hors affaire », ou « Affaire indisponible » si elle est dans la corbeille

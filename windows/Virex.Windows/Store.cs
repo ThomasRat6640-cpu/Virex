@@ -407,6 +407,19 @@ static class Store
 
     public static Project? Project(string? id) => D.Projects.FirstOrDefault(p => p.Id == id);
 
+    /// Nom d'un projet qui le distingue de ses homonymes (V-11) : nom, client, date de création ; si tout coïncide avec un autre
+    /// projet (liste ou corbeille), une courte référence tirée de son identifiant est ajoutée.
+    public static string NomDistinct(Project p)
+    {
+        static string Base(Project x) => string.Join(" — ", new[] { x.Name, x.ClientLine, $"créé le {x.Created:dd/MM/yyyy}" }.Where(t => t.Length > 0));
+        var b = Base(p);
+        bool ambigu = D.Projects.Concat(D.Corbeille.Select(r => r.Projet)).Any(x => x.Id != p.Id && Base(x) == b);
+        return ambigu ? $"{b} — réf. {p.Id.Replace("-", "")[..Math.Min(8, p.Id.Replace("-", "").Length)]}" : b;
+    }
+
+    /// Ce que la note d'un plan ou d'un calcul reprend de son projet (V-11) : nom de l'affaire et client ; vides hors projet.
+    public static (string Affaire, string Client) ContexteNote(Project? p) => p == null ? ("", "") : (p.Name, p.ClientLine);
+
     /// Projet proposé à l'enregistrement d'un calcul (V-24) : l'affaire d'origine si elle existe encore ; « Nouveau projet »
     /// (index = nombre de projets) s'il n'y en a aucun ; sinon aucun (-1) : l'utilisateur choisit (avant : le premier de la liste).
     public static int IndexDestinationInitiale(Project? origine, List<Project> projets)

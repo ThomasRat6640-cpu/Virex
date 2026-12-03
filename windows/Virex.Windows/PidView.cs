@@ -380,7 +380,8 @@ sealed class PidView : UserControl
     async Task NotePDF()
     {
         if (schema == null) return;
-        var ctx = await Dialogues.Note(XamlRoot, projet?.Name ?? "", "A", projet?.ClientLine ?? "", "");
+        var (affaire, client) = Store.ContexteNote(projet);   // V-11 : la note reprend l'affaire et le client du projet du plan
+        var ctx = await Dialogues.Note(XamlRoot, affaire, "A", client, "");
         if (ctx == null) return;
         var chemin = await Fichiers.Enregistrer(fenetre, schema.name, "Document PDF", ".pdf");
         if (chemin == null) return;
