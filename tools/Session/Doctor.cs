@@ -66,16 +66,22 @@ public static partial class Doctor
         r.Lignes.Add("Séances");
         r.Lignes.Add($"  info  état du poste : {dossier}");
         r.Lignes.Add($"  info  dernier relevé réussi : {etat.DernierReleveReussi ?? "aucun"} · dernier SHA validé : {etat.DernierShaValide ?? "aucun"}");
+        var fichierVerrou = Verrou.Chemin(dossier);
+        string? texteVerrou = null;
+        try { texteVerrou = File.ReadAllText(fichierVerrou); } catch { }
         var v = Verrou.LireInfo(dossier);
         if (v == null) Ok("aucun verrou");
-        else if (!Verrou.Orphelin(v)) r.Lignes.Add($"  info  séance en cours : processus {v.Pid} sur {v.Poste} depuis {v.Debut}");
-        else if (o.LeverVerrou)
+        else if (!Verrou.Orphelin(v, dossier))
+            r.Lignes.Add(v.Pid > 0 ? $"  info  séance en cours : processus {v.Pid} sur {v.Poste} depuis {v.Debut}" : "  info  verrou en cours d'écriture (moins d'une minute)");
+        else if (!o.LeverVerrou) Ko($"verrou orphelin (processus {v.Pid} du {v.Debut}) : session doctor --lever-verrou");
+        else if (texteVerrou == null || !SupprimerSiInchange(fichierVerrou, texteVerrou))
+            Ko("verrou modifié pendant le diagnostic : relancer session doctor");
+        else
         {
-            File.Delete(Verrou.Chemin(dossier)); r.VerrouLeve = true;
+            r.VerrouLeve = true;
             Etat.Journal(dossier, $"doctor · verrou orphelin levé (processus {v.Pid} du {v.Debut})");
             Ok($"verrou orphelin levé (processus {v.Pid} du {v.Debut})");
         }
-        else Ko($"verrou orphelin (processus {v.Pid} du {v.Debut}) : session doctor --lever-verrou");
 
         r.Lignes.Add("IA embarquée");
         if (o.SansIa) r.Lignes.Add("  info  contrôle des empreintes non demandé (--sans-ia)");
@@ -83,6 +89,18 @@ public static partial class Doctor
 
         r.Lignes.Add(r.Problemes == 0 ? "Tout est en ordre." : $"{r.Problemes} point(s) à faire.");
         return r;
+    }
+
+    /// <summary>Supprime le verrou seulement si son contenu est exactement celui qui a été jugé orphelin.</summary>
+    static bool SupprimerSiInchange(string fichier, string texte)
+    {
+        try
+        {
+            if (File.ReadAllText(fichier) != texte) return false;
+            File.Delete(fichier);
+            return true;
+        }
+        catch { return false; }
     }
 
     [GeneratedRegex(@"^\s*[Pp]rendre\s+(?:""[^""]*""|\S+)\s+""?(ia[\\/][^""\s]+)""?\s+""?([0-9a-f]{64})""?", RegexOptions.Multiline)]

@@ -11,6 +11,8 @@ public sealed record OptionsStart(string Depot)
     public string Remote { get; init; } = "origin";
     public string Principale { get; init; } = "main";
     public TimeSpan DelaiReseau { get; init; } = TimeSpan.FromSeconds(60);
+    /// <summary>Pour les tests : appelé juste après le relevé (simule une action de l'utilisateur pendant le réseau).</summary>
+    public Action? ApresReleve { get; init; }
 }
 
 public sealed class RapportStart
@@ -60,7 +62,7 @@ public static class Start
         if (verrou == null)
         {
             r.Code = 3; r.Verrouille = true;
-            r.VerrouOrphelin = occupant != null && Verrou.Orphelin(occupant);
+            r.VerrouOrphelin = occupant != null && Verrou.Orphelin(occupant, dossier);
             L(r.VerrouOrphelin
                 ? $"Verrou orphelin (processus {occupant!.Pid} du {occupant.Debut}, absent). Rien n'est relevé. Pour le lever : session doctor --lever-verrou"
                 : $"Une autre séance tient le verrou (processus {occupant?.Pid} sur {occupant?.Poste}, depuis {occupant?.Debut}, {occupant?.Worktree}). Rien n'est relevé.");
@@ -70,7 +72,13 @@ public static class Start
 
         // Relever GitHub, sans jamais supprimer de référence
         etat.DernierReleveTente = Etat.Maintenant();
-        var fetch = Commande.Git(i.Racine, o.DelaiReseau, "fetch", "--no-prune", "--quiet", o.Remote);
+        // Relevé explicite : seulement refs/heads/* du remote vers refs/remotes/<remote>/*, quelle que soit la configuration locale
+        // (--refmap= ignore les règles « fetch » du dépôt, mirror=false empêche un remote miroir de réécrire les branches locales).
+        foreach (var regle in Commande.Git(i.Racine, "config", "--get-all", $"remote.{o.Remote}.fetch").Texte.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            if (!regle.Contains($":refs/remotes/{o.Remote}/")) L($"Attention : règle de relevé inhabituelle « {regle} » ignorée par session (elle pourrait réécrire des branches locales).");
+        var fetch = Commande.Git(i.Racine, o.DelaiReseau, "-c", $"remote.{o.Remote}.mirror=false", "fetch", "--no-prune", "--quiet", "--refmap=",
+                                 o.Remote, $"+refs/heads/*:refs/remotes/{o.Remote}/*");
+        o.ApresReleve?.Invoke();
         if (fetch.Ok) { r.ReleveFait = true; etat.DernierReleveReussi = etat.DernierReleveTente; L($"Relevé de {o.Remote} : fait."); }
         else
         {
@@ -134,11 +142,14 @@ public static class Start
         catch (Exception) { L("PR ouvertes : réponse de gh illisible."); }
     }
 
-    static void Actualiser(Inspection i, OptionsStart o, RapportStart r, Action<string> L)
+    static void Actualiser(Inspection avant, OptionsStart o, RapportStart r, Action<string> L)
     {
         var distante = $"{o.Remote}/{o.Principale}";
+        if (!r.ReleveFait) { L("Avance rapide non faite : le relevé n'a pas réussi."); return; }
+        // L'utilisateur a pu changer de branche ou de fichiers pendant le relevé : on regarde de nouveau, maintenant
+        var i = Inspection.Lire(avant.Racine, o.Remote);
+        if (i == null) { L("Avance rapide non faite : dépôt illisible."); return; }
         string? refus =
-            !r.ReleveFait ? "le relevé n'a pas réussi" :
             i.Branche != o.Principale ? $"la branche courante est {i.Branche}, pas {o.Principale}" :
             i.EtatIntermediaire != null ? i.EtatIntermediaire :
             !i.Propre ? "il y a du travail indexé, modifié ou en conflit" :
@@ -146,6 +157,20 @@ public static class Start
             Commande.Git(i.Racine, "rev-parse", o.Principale).Texte == Commande.Git(i.Racine, "rev-parse", distante).Texte ? $"{o.Principale} est déjà à jour" :
             null;
         if (refus != null) { L($"Avance rapide non faite : {refus}."); return; }
+
+        // git écrase sans prévenir un fichier ignoré qui devient suivi : on refuse si un fichier à créer existe déjà sur le poste
+        var aCreer = Commande.Git(i.Racine, "diff", "--name-only", "--no-renames", "--diff-filter=A", "HEAD", distante).Texte
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var presents = aCreer.Where(f => File.Exists(Path.Combine(i.Racine, f)) || Directory.Exists(Path.Combine(i.Racine, f))).ToList();
+        if (presents.Count > 0)
+        {
+            L($"Avance rapide non faite : {presents.Count} fichier(s) du poste seraient remplacés (non suivis ou ignorés) : {string.Join(", ", presents.Take(5))}.");
+            return;
+        }
+
+        // Dernier contrôle, juste avant d'écrire : même branche, même commit qu'à l'examen
+        if (Commande.Git(i.Racine, "symbolic-ref", "-q", "HEAD").Texte != $"refs/heads/{o.Principale}" || Commande.Git(i.Racine, "rev-parse", "HEAD").Texte != i.Head)
+        { L("Avance rapide non faite : le dépôt a changé pendant l'examen."); return; }
         var m = Commande.Git(i.Racine, "merge", "--ff-only", "--quiet", distante);
         if (m.Ok) { r.MainAvancee = true; L($"{o.Principale} avancé en avance rapide jusqu'à {Inspection.Court(Commande.Git(i.Racine, "rev-parse", "HEAD").Texte)}."); }
         else L($"Avance rapide refusée par git : {Premiere(m.Erreur)}");

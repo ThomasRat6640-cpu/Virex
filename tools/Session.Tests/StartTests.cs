@@ -46,8 +46,9 @@ public sealed class Banc : IDisposable
         return G(B, "rev-parse", "HEAD");
     }
 
-    public RapportStart Start(bool actualiser = false, bool court = false) =>
-        Session.Start.Executer(new OptionsStart(A) { DossierEtat = EtatPoste, AvecGh = false, Actualiser = actualiser, Court = court, DelaiReseau = TimeSpan.FromSeconds(20) });
+    public RapportStart Start(bool actualiser = false, bool court = false, Action? apresReleve = null) =>
+        Session.Start.Executer(new OptionsStart(A) { DossierEtat = EtatPoste, AvecGh = false, Actualiser = actualiser, Court = court,
+                                                     DelaiReseau = TimeSpan.FromSeconds(20), ApresReleve = apresReleve });
 
     public string DossierDepot => Etat.DossierDepot(EtatPoste, Path.GetFullPath(G(A, "rev-parse", "--path-format=absolute", "--git-common-dir")));
     public string Head(string depot) => G(depot, "rev-parse", "HEAD");
@@ -267,6 +268,117 @@ public class StartTests
         var etat = Etat.Lire(b.DossierDepot);
         Assert.Equal(valide, etat.DernierShaValide);
         Assert.Equal("avant", etat.DernierShaValideDate);
+    }
+
+    [Fact]
+    public void Regle_de_releve_miroir_ne_reecrit_pas_les_branches_locales()
+    {
+        using var b = new Banc();
+        Banc.G(b.A, "switch", "-q", "-c", "thomas/sujet");
+        Banc.Ecrire(b.A, "sujet.txt", "travail local non publié");
+        Banc.G(b.A, "add", "."); Banc.G(b.A, "commit", "-q", "-m", "local");
+        var local = b.Head(b.A);
+        Banc.G(b.A, "switch", "-q", "main");
+        Banc.G(b.B, "switch", "-q", "-c", "thomas/sujet");
+        Banc.Ecrire(b.B, "autre.txt", "autre chose");
+        Banc.G(b.B, "add", "."); Banc.G(b.B, "commit", "-q", "-m", "distant"); Banc.G(b.B, "push", "-q", "origin", "thomas/sujet");
+        Banc.G(b.A, "config", "--add", "remote.origin.fetch", "+refs/heads/*:refs/heads/*");   // règle « miroir » dangereuse
+        var r = b.Start();
+        Assert.True(r.ReleveFait);
+        Assert.Equal(local, Banc.G(b.A, "rev-parse", "thomas/sujet"));
+        Assert.Contains(r.Lignes, l => l.Contains("règle de relevé inhabituelle"));
+        Assert.Equal(Banc.G(b.B, "rev-parse", "HEAD"), Banc.G(b.A, "rev-parse", "origin/thomas/sujet"));
+    }
+
+    [Fact]
+    public void Fichier_ignore_qui_deviendrait_suivi_n_est_pas_ecrase()
+    {
+        using var b = new Banc();
+        Banc.Ecrire(b.A, ".gitignore", "genere.txt\n");
+        Banc.G(b.A, "add", "."); Banc.G(b.A, "commit", "-q", "-m", "ignore"); Banc.G(b.A, "push", "-q", "origin", "main");
+        Banc.G(b.B, "pull", "-q", "origin", "main");
+        Banc.Ecrire(b.A, "genere.txt", "à moi, ignoré");
+        File.Delete(Path.Combine(b.B, ".gitignore"));
+        Banc.Ecrire(b.B, "genere.txt", "version suivie du collègue");
+        Banc.G(b.B, "add", "-A"); Banc.G(b.B, "commit", "-q", "-m", "genere suivi"); Banc.G(b.B, "push", "-q", "origin", "main");
+        var avant = b.Head(b.A);
+        var r = b.Start(actualiser: true);
+        Assert.False(r.MainAvancee);
+        Assert.Equal(avant, b.Head(b.A));
+        Assert.Equal("à moi, ignoré", File.ReadAllText(Path.Combine(b.A, "genere.txt")));
+        Assert.Contains(r.Lignes, l => l.Contains("seraient remplacés") && l.Contains("genere.txt"));
+    }
+
+    [Fact]
+    public void Changement_de_branche_pendant_le_releve()
+    {
+        using var b = new Banc();
+        b.ColleguePublie();
+        var main = b.Head(b.A);
+        var r = b.Start(actualiser: true, apresReleve: () => Banc.G(b.A, "switch", "-q", "-c", "thomas/pendant"));
+        Assert.False(r.MainAvancee);
+        Assert.Equal("thomas/pendant", Banc.G(b.A, "symbolic-ref", "--short", "HEAD"));
+        Assert.Equal(main, b.Head(b.A));
+        Assert.Equal(main, Banc.G(b.A, "rev-parse", "main"));
+    }
+
+    [Fact]
+    public void Verrou_en_cours_d_ecriture_ni_orphelin_ni_supprime()
+    {
+        using var b = new Banc();
+        Directory.CreateDirectory(b.DossierDepot);
+        File.WriteAllText(Verrou.Chemin(b.DossierDepot), "");    // un autre processus vient de le créer, pas encore écrit
+        var r = b.Start();
+        Assert.Equal(3, r.Code);
+        Assert.False(r.VerrouOrphelin);
+        var d = Doctor.Executer(new OptionsDoctor(b.A) { DossierEtat = b.EtatPoste, SansIa = true, LeverVerrou = true });
+        Assert.False(d.VerrouLeve);
+        Assert.True(File.Exists(Verrou.Chemin(b.DossierDepot)));
+    }
+
+    [Fact]
+    public void On_ne_supprime_jamais_le_verrou_d_un_autre()
+    {
+        using var b = new Banc();
+        var v = Verrou.Prendre(b.DossierDepot, b.A, out _);
+        Assert.NotNull(v);
+        var autre = new InfoVerrou(Environment.ProcessId, Environment.MachineName, b.A, "maintenant", "jeton-d-un-autre", Verrou.Demarrage(Environment.ProcessId));
+        File.WriteAllText(Verrou.Chemin(b.DossierDepot), System.Text.Json.JsonSerializer.Serialize(autre));   // repris entre-temps
+        v!.Dispose();
+        Assert.True(File.Exists(Verrou.Chemin(b.DossierDepot)));
+    }
+
+    [Fact]
+    public void Numero_de_processus_repris_par_un_autre_vaut_orphelin()
+    {
+        using var b = new Banc();
+        Directory.CreateDirectory(b.DossierDepot);
+        // Ce processus est vivant, mais le verrou dit qu'il a démarré il y a longtemps : le numéro a été repris
+        var v = new InfoVerrou(Environment.ProcessId, Environment.MachineName, b.A, "hier", "j", Verrou.Demarrage(Environment.ProcessId) - 3_600_000);
+        File.WriteAllText(Verrou.Chemin(b.DossierDepot), System.Text.Json.JsonSerializer.Serialize(v));
+        Assert.True(Verrou.Orphelin(v, b.DossierDepot));
+        var r = b.Start();
+        Assert.True(r.VerrouOrphelin);
+    }
+
+    [Fact]
+    public void Lanceur_court_sans_outil_compile_n_ecrit_rien()
+    {
+        if (OperatingSystem.IsWindows()) return;   // le lanceur PowerShell est essayé à la main sous Windows (collab/PROTOCOLE.md)
+        using var b = new Banc();
+        var racine = AppContext.BaseDirectory;
+        while (racine != null && !File.Exists(Path.Combine(racine, "tools", "session.sh"))) racine = Path.GetDirectoryName(racine);
+        Assert.NotNull(racine);
+        var info = new System.Diagnostics.ProcessStartInfo("bash") { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = b.A };
+        info.ArgumentList.Add(Path.Combine(racine!, "tools", "session.sh"));
+        info.ArgumentList.Add("start"); info.ArgumentList.Add("--court");
+        info.Environment["VIREX_SESSION_DIR"] = b.EtatPoste;
+        using var p = System.Diagnostics.Process.Start(info)!;
+        var texte = p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        Assert.Equal(0, p.ExitCode);
+        Assert.Contains("pas encore compilé", texte);
+        Assert.False(Directory.Exists(b.EtatPoste));
     }
 
     [Fact]

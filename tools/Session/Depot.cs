@@ -22,8 +22,13 @@ public sealed class Inspection
         var racine = Commande.Git(dossier, "rev-parse", "--show-toplevel");
         if (!racine.Ok) return null;
         var i = new Inspection { Racine = Path.GetFullPath(racine.Texte) };
-        i.GitCommun = Path.GetFullPath(Commande.Git(i.Racine, "rev-parse", "--path-format=absolute", "--git-common-dir").Texte);
-        i.GitDir = Path.GetFullPath(Commande.Git(i.Racine, "rev-parse", "--absolute-git-dir").Texte);
+        // --path-format=absolute demande git 2.31 ; sinon le chemin relatif est résolu depuis la racine
+        var commun = Commande.Git(i.Racine, "rev-parse", "--path-format=absolute", "--git-common-dir");
+        if (!commun.Ok) commun = Commande.Git(i.Racine, "rev-parse", "--git-common-dir");
+        var gitDir = Commande.Git(i.Racine, "rev-parse", "--absolute-git-dir");
+        if (!commun.Ok || !gitDir.Ok) return null;
+        i.GitCommun = Path.GetFullPath(commun.Texte, i.Racine);
+        i.GitDir = Path.GetFullPath(gitDir.Texte, i.Racine);
         var head = Commande.Git(i.Racine, "rev-parse", "HEAD");
         i.Head = head.Ok ? head.Texte : "";
         var branche = Commande.Git(i.Racine, "symbolic-ref", "--short", "-q", "HEAD");

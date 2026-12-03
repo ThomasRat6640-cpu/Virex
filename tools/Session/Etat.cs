@@ -63,40 +63,68 @@ public sealed class Etat
     public static string Maintenant() => DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz");
 }
 
-public sealed record InfoVerrou(int Pid, string Poste, string Worktree, string Debut);
+public sealed record InfoVerrou(int Pid, string Poste, string Worktree, string Debut, string Jeton = "", long DemarrageProcessus = 0);
 
-/// <summary>Verrou de séance : un seul start à la fois par dépôt et par poste. Un verrou orphelin n'est jamais levé en silence.</summary>
+/// <summary>
+/// Verrou de séance : un seul start à la fois par dépôt et par poste.
+/// Chaque verrou porte un jeton : on ne supprime jamais le verrou d'un autre. Un verrou orphelin n'est jamais levé en silence.
+/// </summary>
 public sealed class Verrou : IDisposable
 {
     public string Fichier { get; }
-    Verrou(string fichier) { Fichier = fichier; }
+    public string Jeton { get; }
+    Verrou(string fichier, string jeton) { Fichier = fichier; Jeton = jeton; }
 
     public static string Chemin(string dossierDepot) => Path.Combine(dossierDepot, "seance.lock");
 
+    /// <summary>null si aucun verrou ; Pid = 0 si le fichier existe mais est illisible (peut-être en cours d'écriture).</summary>
     public static InfoVerrou? LireInfo(string dossierDepot)
     {
-        try { return JsonSerializer.Deserialize<InfoVerrou>(File.ReadAllText(Chemin(dossierDepot))); }
-        catch { return File.Exists(Chemin(dossierDepot)) ? new InfoVerrou(0, "?", "?", "?") : null; }
+        var f = Chemin(dossierDepot);
+        if (!File.Exists(f)) return null;
+        try { return JsonSerializer.Deserialize<InfoVerrou>(File.ReadAllText(f)) ?? new InfoVerrou(0, "?", "?", "?"); }
+        catch { return File.Exists(f) ? new InfoVerrou(0, "?", "?", "?") : null; }
     }
 
-    /// <summary>Le processus du verrou est mort (ou le verrou illisible) sur ce poste.</summary>
-    public static bool Orphelin(InfoVerrou v) =>
-        v.Pid <= 0 || (v.Poste == Environment.MachineName && !Commande.ProcessusVivant(v.Pid));
+    /// <summary>Heure de démarrage d'un processus (millisecondes UTC), 0 si inconnue.</summary>
+    public static long Demarrage(int pid)
+    {
+        try { using var p = System.Diagnostics.Process.GetProcessById(pid); return new DateTimeOffset(p.StartTime.ToUniversalTime()).ToUnixTimeMilliseconds(); }
+        catch { return 0; }
+    }
+
+    /// <summary>
+    /// Orphelin : sur ce poste, le processus n'existe plus, ou son numéro a été repris par un autre processus (heure de démarrage différente).
+    /// Un verrou illisible n'est orphelin que s'il a plus d'une minute (sinon il est peut-être en cours d'écriture).
+    /// </summary>
+    public static bool Orphelin(InfoVerrou v, string dossierDepot)
+    {
+        if (v.Pid <= 0)
+        {
+            try { return DateTime.UtcNow - File.GetLastWriteTimeUtc(Chemin(dossierDepot)) > TimeSpan.FromMinutes(1); }
+            catch { return false; }
+        }
+        if (v.Poste != Environment.MachineName) return false;   // un autre poste : on ne juge pas
+        if (!Commande.ProcessusVivant(v.Pid)) return true;
+        var d = Demarrage(v.Pid);
+        return v.DemarrageProcessus != 0 && d != 0 && Math.Abs(d - v.DemarrageProcessus) > 2000;
+    }
 
     /// <summary>Prend le verrou, ou rend null avec l'occupant actuel.</summary>
     public static Verrou? Prendre(string dossierDepot, string worktree, out InfoVerrou? occupant)
     {
         Directory.CreateDirectory(dossierDepot);
         var f = Chemin(dossierDepot);
+        var jeton = Guid.NewGuid().ToString("N");
         try
         {
             using (var s = new FileStream(f, FileMode.CreateNew, FileAccess.Write))
             {
-                var info = new InfoVerrou(Environment.ProcessId, Environment.MachineName, worktree, Etat.Maintenant());
+                var info = new InfoVerrou(Environment.ProcessId, Environment.MachineName, worktree, Etat.Maintenant(), jeton, Demarrage(Environment.ProcessId));
                 s.Write(JsonSerializer.SerializeToUtf8Bytes(info));
             }
             occupant = null;
-            return new Verrou(f);
+            return new Verrou(f, jeton);
         }
         catch (IOException)
         {
@@ -105,5 +133,18 @@ public sealed class Verrou : IDisposable
         }
     }
 
-    public void Dispose() { try { File.Delete(Fichier); } catch { } }
+    /// <summary>Supprime le verrou seulement s'il porte encore le jeton attendu.</summary>
+    public static bool SupprimerSiJeton(string fichier, string jeton)
+    {
+        try
+        {
+            var v = JsonSerializer.Deserialize<InfoVerrou>(File.ReadAllText(fichier));
+            if (v == null || v.Jeton != jeton) return false;
+            File.Delete(fichier);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    public void Dispose() => SupprimerSiJeton(Fichier, Jeton);
 }
