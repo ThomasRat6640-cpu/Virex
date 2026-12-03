@@ -1,0 +1,125 @@
+import Foundation
+
+/// `Virex --essai-donnees <dossier>` : rejoue la récupération des données (anomalie V-01) dans des dossiers d'essai.
+/// Ne touche jamais aux vraies données ; le fichier réel est seulement LU (comptes affichés, aucun contenu).
+/// Code de sortie 1 au moindre échec.
+@MainActor
+enum EssaiDonnees {
+    static func runIfRequested() {
+        let args = CommandLine.arguments
+        guard let k = args.firstIndex(of: "--essai-donnees"), k + 1 < args.count else { return }
+        let racine = URL(fileURLWithPath: args[k + 1], isDirectory: true)
+        try? FileManager.default.removeItem(at: racine)
+        try? FileManager.default.createDirectory(at: racine, withIntermediateDirectories: true)
+        var echecs = 0
+        func verifier(_ ok: Bool, _ texte: String) { print("  \(ok ? "ok    " : "ÉCHEC ") \(texte)"); if !ok { echecs += 1 } }
+        func lireOctets(_ u: URL) -> Data? { try? Data(contentsOf: u) }
+        let temoinCopie = Data("COPIE-VALIDEE-TEMOIN".utf8)
+
+        // A. Un élément abîmé dans chaque collection : le reste survit, rien n'est écrit avant validation
+        print("A · éléments illisibles dans projects, schemas et plansElec")
+        do {
+            let dir = racine.appendingPathComponent("a-recuperation"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f)
+            let saine = s0.addProject("Affaire saine"); let abimee = s0.addProject("Affaire abîmée")
+            s0.save(calc: SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase", values: ["v": .number(120)], indice: "A"), in: saine.id)
+            s0.save(calc: SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase", values: ["v": .number(150)], indice: "B"), in: saine.id)
+            s0.save(calc: SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase", values: ["v": .number(80)]), in: abimee.id)
+            s0.schemas = [Schema(name: "Schéma sain"), Schema(name: "Schéma abîmé")]
+            s0.plansElec = [PlanElecSauve(nom: "Plan sain", vue: "unifilaire", entree: "x"), PlanElecSauve(nom: "Plan abîmé", vue: "unifilaire", entree: "y")]
+            // Abîmer le 2e élément de chaque collection (identifiant illisible)
+            var j = (try? JSONSerialization.jsonObject(with: lireOctets(f) ?? Data())) as? [String: Any] ?? [:]
+            for cle in ["projects", "schemas", "plansElec"] {
+                var t = j[cle] as? [[String: Any]] ?? []
+                if t.count > 1 { t[1]["id"] = "pas-un-uuid" }
+                j[cle] = t
+            }
+            let original = (try? JSONSerialization.data(withJSONObject: j, options: [.prettyPrinted])) ?? Data()
+            try? original.write(to: f)
+            try? temoinCopie.write(to: dir.appendingPathComponent("donnees-copie.json"))
+
+            let s1 = Store(url: f)
+            verifier(s1.projects.map(\.name) == ["Affaire saine"] && s1.projects.first?.calcs.count == 2, "l'affaire saine et ses 2 variantes sont ouvertes")
+            verifier(s1.schemas.map(\.name) == ["Schéma sain"] && s1.plansElec.map(\.nom) == ["Plan sain"], "le schéma et le plan sains sont ouverts")
+            verifier(s1.illisibles.count == 3 && Set(s1.illisibles.map(\.collection)) == ["projects", "schemas", "plansElec"]
+                     && s1.illisibles.allSatisfy { $0.position == 1 }, "3 éléments illisibles gardés avec leur collection et leur position")
+            verifier(s1.enRecuperation && s1.ecritureBloquee && s1.alerteDonnees?.genre == .recuperation, "récupération en attente, alerte visible")
+            s1.touchRecent("chauf.vase-expansion")
+            verifier(lireOctets(f) == original, "touchRecent n'écrit rien avant validation (fichier source intact)")
+            verifier(s1.modificationsNonEnregistrees, "les modifications non enregistrées sont signalées")
+            for n in 1...2 {
+                let s = Store(url: f)
+                verifier(s.projects.first?.calcs.count == 2 && s.illisibles.count == 3 && lireOctets(f) == original, "redémarrage \(n) : tout est encore là, fichier intact")
+            }
+            let s3 = Store(url: f)
+            verifier(s3.enregistrerRecuperation(), "récupération enregistrée sur action explicite")
+            let copies = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil))?.filter { $0.lastPathComponent.hasPrefix("donnees-avant-recuperation-") } ?? []
+            verifier(copies.count == 1 && lireOctets(copies[0]) == original, "copie horodatée identique à l'original")
+            let s4 = Store(url: f)
+            verifier(s4.projects.first?.calcs.count == 2 && s4.illisibles.count == 3 && s4.illisibles.contains { $0.json.contains("Affaire abîmée") },
+                     "après validation : affaire saine ouverte, éléments illisibles toujours gardés (dont « Affaire abîmée »)")
+            verifier(!s4.enRecuperation && !s4.ecritureBloquee && s4.alerteDonnees == nil, "plus de récupération en attente")
+            let avant = lireOctets(f)
+            s4.touchRecent("elec.section-cable")
+            verifier(lireOctets(f) != avant, "les enregistrements reprennent normalement")
+            verifier(lireOctets(dir.appendingPathComponent("donnees-copie.json")) == temoinCopie, "la dernière copie validée est intacte (éléments illisibles présents)")
+        }
+
+        // B. Ancien format : champs absents = valeurs par défaut, aucun rejet, copie validée écrite
+        print("B · ancien format")
+        do {
+            let dir = racine.appendingPathComponent("b-ancien"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let ancien = Data("{\"projects\":[{\"id\":\"\(UUID().uuidString)\",\"name\":\"Ancienne affaire\"}]}".utf8)
+            try? ancien.write(to: f)
+            let s = Store(url: f)
+            verifier(s.projects.map(\.name) == ["Ancienne affaire"] && s.illisibles.isEmpty && s.alerteDonnees == nil && !s.ecritureBloquee, "ancien fichier lu sans rejet ni alerte")
+            verifier(lireOctets(dir.appendingPathComponent("donnees-copie.json")) == ancien, "copie validée écrite après une lecture complète")
+        }
+
+        // C. Dossier non inscriptible : refus réel du système, alerte, aucun plantage, fichier intact
+        print("C · dossier non inscriptible")
+        do {
+            let dir = racine.appendingPathComponent("c-lecture-seule"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f); _ = s0.addProject("Affaire")
+            let avant = lireOctets(f)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: dir.path)
+            let refuse = !FileManager.default.createFile(atPath: dir.appendingPathComponent("essai").path, contents: Data())
+            verifier(refuse, "le système refuse vraiment l'écriture dans ce dossier")
+            let s = Store(url: f)
+            s.touchRecent("chauf.vase-expansion")
+            verifier(s.alerteDonnees?.genre == .ecriture, "l'échec d'enregistrement est affiché")
+            verifier(lireOctets(f) == avant && s.projects.map(\.name) == ["Affaire"], "fichier intact, affaire toujours ouverte")
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dir.path)
+        }
+
+        // D. Fichier entièrement illisible : laissé intact, écritures bloquées, copie validée intacte
+        print("D · fichier illisible")
+        do {
+            let dir = racine.appendingPathComponent("d-illisible"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let casse = Data("{ ceci n'est pas du JSON".utf8)
+            try? casse.write(to: f); try? temoinCopie.write(to: dir.appendingPathComponent("donnees-copie.json"))
+            let s = Store(url: f)
+            verifier(s.ecritureBloquee && s.alerteDonnees?.genre == .illisible, "écritures bloquées, alerte visible")
+            _ = s.addProject("Nouvelle"); s.touchRecent("x")
+            verifier(lireOctets(f) == casse, "le fichier illisible est laissé intact")
+            verifier(!s.enregistrerRecuperation(), "pas d'enregistrement de « récupération » sur un fichier illisible")
+            verifier(lireOctets(dir.appendingPathComponent("donnees-copie.json")) == temoinCopie, "la dernière copie validée est intacte")
+        }
+
+        // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
+        print("E · fichier réel (lecture seule)")
+        if let d = try? Data(contentsOf: Store.urlParDefaut) {
+            if let l = Store.lire(d) {
+                print("  info   \(l.projects?.count ?? 0) affaire(s), \(l.schemas?.count ?? 0) schéma(s), \(l.plansElec?.count ?? 0) plan(s) électrique(s), \(l.gardes.count) élément(s) déjà gardé(s) de côté")
+                verifier(l.rejets.isEmpty, l.rejets.isEmpty ? "aucun élément rejeté" : "éléments rejetés : " + l.rejets.map { "\($0.collection)[\($0.position)]" }.joined(separator: ", "))
+            } else { verifier(false, "le fichier réel n'est pas un objet JSON") }
+        } else { print("  info   pas de fichier réel sur ce poste") }
+
+        print(echecs == 0 ? "Essai des données : tout est conforme." : "Essai des données : \(echecs) échec(s).")
+        exit(echecs == 0 ? 0 : 1)
+    }
+}

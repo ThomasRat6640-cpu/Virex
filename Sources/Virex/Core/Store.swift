@@ -119,14 +119,19 @@ final class Store: ObservableObject {
         return c
     }
 
-    private let url: URL = {
+    /// Fichier des données ; injectable pour les essais (`--essai-donnees`).
+    let url: URL
+    static var urlParDefaut: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Virex", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("donnees.json")
-    }()
+    }
+    /// Dernière copie validée : écrite seulement après une lecture complète, sans aucun élément illisible.
+    var urlCopieValidee: URL { url.deletingLastPathComponent().appendingPathComponent("donnees-copie.json") }
 
-    private struct Snapshot: Codable {
+    /// Ce qui s'écrit dans donnees.json. La lecture se fait à part (`Store.lire`), élément par élément.
+    private struct Snapshot: Encodable {
         var company: Company
         var projects: [Project]
         var favorites: [String]?
@@ -135,55 +140,137 @@ final class Store: ObservableObject {
         var schemas: [Schema]?
         var lieuMaison: LieuMaison?
         var plansElec: [PlanElecSauve]?
-        init(company: Company, projects: [Project], favorites: [String]?, recents: [String]?, profile: Profile?, schemas: [Schema]?, lieuMaison: LieuMaison?, plansElec: [PlanElecSauve]? = nil) {
-            self.lieuMaison = lieuMaison
-            self.company = company; self.projects = projects; self.favorites = favorites; self.recents = recents; self.profile = profile; self.schemas = schemas; self.plansElec = plansElec
-        }
-        /// Lecture tolérante : une partie illisible (ancien format) ne fait jamais perdre les autres.
-        init(from d: Decoder) throws {
-            let c = try d.container(keyedBy: CodingKeys.self)
-            company = (try? c.decode(Company.self, forKey: .company)) ?? Company()
-            projects = (try? c.decode([Project].self, forKey: .projects)) ?? []
-            favorites = try? c.decodeIfPresent([String].self, forKey: .favorites)
-            recents = try? c.decodeIfPresent([String].self, forKey: .recents)
-            profile = try? c.decodeIfPresent(Profile.self, forKey: .profile)
-            schemas = try? c.decodeIfPresent([Schema].self, forKey: .schemas)
-            lieuMaison = try? c.decodeIfPresent(LieuMaison.self, forKey: .lieuMaison)
-            plansElec = try? c.decodeIfPresent([PlanElecSauve].self, forKey: .plansElec)
-        }
+        var illisibles: [DonneeIllisible]?
     }
+
+    /// Résultat de la lecture du fichier : ce qui a été lu, les éléments rejetés à cette lecture, et ceux déjà gardés de côté.
+    struct Lecture {
+        var company: Company?
+        var projects: [Project]?
+        var favorites: [String]?
+        var recents: [String]?
+        var profile: Profile?
+        var schemas: [Schema]?
+        var lieuMaison: LieuMaison?
+        var plansElec: [PlanElecSauve]?
+        var rejets: [DonneeIllisible] = []
+        var gardes: [DonneeIllisible] = []
+    }
+
+    /// Lecture tolérante, élément par élément : un élément illisible (identifiant abîmé, ancien format incompatible…) est
+    /// gardé tel quel, avec sa collection et sa position, sans faire perdre les autres. nil : ce n'est pas un objet JSON.
+    nonisolated static func lire(_ data: Data) -> Lecture? {
+        guard let racine = (try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])) as? [String: Any] else { return nil }
+        var l = Lecture()
+        func brut(_ v: Any) -> String {
+            (try? JSONSerialization.data(withJSONObject: v, options: [.fragmentsAllowed, .sortedKeys])).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        }
+        func rejet(_ cle: String, _ k: Int, _ v: Any, _ e: Error) {
+            l.rejets.append(DonneeIllisible(collection: cle, position: k, json: brut(v), erreur: String(String(describing: e).prefix(300))))
+        }
+        func decoder<T: Decodable>(_ v: Any) throws -> T {
+            try JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: v, options: [.fragmentsAllowed]))
+        }
+        func un<T: Decodable>(_ cle: String) -> T? {
+            guard let v = racine[cle], !(v is NSNull) else { return nil }   // champ absent (ancien format) : valeur par défaut
+            do { return try decoder(v) as T } catch { rejet(cle, -1, v, error); return nil }
+        }
+        func liste<T: Decodable>(_ cle: String) -> [T]? {
+            guard let v = racine[cle], !(v is NSNull) else { return nil }
+            guard let tab = v as? [Any] else { rejet(cle, -1, v, DecodingError.typeMismatch([Any].self, .init(codingPath: [], debugDescription: "liste attendue"))); return nil }
+            var ok: [T] = []
+            for (k, e) in tab.enumerated() { do { ok.append(try decoder(e)) } catch { rejet(cle, k, e, error) } }
+            return ok
+        }
+        l.gardes = liste("illisibles") ?? []
+        l.company = un("company"); l.projects = liste("projects"); l.favorites = liste("favorites"); l.recents = liste("recents")
+        l.profile = un("profile"); l.schemas = liste("schemas"); l.lieuMaison = un("lieuMaison"); l.plansElec = liste("plansElec")
+        return l
+    }
+
     private var loading = false
     private let persistent: Bool
+    /// Copie exacte du fichier lu, pour la sauvegarde horodatée avant d'enregistrer une récupération.
+    private var original: Data?
+    /// Éléments illisibles : réécrits à l'identique à chaque enregistrement (rien n'est perdu).
+    private(set) var illisibles: [DonneeIllisible] = []
+    /// Lecture partielle non encore validée par l'utilisateur.
+    @Published private(set) var enRecuperation = false
+    /// Aucune écriture automatique : récupération en attente, ou fichier illisible laissé intact.
+    @Published private(set) var ecritureBloquee = false
+    @Published private(set) var modificationsNonEnregistrees = false
+    /// Message affiché dans la fenêtre principale tant que le problème n'est pas résolu.
+    @Published private(set) var alerteDonnees: AlerteDonnees?
 
-    /// `inMemory` : aucune lecture ni écriture sur disque (captures d'écran, tests).
-    init(inMemory: Bool = false) {
+    /// `inMemory` : aucune lecture ni écriture sur disque (captures d'écran, tests). `url` : autre fichier (essais).
+    init(inMemory: Bool = false, url: URL? = nil) {
         persistent = !inMemory
+        self.url = url ?? (inMemory ? URL(fileURLWithPath: "/dev/null") : Store.urlParDefaut)
         guard persistent else { return }
         loading = true
-        if let d = try? Data(contentsOf: url) {
-            // Copie de sécurité du fichier avant toute réécriture.
-            let bak = url.deletingLastPathComponent().appendingPathComponent("donnees-copie.json")
-            try? FileManager.default.removeItem(at: bak); try? d.write(to: bak)
+        defer { loading = false }
+        guard FileManager.default.fileExists(atPath: self.url.path) else { return }   // première ouverture
+        let data: Data
+        do { data = try Data(contentsOf: self.url) }
+        catch {
+            ecritureBloquee = true
+            alerteDonnees = AlerteDonnees(genre: .illisible, message: "Le fichier des données n'a pas pu être ouvert (\(error.localizedDescription)). Il est laissé intact et rien ne sera enregistré.")
+            return
         }
-        if let d = try? Data(contentsOf: url), let s = try? JSONDecoder().decode(Snapshot.self, from: d) {
-            company = s.company
-            projects = s.projects
-            favorites = s.favorites ?? []
-            recents = s.recents ?? []
-            profile = s.profile ?? Profile()
-            schemas = s.schemas ?? []
-            lieuMaison = s.lieuMaison
-            plansElec = s.plansElec ?? []
+        original = data
+        guard let l = Store.lire(data) else {
+            ecritureBloquee = true
+            alerteDonnees = AlerteDonnees(genre: .illisible, message: "Le fichier des données n'est pas lisible. Il est laissé intact et rien ne sera enregistré ; la dernière copie validée est donnees-copie.json, dans le même dossier.")
+            return
         }
-        loading = false
+        company = l.company ?? Company()
+        projects = l.projects ?? []
+        favorites = l.favorites ?? []
+        recents = l.recents ?? []
+        profile = l.profile ?? Profile()
+        schemas = l.schemas ?? []
+        lieuMaison = l.lieuMaison
+        plansElec = l.plansElec ?? []
+        illisibles = l.gardes + l.rejets
+        if !l.rejets.isEmpty {
+            enRecuperation = true; ecritureBloquee = true
+            let quoi = Dictionary(grouping: l.rejets, by: \.collection).map { "\($0.value.count) dans \($0.key)" }.sorted().joined(separator: ", ")
+            alerteDonnees = AlerteDonnees(genre: .recuperation, message: "Des éléments des données sont illisibles (\(quoi)). Le reste est ouvert. Rien n'est enregistré tant que la récupération n'est pas validée ; les éléments illisibles seront gardés tels quels.")
+        } else if illisibles.isEmpty {
+            do { try data.write(to: urlCopieValidee, options: .atomic) }
+            catch { alerteDonnees = AlerteDonnees(genre: .ecriture, message: "La copie de secours n'a pas pu être écrite (\(error.localizedDescription)).") }
+        }
+    }
+
+    /// Valide une lecture partielle : copie horodatée de l'original (jamais écrasée), puis enregistrement avec les éléments
+    /// illisibles gardés tels quels. Si la copie échoue, rien n'est enregistré.
+    @discardableResult
+    func enregistrerRecuperation() -> Bool {
+        guard enRecuperation, let original else { return false }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
+        let copie = url.deletingLastPathComponent().appendingPathComponent("donnees-avant-recuperation-\(f.string(from: Date())).json")
+        do { try original.write(to: copie, options: .withoutOverwriting) }
+        catch {
+            alerteDonnees = AlerteDonnees(genre: .recuperation, message: "La copie de l'original n'a pas pu être faite (\(error.localizedDescription)) : rien n'est enregistré.")
+            return false
+        }
+        enRecuperation = false; ecritureBloquee = false; modificationsNonEnregistrees = false; alerteDonnees = nil
+        save()
+        return alerteDonnees == nil
     }
 
     private func save() {
         guard !loading, persistent else { return }
+        if ecritureBloquee { modificationsNonEnregistrees = true; return }
         let enc = JSONEncoder()
         enc.outputFormatting = .prettyPrinted
-        if let d = try? enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile, schemas: schemas, lieuMaison: lieuMaison, plansElec: plansElec)) {
-            try? d.write(to: url, options: .atomic)
+        do {
+            let d = try enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile,
+                                            schemas: schemas, lieuMaison: lieuMaison, plansElec: plansElec, illisibles: illisibles.isEmpty ? nil : illisibles))
+            try d.write(to: url, options: .atomic)
+            if alerteDonnees?.genre == .ecriture { alerteDonnees = nil }
+        } catch {
+            alerteDonnees = AlerteDonnees(genre: .ecriture, message: "Les modifications n'ont pas pu être enregistrées (\(error.localizedDescription)). Elles restent ouvertes dans l'app.")
         }
     }
 
@@ -220,6 +307,24 @@ final class Store: ObservableObject {
         r.insert(id, at: 0)
         recents = Array(r.prefix(6))
     }
+}
+
+/// Un élément du fichier de données que l'app n'a pas su lire : gardé tel quel et réécrit à l'identique.
+struct DonneeIllisible: Codable, Equatable {
+    /// Clé du fichier (projects, schemas, plansElec, company…).
+    var collection: String
+    /// Position dans la liste ; -1 pour un champ entier.
+    var position: Int
+    /// JSON d'origine, à l'identique.
+    var json: String
+    var erreur: String
+}
+
+/// Problème de données à montrer dans la fenêtre principale.
+struct AlerteDonnees: Equatable {
+    enum Genre { case recuperation, illisible, ecriture }
+    var genre: Genre
+    var message: String
 }
 
 /// Un plan électrique enregistré : sa vue et son entrée (JSON du cœur), recalculée à l'ouverture.
