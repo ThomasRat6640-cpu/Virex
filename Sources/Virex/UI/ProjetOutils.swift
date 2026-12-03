@@ -15,58 +15,136 @@ enum ProjetOutils {
         return (calc, inp, calc.compute(inp))
     }
 
-    /// Note de projet : une page de synthèse, puis la note de calcul de chaque calcul enregistré, dans l'ordre des dates.
+    /// Une pièce du dossier (V-09) : numérotée une seule fois pour le bordereau, les notes et le tableur ; une pièce qu'on ne
+    /// peut plus calculer reste dans le dossier, avec son motif (avant : elle était sautée en silence).
+    struct Piece {
+        let numero: Int
+        let calcul: SavedCalc
+        let calculateur: (any Calculator)?
+        let inputs: Inputs?
+        let resultat: CalcResult?
+        var reference: String { String(calcul.id.uuidString.prefix(8)) }
+        var motif: String? {
+            if calculateur == nil { return "calculateur « \(calcul.calculatorID) » inconnu de cette version de Virex" }
+            if let e = resultat?.error { return "calcul impossible : \(e)" }
+            return nil
+        }
+        var principal: KeyResult? { resultat.flatMap { r in r.keyResults.first(where: \.highlight) ?? r.keyResults.first } }
+        var libelleCalcul: String { calculateur?.title ?? calcul.calculatorID }
+    }
+
+    /// Toutes les pièces de l'affaire, dans l'ordre des dates, sans en sauter aucune.
+    static func pieces(_ p: Project) -> [Piece] {
+        p.calcs.sorted { $0.date < $1.date }.enumerated().map { n, c in
+            let r = calculer(c)
+            return Piece(numero: n + 1, calcul: c, calculateur: r?.0, inputs: r?.1, resultat: r?.2)
+        }
+    }
+
+    /// Dessine une page A4 et la rend en PDF.
+    private static func pageA4(_ dessin: () -> Void) -> PDFDocument? {
+        let donnees = NSMutableData()
+        var boite = CGRect(x: 0, y: 0, width: 595, height: 842)
+        guard let consumer = CGDataConsumer(data: donnees as CFMutableData), let ctx = CGContext(consumer: consumer, mediaBox: &boite, nil) else { return nil }
+        ctx.beginPDFPage(nil)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+        dessin()
+        NSGraphicsContext.restoreGraphicsState()
+        ctx.endPDFPage(); ctx.closePDF()
+        return PDFDocument(data: donnees as Data)
+    }
+
+    private static func ajouter(_ d: PDFDocument?, a doc: PDFDocument) {
+        guard let d else { return }
+        for k in 0..<d.pageCount { if let pg = d.page(at: k) { doc.insert(pg, at: doc.pageCount) } }
+    }
+
+    /// Note de projet : le bordereau des pièces (sur autant de pages que nécessaire), puis chaque pièce dans le même ordre.
     static func notePDF(_ p: Project, company: Company) -> Data {
         let doc = PDFDocument()
-        // Page de synthèse (A4)
-        let couverture = NSMutableData()
-        var boite = CGRect(x: 0, y: 0, width: 595, height: 842)
-        if let consumer = CGDataConsumer(data: couverture as CFMutableData), let ctx = CGContext(consumer: consumer, mediaBox: &boite, nil) {
-            ctx.beginPDFPage(nil)
-            NSGraphicsContext.saveGraphicsState()
-            NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
-            var y: CGFloat = 790
-            Sk.text("Note de projet", CGPoint(x: 50, y: y), size: 22, bold: true); y -= 30
-            Sk.text(p.name, CGPoint(x: 50, y: y), size: 15, bold: true); y -= 22
-            for (k, v) in [("Client", p.client.isEmpty ? p.contactName : p.client), ("Site", p.site), ("Établie par", company.author.isEmpty ? company.name : company.author),
-                           ("Date", Date().formatted(date: .long, time: .omitted))] where !v.isEmpty {
-                Sk.text(k, CGPoint(x: 50, y: y), size: 10, color: Sk.soft); Sk.text(v, CGPoint(x: 150, y: y), size: 10); y -= 16
-            }
-            y -= 14
-            Sk.text("Calculs du projet", CGPoint(x: 50, y: y), size: 12, bold: true); y -= 20
-            for (n, c) in p.calcs.sorted(by: { $0.date < $1.date }).enumerated() {
-                guard let (_, _, r) = calculer(c), y > 60 else { continue }
-                let principal = r.keyResults.first(where: \.highlight) ?? r.keyResults.first
-                Sk.text("\(n + 1).", CGPoint(x: 50, y: y), size: 9.5, bold: true)
-                Sk.text(Sk.fitted(c.title, maxWidth: 250, size: 9.5), CGPoint(x: 70, y: y), size: 9.5)
-                Sk.text(principal.map { "\($0.label) : \($0.value) \($0.unit)" }.map { Sk.fitted($0, maxWidth: 170, size: 8.5) } ?? "", CGPoint(x: 330, y: y), size: 8.5, color: Sk.soft)
-                Sk.text(r.error != nil ? "impossible" : r.globalStatus.label, CGPoint(x: 545, y: y), size: 8.5, color: r.globalStatus == .fail ? Sk.red : (r.globalStatus == .warning ? Sk.orange : Sk.green), h: .right)
-                y -= 15
-            }
-            Sk.text("Virex - chaque note qui suit est complète et signée de son indice.", CGPoint(x: 50, y: 40), size: 8, color: Sk.soft)
-            NSGraphicsContext.restoreGraphicsState()
-            ctx.endPDFPage(); ctx.closePDF()
+        let liste = pieces(p)
+        let parPage1 = 38, parPageSuite = 46
+        var tranches: [[Piece]] = [Array(liste.prefix(parPage1))]
+        var reste = Array(liste.dropFirst(parPage1))
+        while !reste.isEmpty { tranches.append(Array(reste.prefix(parPageSuite))); reste = Array(reste.dropFirst(parPageSuite)) }
+        for (k, tranche) in tranches.enumerated() {
+            ajouter(pageA4 {
+                var y: CGFloat = 790
+                if k == 0 {
+                    Sk.text("Note de projet", CGPoint(x: 50, y: y), size: 22, bold: true); y -= 30
+                    Sk.text(p.name, CGPoint(x: 50, y: y), size: 15, bold: true); y -= 22
+                    for (cle, v) in [("Client", p.client.isEmpty ? (p.clientCompany.isEmpty ? p.contactName : p.clientCompany) : p.client), ("Site", p.site),
+                                     ("Établie par", company.author.isEmpty ? company.name : company.author), ("Date", Date().formatted(date: .long, time: .omitted))] where !v.isEmpty {
+                        Sk.text(cle, CGPoint(x: 50, y: y), size: 10, color: Sk.soft); Sk.text(v, CGPoint(x: 150, y: y), size: 10); y -= 16
+                    }
+                    y -= 14
+                }
+                Sk.text(k == 0 ? "Bordereau des pièces (\(liste.count))" : "Bordereau des pièces (suite)", CGPoint(x: 50, y: y), size: 12, bold: true); y -= 18
+                for (titre, x) in [("N°", 50.0), ("Pièce", 72.0), ("Ind.", 300.0), ("Réf.", 325.0), ("Résultat principal ou motif", 378.0)] {
+                    Sk.text(titre, CGPoint(x: x, y: y), size: 7.5, color: Sk.soft, bold: true)
+                }
+                y -= 13
+                for pc in tranche {
+                    Sk.text("\(pc.numero).", CGPoint(x: 50, y: y), size: 8.5, bold: true)
+                    Sk.text(Sk.fitted(pc.calcul.title, maxWidth: 222, size: 8.5), CGPoint(x: 72, y: y), size: 8.5)
+                    Sk.text(pc.calcul.indice, CGPoint(x: 300, y: y), size: 8.5)
+                    Sk.text(pc.reference, CGPoint(x: 325, y: y), size: 7.5, color: Sk.soft)
+                    if let m = pc.motif {
+                        Sk.text(Sk.fitted("impossible : " + m, maxWidth: 167, size: 7.5), CGPoint(x: 378, y: y), size: 7.5, color: Sk.red)
+                    } else {
+                        let t = pc.principal.map { "\($0.label) : \($0.value) \($0.unit)" } ?? ""
+                        Sk.text(Sk.fitted(t, maxWidth: 167, size: 7.5), CGPoint(x: 378, y: y), size: 7.5, color: Sk.soft)
+                    }
+                    y -= 15
+                }
+                Sk.text("Virex - bordereau page \(k + 1)/\(tranches.count) · \(liste.count) pièce(s) ; chaque note qui suit porte son indice.", CGPoint(x: 50, y: 40), size: 8, color: Sk.soft)
+            }, a: doc)
         }
-        if let d = PDFDocument(data: couverture as Data) { for k in 0..<d.pageCount { if let pg = d.page(at: k) { doc.insert(pg, at: doc.pageCount) } } }
-        for c in p.calcs.sorted(by: { $0.date < $1.date }) {
-            guard let (calc, inp, r) = calculer(c) else { continue }
-            let data = NotePDF.data(calculator: calc, inputs: inp, result: r,
-                                    ctx: .init(company: company, affaire: p.name, indice: c.indice, objet: c.title, comment: c.comment))
-            if let d = PDFDocument(data: data) { for k in 0..<d.pageCount { if let pg = d.page(at: k) { doc.insert(pg, at: doc.pageCount) } } }
+        for pc in liste {
+            if let calc = pc.calculateur, let inp = pc.inputs, let r = pc.resultat, pc.motif == nil {
+                ajouter(PDFDocument(data: NotePDF.data(calculator: calc, inputs: inp, result: r,
+                                                       ctx: .init(company: company, affaire: p.name, indice: pc.calcul.indice, objet: pc.calcul.title, comment: pc.calcul.comment))), a: doc)
+            } else {
+                // Pièce impossible : une page à son numéro, avec le motif et les valeurs enregistrées (rien n'est perdu ni deviné)
+                ajouter(pageA4 {
+                    var y: CGFloat = 790
+                    Sk.text("Pièce \(pc.numero) : \(pc.calcul.title)", CGPoint(x: 50, y: y), size: 16, bold: true); y -= 24
+                    Sk.text("Impossible à émettre avec cette version : \(pc.motif ?? "")", CGPoint(x: 50, y: y), size: 10, color: Sk.red); y -= 20
+                    for (cle, v) in [("Affaire", p.name), ("Indice", pc.calcul.indice), ("Référence", pc.reference), ("Calcul", pc.calcul.calculatorID),
+                                     ("Date", pc.calcul.date.formatted(date: .numeric, time: .omitted))] {
+                        Sk.text(cle, CGPoint(x: 50, y: y), size: 10, color: Sk.soft); Sk.text(v, CGPoint(x: 150, y: y), size: 10); y -= 16
+                    }
+                    y -= 10
+                    Sk.text("Valeurs enregistrées", CGPoint(x: 50, y: y), size: 11, bold: true); y -= 16
+                    for (cle, v) in pc.calcul.values.sorted(by: { $0.key < $1.key }) where y > 60 {
+                        Sk.text(cle, CGPoint(x: 50, y: y), size: 9, color: Sk.soft); Sk.text(texteValeur(v), CGPoint(x: 200, y: y), size: 9); y -= 14
+                    }
+                }, a: doc)
+            }
         }
         return doc.dataRepresentation() ?? Data()
     }
 
-    /// Export pour tableur (CSV en UTF-8, séparateur « ; », s'ouvre dans Excel ou Numbers) : une ligne par calcul.
+    private static func texteValeur(_ v: Value) -> String {
+        switch v {
+        case .number(let x): return Fmt.n(x, 4)
+        case .text(let t): return t
+        case .bool(let b): return b ? "oui" : "non"
+        }
+    }
+
+    /// Export pour tableur (CSV en UTF-8, séparateur « ; », s'ouvre dans Excel ou Numbers) : une ligne par pièce, mêmes
+    /// numéros que le bordereau ; une pièce impossible a sa ligne, avec son motif.
     static func tableur(_ p: Project) -> Data {
         func champ(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
         var lignes = [["Projet", p.name].map(champ).joined(separator: ";"), ""]
-        lignes.append(["N°", "Titre", "Calcul", "Catégorie", "Indice", "Date", "Résultat principal", "Valeur", "Unité", "Statut"].map(champ).joined(separator: ";"))
-        for (n, c) in p.calcs.sorted(by: { $0.date < $1.date }).enumerated() {
-            guard let (calc, _, r) = calculer(c) else { continue }
-            let k = r.keyResults.first(where: \.highlight) ?? r.keyResults.first
-            lignes.append([String(n + 1), c.title, calc.title, calc.category.name, c.indice, c.date.formatted(date: .numeric, time: .omitted),
-                           k?.label ?? "", k?.value ?? "", k?.unit ?? "", r.error != nil ? "impossible" : r.globalStatus.label].map(champ).joined(separator: ";"))
+        lignes.append(["N°", "Titre", "Calcul", "Catégorie", "Indice", "Réf.", "Date", "Résultat principal", "Valeur", "Unité", "Statut"].map(champ).joined(separator: ";"))
+        for pc in pieces(p) {
+            let k = pc.principal
+            let statut = pc.motif.map { "impossible : " + $0 } ?? (pc.resultat?.globalStatus.label ?? "")
+            lignes.append([String(pc.numero), pc.calcul.title, pc.libelleCalcul, pc.calculateur?.category.name ?? "", pc.calcul.indice, pc.reference,
+                           pc.calcul.date.formatted(date: .numeric, time: .omitted), k?.label ?? "", k?.value ?? "", k?.unit ?? "", statut].map(champ).joined(separator: ";"))
         }
         return Data(("\u{FEFF}" + lignes.joined(separator: "\r\n")).utf8)
     }

@@ -254,6 +254,47 @@ enum EssaiDonnees {
             verifier(Store(url: f).plans(deLAffaire: pa.id).map(\.id) == [p1.id] && s1.libelleAffaire(pa.id).contains("Client Nord"), "affaire restaurée : le lien est rétabli")
         }
 
+        // K. V-09 : le dossier exporté (note de projet + tableur) contient toutes les pièces, conformes au bordereau
+        print("K · dossier exporté d'une affaire (V-09)")
+        do {
+            let dir = racine.appendingPathComponent("k-export"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f)
+            var p = Project(name: "Chaufferie école (fictive)"); p.clientCompany = "Client d'essai"
+            let t0 = Date(timeIntervalSince1970: 1_780_000_000)
+            let a = SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase indice A", values: ["v": .number(120)], indice: "A", date: t0)
+            let b = SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase indice B", values: ["v": .number(300)], indice: "B", date: t0.addingTimeInterval(60))
+            let inconnu = SavedCalc(calculatorID: "ancien.calcul-retire", title: "Calcul d'une ancienne version", values: ["x": .number(1)], indice: "A", date: t0.addingTimeInterval(120))
+            let serie = (1...45).map { SavedCalc(calculatorID: "chauf.vase-expansion", title: String(format: "Série %02d", $0), values: ["v": .number(Double(100 + $0))], indice: "A", date: t0.addingTimeInterval(Double(200 + $0))) }
+            p.calcs = [a, b, inconnu] + serie
+            s0.projects = [p]
+            let s1 = Store(url: f)   // affaire fermée puis rouverte
+            guard let rp = s1.project(p.id) else { verifier(false, "affaire rouverte"); throw CocoaError(.fileReadUnknown) }
+            let pdf = ProjetOutils.notePDF(rp, company: Company(name: "Entreprise d'essai", author: "Rédacteur d'essai"))
+            let csv = ProjetOutils.tableur(rp)
+            try? pdf.write(to: dir.appendingPathComponent("dossier.pdf")); try? csv.write(to: dir.appendingPathComponent("dossier.csv"))
+            let doc = PDFDocument(data: pdf)
+            let texte = doc?.string ?? ""
+            // Pages du bordereau : celles qui portent son titre (avant correction : « Calculs du projet », une seule page)
+            let bordereau = (0..<(doc?.pageCount ?? 0)).compactMap { doc?.page(at: $0)?.string }.filter { $0.contains("Calculs du projet") || $0.contains("Bordereau des pièces") }.joined(separator: "\n")
+            let titresAuBordereau = rp.calcs.filter { bordereau.contains($0.title) }.count
+            verifier(titresAuBordereau == rp.calcs.count, "bordereau : \(titresAuBordereau) pièce(s) listée(s) sur \(rp.calcs.count)")
+            let refs = rp.calcs.map { String($0.id.uuidString.prefix(8)) }
+            verifier(refs.allSatisfy { bordereau.contains($0) } && refs.allSatisfy { r in String(data: csv, encoding: .utf8)?.contains(r) == true },
+                     "chaque pièce a sa référence au bordereau et au tableur")
+            let lignes = (String(data: csv, encoding: .utf8) ?? "").components(separatedBy: "\r\n").filter { $0.hasPrefix("\"") && $0.contains(";\"") }.dropFirst(2)   // en-têtes retirés
+            let attendu = rp.calcs.count
+            verifier(lignes.count == attendu, "tableur : \(lignes.count) pièce(s) sur \(attendu)")
+            verifier(rp.calcs.allSatisfy { texte.contains($0.title) }, "note de projet : chaque pièce citée (\(rp.calcs.filter { texte.contains($0.title) }.count) sur \(attendu))")
+            verifier(texte.contains("Calcul d'une ancienne version") && texte.contains("ancien.calcul-retire"), "la pièce au calculateur retiré figure avec son identifiant et son motif")
+            let valeurA = ProjetOutils.calculer(a)?.2.keyResults.first(where: \.highlight)?.value ?? "?"
+            let valeurB = ProjetOutils.calculer(b)?.2.keyResults.first(where: \.highlight)?.value ?? "?"
+            let ligneA = lignes.first { $0.contains("Vase indice A") } ?? "", ligneB = lignes.first { $0.contains("Vase indice B") } ?? ""
+            verifier(valeurA != valeurB && ligneA.contains("\"A\"") && ligneA.contains(valeurA) && ligneB.contains("\"B\"") && ligneB.contains(valeurB),
+                     "indice A garde ses valeurs (\(valeurA)) après la création de B (\(valeurB))")
+            print("  info   dossier écrit : \(dir.path)/dossier.pdf et dossier.csv")
+        } catch {}
+
         // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {
