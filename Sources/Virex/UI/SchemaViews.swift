@@ -127,7 +127,7 @@ struct SchemasHome: View {
                             .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 320)
                     }
                     Spacer()
-                    Button { var s = Schema(name: "Schéma vierge \(store.schemas.count + 1)"); s.kind = rubrique; if rubrique == .frigorifique { s.fluide = "r32" }; store.schemas.append(s); open(s.id) } label: { Label("Schéma vierge", systemImage: "plus") }
+                    Button { var s = Schema(name: "Schéma vierge \(store.schemas.count + 1)"); s.kind = rubrique; if rubrique == .frigorifique { s.fluide = "" /* aucun fluide par défaut (FR-FLUIDE-DIT) */ }; store.schemas.append(s); open(s.id) } label: { Label("Schéma vierge", systemImage: "plus") }
                 }
                 let mes = store.schemas.filter { s in
                     guard s.kind == rubrique else { return false }
@@ -662,6 +662,7 @@ struct SchemaEditorView: View {
                 TextField("Nom", text: $store.schemas[i].name).textFieldStyle(.roundedBorder)
                 Picker("Type", selection: $store.schemas[i].kind) { ForEach(SchemaKind.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                 Picker("Fluide", selection: $store.schemas[i].fluide) {
+                    if s.kind == .frigorifique { Text("Fluide à préciser").tag("") }
                     ForEach(s.kind == .hydraulique ? Fluides.hydrauliques : Fluides.frigorigenes, id: \.id) { Text($0.nom).tag($0.id) }
                 }
                 if s.kind == .hydraulique {
