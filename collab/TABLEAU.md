@@ -15,3 +15,6 @@
 | Enzo | App Windows : éditeur de schéma P&ID (déplacer, ajouter, supprimer un organe) | à créer | prévu |
 | Ethan | Mettre son poste à jour vers Virex (section « Mettre son poste à jour » de CLAUDE.md) | — | à faire |
 | Ethan | Schémas électriques sur l'app Mac (aujourd'hui seulement sous Windows) | à créer | à discuter |
+| Thomas (Claude Code, avec Codex) | Mission majeure L00 : sauvegarde et inventaire des postes avant L01 ; Mac fait et validé par Codex | thomas/mission-majeure | Mac fait ; PC d'Enzo et d'Ethan à inventorier |
+| Enzo | L00 : lancer `collab/mission-majeure/outils/inventaire-poste.ps1` sur son PC (premier essai sous Windows), envoyer `resume.txt` à Thomas | — | à faire |
+| Ethan | L00 : lancer le même script sur son PC, envoyer `resume.txt` à Thomas | — | à faire |

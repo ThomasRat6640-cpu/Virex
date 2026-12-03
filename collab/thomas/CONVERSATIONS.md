@@ -290,3 +290,12 @@ Résumé des séances, du plus ancien au plus récent.
 - `Ia.froidSansIa` : une demande de froid écrite se dessine sans l'IA (les briques la lisent) ; test sur les 15 fiches.
 - CLAUDE.md : section « Froid : règles, états et vérificateur », 479 tests ; TABLEAU ; annonce `collab/annonces/2026-11-20-froid.md` pour Windows.
 - 479 tests réussis, selftest 0 échec.
+
+### 03/12/2026 — Mission majeure, L00 : sauvegarde et inventaire (branche thomas/mission-majeure)
+- Demande : lancer la mise à jour majeure de Virex (lots L00 à L09), Codex en direction technique ; commencer par L00.
+- Inventaire du Mac : GitHub inchangé depuis les audits du 2/12 ; 2 clones non relevés par l'audit (`~/Virex`, `~/Virex-bot`, propres).
+  Deux commits n'existaient que sur ce poste : 5e5ae4f (source de l'app installée, dans `/private/tmp`) et 0aa413b (toit de la maquette par volume, jamais poussé).
+- Sauvegarde privée hors dépôt (bundles, index, diffs, non suivis, données de l'app) ; restauration vérifiée dans un dépôt vierge.
+- Écart de version (V-14) : l'app installée se dit 1.0, le dernier DMG est 1.2.
+- Codex : L00 accepté pour le Mac ; script Windows corrigé ; 0aa413b à pousser sur une branche de sauvegarde en L01, après accord.
+- Reste : inventaire des PC d'Enzo et d'Ethan avec `collab/mission-majeure/outils/inventaire-poste.ps1`.
