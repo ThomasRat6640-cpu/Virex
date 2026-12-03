@@ -1,0 +1,13 @@
+{
+  "_lire": "Exemple NON ACTIF (Claude Code ne lit pas ce fichier). À copier dans .claude/settings.json seulement après la recette sur les trois postes : collab/PROTOCOLE.md § 8.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/tools/session.sh\" start --court", "timeout": 30 }
+        ]
+      }
+    ]
+  }
+}
