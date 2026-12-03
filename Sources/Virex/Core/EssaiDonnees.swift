@@ -285,7 +285,11 @@ enum EssaiDonnees {
             let lignes = (String(data: csv, encoding: .utf8) ?? "").components(separatedBy: "\r\n").filter { $0.hasPrefix("\"") && $0.contains(";\"") }.dropFirst(2)   // en-têtes retirés
             let attendu = rp.calcs.count
             verifier(lignes.count == attendu, "tableur : \(lignes.count) pièce(s) sur \(attendu)")
-            verifier(rp.calcs.allSatisfy { texte.contains($0.title) }, "note de projet : chaque pièce citée (\(rp.calcs.filter { texte.contains($0.title) }.count) sur \(attendu))")
+            // Pages de notes seules (hors bordereau) : chaque pièce y a sa propre note ou sa page « impossible » (réserve de Codex)
+            let notes = (0..<(doc?.pageCount ?? 0)).compactMap { doc?.page(at: $0)?.string }.filter { !($0.contains("Calculs du projet") || $0.contains("Bordereau des pièces")) }.joined(separator: "\n")
+            let titresEnNotes = rp.calcs.filter { notes.contains($0.title) }.count
+            verifier(titresEnNotes == attendu, "notes (pages hors bordereau) : \(titresEnNotes) pièce(s) sur \(attendu)")
+            _ = texte
             verifier(texte.contains("Calcul d'une ancienne version") && texte.contains("ancien.calcul-retire"), "la pièce au calculateur retiré figure avec son identifiant et son motif")
             let valeurA = ProjetOutils.calculer(a)?.2.keyResults.first(where: \.highlight)?.value ?? "?"
             let valeurB = ProjetOutils.calculer(b)?.2.keyResults.first(where: \.highlight)?.value ?? "?"
