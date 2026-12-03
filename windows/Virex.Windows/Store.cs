@@ -1,7 +1,9 @@
 // Données de l'utilisateur : profil, entreprise, projets et calculs enregistrés.
 // Mêmes notions que Store.swift côté Mac. Fichier : %AppData%\Virex\donnees.json.
+using System.Text;
 using System.Text.Json;
 using Virex.Core;
+using Virex.Core.Magasin;
 
 namespace Virex.Windows;
 
@@ -204,27 +206,80 @@ sealed class RefChaufferie
 static class Store
 {
     static readonly JsonSerializerOptions options = new() { WriteIndented = true };
-    static readonly string dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Virex");
-    static readonly string fichier = Path.Combine(dossier, "donnees.json");
+    static string dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Virex");
+    static string fichier = Path.Combine(dossier, "donnees.json");
 
-    public static Donnees D { get; private set; } = Charger();
+    // État de la lecture (anomalie V-01) : déclaré sans valeur initiale, il n'est jamais remis à zéro après Charger().
+    static Donnees? d;
+    static Lecture<Donnees>? lecture;        // pour réécrire les champs inconnus d'une version plus récente
+    static byte[]? original;                 // octets du fichier lu, archivés tels quels avant d'enregistrer une récupération
+    static string? copieRecuperation;        // une seule copie horodatée par séance, même si l'enregistrement est retenté
+    static bool alerteEcriture;
+
+    /// Données de l'utilisateur, lues au premier accès.
+    public static Donnees D => d ??= Charger();
     /// Faux en mode contrôle (--snapshot) : rien n'est écrit sur le disque.
     public static bool Persistant = true;
     public static string Fichier => fichier;
+    public static string CopieValidee => Path.Combine(dossier, "donnees-copie.json");
+    /// Lecture partielle non encore validée : écritures bloquées jusqu'à EnregistrerRecuperation().
+    public static bool EnRecuperation { get; private set; }
+    /// Aucune écriture automatique (récupération en attente, ou fichier illisible laissé intact).
+    public static bool EcritureBloquee { get; private set; }
+    public static bool ModificationsNonEnregistrees { get; private set; }
+    /// Problème de données à afficher tant qu'il n'est pas résolu (bandeau de la fenêtre principale).
+    public static string? Alerte { get; private set; }
+    public static event Action? AlerteChangee;
+    public static IReadOnlyList<Rejet> Rejets => lecture?.Rejets ?? [];
 
-    static Donnees Charger()
+    static void Signaler() => AlerteChangee?.Invoke();
+
+    /// Essais (`Virex.exe --essai-donnees`) : lit un autre dossier, jamais le profil réel.
+    public static void ChargerDepuis(string autreDossier)
     {
-        Reprendre();
-        try
+        dossier = autreDossier;
+        fichier = Path.Combine(dossier, "donnees.json");
+        Persistant = true;
+        d = Charger(reprendre: false);   // jamais de reprise des anciennes données réelles (%AppData%\CalculLibre) dans un essai
+    }
+
+    static Donnees Charger(bool reprendre = true)
+    {
+        EnRecuperation = EcritureBloquee = ModificationsNonEnregistrees = alerteEcriture = false;
+        Alerte = null; lecture = null; original = null; copieRecuperation = null;
+        if (reprendre) Reprendre();
+        if (!File.Exists(fichier)) return new Donnees();
+        try { original = File.ReadAllBytes(fichier); }
+        catch (Exception e)
         {
-            if (File.Exists(fichier)) return JsonSerializer.Deserialize<Donnees>(File.ReadAllText(fichier), options) ?? new Donnees();
+            EcritureBloquee = true;
+            Alerte = $"Le fichier des données n'a pas pu être ouvert ({e.Message}). Il est laissé intact et rien ne sera enregistré.";
+            return new Donnees();
         }
-        catch (Exception)
+        string texte;
+        using (var r = new StreamReader(new MemoryStream(original), Encoding.UTF8, detectEncodingFromByteOrderMarks: true)) texte = r.ReadToEnd();
+        var l = LectureTolerante.Lire<Donnees>(texte, options, nameof(Donnees.Projects));
+        if (l == null)
         {
-            // Fichier illisible : on le garde de côté plutôt que de l'écraser.
-            try { File.Copy(fichier, Path.Combine(dossier, "donnees-illisible.json"), overwrite: true); } catch { }
+            // Pas un fichier de données (JSON invalide, ou sans liste d'affaires) : laissé intact, rien n'est écrit
+            EcritureBloquee = true;
+            Alerte = "Le fichier des données n'est pas lisible. Il est laissé intact et rien ne sera enregistré ; la dernière copie validée est donnees-copie.json, dans le même dossier.";
+            return new Donnees();
         }
-        return new Donnees();
+        lecture = l;
+        if (!l.Complete)
+        {
+            EnRecuperation = EcritureBloquee = true;
+            var quoi = string.Join(", ", l.Rejets.GroupBy(x => x.Collection).OrderBy(g => g.Key).Select(g => $"{g.Count()} dans {g.Key}"));
+            Alerte = $"Des éléments des données sont illisibles ({quoi}). Le reste est ouvert. Rien n'est enregistré tant que la récupération n'est pas validée ; l'original et les éléments illisibles seront archivés à part.";
+        }
+        else
+        {
+            // Lecture complète : dernière copie validée, en une seule opération
+            try { EcrireAtomique(CopieValidee, original); }
+            catch (Exception e) { Alerte = $"La copie de secours n'a pas pu être écrite ({e.Message})."; alerteEcriture = true; }
+        }
+        return l.Valeur;
     }
 
     /// Passage à Virex : au premier lancement, les données de l'ancienne appli (%AppData%\CalculLibre : profil, projets,
@@ -245,17 +300,62 @@ static class Store
         catch { }   // copie impossible : l'appli démarre avec des données neuves, l'ancien dossier reste intact
     }
 
+    static void EcrireAtomique(string chemin, byte[] octets)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(chemin)!);
+        var tmp = chemin + ".tmp";
+        try { File.WriteAllBytes(tmp, octets); File.Move(tmp, chemin, overwrite: true); }
+        catch { try { File.Delete(tmp); } catch { } throw; }
+    }
+
+    /// Écrit donnees.json (une seule opération). null si c'est fait, sinon l'erreur.
+    static Exception? Ecrire()
+    {
+        try { EcrireAtomique(fichier, new UTF8Encoding(false).GetBytes(LectureTolerante.Ecrire(D, lecture, options))); return null; }
+        catch (Exception e) { return e; }
+    }
+
     public static void Save()
     {
         if (!Persistant) return;
-        try
+        if (EcritureBloquee) { ModificationsNonEnregistrees = true; Signaler(); return; }
+        var e = Ecrire();
+        if (e != null) { Alerte = $"Les modifications n'ont pas pu être enregistrées ({e.Message}). Elles restent ouvertes dans l'app."; alerteEcriture = true; }
+        else if (alerteEcriture) { Alerte = null; alerteEcriture = false; }
+        Signaler();
+    }
+
+    /// Valide une lecture partielle : archive l'original à l'octet près et les éléments illisibles (jamais d'écrasement),
+    /// puis remplace donnees.json en une seule opération. Si une étape échoue, l'original et le blocage restent.
+    public static bool EnregistrerRecuperation()
+    {
+        if (!EnRecuperation || original == null || lecture == null) return false;
+        if (copieRecuperation == null)
         {
-            Directory.CreateDirectory(dossier);
-            string tmp = fichier + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(D, options));
-            File.Move(tmp, fichier, overwrite: true);
+            var horodatage = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            var copie = Path.Combine(dossier, $"donnees-avant-recuperation-{horodatage}.json");
+            try
+            {
+                using (var f = new FileStream(copie, FileMode.CreateNew, FileAccess.Write)) f.Write(original);
+                using (var f = new FileStream(Path.Combine(dossier, $"donnees-rejets-{horodatage}.json"), FileMode.CreateNew, FileAccess.Write))
+                    f.Write(JsonSerializer.SerializeToUtf8Bytes(lecture.Rejets, options));
+                copieRecuperation = copie;
+            }
+            catch (Exception e)
+            {
+                Alerte = $"La copie de l'original n'a pas pu être faite ({e.Message}) : rien n'est enregistré."; Signaler();
+                return false;
+            }
         }
-        catch (Exception) { }
+        var err = Ecrire();
+        if (err != null)
+        {
+            Alerte = $"L'original est copié ({Path.GetFileName(copieRecuperation)}), mais l'enregistrement a échoué ({err.Message}). Rien d'autre n'est écrit ; réessayer.";
+            Signaler();
+            return false;
+        }
+        EnRecuperation = EcritureBloquee = ModificationsNonEnregistrees = false; Alerte = null; Signaler();
+        return true;
     }
 
     /// En-tête des notes : l'entreprise si elle est renseignée, sinon le nom de la personne.

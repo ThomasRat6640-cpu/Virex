@@ -29,6 +29,10 @@ public sealed partial class MainWindow : Window
     {
         Courante = this;
         InitializeComponent();
+        // Bandeau des données (V-01) : visible tant que Store.Alerte n'est pas résolue
+        Store.AlerteChangee += () => DispatcherQueue.TryEnqueue(MettreAJourBandeau);
+        _ = Store.D;   // lecture des données maintenant, pour afficher le bandeau dès l'ouverture
+        MettreAJourBandeau();
         SystemBackdrop = new MicaBackdrop();
         AppWindow.Resize(new global::Windows.Graphics.SizeInt32(1320, 860));
         // Icône de la fenêtre (titre et barre des tâches).
@@ -142,6 +146,23 @@ public sealed partial class MainWindow : Window
         Contenu.Children.Add(vue);
         retour = retourVers;
         Nav.IsBackEnabled = retourVers != null;
+    }
+
+    /// Bandeau des données : message du magasin, et bouton « Enregistrer la récupération » si une lecture partielle attend.
+    void MettreAJourBandeau()
+    {
+        var alerte = Store.Alerte;
+        BandeauDonnees.IsOpen = alerte != null;
+        BandeauDonnees.Message = (alerte ?? "") + (Store.ModificationsNonEnregistrees ? " Des modifications faites depuis l'ouverture ne sont pas enregistrées." : "");
+        BandeauDonnees.Severity = Store.EcritureBloquee ? InfoBarSeverity.Warning : InfoBarSeverity.Error;
+        if (Store.EnRecuperation)
+        {
+            var bouton = new Button { Content = "Enregistrer la récupération" };   // un bouton neuf à chaque fois (un seul parent)
+            ToolTipService.SetToolTip(bouton, "Archive d'abord le fichier d'origine et les éléments illisibles à côté, puis enregistre");
+            bouton.Click += (_, _) => { Store.EnregistrerRecuperation(); MettreAJourBandeau(); };
+            BandeauDonnees.ActionButton = bouton;
+        }
+        else BandeauDonnees.ActionButton = null;
     }
 
     void LibelleTerrain() => terrain.Content = Store.D.ModeTerrain ? "Mode terrain : activé" : "Mode terrain";
