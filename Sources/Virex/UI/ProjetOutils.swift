@@ -50,6 +50,11 @@ enum ProjetOutils {
                 }
                 if r.globalStatus.label != e.statut { ecarts.append("statut") }
             } else if e.statut != "impossible" { ecarts.append("calcul impossible aujourd'hui") }
+            // Saisies comparées une fois complétées par les valeurs par défaut (l'écran les complète aussi)
+            let defauts = calculateur?.defaults ?? [:]
+            if let s = e.saisies, defauts.merging(s, uniquingKeysWith: { _, n in n }) != defauts.merging(calcul.values, uniquingKeysWith: { _, n in n }) { ecarts.append("saisies") }
+            if e.objet != calcul.title { ecarts.append("objet") }
+            if let c = e.commentaire, c != calcul.comment { ecarts.append("observations") }
             if calcul.indice != e.indice { ecarts.append("indice \(calcul.indice) non émis") }
             if ecarts.isEmpty { return ("émise le \(date) (ind. \(e.indice)), note émise jointe", false) }
             return ("diffère de l'émission du \(date) (ind. \(e.indice)) : \(ecarts.joined(separator: ", ")) ; note émise jointe", true)
@@ -72,13 +77,15 @@ enum ProjetOutils {
     /// enregistré dans une affaire. Rend l'émission enregistrée, ou nil.
     @MainActor @discardableResult
     static func exporterEtEmettre(vers url: URL?, pdf: Data, resultat r: CalcResult, objet: String, indice: String,
+                                  saisies: [String: Value], commentaire: String,
                                   calcul: UUID?, dans projet: UUID?, store: Store, le date: Date = Date()) -> Emission? {
         guard let url else { return nil }
         do { try pdf.write(to: url) } catch { return nil }
         guard let calcul, let projet else { return nil }
         let figes = r.keyResults.map { ResultatFige(label: $0.label, value: $0.value, unit: $0.unit, principal: $0.highlight) }
         if case .success(let e) = store.emettre(pdf: pdf, resultats: figes, statut: r.error != nil ? "impossible" : r.globalStatus.label,
-                                                 objet: objet, indice: indice, calcul: calcul, dans: projet, le: date) { return e }
+                                                 objet: objet, indice: indice, saisies: saisies, commentaire: commentaire,
+                                                 calcul: calcul, dans: projet, le: date) { return e }
         return nil
     }
 

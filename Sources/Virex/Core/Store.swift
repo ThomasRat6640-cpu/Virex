@@ -47,6 +47,9 @@ struct Emission: Codable, Equatable {
     var empreinte: String
     /// Chemin de l'archive, relatif au dossier des données (emissions/…).
     var archive: String
+    /// Saisies et observations de la note émise (pour voir un écart qui ne change pas les résultats).
+    var saisies: [String: Value]? = nil
+    var commentaire: String? = nil
 }
 
 enum ProjectKind: String, Codable, CaseIterable, Identifiable {
@@ -369,6 +372,7 @@ final class Store: ObservableObject {
     /// en une écriture. Si l'archive ou l'écriture échoue, aucune émission n'est enregistrée et l'archive est retirée.
     @discardableResult
     func emettre(pdf: Data, resultats: [ResultatFige], statut: String, objet: String, indice: String,
+                 saisies: [String: Value]? = nil, commentaire: String? = nil,
                  calcul id: UUID, dans projet: UUID, le date: Date = Date()) -> Result<Emission, Error> {
         guard persistent, !ecritureBloquee else { return .failure(ErreurEmission.ecritureBloquee) }
         guard let i = projects.firstIndex(where: { $0.id == projet }), let j = projects[i].calcs.firstIndex(where: { $0.id == id }) else {
@@ -390,7 +394,7 @@ final class Store: ObservableObject {
         } catch { return .failure(ErreurEmission.enregistrement("archive impossible : \(error.localizedDescription)")) }
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "développement"
         let e = Emission(date: date, indice: indice, objet: objet, resultats: resultats, statut: statut, version: version,
-                         empreinte: Store.empreinte(pdf), archive: relatif)
+                         empreinte: Store.empreinte(pdf), archive: relatif, saisies: saisies, commentaire: commentaire)
         let avant = projects
         regroupement = true
         projects[i].calcs[j].emissions = (projects[i].calcs[j].emissions ?? []) + [e]

@@ -343,7 +343,8 @@ enum EssaiDonnees {
             }
             func emettre(_ c: SavedCalc, _ s: Store, le d: Date, vers u: URL?) -> Emission? {
                 let (pdf, r) = note(c, s)
-                return ProjetOutils.exporterEtEmettre(vers: u, pdf: pdf, resultat: r, objet: c.title, indice: c.indice, calcul: c.id, dans: p.id, store: s, le: d)
+                return ProjetOutils.exporterEtEmettre(vers: u, pdf: pdf, resultat: r, objet: c.title, indice: c.indice, saisies: c.values, commentaire: c.comment,
+                                                      calcul: c.id, dans: p.id, store: s, le: d)
             }
             // Annulation : rien d'exporté, rien d'émis
             verifier(emettre(a, s0, le: t0, vers: nil) == nil && s0.savedCalc(a.id, in: p.id)?.emissions == nil
@@ -415,6 +416,23 @@ enum EssaiDonnees {
             try? FileManager.default.removeItem(at: f)
             try? FileManager.default.moveItem(at: dir.appendingPathComponent("donnees-de-cote.json"), to: f)
             verifier(Store(url: f).savedCalc(b.id, in: p.id)?.emissions?.count == 1, "après redémarrage : toujours une seule émission de B")
+            // Écarts qui ne changent pas les résultats (revue de Codex) : observations, saisies, objet. Ligne de B trouvée par sa référence
+            let s4 = Store(url: f)
+            let refB = String(b.id.uuidString.prefix(8))
+            func ligneB() -> String {
+                let t = String(data: ProjetOutils.tableur(s4.project(p.id)!, archives: s4.dossierDonnees), encoding: .utf8) ?? ""
+                return t.components(separatedBy: "\r\n").first { $0.contains(refB) } ?? ""
+            }
+            var bDefauts = b; bDefauts.values = calc.defaults.merging(b.values) { _, n in n }   // saisies complétées comme à l'écran : pas un écart
+            s4.save(calc: bDefauts, in: p.id)
+            verifier(ligneB().contains("émise le") && !ligneB().contains("diffère"), "B inchangé (saisies complétées par les défauts) : émise, sans écart")
+            var bObs = b; bObs.comment = "Observation ajoutée après l'émission"; s4.save(calc: bObs, in: p.id)
+            verifier(ligneB().contains("diffère de l'émission du") && ligneB().contains("observations") && !ligneB().contains("résultats"), "observations changées, résultats identiques : écart signalé")
+            var bSaisie = b; bSaisie.values["champ-sans-effet"] = .number(1); s4.save(calc: bSaisie, in: p.id)
+            verifier(ligneB().contains("saisies") && !ligneB().contains("résultats"), "saisie changée sans effet sur les résultats : écart signalé")
+            var bObjet = b; bObjet.title = "Vase B renommé"; s4.save(calc: bObjet, in: p.id)
+            verifier(ligneB().contains("objet") && !ligneB().contains("saisies"), "objet changé : écart signalé")
+            s4.save(calc: b, in: p.id)
             // Données en récupération : émission refusée
             var j = (try? JSONSerialization.jsonObject(with: lireOctets(f) ?? Data())) as? [String: Any] ?? [:]
             j["schemas"] = [["id": "pas-un-uuid"]]; try? JSONSerialization.data(withJSONObject: j).write(to: f)

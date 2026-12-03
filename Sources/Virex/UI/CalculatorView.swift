@@ -177,7 +177,7 @@ struct CalculatorView: View {
         .sheet(isPresented: $showNote) {
             NoteSheet(objet: $objet, indice: $indice, comment: $comment, placeholder: calculator.title,
                       projectName: store.project(affaireCourante)?.name, suggestedName: fileName,
-                      makePDF: { pdfData() })
+                      makePDF: { pdfData() }, exporter: { exportPDF() })
         }
         .sheet(isPresented: $showSave) { SaveSheet(defaultProject: affaireCourante, onSave: saveTo) }
         .onAppear {
@@ -214,7 +214,7 @@ struct CalculatorView: View {
         p.nameFieldStringValue = fileName
         let url = p.runModal() == .OK ? p.url : nil
         ProjetOutils.exporterEtEmettre(vers: url, pdf: pdfData(), resultat: calculator.compute(inputs), objet: objet.isEmpty ? calculator.title : objet,
-                                       indice: indice, calcul: savedID, dans: affaireCourante, store: store)
+                                       indice: indice, saisies: values, commentaire: comment, calcul: savedID, dans: affaireCourante, store: store)
     }
 
     private func saveTo(_ pid: UUID) {
@@ -427,6 +427,8 @@ struct NoteSheet: View {
     let projectName: String?
     let suggestedName: String
     var makePDF: () -> Data
+    /// Export propre à l'écran appelant (calculateur : enregistre l'émission, V-09) ; sinon simple export du PDF.
+    var exporter: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 0) {
@@ -457,6 +459,7 @@ struct NoteSheet: View {
                 Button { NotePrinting.print(makePDF()) } label: { Label("Imprimer…", systemImage: "printer").frame(maxWidth: .infinity) }
                     .controlSize(.large).buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 Button {
+                    if let exporter { exporter(); return }
                     let p = NSSavePanel()
                     p.allowedContentTypes = [.pdf]
                     p.nameFieldStringValue = suggestedName
