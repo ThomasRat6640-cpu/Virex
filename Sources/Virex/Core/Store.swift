@@ -160,7 +160,10 @@ final class Store: ObservableObject {
     /// Lecture tolérante, élément par élément : un élément illisible (identifiant abîmé, ancien format incompatible…) est
     /// gardé tel quel, avec sa collection et sa position, sans faire perdre les autres. nil : ce n'est pas un objet JSON.
     nonisolated static func lire(_ data: Data) -> Lecture? {
-        guard let racine = (try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])) as? [String: Any] else { return nil }
+        // Un fichier de données a toujours la liste des affaires (écrite même vide) : sans elle (« {} », autre fichier),
+        // ce n'est pas un fichier de données, il ne doit ni ouvrir un magasin vide ni remplacer la copie validée.
+        guard let racine = (try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])) as? [String: Any],
+              racine["projects"] is [Any] else { return nil }
         var l = Lecture()
         func brut(_ v: Any) -> String {
             (try? JSONSerialization.data(withJSONObject: v, options: [.fragmentsAllowed, .sortedKeys])).flatMap { String(data: $0, encoding: .utf8) } ?? ""
@@ -192,6 +195,8 @@ final class Store: ObservableObject {
     private let persistent: Bool
     /// Copie exacte du fichier lu, pour la sauvegarde horodatée avant d'enregistrer une récupération.
     private var original: Data?
+    /// Copie horodatée déjà faite pendant cette séance (une seule, même si l'enregistrement doit être retenté).
+    private var copieRecuperation: URL?
     /// Éléments illisibles : réécrits à l'identique à chaque enregistrement (rien n'est perdu).
     private(set) var illisibles: [DonneeIllisible] = []
     /// Lecture partielle non encore validée par l'utilisateur.
@@ -247,31 +252,42 @@ final class Store: ObservableObject {
     @discardableResult
     func enregistrerRecuperation() -> Bool {
         guard enRecuperation, let original else { return false }
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
-        let copie = url.deletingLastPathComponent().appendingPathComponent("donnees-avant-recuperation-\(f.string(from: Date())).json")
-        do { try original.write(to: copie, options: .withoutOverwriting) }
-        catch {
-            alerteDonnees = AlerteDonnees(genre: .recuperation, message: "La copie de l'original n'a pas pu être faite (\(error.localizedDescription)) : rien n'est enregistré.")
+        if copieRecuperation == nil {
+            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
+            let copie = url.deletingLastPathComponent().appendingPathComponent("donnees-avant-recuperation-\(f.string(from: Date())).json")
+            do { try original.write(to: copie, options: .withoutOverwriting); copieRecuperation = copie }
+            catch {
+                alerteDonnees = AlerteDonnees(genre: .recuperation, message: "La copie de l'original n'a pas pu être faite (\(error.localizedDescription)) : rien n'est enregistré.")
+                return false
+            }
+        }
+        // La récupération n'est validée qu'une fois l'enregistrement réussi ; sinon le bouton reste pour réessayer
+        if let e = ecrire() {
+            alerteDonnees = AlerteDonnees(genre: .recuperation, message: "L'original est copié (\(copieRecuperation?.lastPathComponent ?? "")), mais l'enregistrement a échoué (\(e.localizedDescription)). Rien d'autre n'est écrit ; réessayer.")
             return false
         }
         enRecuperation = false; ecritureBloquee = false; modificationsNonEnregistrees = false; alerteDonnees = nil
-        save()
-        return alerteDonnees == nil
+        return true
     }
 
-    private func save() {
-        guard !loading, persistent else { return }
-        if ecritureBloquee { modificationsNonEnregistrees = true; return }
+    /// Écrit le fichier (atomique). nil si c'est fait, sinon l'erreur.
+    private func ecrire() -> Error? {
         let enc = JSONEncoder()
         enc.outputFormatting = .prettyPrinted
         do {
             let d = try enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile,
                                             schemas: schemas, lieuMaison: lieuMaison, plansElec: plansElec, illisibles: illisibles.isEmpty ? nil : illisibles))
             try d.write(to: url, options: .atomic)
-            if alerteDonnees?.genre == .ecriture { alerteDonnees = nil }
-        } catch {
-            alerteDonnees = AlerteDonnees(genre: .ecriture, message: "Les modifications n'ont pas pu être enregistrées (\(error.localizedDescription)). Elles restent ouvertes dans l'app.")
-        }
+            return nil
+        } catch { return error }
+    }
+
+    private func save() {
+        guard !loading, persistent else { return }
+        if ecritureBloquee { modificationsNonEnregistrees = true; return }
+        if let e = ecrire() {
+            alerteDonnees = AlerteDonnees(genre: .ecriture, message: "Les modifications n'ont pas pu être enregistrées (\(e.localizedDescription)). Elles restent ouvertes dans l'app.")
+        } else if alerteDonnees?.genre == .ecriture { alerteDonnees = nil }
     }
 
     func addProject(_ name: String) -> Project {

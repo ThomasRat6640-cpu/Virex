@@ -110,6 +110,40 @@ enum EssaiDonnees {
             verifier(lireOctets(dir.appendingPathComponent("donnees-copie.json")) == temoinCopie, "la dernière copie validée est intacte")
         }
 
+        // F. Fichier « {} » (ou sans liste d'affaires) : pas un fichier de données, laissé intact avec la copie validée
+        print("F · fichier sans liste d'affaires")
+        do {
+            let dir = racine.appendingPathComponent("f-vide"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let vide = Data("{}".utf8)
+            try? vide.write(to: f); try? temoinCopie.write(to: dir.appendingPathComponent("donnees-copie.json"))
+            let s = Store(url: f)
+            verifier(s.ecritureBloquee && s.alerteDonnees?.genre == .illisible, "« {} » n'ouvre pas un magasin vide : écritures bloquées, alerte")
+            _ = s.addProject("Nouvelle")
+            verifier(lireOctets(f) == vide && lireOctets(dir.appendingPathComponent("donnees-copie.json")) == temoinCopie, "fichier et dernière copie validée intacts")
+        }
+
+        // G. Copie horodatée faite mais enregistrement impossible : la récupération reste à valider, sans seconde copie
+        print("G · enregistrement de la récupération en échec puis repris")
+        do {
+            let dir = racine.appendingPathComponent("g-reprise"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f); _ = s0.addProject("Saine"); _ = s0.addProject("Abîmée")
+            var j = (try? JSONSerialization.jsonObject(with: lireOctets(f) ?? Data())) as? [String: Any] ?? [:]
+            var t = j["projects"] as? [[String: Any]] ?? []; t[1]["id"] = "pas-un-uuid"; j["projects"] = t
+            let original = (try? JSONSerialization.data(withJSONObject: j)) ?? Data(); try? original.write(to: f)
+            let s = Store(url: f)
+            try? FileManager.default.setAttributes([.immutable: true], ofItemAtPath: f.path)   // le remplacement du fichier sera refusé
+            verifier(!s.enregistrerRecuperation(), "enregistrement refusé par le système")
+            verifier(s.enRecuperation && s.ecritureBloquee && s.alerteDonnees?.genre == .recuperation, "la récupération reste à valider (bouton toujours là)")
+            try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: f.path)
+            verifier(lireOctets(f) == original, "fichier source intact")
+            verifier(s.enregistrerRecuperation(), "nouvel essai réussi sans autre modification")
+            let copies = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil))?.filter { $0.lastPathComponent.hasPrefix("donnees-avant-recuperation-") } ?? []
+            verifier(copies.count == 1 && lireOctets(copies[0]) == original, "une seule copie horodatée, identique à l'original")
+            verifier(Store(url: f).projects.map(\.name) == ["Saine"] && Store(url: f).illisibles.count == 1, "après reprise : l'affaire saine et l'élément illisible gardé")
+        }
+
         // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {
