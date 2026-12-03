@@ -55,9 +55,13 @@ static class MiniIA
     [
         "un", "une", "le", "la", "les", "de", "des", "du", "d", "l", "sur", "pour", "en", "a", "au", "et", "je", "veux", "faire",
         "calculer", "dimensionner", "dimentionner", "tracer", "calcul",
+        // Mots d'une conversation (« bonjour, qui es-tu ? ») : ils ne désignent aucun calcul, la question part à l'IA
+        "bonjour", "salut", "merci", "qui", "quoi", "que", "qu", "est", "es", "tu", "toi", "vous", "il", "elle", "ce", "c", "ca",
+        "comment", "pourquoi", "quel", "quelle", "quels", "quelles", "peux", "peut", "sais", "explique", "moi", "me", "mon", "ma",
     ];
 
-    static string[] Mots(string s) => Assistant.norm(s).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    /// Mots de la phrase, sans accents ni ponctuation (« bonjour, » → « bonjour ») ; le « & » reste pour « p&id ».
+    static string[] Mots(string s) => Assistant.norm(s).Split([' ', ',', ';', ':', '.', '!', '?', '(', ')', '"', '«', '»', ' ', ' '], StringSplitOptions.RemoveEmptyEntries);
 
     /// Distance d'édition bornée (tolérance aux fautes de frappe).
     static bool Proche(string a, string b)
@@ -91,6 +95,21 @@ static class MiniIA
     }
 
     static Suggestion De(Calculator c) => new(c.title, c.summary, Ui.Emoji(c.category), ActionIA.ouvrir, c.id);
+
+    /// Une question pour l'IA (« à quoi sert… ? », « comment ça marche… ? », « bonjour ») plutôt qu'une demande d'action
+    /// (calculer, dimensionner, dessiner, créer un projet).
+    public static bool EstQuestion(string demande)
+    {
+        var t = " " + string.Join(' ', Mots(demande)) + " ";
+        bool action = new[] { " calcul", " dimension", " combien ", " trace", " dessine", " schema", " p&id", " pid ", " projet", " ouvr" }.Any(t.Contains);
+        if (action) return false;
+        bool question = demande.Contains('?') || new[] { " comment ", " pourquoi ", " explique", " c est quoi ", " qu est ce ", " a quoi sert ", " a quoi servent ",
+                                                         " est ce que ", " tu peux ", " peux tu ", " qui es ", " bonjour ", " salut " }.Any(t.Contains);
+        return question;
+    }
+
+    /// Ce que fait la touche Entrée à l'accueil : une question part à l'IA (null), sinon la première suggestion ; rien à proposer : l'IA aussi.
+    public static Suggestion? Entree(string demande) => EstQuestion(demande) ? null : Suggestions(demande).FirstOrDefault();
 
     public static List<Suggestion> Suggestions(string demande)
     {
@@ -144,7 +163,9 @@ static class MiniIA
             {
                 var tout = Mots($"{c.title} {c.summary} {c.category.name}");
                 var titre = Mots(c.title);
-                int score = mots.Sum(m => titre.Any(t => t.StartsWith(m) || Proche(t, m)) ? 3 : (tout.Any(t => t.StartsWith(m) || Proche(t, m)) ? 1 : 0));
+                // Un mot de moins de 3 lettres doit être un mot entier : sinon « tu » trouverait « tuyauterie »
+                bool Va(string t, string m) => m.Length < 3 ? t == m : t.StartsWith(m) || Proche(t, m);
+                int score = mots.Sum(m => titre.Any(t => Va(t, m)) ? 3 : (tout.Any(t => Va(t, m)) ? 1 : 0));
                 return (score, c);
             }).Where(x => x.score > 0).OrderByDescending(x => x.score).Take(6);
             foreach (var (_, c) in notes) Ajouter(De(c));
