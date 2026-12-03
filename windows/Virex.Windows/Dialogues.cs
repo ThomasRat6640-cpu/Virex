@@ -196,7 +196,7 @@ static class Dialogues
     /// Choix du projet et du titre pour enregistrer un schéma. Rend le projet et le schéma (sans son contenu), ou null si annulé.
     public static async Task<(Project projet, SavedSchema schema)?> EnregistrerSchema(XamlRoot racine, string titreDefaut, Project? projet, SavedSchema? existant)
     {
-        var noms = Store.D.Projects.Select(x => $"{x.KindEmoji}  {x.Name}").ToList();
+        var noms = Store.D.Projects.Select(x => $"{x.KindEmoji}  {Store.NomDistinct(x)}").ToList();   // homonymes distingués (V-11)
         noms.Add("➕  Nouveau projet…");
         // Destination proposée : l'affaire d'où vient le calcul, sinon aucune (V-24)
         var choix = new ComboBox { Header = "Projet", ItemsSource = noms, MinWidth = 380, PlaceholderText = "Choisir un projet…",
@@ -229,7 +229,7 @@ static class Dialogues
     /// Choix du projet et du titre pour enregistrer un calcul. Rend le projet et le calcul (sans ses valeurs), ou null si annulé.
     public static async Task<(Project projet, SavedCalc calcul)?> EnregistrerCalcul(XamlRoot racine, string titreDefaut, string calculatorId, Project? projet, SavedCalc? existant)
     {
-        var noms = Store.D.Projects.Select(x => $"{x.KindEmoji}  {x.Name}").ToList();
+        var noms = Store.D.Projects.Select(x => $"{x.KindEmoji}  {Store.NomDistinct(x)}").ToList();   // homonymes distingués (V-11)
         noms.Add("➕  Nouveau projet…");
         // Destination proposée : l'affaire d'où vient le calcul, sinon aucune (V-24)
         var choix = new ComboBox { Header = "Projet", ItemsSource = noms, MinWidth = 380, PlaceholderText = "Choisir un projet…",

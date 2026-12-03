@@ -204,6 +204,42 @@ static class EssaiDonnees
             Verifier(Store.Project(a.Id)?.Calcs.Count == 1 && Store.Project(b.Id)?.Calcs.Count == 0, "après redémarrage : la pièce est dans A seulement");
         }
 
+        // L. V-11 : plans rattachés à leur affaire, homonymes distingués, note, ancien plan, corbeille et restauration (données fictives)
+        journal.Add("L · plans et affaires (V-11)");
+        {
+            var dir = Dossier("l-plans"); var f = Path.Combine(dir, "donnees.json");
+            Store.ChargerDepuis(dir);
+            var nord = new Project { Name = "Chaufferie", ClientCompany = "Client Nord (fictif)" };
+            var sud = new Project { Name = "Chaufferie", ClientCompany = "Client Sud (fictif)" };
+            Store.D.Projects.AddRange([nord, sud]); Store.Save();
+            var planNord = new SavedSchema { Titre = "Plan chaufferie", Json = "{}" };
+            var planSud = new SavedSchema { Titre = "Plan chaufferie", Json = "{}" };
+            Store.SaveSchema(planNord, nord.Id); Store.SaveSchema(planSud, sud.Id);
+            Store.ChargerDepuis(dir);
+            Verifier(Store.Project(nord.Id)!.Schemas.Select(x => x.Id).SequenceEqual([planNord.Id]) && Store.Project(sud.Id)!.Schemas.Select(x => x.Id).SequenceEqual([planSud.Id]),
+                     "après redémarrage : chaque plan dans son affaire");
+            Verifier(Store.NomDistinct(Store.Project(nord.Id)!) != Store.NomDistinct(Store.Project(sud.Id)!) && Store.NomDistinct(Store.Project(nord.Id)!).Contains("Client Nord"),
+                     "affaires homonymes distinguées dans les sélecteurs (client, date)");
+            var jumelle = new Project { Name = "Chaufferie", ClientCompany = "Client Nord (fictif)", Created = Store.Project(nord.Id)!.Created };
+            Store.D.Projects.Add(jumelle);
+            Verifier(Store.NomDistinct(jumelle) != Store.NomDistinct(Store.Project(nord.Id)!) && Store.NomDistinct(jumelle).Contains("réf."), "affaires identiques en tout : distinguées par une référence");
+            Store.D.Projects.Remove(jumelle); Store.Save();
+            var (affaire, client) = Store.ContexteNote(Store.Project(sud.Id));
+            Verifier(affaire == "Chaufferie" && client.Contains("Client Sud") && !client.Contains("Nord"), "la note d'un plan de l'affaire Sud reprend Sud et son client");
+            Verifier(Store.ContexteNote(null) == ("", ""), "plan hors affaire (non enregistré) : note sans affaire");
+            // Ancien plan, écrit sans les champs récents (Texte, Cartouche)
+            var j = JsonNode.Parse(File.ReadAllText(f))!.AsObject();
+            j["Projects"]![0]!["Schemas"]!.AsArray().Add(new JsonObject { ["Id"] = "ancien-plan", ["Titre"] = "Ancien plan", ["Json"] = "{}" });
+            File.WriteAllText(f, j.ToJsonString());
+            Store.ChargerDepuis(dir);
+            Verifier(Store.Rejets.Count == 0 && Store.D.Projects.SelectMany(p => p.Schemas).Any(x => x.Id == "ancien-plan" && x.Cartouche == ""), "un ancien plan est lu sans rejet");
+            Store.MettreALaCorbeille(nord.Id);
+            Verifier(Store.D.Corbeille.Single().Projet.Schemas.Any(x => x.Id == planNord.Id), "affaire à la corbeille : ses plans la suivent, intacts");
+            Store.ChargerDepuis(dir); Store.Restaurer(nord.Id); Store.ChargerDepuis(dir);
+            Verifier(Store.Project(nord.Id)?.Schemas.Any(x => x.Id == planNord.Id) == true && Store.ContexteNote(Store.Project(nord.Id)).Client.Contains("Client Nord"),
+                     "affaire restaurée : plan de nouveau rattaché, note avec la bonne affaire et le bon client");
+        }
+
         // E. Profil réel : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         journal.Add("E · fichier réel (lecture seule)");
         if (!OperatingSystem.IsWindows()) journal.Add("  info   profil réel lu seulement sous Windows (ailleurs, ce dossier peut être celui d'une autre app)");
