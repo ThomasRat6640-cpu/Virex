@@ -339,7 +339,13 @@ public class StartTests
             Assert.False(d.VerrouLeve);
             Assert.True(File.Exists(Verrou.Chemin(b.DossierDepot)));
         }
-        File.Delete(Path.Combine(b.DossierDepot, "levee.lock"));
+        // Même ancien (diagnostic interrompu), levee.lock n'est jamais supprimé tout seul
+        File.SetLastWriteTimeUtc(Path.Combine(b.DossierDepot, "levee.lock"), DateTime.UtcNow.AddHours(-2));
+        var d1 = Doctor.Executer(new OptionsDoctor(b.A) { DossierEtat = b.EtatPoste, SansIa = true, LeverVerrou = true });
+        Assert.False(d1.VerrouLeve);
+        Assert.True(File.Exists(Path.Combine(b.DossierDepot, "levee.lock")));
+        Assert.Contains(d1.Lignes, l => l.Contains("supprimer à la main"));
+        File.Delete(Path.Combine(b.DossierDepot, "levee.lock"));   // l'utilisateur le supprime
         var d2 = Doctor.Executer(new OptionsDoctor(b.A) { DossierEtat = b.EtatPoste, SansIa = true, LeverVerrou = true });
         Assert.True(d2.VerrouLeve);
         Assert.False(File.Exists(Path.Combine(b.DossierDepot, "levee.lock")));   // l'exclusion est rendue

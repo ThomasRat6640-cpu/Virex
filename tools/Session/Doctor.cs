@@ -74,6 +74,8 @@ public static partial class Doctor
         else if (!Verrou.Orphelin(v, dossier))
             r.Lignes.Add(v.Pid > 0 ? $"  info  séance en cours : processus {v.Pid} sur {v.Poste} depuis {v.Debut}" : "  info  verrou en cours d'écriture (moins d'une minute)");
         else if (!o.LeverVerrou) Ko($"verrou orphelin (processus {v.Pid} du {v.Debut}) : session doctor --lever-verrou");
+        else if (File.Exists(Path.Combine(dossier, "levee.lock")))
+            Ko($"un autre diagnostic lève le verrou, ou un diagnostic a été interrompu : si aucun ne tourne, supprimer à la main {Path.Combine(dossier, "levee.lock")}");
         else if (texteVerrou == null || !LeverSousExclusion(dossier, fichierVerrou, texteVerrou))
             Ko("verrou modifié pendant le diagnostic, ou autre diagnostic en cours : relancer session doctor");
         else
@@ -95,13 +97,14 @@ public static partial class Doctor
     /// Un seul diagnostic à la fois peut lever un verrou (fichier levee.lock créé en exclusif) : sinon deux diagnostics
     /// pourraient juger le même orphelin et le second supprimer le verrou neuf d'une séance. start ne peut pas créer son
     /// verrou tant que l'orphelin existe (création exclusive) : comparer puis supprimer sous cette exclusion est sûr.
+    /// levee.lock n'est jamais supprimé automatiquement, même ancien (sinon la même course revient) : s'il reste après un
+    /// diagnostic interrompu, on le supprime à la main.
     /// </summary>
     static bool LeverSousExclusion(string dossier, string fichierVerrou, string texte)
     {
         var levee = Path.Combine(dossier, "levee.lock");
         try
         {
-            if (File.Exists(levee) && DateTime.UtcNow - File.GetLastWriteTimeUtc(levee) > TimeSpan.FromMinutes(1)) File.Delete(levee);   // reste d'un diagnostic interrompu
             using var exclusif = new FileStream(levee, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
             return SupprimerSiInchange(fichierVerrou, texte);
         }
