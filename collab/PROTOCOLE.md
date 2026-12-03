@@ -11,7 +11,7 @@ Les règles métier restent dans `CLAUDE.md`. Ce fichier ne parle que de la faç
 - Branches d'essai locales (`essai/…`) : jamais poussées sans le dire ; elles restent dans la sauvegarde du poste.
 
 ## 2. Début de séance : `session start`
-Commande : `tools/session.sh start` (Mac) ou `powershell -File tools\session.ps1 start` (Windows). Le hook de Claude Code lance tout seul `start --court` : lecture locale seulement, sans réseau ni écriture.
+Commande : `tools/session.sh start` (Mac) ou `powershell -File tools\session.ps1 start` (Windows). À l'ouverture de Claude Code, un hook lancera `start --court` (lecture locale seulement, sans réseau ni écriture) : il est fourni en exemple dans `.claude/settings.exemple.json` et ne sera activé (dans `.claude/settings.json`) qu'après la recette sur les trois postes (§ 8).
 1. **Constater** : dépôt, remote attendu (`Virex.git`), branche, HEAD, worktrees, fichiers indexés, modifiés, non suivis, fusion ou rebase en cours.
    Un worktree dans un état intermédiaire est laissé tel quel à son auteur.
 2. **Verrou** : une seule séance à la fois par dépôt et par poste. Un verrou orphelin se lève avec `doctor`, jamais en silence.
@@ -56,5 +56,12 @@ L'état de chaque poste (dernier relevé, dernier SHA validé, journal) est hors
 PR obligatoire, une relecture par quelqu'un d'autre que l'auteur, contrôle « coeur » (CI Linux) obligatoire, pas de push forcé ni de suppression.
 À activer seulement après vérification des droits et du forfait GitHub du dépôt privé.
 
-## 8. Ce qui reste une décision humaine
+## 8. Activer le hook de début de séance
+Avant d'activer : sur le Mac et les deux PC, relever `claude --version` ; lancer `doctor` (qui compile l'outil hors du dépôt), `start`,
+`finish` sans publier ; puis lancer à la main la commande du hook depuis un chemin avec espaces, avec et sans outil compilé :
+sortie courte, code 0, aucune compilation, aucune écriture, aucun réseau. Sous Windows, vérifier que le hook (Git Bash) retrouve l'outil
+compilé par `tools\session.ps1 doctor` (même dossier `%LOCALAPPDATA%\Virex-session`, même empreinte des sources).
+Ensuite seulement : copier le bloc `hooks` de `.claude/settings.exemple.json` dans `.claude/settings.json`, en un commit séparé.
+
+## 9. Ce qui reste une décision humaine
 Publier une release, supprimer une branche, changer les accès ou la protection de `main`, migrer des données sans retour possible.

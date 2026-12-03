@@ -33,7 +33,10 @@ public class ReglesCommunesTests
             Assert.Contains("collab/PROTOCOLE.md", File.ReadAllText(Path.Combine(r, f)));
         var protocole = File.ReadAllText(Path.Combine(r, "collab", "PROTOCOLE.md"));
         foreach (Match m in Regex.Matches(protocole, @"`((?:collab|tools|\.claude|\.github)/[^`\s<>]+?\.(?:md|json|sh|ps1))`"))
+        {
+            if (m.Groups[1].Value == ".claude/settings.json") continue;   // volontairement absent tant que le hook n'est pas activé (PROTOCOLE § 8)
             Assert.True(File.Exists(Path.Combine(r, m.Groups[1].Value)), $"PROTOCOLE.md cite {m.Groups[1].Value}, absent du dépôt");
+        }
     }
 
     [Fact]
@@ -59,5 +62,18 @@ public class ReglesCommunesTests
             }
         }
         Assert.NotEmpty(ids);
+    }
+
+    [Fact]
+    public void Exemple_de_hook_lance_seulement_la_lecture_courte()
+    {
+        var r = Racine();
+        var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(r, ".claude", "settings.exemple.json"))).RootElement;
+        var commandes = doc.GetProperty("hooks").GetProperty("SessionStart").EnumerateArray()
+            .SelectMany(m => m.GetProperty("hooks").EnumerateArray()).Select(h => h.GetProperty("command").GetString()!).ToList();
+        Assert.Single(commandes);
+        Assert.Contains("tools/session.sh\" start --court", commandes[0]);   // jamais start complet, finish ni --publier dans un hook
+        Assert.DoesNotContain("--publier", commandes[0]);
+        Assert.DoesNotContain("--actualiser", commandes[0]);
     }
 }

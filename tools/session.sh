@@ -8,9 +8,19 @@ ici="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 court=0; for a in "$@"; do [ "$a" = "--court" ] && court=1; done
 fin() { echo "session : $1"; if [ "$court" = 1 ]; then exit 0; else exit 1; fi; }
 
+# Même dossier d'état que l'outil (Etat.DossierRacine) et que session.ps1 : sous Windows (Git Bash, utilisé par les hooks de
+# Claude Code), %LOCALAPPDATA%\Virex-session, pour retrouver l'outil compilé par session.ps1 doctor.
 if [ -n "${VIREX_SESSION_DIR:-}" ]; then etat="$VIREX_SESSION_DIR"
-elif [ "$(uname)" = "Darwin" ]; then etat="$HOME/Library/Application Support/Virex-session"
-else etat="$HOME/.local/state/virex-session"; fi
+else
+  case "$(uname -s)" in
+    Darwin) etat="$HOME/Library/Application Support/Virex-session" ;;
+    MINGW*|MSYS*|CYGWIN*)
+      base="${LOCALAPPDATA:-$HOME/AppData/Local}"
+      command -v cygpath >/dev/null 2>&1 && base="$(cygpath -u "$base")"
+      etat="$base/Virex-session" ;;
+    *) etat="$HOME/.local/state/virex-session" ;;
+  esac
+fi
 
 dotnet="$(command -v dotnet || true)"
 [ -z "$dotnet" ] && [ -x "$HOME/.dotnet/dotnet" ] && dotnet="$HOME/.dotnet/dotnet"
@@ -19,7 +29,8 @@ dotnet="$(command -v dotnet || true)"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
 if command -v shasum >/dev/null; then somme() { shasum -a 256; }; else somme() { sha256sum; }; fi
-empreinte="$(cat "$ici"/Session/*.csproj "$ici"/Session/*.cs | somme | cut -c1-16)"
+# Empreinte identique à session.ps1 : fichiers .cs et .csproj triés par nom, contenus mis bout à bout
+empreinte="$(printf '%s\n' "$ici"/Session/*.cs "$ici"/Session/*.csproj | LC_ALL=C sort | while IFS= read -r f; do cat "$f"; done | somme | cut -c1-16)"
 sortie="$etat/outil/$empreinte"
 dll="$sortie/bin/Session/release/Virex.Session.dll"
 if [ ! -f "$dll" ]; then
