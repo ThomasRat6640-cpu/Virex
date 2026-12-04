@@ -104,7 +104,7 @@ static partial class Store
                     emissions.Add(new Emission
                     {
                         Date = date, Indice = e.Indice, Objet = e.Objet, Statut = e.Statut, Version = e.Version, Empreinte = e.Empreinte, Archive = relatif,
-                        Resultats = e.Resultats.Select(r => new ResultatFige { Label = r.Libelle, Value = r.Valeur, Unit = r.Unite, Principal = r.Principal ?? false }).ToList(),
+                        Resultats = e.Resultats.Select(r => new ResultatFige { Label = r.Libelle, Value = r.Valeur, Unit = r.Unite, Principal = r.Principal }).ToList(),
                         Saisies = e.Saisies?.ToDictionary(x => x.Key, x => DepuisEchange(x.Value)), Commentaire = e.Commentaire,
                     });
                 }

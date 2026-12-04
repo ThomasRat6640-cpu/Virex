@@ -627,6 +627,15 @@ static class EssaiDonnees
             var (texte2, _) = Store.ExporterAffaire(p.Id);
             string SansExport(string? t) { var o = JsonNode.Parse(t ?? "{}")!.AsObject(); o.Remove("exporteLe"); o.Remove("application"); return o.ToJsonString(); }
             Verifier(texte2 != null && SansExport(texte2) == SansExport(texte), "réexport après import : fichier identique à l'original (hors date d'export)");
+            // Ancien résultat Mac sans « principal » : le champ reste absent après import et réexport (pas de « false » ajouté)
+            var sansP = JsonNode.Parse(texte ?? "{}")!.AsObject();
+            foreach (var cx in sansP["calculs"]!.AsArray()) foreach (var ex in cx!["emissions"]?.AsArray() ?? []) foreach (var rx in ex!["resultats"]?.AsArray() ?? []) rx!.AsObject().Remove("principal");
+            Store.ChargerDepuis(Dossier("r-echange-principal-absent"));
+            var (pSans, errSans) = Store.ImporterAffaire(sansP.ToJsonString());
+            var (tSans, _) = pSans == null ? (null, null) : Store.ExporterAffaire(pSans.Id);
+            Verifier(tSans != null && !tSans.Contains("\"principal\"") && SansExport(tSans) == SansExport(sansP.ToJsonString()),
+                     $"résultat émis sans « principal » : absent après aller-retour {errSans}");
+            Store.ChargerDepuis(dst);
 
             // Archive émise manquante : export refusé
             Store.ChargerDepuis(src);
