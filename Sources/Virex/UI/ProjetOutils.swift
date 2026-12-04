@@ -131,8 +131,9 @@ enum ProjetOutils {
     static func notePDF(_ p: Project, company: Company, archives: URL? = nil) -> Data {
         let doc = PDFDocument()
         let liste = pieces(p, archives: archives)
-        // Pagination à la hauteur : une pièce émise prend une ligne de plus
-        func hauteur(_ pc: Piece) -> CGFloat { pc.emission == nil ? 15 : 25 }
+        // Pagination à la hauteur : la ligne d'émission prend autant de lignes qu'il faut (aucun écart ne doit disparaître)
+        func lignesEmission(_ pc: Piece) -> [String] { pc.etatEmission.map { lignes($0.texte, largeur: 473, taille: 7) } ?? [] }
+        func hauteur(_ pc: Piece) -> CGFloat { 15 + 10 * CGFloat(lignesEmission(pc).count) }
         let utile1: CGFloat = 38 * 15, utileSuite: CGFloat = 46 * 15
         var tranches: [[Piece]] = [[]]
         var reste = utile1
@@ -167,8 +168,10 @@ enum ProjetOutils {
                     } else {
                         Sk.text(Sk.fitted(pc.principalTexte, maxWidth: 167, size: 7.5), CGPoint(x: 378, y: y), size: 7.5, color: Sk.soft)
                     }
-                    if let (t, alerte) = pc.etatEmission {
-                        Sk.text(Sk.fitted(t, maxWidth: 473, size: 7), CGPoint(x: 72, y: y - 10), size: 7, color: alerte ? Sk.red : Sk.soft)
+                    if let alerte = pc.etatEmission?.alerte {
+                        for (i, l) in lignesEmission(pc).enumerated() {
+                            Sk.text(l, CGPoint(x: 72, y: y - 10 - 10 * CGFloat(i)), size: 7, color: alerte ? Sk.red : Sk.soft)
+                        }
                     }
                     y -= hauteur(pc)
                 }
@@ -200,6 +203,17 @@ enum ProjetOutils {
             }
         }
         return doc.dataRepresentation() ?? Data()
+    }
+
+    /// Coupe un texte en lignes qui tiennent dans `largeur` points.
+    static func lignes(_ s: String, largeur: CGFloat, taille: CGFloat) -> [String] {
+        var res: [String] = [], cur = ""
+        for mot in s.split(separator: " ").map(String.init) {
+            let essai = cur.isEmpty ? mot : cur + " " + mot
+            if cur.isEmpty || Sk.textSize(essai, size: taille).width <= largeur { cur = essai } else { res.append(cur); cur = mot }
+        }
+        if !cur.isEmpty { res.append(cur) }
+        return res
     }
 
     private static func texteValeur(_ v: Value) -> String {

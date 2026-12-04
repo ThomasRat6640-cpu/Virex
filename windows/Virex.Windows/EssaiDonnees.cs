@@ -240,6 +240,120 @@ static class EssaiDonnees
                      "affaire restaurée : plan de nouveau rattaché, note avec la bonne affaire et le bon client");
         }
 
+        // M. V-09 : le dossier compte toutes les pièces, même un calcul d'une ancienne version (données fictives)
+        journal.Add("M · pièces du dossier d'affaire (V-09)");
+        {
+            var dir = Dossier("m-pieces");
+            Store.ChargerDepuis(dir);
+            var p = new Project { Name = "Chaufferie école (fictive)", ClientCompany = "Client d'essai" };
+            p.Schemas.Add(new SavedSchema { Titre = "Plan chaufferie", Json = "{}" });
+            var t0 = new DateTime(2026, 5, 28, 22, 0, 0);
+            var a = new SavedCalc { CalculatorId = "chauf.vase-expansion", Title = "Vase indice A", Values = new() { ["v"] = new StoredValue { N = 120 } }, Indice = "A", Date = t0 };
+            var b = new SavedCalc { CalculatorId = "chauf.vase-expansion", Title = "Vase indice B", Values = new() { ["v"] = new StoredValue { N = 300 } }, Indice = "B", Date = t0.AddMinutes(1) };
+            var ancien = new SavedCalc { CalculatorId = "ancien.calcul-retire", Title = "Calcul d'une ancienne version", Values = new() { ["x"] = new StoredValue { N = 1 } }, Indice = "A", Date = t0.AddMinutes(2) };
+            p.Calcs.AddRange([a, b, ancien]);
+            for (int k = 1; k <= 45; k++)
+                p.Calcs.Add(new SavedCalc { CalculatorId = "chauf.vase-expansion", Title = $"Série {k:00}", Values = new() { ["v"] = new StoredValue { N = 100 + k } }, Indice = "A", Date = t0.AddMinutes(3 + k) });
+            Store.D.Projects.Add(p); Store.Save();
+            Store.ChargerDepuis(dir);   // affaire fermée puis rouverte
+            var rp = Store.Project(p.Id)!;
+            var pieces = Virex.Windows.Dossier.Pieces(rp, Store.DossierDonnees, premier: rp.Schemas.Count + 1);
+            Verifier(pieces.Count == 48 && pieces.Select(x => x.Numero).SequenceEqual(Enumerable.Range(2, 48)), $"{pieces.Count} pièce(s) sur 48, numérotées 2 à 49 après le schéma, sans trou");
+            var retire = pieces.SingleOrDefault(x => x.Calcul.Id == ancien.Id);
+            Verifier(retire?.Motif?.Contains("ancien.calcul-retire") == true && retire.StatutJoint.StartsWith("impossible"), "le calcul d'une ancienne version reste, avec son motif");
+            Verifier(pieces.Select(x => x.Reference).Distinct().Count() == 48, "chaque pièce a sa référence");
+            var pa = pieces.Single(x => x.Calcul.Id == a.Id); var pb = pieces.Single(x => x.Calcul.Id == b.Id);
+            Verifier(pa.PrincipalJoint?.Value == "18" && pa.IndiceJoint == "A" && pb.PrincipalJoint?.Value == "35" && pb.IndiceJoint == "B",
+                     $"indice A garde ses valeurs ({pa.PrincipalJoint?.Value}) après la création de B ({pb.PrincipalJoint?.Value})");
+        }
+
+        // N. V-09 : instantané à l'émission. Archive, réémission, nom pris, écarts, échec d'écriture, récupération, archive altérée
+        journal.Add("N · émission des notes (V-09)");
+        {
+            var dir = Dossier("n-emission"); var f = Path.Combine(dir, "donnees.json");
+            Store.ChargerDepuis(dir);
+            var p = new Project { Name = "Chaufferie collège (fictive)" };
+            var t0 = new DateTime(2026, 5, 28, 22, 0, 0);
+            var a = new SavedCalc { CalculatorId = "chauf.vase-expansion", Title = "Vase indice A", Values = new() { ["v"] = new StoredValue { N = 120 } }, Indice = "A", Date = t0 };
+            var b = new SavedCalc { CalculatorId = "chauf.vase-expansion", Title = "Vase indice B", Values = new() { ["v"] = new StoredValue { N = 300 } }, Indice = "B", Date = t0.AddMinutes(1) };
+            p.Calcs.Add(a); Store.D.Projects.Add(p); Store.Save();
+            // Le PDF lui-même est produit par NotePdf (WinUI) : ici, des octets témoins, archivés et vérifiés à l'octet près
+            (Emission? E, string? Err) Emettre(SavedCalc c, string temoin, DateTime quand)
+            {
+                var r = Virex.Windows.Dossier.Calculer(c)!.Value.r;
+                return Store.Emettre(System.Text.Encoding.UTF8.GetBytes(temoin), Virex.Windows.Dossier.Figer(r), Virex.Windows.Dossier.Statut(r), c.Title, c.Indice,
+                                     c.Values.ToDictionary(kv => kv.Key, kv => kv.Value), c.Comment, c.Id, p.Id, quand);
+            }
+            var pdf1 = "%PDF témoin : note A, première émission";
+            var e1 = Emettre(a, pdf1, t0.AddSeconds(10)).E;
+            Verifier(e1 != null && Pareil(Octets(Path.Combine(dir, e1.Archive)), System.Text.Encoding.UTF8.GetBytes(pdf1)), $"1re émission de A : octets archivés ({e1?.Archive})");
+            Store.SaveCalc(b, p.Id);
+            var e2 = Emettre(a, "%PDF témoin : note A, réémission", t0.AddSeconds(20)).E;
+            Verifier(e2 != null && e2.Archive != e1?.Archive && e2.Indice == "A", "A réémis au même indice : deuxième archive, sans écraser la première");
+            // Nom déjà pris : un autre nom, l'existant intact
+            var tPris = t0.AddSeconds(30);
+            var pris = Path.Combine(dir, $"emissions/{p.Id[..8]}/{b.Id[..8]}-indB-{tPris:yyyyMMdd-HHmmss-fff}.pdf");
+            File.WriteAllText(pris, "DÉJÀ-LÀ");
+            var eB = Emettre(b, "%PDF témoin : note B", tPris).E;
+            Verifier(eB?.Archive.EndsWith("-2.pdf") == true && File.ReadAllText(pris) == "DÉJÀ-LÀ", "nom d'archive déjà pris : nouveau nom (-2), l'existant intact");
+            // Réenregistrer comme l'écran (objet neuf, sans historique) garde les émissions
+            Store.SaveCalc(new SavedCalc { Id = b.Id, CalculatorId = b.CalculatorId, Title = b.Title, Values = b.Values, Indice = b.Indice, Date = b.Date }, p.Id);
+            Verifier(Store.Project(p.Id)!.Calcs.Single(x => x.Id == b.Id).Emissions?.Count == 1, "réenregistrer un calcul sans historique garde ses émissions");
+            // Redémarrage
+            Store.ChargerDepuis(dir);
+            var hist = Store.Project(p.Id)!.Calcs.Single(x => x.Id == a.Id).Emissions ?? [];
+            Verifier(hist.Count == 2 && hist.All(e => Virex.Windows.Dossier.ArchiveIntacte(e, Store.DossierDonnees) != null), "après redémarrage : deux émissions de A, empreintes justes");
+            Verifier(Pareil(Octets(Path.Combine(dir, hist[0].Archive)), System.Text.Encoding.UTF8.GetBytes(pdf1)), "le premier PDF de A est intact, octet pour octet");
+            // Calcul modifié après l'émission : le dossier joint la note émise et dit l'écart
+            var a2 = new SavedCalc { Id = a.Id, CalculatorId = a.CalculatorId, Title = a.Title, Values = new() { ["v"] = new StoredValue { N = 200 } }, Indice = "A", Date = a.Date };
+            Store.SaveCalc(a2, p.Id);
+            Store.ChargerDepuis(dir);
+            var pieces = Virex.Windows.Dossier.Pieces(Store.Project(p.Id)!, Store.DossierDonnees);
+            var pa = pieces.Single(x => x.Calcul.Id == a.Id); var pb = pieces.Single(x => x.Calcul.Id == b.Id);
+            Verifier(pa.Archive != null && Store.Empreinte(pa.Archive) == hist[1].Empreinte, "le dossier joint la dernière note émise de A");
+            Verifier(pa.PrincipalJoint?.Value == "18" && pa.Principal?.value == "25" && pa.EtatEmission?.Texte.Contains("diffère de l'émission du") == true
+                     && pa.EtatEmission?.Texte.Contains("aujourd'hui : 25 L") == true && pa.EtatEmission?.Alerte == true,
+                     $"bordereau : valeur émise ({pa.PrincipalJoint?.Value}), écart signalé ({pa.EtatEmission?.Texte})");
+            Verifier(pb.EtatEmission is { Alerte: false } eb && eb.Texte.StartsWith("émise le"), "B inchangé : émise, sans écart");
+            // Écarts sans effet sur les résultats : observations, saisie, objet
+            string Ligne(Action<SavedCalc> changer)
+            {
+                var c = Store.Copie(b); c.Emissions = null; changer(c); Store.SaveCalc(c, p.Id);
+                return Virex.Windows.Dossier.Pieces(Store.Project(p.Id)!, Store.DossierDonnees).Single(x => x.Calcul.Id == b.Id).EtatEmission?.Texte ?? "";
+            }
+            var lObs = Ligne(c => c.Comment = "Observation ajoutée après l'émission");
+            Verifier(lObs.Contains("observations") && !lObs.Contains("résultats"), "observations changées, résultats identiques : écart signalé");
+            var lSai = Ligne(c => c.Values["champ-sans-effet"] = new StoredValue { N = 1 });
+            Verifier(lSai.Contains("saisies") && !lSai.Contains("résultats"), "saisie sans effet sur les résultats : écart signalé");
+            var lObj = Ligne(c => c.Title = "Vase B renommé");
+            Verifier(lObj.Contains("objet") && !lObj.Contains("saisies"), "objet changé : écart signalé");
+            var lDef = Ligne(c => { var calc = Virex.Core.Catalog.calculator(c.CalculatorId)!; foreach (var fd in calc.fields) c.Values.TryAdd(fd.id, StoredValue.From(fd.defaultValue)); });
+            Verifier(!lDef.Contains("diffère"), "saisies complétées par les valeurs par défaut : pas un écart");
+            Ligne(_ => { });
+            // Échec d'écriture des données : aucune émission, archive retirée, alerte
+            var dossierArchives = Path.Combine(dir, "emissions", p.Id[..8]);
+            int avant = Directory.GetFiles(dossierArchives).Length;
+            File.Move(f, Path.Combine(dir, "donnees-de-cote.json"));
+            Directory.CreateDirectory(Path.Combine(f, "bloque"));   // donnees.json devient un dossier : l'écriture échoue
+            var e3 = Emettre(b, "%PDF témoin : note B, échec", t0.AddSeconds(40));
+            Verifier(e3.E == null && Store.Project(p.Id)!.Calcs.Single(x => x.Id == b.Id).Emissions?.Count == 1 && Directory.GetFiles(dossierArchives).Length == avant && Store.Alerte != null,
+                     "écriture des données en échec : aucune émission, archive retirée, alerte");
+            Directory.Delete(Path.Combine(f, "bloque")); Directory.Delete(f);   // deux dossiers vides créés par l'essai (jamais de suppression récursive)
+            File.Move(Path.Combine(dir, "donnees-de-cote.json"), f);
+            Store.ChargerDepuis(dir);
+            Verifier(Store.Project(p.Id)!.Calcs.Single(x => x.Id == b.Id).Emissions?.Count == 1, "après redémarrage : toujours une seule émission de B");
+            // Données en récupération : émission refusée
+            var j = JsonNode.Parse(File.ReadAllText(f))!.AsObject();
+            j["Cartouches"] = new JsonArray(new JsonObject { ["Cases"] = 12 });
+            File.WriteAllText(f, j.ToJsonString());
+            Store.ChargerDepuis(dir);
+            Verifier(Store.EnRecuperation && Emettre(b, "%PDF témoin : refus", t0.AddSeconds(50)).E == null, "données en récupération : émission refusée");
+            // Archive altérée : rien d'altéré n'est joint, le bordereau le dit
+            File.WriteAllText(Path.Combine(dir, hist[1].Archive), "altéré");
+            var pAlt = Virex.Windows.Dossier.Pieces(Store.Project(p.Id)!, Store.DossierDonnees).Single(x => x.Calcul.Id == a.Id);
+            Verifier(pAlt.Archive == null && pAlt.EtatEmission?.Texte.Contains("archive introuvable ou altérée") == true, "archive altérée : non jointe, signalée");
+        }
+
         // E. Profil réel : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         journal.Add("E · fichier réel (lecture seule)");
         if (!OperatingSystem.IsWindows()) journal.Add("  info   profil réel lu seulement sous Windows (ailleurs, ce dossier peut être celui d'une autre app)");
