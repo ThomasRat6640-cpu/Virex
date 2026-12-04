@@ -6,7 +6,7 @@ Poste Windows d'Ethan, sans Codex. Données d'essai isolées (`APPDATA`/`LOCALAP
 - Point confirmé : PR 81, `71f3eda` (contient `c2b5e53`, vérifié par `git merge-base`).
 - Successeur trouvé : PR 82, `c7536f5` (`thomas/l04-v17`, base `thomas/l03-echange`). Descend de `71f3eda`, un seul commit en plus : V-17, refus d'une longueur de tronçon négative, 8 fichiers.
 - **SHA récupéré : `c7536f5`.**
-- **SHA final testé : `c7536f5` + correctif `348b93f`**, sur la branche locale `ethan/recette-l04`, non poussée.
+- **SHA final testé : `c7536f5` + `348b93f` (compilation) + option `--donnees`**, sur la branche locale `ethan/recette-l04`, non poussée.
 
 ## Erreur reproduite et corrigée
 - **L'app WinUI ne compile pas** sur `71f3eda` ni sur `c7536f5` : `ProjectsView.cs(443)` donne l'erreur CS0136, car la variable `k` est déclarée deux fois. L'erreur vient de `8b0c5ac`.
@@ -33,32 +33,26 @@ Poste Windows d'Ethan, sans Codex. Données d'essai isolées (`APPDATA`/`LOCALAP
 | Fichier du Mac `aller-mac.virex-affaire.json` importé | réussi | automatisé : note émise jointe, indice C non émis |
 | Réexport vers le Mac | réussi | identique, hors date et application : `retour-windows.virex-affaire.json` |
 | Second import refusé sans perte | réussi | automatisé |
-| Import, ouverture et réexport **dans l'interface** | non testé | l'accès à l'écran n'a pas été accordé (Ethan absent) |
-| Carte PV au pavé tactile | non testé | geste matériel |
+| Import dans l'**interface Windows** (`--donnees`, dossier d'essai) | réussi | affaire, 1 plan, 2 calculs (indices A et C) affichés |
+| Calcul et plan ouverts dans l'interface | réussi | « Vase réseau » à l'indice C (35 L, conforme) ; le plan s'ouvre, rattaché à l'affaire |
+| Second import dans l'interface | réussi | « Import refusé : cette affaire est déjà dans Virex… Rien n'est importé. » ; l'affaire reste entière |
+| Réexport depuis l'interface | réussi | `retour-windows-ui.virex-affaire.json`, identique au fichier du Mac hors date et application |
+| Empreintes des PDF | réussi | vérifiées à l'import (un PDF altéré est refusé) ; les 2 notes sont réarchivées dans le dossier d'essai |
+| Carte PV au pavé tactile | non testé | geste matériel, à faire par Ethan |
 | Démarrage automatique | non activé sur ce candidat | seulement `.claude/settings.exemple.json`, pas de `settings.json` |
 
 ## Constat sur ce poste (pas un bug de Virex)
-Lancé dans `Documents`, `Virex.exe --essai-donnees` s'arrête en silence (code 0) sur un `File.Delete`. Lancé hors de `Documents`, il passe en entier, avec le même binaire et le même code. C'est probablement une protection de dossiers de Windows ou un antivirus de ce poste. La version en console passe dans les deux dossiers.
+Lancé dans `Documents`, `Virex.exe --essai-donnees` s'arrête en silence (code 0) sur un `File.Delete`. Lancé hors de `Documents`, il passe en entier, avec le même binaire et le même code. C'est probablement une protection de dossiers de Windows ou un antivirus de ce poste.
 
-## Profil isolé impossible pour l'interface
-`Store.cs` trouve le dossier des données avec `Environment.GetFolderPath(ApplicationData)`, et Windows ne tient pas compte de la variable `APPDATA` pour ce chemin.
-- L'interface lancée « sur un profil d'essai » a donc ouvert le **vrai profil**. Je l'ai vu à l'écran et je l'ai fermée aussitôt, sans rien y faire.
-- `donnees.json` est intact ; seule sa copie de secours a été réécrite à l'identique.
-- Le banc `--essai-donnees` n'est pas concerné : il charge ses propres dossiers avec `ChargerDepuis` et ne fait que lire le vrai profil.
-- Il manque une option de dossier de données pour l'app Windows (par exemple `--donnees <dossier>`), pour pouvoir essayer l'interface sans toucher au vrai profil. À décider par Thomas.
-- En attendant, l'essai dans l'interface se fait sur une session Windows d'essai, ou après une sauvegarde de `%AppData%\Virex`.
+## Profil isolé : option `--donnees` ajoutée
+Windows ne tient pas compte de la variable `APPDATA` pour `GetFolderPath(ApplicationData)`. Un premier lancement « isolé » a donc ouvert le vrai profil ; je l'ai fermé aussitôt, sans rien y faire, et `donnees.json` est intact (03/12, inchangé).
+Correctif dans cette PR : `Virex.exe --donnees <dossier>` fait travailler l'app dans ce dossier, sans reprise des anciennes données et avec un cache d'images séparé. Sans l'option, rien ne change. Tous les essais d'interface ci-dessus ont été faits ainsi ; le vrai profil n'a pas été modifié.
 
-## Gestes restant à faire (Ethan)
-1. (Remplacé : la redirection par APPDATA ne marche pas, voir plus haut.) Lancer l app compilée sur une session Windows d essai :
-   `$env:APPDATA='C:\Users\<toi>\Documents\recette-l04\ui-appdata'; $env:LOCALAPPDATA='...\ui-local'; & '<worktree>\...\win-x64\Virex.exe'`
-2. Dans l'interface, faire dans l'ordre :
-   - Affaires → Importer `aller-mac.virex-affaire.json` ;
-   - ouvrir les deux calculs et le plan ;
-   - réimporter le même fichier : il doit être refusé ;
-   - Exporter.
-3. Carte PV : pincer pour zoomer, glisser à deux doigts pour déplacer.
+## Geste restant (Ethan)
+Lancer `Virex.exe --donnees <dossier d'essai>`, ouvrir une page avec la carte PV, puis pincer pour zoomer et glisser à deux doigts pour déplacer.
+Note : la retouche tactile (`ethan/pv-pave-tactile`, `0ce66e3`) n'est pas dans ce candidat. Elle n'a jamais été poussée.
 
 ## Si la session est interrompue
-- Branches : `ethan/recette-l04` (locale, avec des traces de diagnostic, à ne pas pousser) et `ethan/fix-projectsview-k` (poussée).
-- Dernier test exécuté : banc WinUI hors de `Documents`, 124 contrôles conformes.
-- Prochaine action : les gestes en interface ci-dessus.
+- Branches : `ethan/recette-l04` (locale, avec des traces de diagnostic, à ne pas pousser) et `ethan/fix-projectsview-k` (PR 85).
+- Dernier test exécuté : import, refus du second import et réexport dans l'interface, tous conformes.
+- Prochaine action : le geste sur le pavé tactile.
