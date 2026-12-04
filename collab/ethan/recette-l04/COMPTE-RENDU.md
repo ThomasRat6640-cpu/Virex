@@ -50,7 +50,7 @@ Correctif dans cette PR : `Virex.exe --donnees <dossier>` fait travailler l'app 
 
 ## Geste restant (Ethan)
 Lancer `Virex.exe --donnees <dossier d'essai>`, ouvrir une page avec la carte PV, puis pincer pour zoomer et glisser à deux doigts pour déplacer.
-Note : la retouche tactile (`ethan/pv-pave-tactile`, `0ce66e3`) n'est pas dans ce candidat. Elle n'a jamais été poussée.
+La retouche tactile est dans le candidat : commit `7c9b44f` (pincement, deux doigts, manipulations dans `CarteSolaireView.cs`).
 
 ## Si la session est interrompue
 - Branches : `ethan/recette-l04` (locale, avec des traces de diagnostic, à ne pas pousser) et `ethan/fix-projectsview-k` (PR 85).
