@@ -523,6 +523,17 @@ static class Store
         return d;
     }
 
+    /// Copie complète d'un projet (« Dupliquer le projet ») : nouveaux identifiants, « (copie) », calculs sans historique
+    /// d'émissions (la copie n'a rien émis ; sinon son dossier joindrait les notes de l'original, issue 78).
+    public static Project CopieProjet(Project p)
+    {
+        var copie = Copie(p);
+        copie.Id = Guid.NewGuid().ToString(); copie.Name += " (copie)"; copie.Created = DateTime.Now;
+        foreach (var x in copie.Calcs) { x.Id = Guid.NewGuid().ToString(); x.Emissions = null; }
+        foreach (var x in copie.Schemas) x.Id = Guid.NewGuid().ToString();
+        return copie;
+    }
+
     // Corbeille des calculs (issue 78) : chaque opération change les deux listes puis enregistre une seule fois.
 
     /// Retire un calcul de son projet sans rien effacer : il va dans la corbeille, entier, avec son projet. Les PDF archivés ne bougent pas.

@@ -185,10 +185,7 @@ sealed class ProjectsView : UserControl
         var copier = new Button { Content = "Dupliquer le projet" };
         copier.Click += (_, _) =>
         {
-            var copie = Store.Copie(p);
-            copie.Id = Guid.NewGuid().ToString(); copie.Name += " (copie)"; copie.Created = DateTime.Now;
-            foreach (var x in copie.Calcs) x.Id = Guid.NewGuid().ToString();
-            foreach (var x in copie.Schemas) x.Id = Guid.NewGuid().ToString();
+            var copie = Store.CopieProjet(p);   // calculs sans historique d'émissions : la copie n'a rien émis
             Store.D.Projects.Add(copie);
             Store.Save();
             Fiche(copie);

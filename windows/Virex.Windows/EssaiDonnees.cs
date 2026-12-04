@@ -453,6 +453,12 @@ static class EssaiDonnees
             Verifier(v.Id != c.Id && v.Emissions == null && Dans(v.Id) is { Emissions: null } && pv != null && pv.Archive == null && pv.EtatEmission == null
                      && Dans(c.Id)?.Emissions?.Count == 2,
                      "variante : nouvel identifiant, aucun historique d'émissions, aucune note de l'original jointe ; l'original garde le sien");
+            // « Dupliquer le projet » : la copie n'a rien émis
+            var cp = Store.CopieProjet(Store.Project(p.Id)!);
+            var pcp = Virex.Windows.Dossier.Pieces(cp, Store.DossierDonnees);
+            Verifier(cp.Id != p.Id && cp.Calcs.Count == 2 && cp.Calcs.All(x => x.Emissions == null && x.Id != c.Id && x.Id != v.Id) && pcp.All(x => x.Archive == null && x.EtatEmission == null)
+                     && Dans(c.Id)?.Emissions?.Count == 2,
+                     "projet dupliqué : calculs sans historique d'émissions, aucune note de l'original jointe ; l'original garde le sien");
             Store.MettreCalculALaCorbeille(p.Id, c.Id); Store.MettreCalculALaCorbeille(p.Id, v.Id); Store.SupprimerCalculDefinitivement(c.Id);
             Store.ChargerDepuis(dir);
             Verifier(Store.D.CorbeilleCalculs.Select(x => x.Calcul.Id).SequenceEqual([v.Id]) && Store.Project(p.Id)?.Calcs.Any(k => k.Id == c.Id) == false && PdfIntacts(),
