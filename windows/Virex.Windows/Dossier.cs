@@ -82,7 +82,7 @@ static class Dossier
         if (calc == null) return null;
         var valeurs = calc.fields.ToDictionary(f => f.id, f => c.Values.TryGetValue(f.id, out var v) ? v.ToValue() : f.defaultValue);
         CalcResult r;
-        try { r = calc.compute(new Inputs(valeurs, calc.fields)); }
+        try { r = calc.calculer(new Inputs(valeurs, calc.fields)); }
         catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
         return (calc, valeurs, r);
     }

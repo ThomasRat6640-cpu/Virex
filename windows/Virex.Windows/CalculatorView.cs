@@ -212,7 +212,7 @@ sealed class CalculatorView : UserControl
         try
         {
             CalcResult r;
-            try { r = calc.compute(new Inputs(values, calc.fields)); }
+            try { r = calc.calculer(new Inputs(values, calc.fields)); }
             catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
             var hypotheses = NotePdf.Hypotheses(calc, values);
             // Photovoltaïque : adresse tapée sous la carte, bâtiment retenu et pose sur le toit, en tête des données d'entrée
@@ -547,7 +547,7 @@ sealed class CalculatorView : UserControl
         }
         carte?.Mettre(values["dep"].asText, values["orient"].asText, values[ChampTilt].asNumber, values["region"].asText);
         CalcResult r;
-        try { r = calc.compute(saisie); }
+        try { r = calc.calculer(saisie); }
         catch (Exception e) { r = CalcResult.failure("Erreur de calcul : " + e.Message); }
         if (vue3D != null)
         {

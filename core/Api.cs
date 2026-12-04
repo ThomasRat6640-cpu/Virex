@@ -73,7 +73,7 @@ public static class Api
     public static JsonObject compute(Calculator c, JsonObject? values)
     {
         var inp = inputs(c, values);
-        return new JsonObject { ["result"] = result(c.compute(inp)), ["visible"] = strs(c.fields.Where(f => c.isVisible(f, inp)).Select(f => f.id)) };
+        return new JsonObject { ["result"] = result(c.calculer(inp)), ["visible"] = strs(c.fields.Where(f => c.isVisible(f, inp)).Select(f => f.id)) };
     }
 
     // MARK: Requêtes
