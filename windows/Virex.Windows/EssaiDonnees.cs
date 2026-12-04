@@ -708,6 +708,29 @@ static class EssaiDonnees
                      $"sans archive : la pièce reste, avec son motif ({sans?.StatutJoint})");
         }
 
+        // T. V-03 : note émise avant le bilan d'eau (ancienne clé « Eau ajoutée ») importée et jointe ; l'écart est signalé, l'ancien chiffre reste
+        journal.Add("T · note émise avant V-03, importée (bilan d'eau)");
+        {
+            var src = Dossier("t-v03-source"); Store.ChargerDepuis(src);
+            var p = new Project { Name = "CTA essai V-03 (fictive)" };
+            var c = new SavedCalc { CalculatorId = "vent.evolutions-air", Title = "CTA essai", Indice = "A" };
+            p.Calcs.Add(c); Store.D.Projects.Add(p); Store.Save();
+            var r = Virex.Windows.Dossier.Calculer(c)!.Value.r;
+            // Résultats figés comme les rendait la version d'avant V-03 (une seule clé d'eau, 6,59 kg/h)
+            var anciens = Virex.Windows.Dossier.Figer(r).Where(k => !k.Label.StartsWith("Eau injectée") && k.Label != "Condensats").ToList();
+            anciens.Insert(3, new ResultatFige { Label = "Eau ajoutée (+) / condensée (−)", Value = "6,59", Unit = "kg/h" });
+            var octets = "%PDF témoin : note CTA d'avant V-03"u8.ToArray();
+            var (e, errE) = Store.Emettre(octets, anciens, Virex.Windows.Dossier.Statut(r), c.Title, c.Indice, new(), c.Comment, c.Id, p.Id);
+            var (txt, errX) = Store.ExporterAffaire(p.Id);
+            Store.ChargerDepuis(Dossier("t-v03-destination"));
+            var (pi, errI) = Store.ImporterAffaire(txt ?? "");
+            var pc = pi == null ? null : Virex.Windows.Dossier.Pieces(Store.Project(pi.Id)!, Store.DossierDonnees).FirstOrDefault();
+            Verifier(e != null && pc?.Archive != null && Pareil(pc.Archive, octets)
+                     && pc.Emission?.Resultats.Any(k => k.Label == "Eau ajoutée (+) / condensée (−)" && k.Value == "6,59") == true
+                     && pc.EtatEmission is { Alerte: true } et && et.Texte.Contains("diffère de l'émission") && et.Texte.Contains("résultats"),
+                     $"note d'avant V-03 : PDF joint à l'octet près, ancien résultat d'eau gardé, écart signalé ({pc?.EtatEmission?.Texte}) {errE}{errX}{errI}");
+        }
+
         journal.Add("E · fichier réel (lecture seule)");
         if (!OperatingSystem.IsWindows()) journal.Add("  info   profil réel lu seulement sous Windows (ailleurs, ce dossier peut être celui d'une autre app)");
         else if (File.Exists(reel))
