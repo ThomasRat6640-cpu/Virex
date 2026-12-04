@@ -1,0 +1,145 @@
+Dossier de l'essai : <essai>
+A · éléments illisibles dans trois listes
+  ok     l'affaire saine et ses 2 variantes sont ouvertes
+  ok     les autres éléments sains sont ouverts
+  ok     3 éléments illisibles isolés (collection, position 1)
+  ok     récupération en attente, alerte visible
+  ok     aucune écriture avant validation ; modifications signalées
+  ok     redémarrage 1 : tout est encore là, fichier intact
+  ok     redémarrage 2 : tout est encore là, fichier intact
+  ok     récupération enregistrée sur action explicite
+  ok     original archivé à l'octet près
+  ok     éléments illisibles archivés à part
+  ok     redémarrage après validation : données récupérées, aucun nouveau blocage
+  ok     le champ inconnu a survécu à l'enregistrement
+  ok     copie validée actualisée seulement par une lecture complète (après validation)
+B · ancien format
+  ok     ancien fichier lu sans rejet ni alerte
+  ok     copie validée écrite après une lecture complète
+C · enregistrement refusé
+  ok     l'échec d'enregistrement est affiché
+  ok     fichier intact
+  ok     l'alerte disparaît quand l'enregistrement réussit de nouveau
+D · fichier « { pas du JSON »
+  ok     écritures bloquées, alerte visible
+  ok     fichier et dernière copie validée intacts
+  ok     pas de « récupération » sur un fichier qui n'est pas lisible
+F · fichier « {} »
+  ok     écritures bloquées, alerte visible
+  ok     fichier et dernière copie validée intacts
+  ok     pas de « récupération » sur un fichier qui n'est pas lisible
+H · valeurs nulles interdites
+  ok     élément nul et profil nul rejetés, profil par défaut gardé
+  ok     fichier et dernière copie validée intacts
+I · valeur de calcul nulle
+  ok     affaire avec une valeur nulle isolée, l'autre ouverte
+  ok     fichier intact avant validation
+G · récupération en échec puis reprise
+  ok     remplacement refusé : la récupération reste à valider
+  ok     original intact
+  ok     nouvel essai réussi
+  ok     une seule archive de l'original
+J · corbeille des projets (V-20)
+  ok     mise à la corbeille : une seule écriture
+  ok     le projet retiré va dans la corbeille, l'homonyme reste
+  ok     après redémarrage : projet entier dans la corbeille, l'autre intact
+  ok     la confirmation donne le nom et le nombre de pièces
+  ok     sans confirmation, rien n'est effacé
+  ok     restauration : une seule écriture
+  ok     après restauration et redémarrage : même identifiant, mêmes calculs
+  ok     écriture refusée : alerte visible
+  ok     après redémarrage : le projet est à un seul endroit
+  ok     suppression définitive seulement depuis la corbeille, l'autre projet intact
+K · projet proposé à l'enregistrement (V-24)
+  ok     aucun projet : « Nouveau projet » proposé
+  ok     calcul venant d'une affaire : cette affaire est proposée
+  ok     depuis l'accueil : aucun projet proposé d'office
+  ok     affaire disparue : aucune proposition
+  ok     après redémarrage : la pièce est dans A seulement
+L · plans et affaires (V-11)
+  ok     après redémarrage : chaque plan dans son affaire
+  ok     affaires homonymes distinguées dans les sélecteurs (client, date)
+  ok     affaires identiques en tout : distinguées par une référence
+  ok     la note d'un plan de l'affaire Sud reprend Sud et son client
+  ok     plan hors affaire (non enregistré) : note sans affaire
+  ok     un ancien plan est lu sans rejet
+  ok     affaire à la corbeille : ses plans la suivent, intacts
+  ok     affaire restaurée : plan de nouveau rattaché, note avec la bonne affaire et le bon client
+M · pièces du dossier d'affaire (V-09)
+  ok     48 pièce(s) sur 48, numérotées 2 à 49 après le schéma, sans trou
+  ok     le calcul d'une ancienne version reste, avec son motif
+  ok     chaque pièce a sa référence
+  ok     indice A garde ses valeurs (18) après la création de B (35)
+N · émission des notes (V-09)
+  ok     1re émission de A : octets archivés (emissions/f532a433/ffa86cb3-indA-20260528-220010-000.pdf)
+  ok     A réémis au même indice : deuxième archive, sans écraser la première
+  ok     nom d'archive déjà pris : nouveau nom (-2), l'existant intact
+  ok     réenregistrer un calcul sans historique garde ses émissions
+  ok     après redémarrage : deux émissions de A, empreintes justes
+  ok     le premier PDF de A est intact, octet pour octet
+  ok     le dossier joint la dernière note émise de A
+  ok     bordereau : valeur émise (18), écart signalé (diffère de l'émission du 28/05/2026 (ind. A) : résultats (aujourd'hui : 25 L), saisies ; note émise jointe)
+  ok     B inchangé : émise, sans écart
+  ok     observations changées, résultats identiques : écart signalé
+  ok     saisie sans effet sur les résultats : écart signalé
+  ok     objet changé : écart signalé
+  ok     saisies complétées par les valeurs par défaut : pas un écart
+  ok     écriture des données en échec : aucune émission, archive retirée, alerte
+  ok     après redémarrage : toujours une seule émission de B
+  ok     données en récupération : émission refusée
+  ok     archive altérée : non jointe, signalée
+O · corbeille des plans (issue 69)
+  ok     mise à la corbeille : une seule écriture
+  ok     après redémarrage : le plan est dans la corbeille, plus dans le projet
+  ok     dans la corbeille, le plan est entier, avec son projet
+  ok     la confirmation donne le nom du plan et son projet
+  ok     projet à la corbeille : restauration refusée, le plan reste dans la corbeille
+  ok     projet restauré : le plan peut revenir
+  ok     après redémarrage : plan restauré dans son projet, corbeille vide
+  ok     suppression définitive (après confirmation) : le plan seul est effacé
+  ok     ancien fichier (sans corbeille des plans) : lu sans rejet
+Q · corbeille des calculs (issue 78)
+  ok     calcul fictif émis aux indices A puis B : deux PDF archivés
+  ok     mise à la corbeille : une seule écriture
+  ok     après redémarrage : le calcul est entier dans la corbeille (valeurs, indice B, historique A et B), plus dans le projet
+  ok     à la corbeille : les deux PDF émis sont intacts
+  ok     la confirmation donne le titre, le projet et dit que les 2 notes émises restent
+  ok     projet dans la corbeille : restauration refusée (« son projet est dans la corbeille : restaurez d'abord le projet »), rien ne change
+  ok     projet restauré : le calcul se restaure
+  ok     restauré : même identifiant, mêmes valeurs, indice B, historique A et B ; corbeille vide
+  ok     restauré : le dossier joint le PDF d'origine de l'indice B, sans écart (« émise le 30/05/2026 (ind. B), note émise jointe »)
+  ok     confirmation de suppression du projet : les 2 notes émises restent
+  ok     variante : nouvel identifiant, aucun historique d'émissions, aucune note de l'original jointe ; l'original garde le sien
+  ok     projet dupliqué : calculs sans historique d'émissions, aucune note de l'original jointe ; l'original garde le sien
+  ok     suppression définitive : ce calcul seul est effacé, les deux PDF émis restent intacts
+  ok     projet supprimé définitivement : le calcul reste dans la corbeille, restauration refusée
+  ok     puis supprimé définitivement ; les PDF émis toujours là
+  ok     ancien fichier (sans corbeille des calculs) : lu sans rejet
+R · échange d'affaire avec Virex Mac (L03)
+  ok     export de l'affaire fictive (2 calculs, 2 notes émises, 1 plan) 
+  ok     import : une seule écriture, 2 PDF réarchivés 
+  ok     après redémarrage : affaire identique (identifiants, valeurs, indices, dates, lieu, logo, émissions, plan au même JSON)
+  ok     calcul importé : joint le PDF émis B à l'octet près ; l'indice C reste non émis (« diffère de l'émission du 02/06/2026 (ind. B) : indice C non émis ; note émise jointe »)
+  ok     variante importée : aucune note émise, aucune note de l'original jointe
+  ok     l'affaire déjà présente est intacte
+  ok     même affaire réimportée : refusée sans rien écrire (« cette affaire est déjà dans Virex : « Réseau de chaleur essai (fictif) — Société fictive - Contact fictif (Chargé d'affaires) — créé le 02/06/2026 ». Rien n'est importé. »)
+  ok     même affaire, identifiant écrit en majuscules (comme sur Mac) : refusée sans rien écrire
+  ok     affaire dans la corbeille : import refusé sans rien écrire (« cette affaire est déjà dans Virex (dans la corbeille) : « Réseau de chaleur essai (fictif) — Société fictive - Contact fictif (Chargé d'affaires) — créé le 02/06/2026 ». Rien n'est importé. »)
+  ok     calcul déjà présent sous une autre affaire : refusé sans rien écrire (« le calcul « Vase réseau » de ce fichier est déjà dans une autre affaire de Virex. Rien n'est importé. »)
+  ok     identifiant avec accolades : refusé sans rien écrire (« projet : identifiant « {3f282364-e79e-4ab9-add2-7361f7e4d071} » invalide (UUID attendu) »)
+  ok     clé répétée : refusée sans rien écrire (« fichier : clé « version » répétée (fichier ambigu) »)
+  ok     export relu par le cœur : refusé avec son motif (« export impossible : calcul « Ancien calcul » : identifiant « calc-ancien » invalide (UUID attendu) »)
+  ok     plan déjà présent sous une autre affaire : refusé sans rien écrire (« le plan « Plan essai » de ce fichier est déjà dans une autre affaire de Virex. Rien n'est importé. »)
+  ok     version future et PDF altéré : refusés sans rien écrire (« ce fichier vient d'une version plus récente de Virex (format 2, cette version lit le format 1) : mettez Virex à jour » ; « calcul « Vase réseau », émission A : le PDF ne correspond pas à son empreinte (fichier altéré) »)
+  ok     écriture refusée : import annulé, aucun PDF laissé, affaire absente après redémarrage (« l'enregistrement a échoué (Access to the path '<essai>\r-echange-ecriture-refusee\donnees.json.tmp' is denied.). Rien n'est importé. »)
+  ok     archivage refusé au milieu : la note déjà archivée est retirée, affaire absente (« archive des notes émises impossible : Access to the path '<essai>\r-echange-archive-refusee\emissions\3f282364\58d5a556-indB-20260602-083020-123.pdf' is denied.. Rien n'est importé. »)
+  ok     données en récupération : import refusé, rien d'écrit (« les données sont en récupération ou illisibles : rien n'est importé »)
+  ok     réexport après import : fichier identique à l'original (hors date d'export)
+  ok     note émise introuvable : export refusé (« la note émise du calcul « Vase réseau » (ind. A, 02/06/2026) est introuvable ou altérée : export impossible »)
+  ok     fichier du Mac importé : note émise jointe, indice courant non émis (« diffère de l'émission du 02/06/2026 (ind. B) : indice C non émis ; note émise jointe ») 
+  ok     réexport vers le Mac : identique au fichier du Mac (hors date et application) 
+  info   aller-retour Windows → Mac : VIREX_ALLER_WINDOWS et VIREX_RETOUR_MAC non fournis
+E · fichier réel (lecture seule)
+  info   0 affaire(s), 0 cartouche(s)
+  ok     aucun élément rejeté
+Essai des données : tout est conforme.

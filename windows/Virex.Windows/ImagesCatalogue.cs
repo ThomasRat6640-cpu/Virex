@@ -11,7 +11,7 @@ namespace Virex.Windows;
 static class ImagesCatalogue
 {
     static readonly HttpClient http = Client();
-    static readonly string fichier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Virex", "images-catalogue.json");
+    static readonly string fichier = Store.DossierDemande is { } d ? Path.Combine(d, "images-catalogue.json") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Virex", "images-catalogue.json");
     /// Page source → adresse de la photo ("" : la page n'en donne pas).
     static readonly Dictionary<string, string> connues = Charger();
     static readonly Dictionary<string, Task<string>> enCours = [];

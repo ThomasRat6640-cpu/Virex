@@ -440,7 +440,7 @@ sealed class ProjectsView : UserControl
             f.Vide();
             f.Ligne(true, "Résultats");
             if (r.error != null) f.Ligne(false, r.error);
-            foreach (var k in r.keyResults) f.Ligne(k.highlight, k.label, k.value, k.unit);
+            foreach (var kr in r.keyResults) f.Ligne(kr.highlight, kr.label, kr.value, kr.unit);
             if (r.checks.Count > 0)
             {
                 f.Vide();
