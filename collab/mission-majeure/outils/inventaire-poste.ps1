@@ -5,9 +5,12 @@
 # Résultat : un dossier privé unique $env:USERPROFILE\Virex-sauvegardes\<date-heure>-L00\ (à garder sur le poste, hors Git).
 # À transmettre à Thomas : le seul fichier resume.txt (sans code, sans données d'affaire, chemins abrégés).
 # Rédigé sur Mac, corrigé et vérifié sous Windows (PowerShell 5.1) le 2026-12-03 : PowerShell ne distingue pas $b de $B.
+# v3 (Enzo, 2026-12-04) : copie octet par octet des fichiers (noms accentués, fins de ligne LF/CRLF), commits orphelins
+# sauvés, git sans verrou optionnel (« git status » ne réécrit plus l'index). Restauration : voir L00-PROTOCOLE-CONSERVATION.md.
 param([Parameter(Mandatory=$true)][string]$Depot)
 $ErrorActionPreference = 'Stop'
 $Depot = (Resolve-Path $Depot).Path
+$env:GIT_OPTIONAL_LOCKS = '0'   # lecture seule réelle : sans ça, « git status » rafraîchit et réécrit .git\index
 $stamp = Get-Date -Format 'yyyy-MM-dd_HHmmss'
 $Racine = Join-Path $env:USERPROFILE 'Virex-sauvegardes'
 $B = Join-Path $Racine "$stamp-L00"
@@ -53,6 +56,21 @@ G -C $Depot bundle create $bundle --all | Out-Null
 G -C $Depot bundle verify $bundle | Out-Null
 if ($LASTEXITCODE -eq 0) { Resume "Bundle : vérifié (code 0)" } else { Resume "Bundle : ÉCHEC de vérification" }
 
+# Commits orphelins (ancien « stash pop », reset…) : hors de toute référence, donc absents du bundle --all.
+# Ils sont mis dans un second bundle via un dépôt nu temporaire qui emprunte les objets : aucune référence créée dans le dépôt.
+$orphelins = @(G -C $Depot fsck --unreachable --no-reflogs --connectivity-only | Where-Object { $_ -match '^unreachable commit ' } | ForEach-Object { ($_ -split ' ')[2] })
+if ($orphelins.Count -gt 0) {
+  $tmp = "$B\essai\orphelins.git"
+  G init -q --bare $tmp | Out-Null
+  # Fin de ligne LF obligatoire : avec le CRLF de Set-Content, git cherche « …/objects\r » et ne trouve rien
+  [IO.File]::WriteAllText("$tmp\objects\info\alternates", ((G -C $Depot rev-parse --path-format=absolute --git-path objects) -replace '\\', '/') + "`n")
+  foreach ($o in $orphelins) { G -C $tmp update-ref "refs/sauvegarde/orphelin-$($o.Substring(0,10))" $o | Out-Null }
+  G -C $tmp bundle create "$B\bundles\commits-orphelins.bundle" --all | Out-Null
+  G -C $tmp bundle verify "$B\bundles\commits-orphelins.bundle" | Out-Null
+  Remove-Item $tmp -Recurse -Force
+}
+Resume "Commits orphelins sauvés : $($orphelins.Count)"
+
 # Chaque worktree : index, modifications, non suivis
 $wts = (Get-Content "$B\refs\worktrees.txt") | Where-Object { $_ -like 'worktree *' } | ForEach-Object { $_.Substring(9) }
 $k = 0
@@ -69,9 +87,18 @@ foreach ($w in $wts) {
   $lst = "$D\non-suivis.list0"
   $p = Start-Process git -ArgumentList @('-C', "`"$w`"", 'ls-files', '--others', '--exclude-standard', '-z') -NoNewWindow -Wait -PassThru -RedirectStandardOutput $lst
   if ($p.ExitCode -ne 0) { $echecs.Add("ls-files $w") }
-  if ((Get-Item $lst).Length -gt 0) {
-    Push-Location $w; & tar -cf "$D\non-suivis.tar" --null -T $lst; $code = $LASTEXITCODE; Pop-Location
-    if ($code -ne 0) { $echecs.Add("tar $w -> code $code") }
+  # Copie octet par octet des non suivis et des fichiers suivis présents (pas de tar : celui de Windows rate les noms
+  # accentués sans échouer ; et un checkout peut changer les fins de ligne LF en CRLF, que diffs et index ne voient pas)
+  $lstSuivis = "$D\suivis.list0"
+  $p = Start-Process git -ArgumentList @('-C', "`"$w`"", 'ls-files', '--cached', '-z') -NoNewWindow -Wait -PassThru -RedirectStandardOutput $lstSuivis
+  if ($p.ExitCode -ne 0) { $echecs.Add("ls-files suivis $w") }
+  foreach ($jeu in @(@($lst, 'non-suivis'), @($lstSuivis, 'suivis-octets'))) {
+    $noms = [IO.File]::ReadAllText($jeu[0], (New-Object Text.UTF8Encoding $false)).Split([char]0) | Where-Object { $_ } | Select-Object -Unique
+    foreach ($rel in $noms) {
+      $src = "$w/$rel"; if (-not [IO.File]::Exists($src)) { continue }   # fichier suivi supprimé : déjà dans worktree.diff
+      $cible = Join-Path "$D\$($jeu[1])" $rel
+      try { [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($cible)); [IO.File]::Copy($src, $cible) } catch { $echecs.Add("copie $rel : $($_.Exception.Message)") }
+    }
   }
   $lignes = @(G -C $w status --short)
   Resume "--- Worktree $(Abrege $w) : HEAD $(G -C $w rev-parse --short=10 HEAD), branche $(G -C $w rev-parse --abbrev-ref HEAD), $($lignes.Count) ligne(s) de statut"
