@@ -270,7 +270,16 @@ sealed class RefChaufferie
 static partial class Store
 {
     static readonly JsonSerializerOptions options = new() { WriteIndented = true };
-    static string dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Virex");
+    /// `Virex.exe --donnees <dossier>` : l'app travaille dans ce dossier au lieu de %AppData%Virex (recette sur des données
+    /// d'essai : Windows ignore la variable APPDATA pour ce chemin). Sans l'option, rien ne change.
+    public static readonly string? DossierDemande = Demande();
+    static string? Demande()
+    {
+        var args = Environment.GetCommandLineArgs();
+        int k = Array.IndexOf(args, "--donnees");
+        return k >= 0 && k + 1 < args.Length ? Path.GetFullPath(args[k + 1]) : null;
+    }
+    static string dossier = DossierDemande ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Virex");
     static string fichier = Path.Combine(dossier, "donnees.json");
 
     // État de la lecture (anomalie V-01) : déclaré sans valeur initiale, il n'est jamais remis à zéro après Charger().
@@ -352,6 +361,7 @@ static partial class Store
     /// cartouches…) sont copiées dans %AppData%\Virex. L'ancien dossier n'est pas touché (rien n'est perdu si on revient en arrière).
     static void Reprendre()
     {
+        if (DossierDemande != null) return;   // dossier d'essai (--donnees) : jamais de reprise des anciennes données réelles
         try
         {
             var ancien = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CalculLibre");
