@@ -49,7 +49,7 @@ sealed class ComparaisonView : UserControl
     static (Dictionary<string, Value> values, CalcResult r) Calculer(Calculator calc, SavedCalc s)
     {
         var values = calc.fields.ToDictionary(f => f.id, f => s.Values.TryGetValue(f.id, out var v) ? v.ToValue() : f.defaultValue);
-        try { return (values, calc.compute(new Inputs(values, calc.fields))); }
+        try { return (values, calc.calculer(new Inputs(values, calc.fields))); }
         catch (Exception e) { return (values, CalcResult.failure("Erreur de calcul : " + e.Message)); }
     }
 

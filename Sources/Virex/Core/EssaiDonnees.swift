@@ -848,6 +848,33 @@ enum EssaiDonnees {
             } else { print("  info   aller-retour Windows → Mac : VIREX_ALLER_WINDOWS non fourni") }
         }
 
+        // S. V-17 dans une affaire importée : une longueur négative garde la pièce et son motif, avec ou sans note émise jointe
+        print("S · longueur négative dans une affaire importée (V-17)")
+        do {
+            func dossierS(_ nom: String) -> URL { let d = racine.appendingPathComponent(nom); try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); return d }
+            let s0 = Store(url: dossierS("s-v17-source").appendingPathComponent("donnees.json"))
+            let p = s0.addProject("Réseau essai V-17 (fictif)")
+            var c = SavedCalc(calculatorID: "plomb.perte-charge", title: "Tronçon essai", values: ["longueur": .number(25)], indice: "A", date: Date())
+            s0.save(calc: c, in: p.id)
+            let (_, _, r) = ProjetOutils.calculer(c)!
+            let figes = r.keyResults.map { ResultatFige(label: $0.label, value: $0.value, unit: $0.unit, principal: $0.highlight) }
+            let e = try? s0.emettre(pdf: Data("%PDF témoin : tronçon à 25 m".utf8), resultats: figes, statut: r.globalStatus.label, objet: c.title,
+                                    indice: c.indice, saisies: c.values, commentaire: c.comment, calcul: c.id, dans: p.id, le: Date()).get()
+            let texte = (try? s0.exporterAffaire(p.id).get()) ?? ""
+            let s1 = Store(url: dossierS("s-v17-destination").appendingPathComponent("donnees.json"))
+            let importe = (try? s1.importerAffaire(texte).get()) != nil
+            c = s1.project(p.id)?.calcs.first ?? c
+            c.values["longueur"] = .number(-1); s1.save(calc: c, in: p.id)
+            let avec = s1.project(p.id).map { ProjetOutils.pieces($0, archives: s1.dossierDonnees) }?.first
+            verifier(e != nil && importe && avec?.archive != nil && avec?.principalTexte.contains("3,364") == true
+                     && avec?.etatEmission?.texte.contains("aujourd'hui, calcul impossible : La longueur développée doit être positive ou nulle.") == true,
+                     "note émise jointe : résultat émis gardé (\(avec?.principalTexte ?? "")), motif dans l'écart (\(avec?.etatEmission?.texte ?? ""))")
+            if let em = avec?.emission { try? FileManager.default.removeItem(at: s1.dossierDonnees.appendingPathComponent(em.archive)) }
+            let sans = s1.project(p.id).map { ProjetOutils.pieces($0, archives: s1.dossierDonnees) }?.first
+            verifier(sans != nil && sans?.archive == nil && sans?.motif == "calcul impossible : La longueur développée doit être positive ou nulle.",
+                     "sans archive : la pièce reste, avec son motif (\(sans?.motif ?? ""))")
+        }
+
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {
             if let l = Store.lire(d) {

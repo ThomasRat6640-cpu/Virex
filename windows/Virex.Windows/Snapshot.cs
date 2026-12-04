@@ -89,7 +89,7 @@ static class Snapshot
             foreach (var c in Catalog.all.Where(c => c.id.StartsWith(prefixe)))
             {
                 CalcResult r;
-                try { r = c.compute(new Inputs(c.defaults, c.fields)); }
+                try { r = c.calculer(new Inputs(c.defaults, c.fields)); }
                 catch (Exception e) { journal.Add($"PLANTAGE {c.id} : {e.Message}"); continue; }
                 // Jauges : le taux lu sur les textes doit être d'accord avec le statut donné par le cœur
                 foreach (var ck in r.checks)

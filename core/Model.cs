@@ -13,14 +13,18 @@ public sealed class Field
     public FieldKind kind;
     public string unit = "";
     public double? min, max, step;
+    /// Minimum métier (V-17) : s'il a un motif, une valeur visible sous `min` est refusée par le moteur avec ce motif,
+    /// pas seulement par les flèches. Sans motif, `min` ne règle que la saisie.
+    public string? minMotif;
+    public bool minStrict => minMotif != null && min != null;
     public List<Choice> choices = [];
     public Value defaultValue = Value.number(0);
     public string? help;
     public string group = "Données";
 
-    public static Field number(string id, string label, string unit, double def, double? min = null, double? max = null, double? step = null,
+    public static Field number(string id, string label, string unit, double def, double? min = null, double? max = null, double? step = null, string? minMotif = null,
                                string group = "Données", string? help = null)
-        => new() { id = id, label = label, kind = FieldKind.number, unit = unit, min = min, max = max, step = step, defaultValue = Value.number(def), group = group, help = help };
+        => new() { id = id, label = label, kind = FieldKind.number, unit = unit, min = min, max = max, step = step, minMotif = minMotif, defaultValue = Value.number(def), group = group, help = help };
     public static Field choice(string id, string label, List<Choice> choices, string def, string group = "Données", string? help = null)
         => new() { id = id, label = label, kind = FieldKind.choice, choices = choices, defaultValue = Value.text(def), group = group, help = help };
     public static Field toggle(string id, string label, bool def, string group = "Données", string? help = null)
@@ -134,6 +138,14 @@ public abstract class Calculator
     public virtual List<string> limits => [];
     public abstract List<Field> fields { get; }
     public abstract CalcResult compute(Inputs i);
+    /// Point d'entrée commun (Mac par l'API, Windows, notes) : refuse une valeur sous un minimum métier, puis calcule.
+    public CalcResult calculer(Inputs i)
+    {
+        foreach (var f in fields)
+            if (f.kind == FieldKind.number && f.minStrict && f.min is double m && isVisible(f, i) && !(i.num(f.id) >= m))
+                return CalcResult.failure(f.minMotif!);
+        return compute(i);
+    }
     /// Champ utile pour la saisie en cours ? Un champ masqué n'est ni affiché ni imprimé.
     public virtual bool isVisible(Field field, Inputs i) => true;
     public virtual List<string> collapsedGroups => [];
