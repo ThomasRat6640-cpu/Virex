@@ -278,7 +278,14 @@ static partial class Store
     {
         var args = Environment.GetCommandLineArgs();
         int k = Array.IndexOf(args, "--donnees");
-        return k >= 0 && k + 1 < args.Length ? Path.GetFullPath(args[k + 1]) : null;
+        if (k < 0) return null;
+        // Chemin absent, vide ou pris sur une autre option : arrêt net plutôt que d'ouvrir le vrai profil (même règle que le Mac)
+        if (k + 1 >= args.Length || string.IsNullOrWhiteSpace(args[k + 1]) || args[k + 1].StartsWith("--"))
+        {
+            Console.Error.WriteLine("--donnees attend un dossier : Virex s'arrête sans ouvrir le vrai profil.");
+            Environment.Exit(2);
+        }
+        return Path.GetFullPath(args[k + 1]);
     }
     static string dossier = DossierDemande ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Virex");
     static string fichier = Path.Combine(dossier, "donnees.json");
