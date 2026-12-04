@@ -354,6 +354,42 @@ static class EssaiDonnees
             Verifier(pAlt.Archive == null && pAlt.EtatEmission?.Texte.Contains("archive introuvable ou altérée") == true, "archive altérée : non jointe, signalée");
         }
 
+        // O. Corbeille des plans (issue 69) : un plan retiré n'est pas perdu ; restauré dans son projet (données fictives)
+        journal.Add("O · corbeille des plans (issue 69)");
+        {
+            var dir = Dossier("o-corbeille-plans"); var f = Path.Combine(dir, "donnees.json");
+            Store.ChargerDepuis(dir);
+            var p = new Project { Name = "Chaufferie (fictive)" };
+            var plan = new SavedSchema { Titre = "Plan chaufferie", Texte = "chaudière gaz 24 kW", Json = "{\"essai\":1}" };
+            p.Schemas.AddRange([plan, new SavedSchema { Titre = "Autre plan", Json = "{}" }]);
+            Store.D.Projects.Add(p); Store.Save();
+            int avant = Store.EcrituresTentees;
+            Store.MettrePlanALaCorbeille(p.Id, plan.Id);
+            Verifier(Store.EcrituresTentees == avant + 1, "mise à la corbeille : une seule écriture");
+            Store.ChargerDepuis(dir);
+            Verifier(Store.Project(p.Id)!.Schemas.Select(x => x.Titre).SequenceEqual(["Autre plan"]) && Store.D.CorbeillePlans.Single().Plan.Id == plan.Id,
+                     "après redémarrage : le plan est dans la corbeille, plus dans le projet");
+            var r = Store.D.CorbeillePlans.Single();
+            Verifier(r.ProjetId == p.Id && r.Plan.Texte == plan.Texte && r.Plan.Json == plan.Json, "dans la corbeille, le plan est entier, avec son projet");
+            Verifier(Store.ResumeSuppressionPlan(plan.Id)?.Contains("Plan chaufferie") == true && Store.ResumeSuppressionPlan(plan.Id)?.Contains("Chaufferie (fictive)") == true,
+                     "la confirmation donne le nom du plan et son projet");
+            // Projet à la corbeille : restauration du plan refusée, rien ne change ; projet restauré : le plan revient
+            Store.MettreALaCorbeille(p.Id);
+            Verifier(Store.RestaurerPlan(plan.Id)?.Contains("restaurez d'abord le projet") == true && Store.D.CorbeillePlans.Count == 1, "projet à la corbeille : restauration refusée, le plan reste dans la corbeille");
+            Store.Restaurer(p.Id);
+            Verifier(Store.RestaurerPlan(plan.Id) == null, "projet restauré : le plan peut revenir");
+            Store.ChargerDepuis(dir);
+            Verifier(Store.Project(p.Id)!.Schemas.Any(x => x.Id == plan.Id && x.Json == plan.Json) && Store.D.CorbeillePlans.Count == 0, "après redémarrage : plan restauré dans son projet, corbeille vide");
+            Store.MettrePlanALaCorbeille(p.Id, plan.Id); Store.SupprimerPlanDefinitivement(plan.Id);
+            Store.ChargerDepuis(dir);
+            Verifier(Store.D.CorbeillePlans.Count == 0 && Store.Project(p.Id)!.Schemas.Count == 1, "suppression définitive (après confirmation) : le plan seul est effacé");
+            // Ancien fichier sans corbeille des plans : lu sans rejet
+            var j = JsonNode.Parse(File.ReadAllText(f))!.AsObject();
+            j.Remove("CorbeillePlans"); File.WriteAllText(f, j.ToJsonString());
+            Store.ChargerDepuis(dir);
+            Verifier(Store.Rejets.Count == 0 && Store.D.CorbeillePlans.Count == 0, "ancien fichier (sans corbeille des plans) : lu sans rejet");
+        }
+
         // E. Profil réel : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         journal.Add("E · fichier réel (lecture seule)");
         if (!OperatingSystem.IsWindows()) journal.Add("  info   profil réel lu seulement sous Windows (ailleurs, ce dossier peut être celui d'une autre app)");

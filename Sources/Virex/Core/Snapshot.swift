@@ -60,7 +60,17 @@ enum Snapshot {
             retiree.calcs = ["A", "B", "C"].map { SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase d'expansion", values: [:], indice: $0) }
             store.projects.append(retiree)
             store.mettreALaCorbeille(retiree.id)
-            shoot("corbeille", size: CGSize(width: 900, height: 360), NavigationStack { CorbeilleView() })
+            // Un plan retiré, lié à une affaire fictive (issue 69)
+            var affaire = Project(name: "Chaufferie collège (essai)"); affaire.clientCompany = "Client d'essai"
+            store.projects.append(affaire)
+            var plan = Schema(name: "Plan chaufferie"); plan.affaire = affaire.id
+            store.schemas.append(plan)
+            store.mettrePlanALaCorbeille(plan.id)
+            // Un plan électrique retiré (issue 69), entrée fictive
+            let pe = PlanElecSauve(nom: "TGBT chaufferie (essai)", vue: "unifilaire", entree: "TGBT 3P 63 A")
+            store.plansElec.append(pe)
+            store.mettrePlanElecALaCorbeille(pe.id)
+            shoot("corbeille", size: CGSize(width: 900, height: 520), NavigationStack { CorbeilleView() })
             exit(0)
         }
         // --climat <cache.json> : écran « Calculateur DJU » avec un cache déjà téléchargé (lieu public lu dans le cache)

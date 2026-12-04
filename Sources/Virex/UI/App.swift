@@ -142,8 +142,8 @@ struct RootView: View {
                             }
                         }
                 }
-                if !store.corbeille.isEmpty {
-                    Label("Corbeille", systemImage: "trash").badge(store.corbeille.count).tag(SidebarItem.corbeille)
+                if !store.corbeille.isEmpty || !store.corbeillePlans.isEmpty || !store.corbeillePlansElec.isEmpty {
+                    Label("Corbeille", systemImage: "trash").badge(store.corbeille.count + store.corbeillePlans.count + store.corbeillePlansElec.count).tag(SidebarItem.corbeille)
                 }
             } header: { Text("Mes projets") }
             Section(isExpanded: $toolsOpen) {
@@ -263,12 +263,15 @@ struct BandeauDonnees: View {
 struct CorbeilleView: View {
     @EnvironmentObject var store: Store
     @State private var aEffacer: UUID?
+    @State private var planAEffacer: UUID?
+    @State private var planElecAEffacer: UUID?
 
     var body: some View {
         List {
-            if store.corbeille.isEmpty {
+            if store.corbeille.isEmpty && store.corbeillePlans.isEmpty && store.corbeillePlansElec.isEmpty {
                 Text("La corbeille est vide.").foregroundStyle(.secondary)
             }
+            if !store.corbeille.isEmpty { Text("Affaires").font(.headline) }
             ForEach(store.corbeille) { r in
                 HStack(spacing: 12) {
                     Image(systemName: r.projet.kind.symbol).foregroundStyle(.secondary)
@@ -283,8 +286,58 @@ struct CorbeilleView: View {
                 }
                 .padding(.vertical, 4)
             }
+            if !store.corbeillePlans.isEmpty { Text("Plans").font(.headline).padding(.top, 8) }
+            ForEach(store.corbeillePlans) { r in
+                HStack(spacing: 12) {
+                    Image(systemName: "point.3.connected.trianglepath.dotted").foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(r.plan.name).font(.body.weight(.semibold))
+                        Text("\(store.libelleAffaire(r.plan.affaire)) · retiré le \(r.retireLe.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Restaurer") { store.restaurerPlan(r.id) }
+                    Button("Supprimer définitivement…", role: .destructive) { planAEffacer = r.id }
+                }
+                .padding(.vertical, 4)
+            }
+            if !store.corbeillePlansElec.isEmpty { Text("Plans électriques").font(.headline).padding(.top, 8) }
+            ForEach(store.corbeillePlansElec) { r in
+                HStack(spacing: 12) {
+                    Image(systemName: "bolt.horizontal.circle").foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(r.plan.nom).font(.body.weight(.semibold))
+                        Text("\(PlanElecSauve.libelle(vue: r.plan.vue)) · retiré le \(r.retireLe.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Restaurer") { store.restaurerPlanElec(r.id) }
+                    Button("Supprimer définitivement…", role: .destructive) { planElecAEffacer = r.id }
+                }
+                .padding(.vertical, 4)
+            }
         }
         .navigationTitle("Corbeille")
+        .confirmationDialog("Supprimer définitivement ce plan électrique ?", isPresented: Binding(get: { planElecAEffacer != nil }, set: { if !$0 { planElecAEffacer = nil } }),
+                            titleVisibility: .visible) {
+            Button("Supprimer définitivement", role: .destructive) {
+                if let id = planElecAEffacer { store.supprimerPlanElecDefinitivement(id) }
+                planElecAEffacer = nil
+            }
+            Button("Annuler", role: .cancel) { planElecAEffacer = nil }   // le plan reste dans la corbeille
+        } message: {
+            Text(planElecAEffacer.flatMap { store.resumeSuppressionPlanElec($0) } ?? "")
+        }
+        .confirmationDialog("Supprimer définitivement ce plan ?", isPresented: Binding(get: { planAEffacer != nil }, set: { if !$0 { planAEffacer = nil } }),
+                            titleVisibility: .visible) {
+            Button("Supprimer définitivement", role: .destructive) {
+                if let id = planAEffacer { store.supprimerPlanDefinitivement(id) }
+                planAEffacer = nil
+            }
+            Button("Annuler", role: .cancel) { planAEffacer = nil }   // le plan reste dans la corbeille
+        } message: {
+            Text(planAEffacer.flatMap { store.resumeSuppressionPlan($0) } ?? "")
+        }
         .confirmationDialog("Supprimer définitivement ?", isPresented: Binding(get: { aEffacer != nil }, set: { if !$0 { aEffacer = nil } }),
                             titleVisibility: .visible) {
             Button("Supprimer définitivement", role: .destructive) {

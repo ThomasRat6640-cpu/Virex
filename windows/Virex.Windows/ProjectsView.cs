@@ -54,8 +54,9 @@ sealed class ProjectsView : UserControl
     /// Projets retirés (V-20) : Restaurer tel quel, ou Supprimer définitivement après une confirmation qui donne le nom et les pièces.
     void Corbeille()
     {
-        if (Store.D.Corbeille.Count == 0) return;
-        page.Children.Add(Ui.Text($"Corbeille ({Store.D.Corbeille.Count})", 18, bold: true));
+        if (Store.D.Corbeille.Count == 0 && Store.D.CorbeillePlans.Count == 0) return;
+        page.Children.Add(Ui.Text($"Corbeille ({Store.D.Corbeille.Count + Store.D.CorbeillePlans.Count})", 18, bold: true));
+        CorbeillePlans();
         foreach (var r in Store.D.Corbeille.OrderByDescending(x => x.RetireLe))
         {
             var ligne = new Grid { ColumnSpacing = 8 };
@@ -73,6 +74,41 @@ sealed class ProjectsView : UserControl
             {
                 if (!await Dialogues.Confirmer(XamlRoot, "Supprimer définitivement ?", Store.ResumeSuppression(id) ?? "", "Supprimer définitivement")) return;   // Annuler : il reste dans la corbeille
                 Store.SupprimerDefinitivement(id);
+                Liste();
+            };
+            Grid.SetColumn(restaurer, 1); Grid.SetColumn(effacer, 2);
+            ligne.Children.Add(texte); ligne.Children.Add(restaurer); ligne.Children.Add(effacer);
+            page.Children.Add(Ui.Card(ligne));
+        }
+    }
+
+    /// Plans retirés (issue 69) : Restaurer dans leur projet, ou Supprimer définitivement après une confirmation qui donne leur nom.
+    void CorbeillePlans()
+    {
+        foreach (var r in Store.D.CorbeillePlans.OrderByDescending(x => x.RetireLe))
+        {
+            var ligne = new Grid { ColumnSpacing = 8 };
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var texte = new StackPanel { Spacing = 2 };
+            texte.Children.Add(Ui.Text($"Plan · {r.Plan.Titre}", 15, bold: true));
+            var projet = Store.Project(r.ProjetId)?.Name ?? Store.D.Corbeille.FirstOrDefault(x => x.Projet.Id == r.ProjetId)?.Projet.Name ?? "projet supprimé";
+            texte.Children.Add(Ui.Text($"Projet « {projet} » · retiré le {r.RetireLe:dd/MM/yyyy HH:mm}", 13, color: Ui.Secondaire));
+            var messages = new StackPanel();
+            texte.Children.Add(messages);
+            var id = r.Plan.Id;
+            var restaurer = new Button { Content = "Restaurer", VerticalAlignment = VerticalAlignment.Center };
+            restaurer.Click += (_, _) =>
+            {
+                if (Store.RestaurerPlan(id) is { } pourquoi) { messages.Children.Clear(); messages.Children.Add(Ui.Info(false, "Restauration impossible", pourquoi)); }
+                else Liste();
+            };
+            var effacer = new Button { Content = "Supprimer définitivement…", VerticalAlignment = VerticalAlignment.Center };
+            effacer.Click += async (_, _) =>
+            {
+                if (!await Dialogues.Confirmer(XamlRoot, "Supprimer définitivement ce plan ?", Store.ResumeSuppressionPlan(id) ?? "", "Supprimer définitivement")) return;   // Annuler : il reste dans la corbeille
+                Store.SupprimerPlanDefinitivement(id);
                 Liste();
             };
             Grid.SetColumn(restaurer, 1); Grid.SetColumn(effacer, 2);
@@ -169,12 +205,10 @@ sealed class ProjectsView : UserControl
             gauche.Children.Add(ouvrir); gauche.Children.Add(dupliquer);
             Grid.SetColumn(gauche, 1);
             ligne.Children.Add(gauche);
-            var retirer = new Button { Content = "Supprimer" };
-            retirer.Click += async (_, _) =>
+            var retirer = new Button { Content = "Mettre à la corbeille" };
+            retirer.Click += (_, _) =>
             {
-                if (!await Dialogues.Confirmer(XamlRoot, "Supprimer ce schéma ?", $"« {sc.Titre} » sera retiré du projet. Cette action est définitive.", "Supprimer")) return;
-                p.Schemas.RemoveAll(x => x.Id == sc.Id);
-                Store.Save();
+                Store.MettrePlanALaCorbeille(p.Id, sc.Id);   // rien n'est effacé : restaurable depuis la corbeille, en bas de la liste des projets
                 Fiche(p);
             };
             Grid.SetColumn(retirer, 2);

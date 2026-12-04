@@ -211,6 +211,16 @@ sealed class Donnees
     public LieuMaison? Lieu { get; set; }
     /// Projets retirés (V-20) : gardés entiers, restaurables avec leurs identifiants, jusqu'à la suppression définitive.
     public List<ProjetSupprime> Corbeille { get; set; } = [];
+    /// Plans retirés (issue 69) : gardés entiers avec leur projet d'origine, jusqu'à la suppression définitive confirmée.
+    public List<PlanSupprime> CorbeillePlans { get; set; } = [];
+}
+
+/// Un plan retiré, gardé entier dans la corbeille avec l'identifiant de son projet (issue 69).
+sealed class PlanSupprime
+{
+    public SavedSchema Plan { get; set; } = new();
+    public string ProjetId { get; set; } = "";
+    public DateTime RetireLe { get; set; } = DateTime.Now;
 }
 
 /// Un projet retiré, gardé entier dans la corbeille.
@@ -493,6 +503,51 @@ static class Store
     public static void SupprimerDefinitivement(string id)
     {
         D.Corbeille.RemoveAll(x => x.Projet.Id == id);
+        Save();
+    }
+
+    // Corbeille des plans (issue 69) : chaque opération change les deux listes puis enregistre une seule fois.
+
+    /// Retire un plan de son projet sans rien effacer : il va dans la corbeille, entier, avec son projet d'origine.
+    public static void MettrePlanALaCorbeille(string projetId, string planId)
+    {
+        var p = Project(projetId);
+        var plan = p?.Schemas.FirstOrDefault(x => x.Id == planId);
+        if (p == null || plan == null) return;
+        D.CorbeillePlans.Add(new PlanSupprime { Plan = plan, ProjetId = projetId, RetireLe = DateTime.Now });
+        p.Schemas.RemoveAll(x => x.Id == planId);
+        Save();
+    }
+
+    /// Remet le plan dans son projet, tel qu'il était. null si c'est fait ; sinon pourquoi ce n'est pas possible (rien ne change).
+    public static string? RestaurerPlan(string planId)
+    {
+        var r = D.CorbeillePlans.FirstOrDefault(x => x.Plan.Id == planId);
+        if (r == null) return "ce plan n'est plus dans la corbeille";
+        var p = Project(r.ProjetId);
+        if (p == null)
+            return D.Corbeille.Any(x => x.Projet.Id == r.ProjetId)
+                ? "son projet est dans la corbeille : restaurez d'abord le projet"
+                : "son projet a été supprimé définitivement";
+        if (!p.Schemas.Any(x => x.Id == planId)) p.Schemas.Add(r.Plan);
+        D.CorbeillePlans.RemoveAll(x => x.Plan.Id == planId);
+        Save();
+        return null;
+    }
+
+    /// Texte de la confirmation avant la suppression définitive d'un plan : son nom et son projet.
+    public static string? ResumeSuppressionPlan(string planId)
+    {
+        var r = D.CorbeillePlans.FirstOrDefault(x => x.Plan.Id == planId);
+        if (r == null) return null;
+        var projet = Project(r.ProjetId)?.Name ?? D.Corbeille.FirstOrDefault(x => x.Projet.Id == r.ProjetId)?.Projet.Name ?? "projet supprimé";
+        return $"Le plan « {r.Plan.Titre} » (projet « {projet} ») sera effacé définitivement. Cette action ne peut pas être annulée.";
+    }
+
+    /// Efface définitivement un plan de la corbeille (après confirmation de l'utilisateur).
+    public static void SupprimerPlanDefinitivement(string planId)
+    {
+        D.CorbeillePlans.RemoveAll(x => x.Plan.Id == planId);
         Save();
     }
 

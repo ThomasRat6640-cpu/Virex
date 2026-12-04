@@ -484,6 +484,94 @@ enum EssaiDonnees {
                      "fil illisible : le plan est gardé de côté tel quel, rien n'est perdu")
         }
 
+        // O. Corbeille des plans (issue 69) : un plan retiré n'est pas perdu ; restauré avec son affaire et son fil
+        print("O · corbeille des plans (issue 69)")
+        do {
+            let dir = racine.appendingPathComponent("o-corbeille-plans"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f)
+            var pa = Project(name: "Chaufferie (fictive)"); pa.clientCompany = "Client d'essai"
+            s0.projects = [pa]
+            var plan = Schema(name: "Plan chaufferie"); plan.affaire = pa.id
+            plan.fil = FilPlan(texte: "chaudière gaz 24 kW", ficheInitiale: nil, etapes: [FilPlan.Etape(demande: "ajoute un ballon", changements: ["ballon"], fiche: nil)])
+            s0.schemas = [plan, Schema(name: "Autre plan")]
+            let avantEcritures = s0.ecrituresTentees
+            s0.mettrePlanALaCorbeille(plan.id)
+            verifier(s0.ecrituresTentees == avantEcritures + 1, "mise à la corbeille : une seule écriture")
+            let s1 = Store(url: f)
+            verifier(s1.schemas.map(\.name) == ["Autre plan"] && s1.corbeillePlans.map(\.plan.id) == [plan.id], "après redémarrage : le plan est dans la corbeille, plus dans la liste")
+            verifier(s1.corbeillePlans.first?.plan == plan, "dans la corbeille, le plan est entier (affaire, fil)")
+            verifier(s1.resumeSuppressionPlan(plan.id)?.contains("Plan chaufferie") == true && s1.resumeSuppressionPlan(plan.id)?.contains("Client d'essai") == true,
+                     "la confirmation donne le nom du plan et son affaire")
+            s1.restaurerPlan(plan.id)
+            let s2 = Store(url: f)
+            verifier(s2.schemas.first { $0.id == plan.id } == plan && s2.corbeillePlans.isEmpty && s2.plans(deLAffaire: pa.id).map(\.id) == [plan.id],
+                     "restauré : même identifiant, même affaire, même fil ; corbeille vide")
+            s2.mettrePlanALaCorbeille(plan.id); s2.supprimerPlanDefinitivement(plan.id)
+            let s3 = Store(url: f)
+            verifier(s3.corbeillePlans.isEmpty && !s3.schemas.contains { $0.id == plan.id } && s3.schemas.count == 1, "suppression définitive (après confirmation) : le plan seul est effacé")
+            // Ancien fichier sans corbeille des plans : lu sans rejet
+            var j = (try? JSONSerialization.jsonObject(with: lireOctets(f) ?? Data())) as? [String: Any] ?? [:]
+            j.removeValue(forKey: "corbeillePlans"); try? JSONSerialization.data(withJSONObject: j).write(to: f)
+            let s4 = Store(url: f)
+            verifier(s4.illisibles.isEmpty && s4.corbeillePlans.isEmpty && s4.schemas.count == 1, "ancien fichier (sans corbeille des plans) : lu sans rejet")
+        }
+
+        // P. Corbeille des plans électriques (issue 69) : même règle que les plans P&ID
+        print("P · corbeille des plans électriques (issue 69)")
+        do {
+            let dir = racine.appendingPathComponent("p-corbeille-elec"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f)
+            let pe = PlanElecSauve(nom: "TGBT chaufferie", vue: "unifilaire", entree: "TGBT 3P 63 A (fictif)")
+            let autre = PlanElecSauve(nom: "Câblage pompes", vue: "cablage", entree: "2 pompes (fictif)")
+            s0.plansElec = [pe, autre]
+            let avantEcritures = s0.ecrituresTentees
+            s0.mettrePlanElecALaCorbeille(pe.id)
+            verifier(s0.ecrituresTentees == avantEcritures + 1, "mise à la corbeille : une seule écriture")
+            let s1 = Store(url: f)
+            verifier(s1.plansElec.map(\.id) == [autre.id] && s1.corbeillePlansElec.map(\.plan) == [pe], "après redémarrage : le plan électrique est entier dans la corbeille, plus dans la liste")
+            verifier(s1.resumeSuppressionPlanElec(pe.id)?.contains("TGBT chaufferie") == true && s1.resumeSuppressionPlanElec(pe.id)?.contains("unifilaire") == true,
+                     "la confirmation donne le nom du plan et sa vue")
+            s1.restaurerPlanElec(pe.id)
+            let s2 = Store(url: f)
+            verifier(s2.plansElec.first { $0.id == pe.id } == pe && s2.corbeillePlansElec.isEmpty, "restauré : même identifiant, même nom, même entrée ; corbeille vide")
+            // Un plan de même nom et même vue enregistré entre-temps : le restauré ne doit pas se confondre avec lui
+            s2.mettrePlanElecALaCorbeille(pe.id)
+            let nouveau = PlanElecSauve(nom: "TGBT chaufferie", vue: "unifilaire", entree: "TGBT 3P 40 A (fictif)")
+            s2.plansElec.append(nouveau)
+            s2.restaurerPlanElec(pe.id)
+            let s3 = Store(url: f)
+            let restaure = s3.plansElec.first { $0.id == pe.id }
+            verifier(restaure?.nom == "TGBT chaufferie (restauré)" && restaure?.entree == pe.entree && s3.plansElec.first { $0.id == nouveau.id } == nouveau,
+                     "nom déjà pris : le restauré devient « TGBT chaufferie (restauré) », le nouveau reste intact")
+            // Réouverture du restauré puis « Enregistrer » : le cœur redonne « TGBT chaufferie » ; c'est le restauré qui est mis à jour
+            let avantMaj = s3.ecrituresTentees
+            let id = s3.enregistrerPlanElec(nom: "TGBT chaufferie", vue: "unifilaire", entree: "TGBT 3P 80 A (fictif)",
+                                            ouvert: PlanElecOuvert(id: pe.id, nomCoeur: "TGBT chaufferie"))
+            verifier(s3.ecrituresTentees == avantMaj + 1, "mise à jour d'un plan électrique : une seule écriture")
+            let s3b = Store(url: f)
+            verifier(id == pe.id && s3b.plansElec.first { $0.id == pe.id }?.entree == "TGBT 3P 80 A (fictif)"
+                     && s3b.plansElec.first { $0.id == pe.id }?.nom == "TGBT chaufferie (restauré)" && s3b.plansElec.first { $0.id == nouveau.id } == nouveau
+                     && s3b.plansElec.count == 3,
+                     "restauré rouvert puis réenregistré : il est mis à jour (nom gardé), le plan homonyme reste intact")
+            // Le contenu rouvert donne un autre nom (autre tableau) : nouveau plan, le rouvert n'est pas écrasé
+            let id2 = s3b.enregistrerPlanElec(nom: "TD atelier", vue: "unifilaire", entree: "TD 1P 32 A (fictif)",
+                                              ouvert: PlanElecOuvert(id: pe.id, nomCoeur: "TGBT chaufferie"))
+            verifier(id2 != pe.id && s3b.plansElec.first { $0.id == pe.id }?.entree == "TGBT 3P 80 A (fictif)" && s3b.plansElec.count == 4,
+                     "autre nom donné par le cœur : nouveau plan, le plan rouvert n'est pas écrasé")
+            s3b.mettrePlanElecALaCorbeille(id2); s3b.supprimerPlanElecDefinitivement(id2)
+            s3b.mettrePlanElecALaCorbeille(autre.id); s3b.mettrePlanElecALaCorbeille(nouveau.id); s3b.supprimerPlanElecDefinitivement(nouveau.id)
+            let s4 = Store(url: f)
+            verifier(s4.corbeillePlansElec.map(\.plan) == [autre] && !s4.plansElec.contains { $0.id == nouveau.id } && s4.plansElec.count == 1,
+                     "suppression définitive (après confirmation) : ce plan seul est effacé, l'autre reste dans la corbeille")
+            s4.restaurerPlanElec(autre.id)
+            var j = (try? JSONSerialization.jsonObject(with: lireOctets(f) ?? Data())) as? [String: Any] ?? [:]
+            j.removeValue(forKey: "corbeillePlansElec"); try? JSONSerialization.data(withJSONObject: j).write(to: f)
+            let s5 = Store(url: f)
+            verifier(s5.illisibles.isEmpty && s5.corbeillePlansElec.isEmpty && s5.plansElec.count == 2, "ancien fichier (sans corbeille des plans électriques) : lu sans rejet")
+        }
+
         // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {
