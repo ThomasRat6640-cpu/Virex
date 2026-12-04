@@ -40,8 +40,16 @@ Poste Windows d'Ethan, sans Codex. Données d'essai isolées (`APPDATA`/`LOCALAP
 ## Constat sur ce poste (pas un bug de Virex)
 Lancé dans `Documents`, `Virex.exe --essai-donnees` s'arrête en silence (code 0) sur un `File.Delete`. Lancé hors de `Documents`, il passe en entier, avec le même binaire et le même code. C'est probablement une protection de dossiers de Windows ou un antivirus de ce poste. La version en console passe dans les deux dossiers.
 
+## Profil isolé impossible pour l'interface
+`Store.cs` trouve le dossier des données avec `Environment.GetFolderPath(ApplicationData)`, et Windows ne tient pas compte de la variable `APPDATA` pour ce chemin.
+- L'interface lancée « sur un profil d'essai » a donc ouvert le **vrai profil**. Je l'ai vu à l'écran et je l'ai fermée aussitôt, sans rien y faire.
+- `donnees.json` est intact ; seule sa copie de secours a été réécrite à l'identique.
+- Le banc `--essai-donnees` n'est pas concerné : il charge ses propres dossiers avec `ChargerDepuis` et ne fait que lire le vrai profil.
+- Il manque une option de dossier de données pour l'app Windows (par exemple `--donnees <dossier>`), pour pouvoir essayer l'interface sans toucher au vrai profil. À décider par Thomas.
+- En attendant, l'essai dans l'interface se fait sur une session Windows d'essai, ou après une sauvegarde de `%AppData%\Virex`.
+
 ## Gestes restant à faire (Ethan)
-1. Lancer l'app sur le profil d'essai :
+1. (Remplacé : la redirection par APPDATA ne marche pas, voir plus haut.) Lancer l app compilée sur une session Windows d essai :
    `$env:APPDATA='C:\Users\<toi>\Documents\recette-l04\ui-appdata'; $env:LOCALAPPDATA='...\ui-local'; & '<worktree>\...\win-x64\Virex.exe'`
 2. Dans l'interface, faire dans l'ordre :
    - Affaires → Importer `aller-mac.virex-affaire.json` ;
