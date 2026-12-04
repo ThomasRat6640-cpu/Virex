@@ -66,7 +66,11 @@ enum Snapshot {
             var plan = Schema(name: "Plan chaufferie"); plan.affaire = affaire.id
             store.schemas.append(plan)
             store.mettrePlanALaCorbeille(plan.id)
-            shoot("corbeille", size: CGSize(width: 900, height: 420), NavigationStack { CorbeilleView() })
+            // Un plan électrique retiré (issue 69), entrée fictive
+            let pe = PlanElecSauve(nom: "TGBT chaufferie (essai)", vue: "unifilaire", entree: "TGBT 3P 63 A")
+            store.plansElec.append(pe)
+            store.mettrePlanElecALaCorbeille(pe.id)
+            shoot("corbeille", size: CGSize(width: 900, height: 520), NavigationStack { CorbeilleView() })
             exit(0)
         }
         // --climat <cache.json> : écran « Calculateur DJU » avec un cache déjà téléchargé (lieu public lu dans le cache)

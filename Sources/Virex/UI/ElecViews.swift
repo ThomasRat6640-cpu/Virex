@@ -274,7 +274,7 @@ struct ElecHome: View {
                                 .font(.callout).padding(.horizontal, 12).padding(.vertical, 7)
                                 .background(Theme.card, in: Capsule()).overlay(Capsule().strokeBorder(Theme.stroke))
                         }.buttonStyle(.plain)
-                        .contextMenu { Button("Supprimer", role: .destructive) { store.plansElec.removeAll { $0.id == p.id } } }
+                        .contextMenu { Button("Mettre à la corbeille") { store.mettrePlanElecALaCorbeille(p.id) } }   // restaurable depuis la corbeille
                     }
                 }
             }

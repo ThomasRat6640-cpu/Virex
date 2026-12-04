@@ -141,6 +141,8 @@ final class Store: ObservableObject {
     @Published var corbeille: [ProjetSupprime] = [] { didSet { save() } }
     /// Plans retirés (issue 69) : gardés entiers, lien d'affaire compris, jusqu'à la suppression définitive confirmée.
     @Published var corbeillePlans: [PlanSupprime] = [] { didSet { save() } }
+    /// Plans électriques retirés (issue 69) : gardés entiers jusqu'à la suppression définitive confirmée.
+    @Published var corbeillePlansElec: [PlanElecSupprime] = [] { didSet { save() } }
 
     /// Société imprimée en tête des notes : l'entreprise si renseignée, sinon la personne.
     var header: Company {
@@ -174,6 +176,7 @@ final class Store: ObservableObject {
         var plansElec: [PlanElecSauve]?
         var corbeille: [ProjetSupprime]?
         var corbeillePlans: [PlanSupprime]?
+        var corbeillePlansElec: [PlanElecSupprime]?
         var illisibles: [DonneeIllisible]?
     }
 
@@ -189,6 +192,7 @@ final class Store: ObservableObject {
         var plansElec: [PlanElecSauve]?
         var corbeille: [ProjetSupprime]?
         var corbeillePlans: [PlanSupprime]?
+        var corbeillePlansElec: [PlanElecSupprime]?
         var rejets: [DonneeIllisible] = []
         var gardes: [DonneeIllisible] = []
     }
@@ -225,6 +229,7 @@ final class Store: ObservableObject {
         l.company = un("company"); l.projects = liste("projects"); l.favorites = liste("favorites"); l.recents = liste("recents")
         l.profile = un("profile"); l.schemas = liste("schemas"); l.lieuMaison = un("lieuMaison"); l.plansElec = liste("plansElec")
         l.corbeille = liste("corbeille"); l.corbeillePlans = liste("corbeillePlans")
+        l.corbeillePlansElec = liste("corbeillePlansElec")
         return l
     }
 
@@ -279,6 +284,7 @@ final class Store: ObservableObject {
         plansElec = l.plansElec ?? []
         corbeille = l.corbeille ?? []
         corbeillePlans = l.corbeillePlans ?? []
+        corbeillePlansElec = l.corbeillePlansElec ?? []
         illisibles = l.gardes + l.rejets
         if !l.rejets.isEmpty {
             enRecuperation = true; ecritureBloquee = true
@@ -322,6 +328,7 @@ final class Store: ObservableObject {
             let d = try enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile,
                                             schemas: schemas, lieuMaison: lieuMaison, plansElec: plansElec, corbeille: corbeille.isEmpty ? nil : corbeille,
                                             corbeillePlans: corbeillePlans.isEmpty ? nil : corbeillePlans,
+                                            corbeillePlansElec: corbeillePlansElec.isEmpty ? nil : corbeillePlansElec,
                                             illisibles: illisibles.isEmpty ? nil : illisibles))
             try d.write(to: url, options: .atomic)
             return nil
@@ -519,6 +526,42 @@ final class Store: ObservableObject {
     /// Efface définitivement un plan de la corbeille (après confirmation de l'utilisateur).
     func supprimerPlanDefinitivement(_ id: UUID) { corbeillePlans.removeAll { $0.id == id } }
 
+    // MARK: Corbeille des plans électriques (issue 69)
+
+    /// Retire un plan électrique de la liste sans rien effacer : il va dans la corbeille, entier.
+    func mettrePlanElecALaCorbeille(_ id: UUID) {
+        guard let p = plansElec.first(where: { $0.id == id }) else { return }
+        enUneEcriture {   // une seule écriture : jamais le plan à deux endroits, ni nulle part
+            corbeillePlansElec.append(PlanElecSupprime(plan: p, retireLe: Date()))
+            plansElec.removeAll { $0.id == id }
+        }
+    }
+
+    /// Remet le plan électrique dans la liste (même identifiant, même entrée). Si un plan de même nom et de même vue a été
+    /// enregistré entre-temps, le restauré prend « (restauré) » : l'enregistrement suivant ne doit écraser ni l'un ni l'autre.
+    func restaurerPlanElec(_ id: UUID) {
+        guard var p = corbeillePlansElec.first(where: { $0.id == id })?.plan else { return }
+        let pris = { (nom: String) in self.plansElec.contains { $0.vue == p.vue && $0.nom == nom } }
+        if pris(p.nom) {
+            let base = p.nom + " (restauré)"; var nom = base; var n = 2
+            while pris(nom) { nom = "\(base) \(n)"; n += 1 }
+            p.nom = nom
+        }
+        enUneEcriture {
+            if !plansElec.contains(where: { $0.id == id }) { plansElec.append(p) }
+            corbeillePlansElec.removeAll { $0.id == id }
+        }
+    }
+
+    /// Texte de la confirmation avant la suppression définitive d'un plan électrique : son nom et sa vue.
+    func resumeSuppressionPlanElec(_ id: UUID) -> String? {
+        guard let p = corbeillePlansElec.first(where: { $0.id == id })?.plan else { return nil }
+        return "Le plan électrique « \(p.nom) » (\(PlanElecSauve.libelle(vue: p.vue))) sera effacé définitivement. Cette action ne peut pas être annulée."
+    }
+
+    /// Efface définitivement un plan électrique de la corbeille (après confirmation de l'utilisateur).
+    func supprimerPlanElecDefinitivement(_ id: UUID) { corbeillePlansElec.removeAll { $0.id == id } }
+
     func savedCalc(_ id: UUID?, in projectID: UUID?) -> SavedCalc? {
         guard let id else { return nil }
         return project(projectID)?.calcs.first { $0.id == id }
@@ -540,6 +583,13 @@ final class Store: ObservableObject {
 /// Un plan retiré, gardé entier dans la corbeille (issue 69).
 struct PlanSupprime: Codable, Identifiable, Equatable {
     var plan: Schema
+    var retireLe: Date
+    var id: UUID { plan.id }
+}
+
+/// Un plan électrique retiré, gardé entier dans la corbeille (issue 69).
+struct PlanElecSupprime: Codable, Identifiable, Equatable {
+    var plan: PlanElecSauve
     var retireLe: Date
     var id: UUID { plan.id }
 }
@@ -578,4 +628,9 @@ struct PlanElecSauve: Codable, Identifiable, Equatable {
     /// Entrée de la vue : texte décrit (unifilaire, câblage) ou tableau JSON (tableau réalisé).
     var entree: String
     var date = Date()
+
+    /// Nom de la vue, tel qu'affiché (corbeille, confirmation).
+    static func libelle(vue: String) -> String {
+        switch vue { case "cablage": "câblage"; case "tableau": "tableau réalisé"; default: "unifilaire" }
+    }
 }
