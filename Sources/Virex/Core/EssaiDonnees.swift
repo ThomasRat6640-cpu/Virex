@@ -826,6 +826,15 @@ enum EssaiDonnees {
                 let retourM = idw.flatMap { try? sw2.exporterAffaire($0).get() } ?? ""
                 try? retourM.write(to: racine.appendingPathComponent("retour-mac" + EchangeAffaire.extensionFichier), atomically: true, encoding: .utf8)
                 verifier(!retourM.isEmpty && sansExport(retourM) == sansExport(allerW), "réexport vers Windows : identique au fichier de Windows (hors date et application)")
+                // Plan seulement renommé sur ce Mac : le schéma exporté porte le nouveau nom
+                func pidExporte(_ t: String) -> String? { (((try? JSONSerialization.jsonObject(with: Data(t.utf8))) as? [String: Any])?["plans"] as? [[String: Any]])?.first?["pid"] as? String }
+                if let pl = planW, let k = sw2.schemas.firstIndex(where: { $0.id == pl.id }) {
+                    sw2.schemas[k].name = "Plan renommé sur Mac"
+                    let renomme = idw.flatMap { try? sw2.exporterAffaire($0).get() } ?? ""
+                    let nomPid = pidExporte(renomme).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } as? [String: Any]
+                    let titre = (((try? JSONSerialization.jsonObject(with: Data(renomme.utf8))) as? [String: Any])?["plans"] as? [[String: Any]])?.first?["titre"] as? String
+                    verifier(nomPid?["name"] as? String == "Plan renommé sur Mac" && titre == "Plan renommé sur Mac", "plan seulement renommé sur le Mac : le schéma exporté porte le nouveau nom")
+                } else { verifier(false, "plan renommé sur le Mac : plan introuvable") }
                 // Plan modifié sur ce Mac après l'import : il repart réécrit (avec la modification), plus avec le texte d'origine
                 if let pl = planW, let k = sw2.schemas.firstIndex(where: { $0.id == pl.id }), !sw2.schemas[k].items.isEmpty {
                     sw2.schemas[k].items[0].x += 40

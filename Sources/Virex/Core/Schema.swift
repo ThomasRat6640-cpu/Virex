@@ -534,6 +534,8 @@ struct PlanEchange: Codable, Equatable {
     var cartouche: String
     var date: String
     var pid: String? = nil
+    /// Nom du plan juste après l'import : un renommage sur ce Mac fait réécrire le schéma (qui porte le nom).
+    var nom: String? = nil
 }
 
 /// Fil d'un plan : la description de départ et chaque modification demandée, dans l'ordre. Une modification ne refait pas le plan :

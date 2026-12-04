@@ -58,7 +58,7 @@ enum EchangeAffaire {
     /// Un plan importé et pas modifié depuis repart avec le texte exact de son schéma (sinon l'autre app recevrait un plan réécrit).
     static func pid(_ s: Schema) -> String {
         if let e = s.echange, let t = e.pid, let affaire = s.affaire, var lu = schema(t, id: s.id, affaire: affaire) {
-            lu.name = s.name; lu.echange = s.echange
+            lu.name = e.nom ?? lu.name; lu.echange = s.echange   // renommé depuis l'import : lu ≠ s, le schéma est réécrit avec le nouveau nom
             if lu == s { return t }
         }
         var x = s; x.affaire = nil; x.echange = nil
@@ -149,7 +149,8 @@ extension Store {
             }
             if let t = x["titre"] as? String, !t.isEmpty { s.name = t }
             // Texte, cartouche, date et schéma tels que l'autre app les avait : rendus au prochain export (tant que le plan n'est pas modifié)
-            s.echange = PlanEchange(texte: x["texte"] as? String ?? "", cartouche: x["cartouche"] as? String ?? "", date: x["date"] as? String ?? "", pid: texteSchema)
+            s.echange = PlanEchange(texte: x["texte"] as? String ?? "", cartouche: x["cartouche"] as? String ?? "", date: x["date"] as? String ?? "",
+                                    pid: texteSchema, nom: s.name)
             plans.append(s)
         }
         var p = Project(name: po["nom"] as? String ?? "")
@@ -163,13 +164,15 @@ extension Store {
                                 pays: l["pays"] as? String ?? "", departement: l["departement"] as? String ?? "")
         }
         p.logoPNG = (po["logo"] as? String).flatMap { Data(base64Encoded: $0) }
+        // Chaque calcul doit avoir un identifiant lisible avant qu'un seul PDF soit archivé (le cœur l'a déjà vérifié : jamais un calcul perdu)
+        if let c = calculs.first(where: { UUID(uuidString: $0["id"] as? String ?? "") == nil }) {
+            return refus("le calcul « \(c["titre"] as? String ?? "") » a un identifiant illisible. Rien n'est importé.")
+        }
         var ecrits: [String] = []
         func defaire() { for f in ecrits { try? FileManager.default.removeItem(at: dossierDonnees.appendingPathComponent(f)) } }
         do {
             for c in calculs {
-                guard let cid = UUID(uuidString: c["id"] as? String ?? "") else {   // le cœur l'a déjà refusé ; jamais un calcul perdu en silence
-                    defaire(); return refus("le calcul « \(c["titre"] as? String ?? "") » a un identifiant illisible. Rien n'est importé.")
-                }
+                guard let cid = UUID(uuidString: c["id"] as? String ?? "") else { continue }   // impossible : vérifié avant la boucle
                 var emissions: [Emission] = []
                 for e in c["emissions"] as? [[String: Any]] ?? [] {
                     let date = EchangeAffaire.date(e["date"]) ?? Date(), indice = e["indice"] as? String ?? ""

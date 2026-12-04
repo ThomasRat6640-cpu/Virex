@@ -493,7 +493,7 @@ static class EssaiDonnees
             var variante = new SavedCalc { CalculatorId = "chauf.vase-expansion", Title = "Vase réseau (variante)", Values = new() { ["v"] = new StoredValue { N = 450 } }, Indice = "A", Date = t0.AddMinutes(1) };
             p.Calcs.AddRange([c, variante]);
             // Plan dessiné par le cœur, avec texte, cartouche et date à la milliseconde : tout doit revenir tel quel d'un passage sur Mac
-            var pidEssai = Virex.Core.Pid.toJson(Virex.Core.PidGen.SchemaGenerator.generer("chaudière gaz 24 kW, 2 radiateurs", "Plan essai").Item1).ToJsonString();
+            var pidEssai = Virex.Core.Pid.toJson(Virex.Core.PidGen.SchemaGenerator.generer("chaudière gaz 24 kW, 2 radiateurs", "Nom interne du schéma (plan renommé sous Windows)").Item1).ToJsonString();
             p.Schemas.Add(new SavedSchema { Titre = "Plan essai", Texte = "chaudière gaz 24 kW, 2 radiateurs (texte Windows)", Json = pidEssai, Cartouche = "aucun", Date = t0.AddMinutes(2) });
             Store.D.Projects.Add(p); Store.Save();
             Emission? Emettre(string temoin, DateTime quand)
