@@ -484,6 +484,39 @@ enum EssaiDonnees {
                      "fil illisible : le plan est gardé de côté tel quel, rien n'est perdu")
         }
 
+        // O. Corbeille des plans (issue 69) : un plan retiré n'est pas perdu ; restauré avec son affaire et son fil
+        print("O · corbeille des plans (issue 69)")
+        do {
+            let dir = racine.appendingPathComponent("o-corbeille-plans"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f)
+            var pa = Project(name: "Chaufferie (fictive)"); pa.clientCompany = "Client d'essai"
+            s0.projects = [pa]
+            var plan = Schema(name: "Plan chaufferie"); plan.affaire = pa.id
+            plan.fil = FilPlan(texte: "chaudière gaz 24 kW", ficheInitiale: nil, etapes: [FilPlan.Etape(demande: "ajoute un ballon", changements: ["ballon"], fiche: nil)])
+            s0.schemas = [plan, Schema(name: "Autre plan")]
+            let avantEcritures = s0.ecrituresTentees
+            s0.mettrePlanALaCorbeille(plan.id)
+            verifier(s0.ecrituresTentees == avantEcritures + 1, "mise à la corbeille : une seule écriture")
+            let s1 = Store(url: f)
+            verifier(s1.schemas.map(\.name) == ["Autre plan"] && s1.corbeillePlans.map(\.plan.id) == [plan.id], "après redémarrage : le plan est dans la corbeille, plus dans la liste")
+            verifier(s1.corbeillePlans.first?.plan == plan, "dans la corbeille, le plan est entier (affaire, fil)")
+            verifier(s1.resumeSuppressionPlan(plan.id)?.contains("Plan chaufferie") == true && s1.resumeSuppressionPlan(plan.id)?.contains("Client d'essai") == true,
+                     "la confirmation donne le nom du plan et son affaire")
+            s1.restaurerPlan(plan.id)
+            let s2 = Store(url: f)
+            verifier(s2.schemas.first { $0.id == plan.id } == plan && s2.corbeillePlans.isEmpty && s2.plans(deLAffaire: pa.id).map(\.id) == [plan.id],
+                     "restauré : même identifiant, même affaire, même fil ; corbeille vide")
+            s2.mettrePlanALaCorbeille(plan.id); s2.supprimerPlanDefinitivement(plan.id)
+            let s3 = Store(url: f)
+            verifier(s3.corbeillePlans.isEmpty && !s3.schemas.contains { $0.id == plan.id } && s3.schemas.count == 1, "suppression définitive (après confirmation) : le plan seul est effacé")
+            // Ancien fichier sans corbeille des plans : lu sans rejet
+            var j = (try? JSONSerialization.jsonObject(with: lireOctets(f) ?? Data())) as? [String: Any] ?? [:]
+            j.removeValue(forKey: "corbeillePlans"); try? JSONSerialization.data(withJSONObject: j).write(to: f)
+            let s4 = Store(url: f)
+            verifier(s4.illisibles.isEmpty && s4.corbeillePlans.isEmpty && s4.schemas.count == 1, "ancien fichier (sans corbeille des plans) : lu sans rejet")
+        }
+
         // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {

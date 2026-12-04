@@ -153,7 +153,7 @@ struct SchemasHome: View {
                             }
                             .contextMenu {
                                 Button("Dupliquer") { var d = s; d.id = UUID(); d.name += " (copie)"; store.schemas.append(d) }
-                                Button("Supprimer", role: .destructive) { store.schemas.removeAll { $0.id == s.id } }
+                                Button("Mettre à la corbeille") { store.mettrePlanALaCorbeille(s.id) }   // rien n'est effacé : restaurable depuis la corbeille
                             }
                         }
                     }

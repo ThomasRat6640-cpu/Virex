@@ -139,6 +139,8 @@ final class Store: ObservableObject {
     @Published var plansElec: [PlanElecSauve] = [] { didSet { save() } }
     /// Affaires retirées (V-20) : gardées entières, restaurables avec leurs identifiants, jusqu'à la suppression définitive.
     @Published var corbeille: [ProjetSupprime] = [] { didSet { save() } }
+    /// Plans retirés (issue 69) : gardés entiers, lien d'affaire compris, jusqu'à la suppression définitive confirmée.
+    @Published var corbeillePlans: [PlanSupprime] = [] { didSet { save() } }
 
     /// Société imprimée en tête des notes : l'entreprise si renseignée, sinon la personne.
     var header: Company {
@@ -171,6 +173,7 @@ final class Store: ObservableObject {
         var lieuMaison: LieuMaison?
         var plansElec: [PlanElecSauve]?
         var corbeille: [ProjetSupprime]?
+        var corbeillePlans: [PlanSupprime]?
         var illisibles: [DonneeIllisible]?
     }
 
@@ -185,6 +188,7 @@ final class Store: ObservableObject {
         var lieuMaison: LieuMaison?
         var plansElec: [PlanElecSauve]?
         var corbeille: [ProjetSupprime]?
+        var corbeillePlans: [PlanSupprime]?
         var rejets: [DonneeIllisible] = []
         var gardes: [DonneeIllisible] = []
     }
@@ -220,7 +224,7 @@ final class Store: ObservableObject {
         l.gardes = liste("illisibles") ?? []
         l.company = un("company"); l.projects = liste("projects"); l.favorites = liste("favorites"); l.recents = liste("recents")
         l.profile = un("profile"); l.schemas = liste("schemas"); l.lieuMaison = un("lieuMaison"); l.plansElec = liste("plansElec")
-        l.corbeille = liste("corbeille")
+        l.corbeille = liste("corbeille"); l.corbeillePlans = liste("corbeillePlans")
         return l
     }
 
@@ -274,6 +278,7 @@ final class Store: ObservableObject {
         lieuMaison = l.lieuMaison
         plansElec = l.plansElec ?? []
         corbeille = l.corbeille ?? []
+        corbeillePlans = l.corbeillePlans ?? []
         illisibles = l.gardes + l.rejets
         if !l.rejets.isEmpty {
             enRecuperation = true; ecritureBloquee = true
@@ -316,6 +321,7 @@ final class Store: ObservableObject {
         do {
             let d = try enc.encode(Snapshot(company: company, projects: projects, favorites: favorites, recents: recents, profile: profile,
                                             schemas: schemas, lieuMaison: lieuMaison, plansElec: plansElec, corbeille: corbeille.isEmpty ? nil : corbeille,
+                                            corbeillePlans: corbeillePlans.isEmpty ? nil : corbeillePlans,
                                             illisibles: illisibles.isEmpty ? nil : illisibles))
             try d.write(to: url, options: .atomic)
             return nil
@@ -484,6 +490,35 @@ final class Store: ObservableObject {
     /// Efface définitivement une affaire de la corbeille (après confirmation de l'utilisateur).
     func supprimerDefinitivement(_ id: UUID) { corbeille.removeAll { $0.id == id } }
 
+    // MARK: Corbeille des plans (issue 69)
+
+    /// Retire un plan de la liste sans rien effacer : il va dans la corbeille, entier (fil et lien d'affaire compris).
+    func mettrePlanALaCorbeille(_ id: UUID) {
+        guard let s = schemas.first(where: { $0.id == id }) else { return }
+        enUneEcriture {   // une seule écriture : jamais le plan à deux endroits, ni nulle part
+            corbeillePlans.append(PlanSupprime(plan: s, retireLe: Date()))
+            schemas.removeAll { $0.id == id }
+        }
+    }
+
+    /// Remet le plan dans la liste, tel qu'il était (même identifiant, même affaire).
+    func restaurerPlan(_ id: UUID) {
+        guard let s = corbeillePlans.first(where: { $0.id == id })?.plan else { return }
+        enUneEcriture {
+            if !schemas.contains(where: { $0.id == id }) { schemas.append(s) }
+            corbeillePlans.removeAll { $0.id == id }
+        }
+    }
+
+    /// Texte de la confirmation avant la suppression définitive d'un plan : son nom et son affaire.
+    func resumeSuppressionPlan(_ id: UUID) -> String? {
+        guard let s = corbeillePlans.first(where: { $0.id == id })?.plan else { return nil }
+        return "Le plan « \(s.name) » (\(libelleAffaire(s.affaire))) sera effacé définitivement. Cette action ne peut pas être annulée."
+    }
+
+    /// Efface définitivement un plan de la corbeille (après confirmation de l'utilisateur).
+    func supprimerPlanDefinitivement(_ id: UUID) { corbeillePlans.removeAll { $0.id == id } }
+
     func savedCalc(_ id: UUID?, in projectID: UUID?) -> SavedCalc? {
         guard let id else { return nil }
         return project(projectID)?.calcs.first { $0.id == id }
@@ -500,6 +535,13 @@ final class Store: ObservableObject {
         r.insert(id, at: 0)
         recents = Array(r.prefix(6))
     }
+}
+
+/// Un plan retiré, gardé entier dans la corbeille (issue 69).
+struct PlanSupprime: Codable, Identifiable, Equatable {
+    var plan: Schema
+    var retireLe: Date
+    var id: UUID { plan.id }
 }
 
 /// Une affaire retirée, gardée entière dans la corbeille.
