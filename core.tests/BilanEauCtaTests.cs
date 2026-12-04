@@ -59,7 +59,7 @@ public class BilanEauCtaTests
     [Fact]
     public void BilanDuMelangeAvecLesFluxEntrants()
     {
-        // Cas de la fiche : A 5 °C / 80 %, B 20 °C / 50 %, 60 % de B, 2 000 m³/h → A 4,350, B 10,983, écarté 6,525 (=0,6·qm·wA), soufflé 15,333 kg/h
+        // Cas de la fiche : A 5 °C / 80 %, B 20 °C / 50 %, 60 % de B, 2 000 m³/h → A qm·wA 10,875 ; B 10,983 ; écarté 0,6·qm·wA 6,525 ; soufflé 15,333 kg/h (10,875 + 10,983 − 6,525)
         var r = Calculer(("type1", "melange"), ("val1", 60));
         var bilan = r.tables.Single(t => t.title == "Bilan d'eau").rows;
         double wa = W(5, 80), wb = W(20, 50), qm = Qm(2000, 5, wa);
