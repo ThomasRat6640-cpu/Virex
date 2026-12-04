@@ -49,7 +49,7 @@ enum ProjetOutils {
                     ecarts.append(principal.map { "résultats (aujourd'hui : \($0.value) \($0.unit))" } ?? "résultats")
                 }
                 if r.globalStatus.label != e.statut { ecarts.append("statut") }
-            } else if e.statut != "impossible" { ecarts.append("calcul impossible aujourd'hui") }
+            } else if e.statut != "impossible" { ecarts.append(motif.map { "aujourd'hui, \($0)" } ?? "calcul impossible aujourd'hui") }
             // Saisies comparées une fois complétées par les valeurs par défaut (l'écran les complète aussi)
             let defauts = calculateur?.defaults ?? [:]
             if let s = e.saisies, defauts.merging(s, uniquingKeysWith: { _, n in n }) != defauts.merging(calcul.values, uniquingKeysWith: { _, n in n }) { ecarts.append("saisies") }
@@ -163,7 +163,8 @@ enum ProjetOutils {
                     Sk.text(Sk.fitted(pc.calcul.title, maxWidth: 222, size: 8.5), CGPoint(x: 72, y: y), size: 8.5)
                     Sk.text(pc.indiceJoint, CGPoint(x: 300, y: y), size: 8.5)
                     Sk.text(pc.reference, CGPoint(x: 325, y: y), size: 7.5, color: Sk.soft)
-                    if let m = pc.motif {
+                    // Note émise jointe : sa colonne garde le résultat émis ; le motif d'aujourd'hui va dans la ligne d'écart
+                    if let m = pc.motif, pc.archive == nil {
                         Sk.text(Sk.fitted("impossible : " + m, maxWidth: 167, size: 7.5), CGPoint(x: 378, y: y), size: 7.5, color: Sk.red)
                     } else {
                         Sk.text(Sk.fitted(pc.principalTexte, maxWidth: 167, size: 7.5), CGPoint(x: 378, y: y), size: 7.5, color: Sk.soft)

@@ -33,7 +33,7 @@ static class Dossier
                         ecarts.Add(Principal is { } p ? $"résultats (aujourd'hui : {p.value} {p.unit})".Replace(" )", ")") : "résultats");
                     if (Statut(Resultat) != e.Statut) ecarts.Add("statut");
                 }
-                else if (e.Statut != "impossible") ecarts.Add("calcul impossible aujourd'hui");
+                else if (e.Statut != "impossible") ecarts.Add(Motif is { } m ? "aujourd'hui, " + m : "calcul impossible aujourd'hui");
                 // Saisies comparées une fois complétées par les valeurs par défaut (l'écran les complète aussi)
                 if (e.Saisies is { } s && Calculateur is { } calc && Complet(calc, s) != Complet(calc, Calcul.Values)) ecarts.Add("saisies");
                 if (e.Objet != Titre) ecarts.Add("objet");

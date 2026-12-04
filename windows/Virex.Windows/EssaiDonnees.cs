@@ -682,6 +682,32 @@ static class EssaiDonnees
         }
 
         // E. Profil réel : seulement lu, pour vérifier qu'il ne passerait pas en récupération
+        // S. V-17 dans une affaire importée : une longueur négative garde la pièce, avec son motif, avec ou sans note émise jointe
+        journal.Add("S · longueur négative dans une affaire importée (V-17)");
+        {
+            var src = Dossier("s-v17-source"); Store.ChargerDepuis(src);
+            var p = new Project { Name = "Réseau essai V-17 (fictif)" };
+            var c = new SavedCalc { CalculatorId = "plomb.perte-charge", Title = "Tronçon essai", Values = new() { ["longueur"] = new StoredValue { N = 25 } }, Indice = "A" };
+            p.Calcs.Add(c); Store.D.Projects.Add(p); Store.Save();
+            var r = Virex.Windows.Dossier.Calculer(c)!.Value.r;
+            var (e, errE) = Store.Emettre("%PDF témoin : tronçon à 25 m"u8.ToArray(), Virex.Windows.Dossier.Figer(r), Virex.Windows.Dossier.Statut(r), c.Title, c.Indice,
+                                          c.Values.ToDictionary(kv => kv.Key, kv => kv.Value), c.Comment, c.Id, p.Id);
+            var (txt, errX) = Store.ExporterAffaire(p.Id);
+            var dst17 = Dossier("s-v17-destination"); Store.ChargerDepuis(dst17);
+            var (pi, errI) = Store.ImporterAffaire(txt ?? "");
+            var ci = pi == null ? null : Store.Project(pi.Id)?.Calcs.FirstOrDefault();
+            if (ci != null) { ci.Values["longueur"] = new StoredValue { N = -1 }; Store.Save(); }
+            var avec = pi == null ? null : Virex.Windows.Dossier.Pieces(Store.Project(pi.Id)!, Store.DossierDonnees).FirstOrDefault();
+            Verifier(e != null && avec?.Archive != null && avec.Motif?.Contains("positive ou nulle") == true
+                     && avec.EtatEmission?.Texte.Contains("aujourd'hui, calcul impossible : La longueur développée doit être positive ou nulle.") == true
+                     && avec.PrincipalTexte.Contains("3,364"),
+                     $"note émise jointe : résultat émis gardé ({avec?.PrincipalTexte}), motif dans l'écart ({avec?.EtatEmission?.Texte}) {errE}{errX}{errI}");
+            if (avec?.Emission is { } em) File.Delete(Path.Combine(Store.DossierDonnees, em.Archive));
+            var sans = pi == null ? null : Virex.Windows.Dossier.Pieces(Store.Project(pi.Id)!, Store.DossierDonnees).FirstOrDefault();
+            Verifier(sans != null && sans.Archive == null && sans.StatutJoint == "impossible : calcul impossible : La longueur développée doit être positive ou nulle." && sans.Resultat?.keyResults.Count == 0,
+                     $"sans archive : la pièce reste, avec son motif ({sans?.StatutJoint})");
+        }
+
         journal.Add("E · fichier réel (lecture seule)");
         if (!OperatingSystem.IsWindows()) journal.Add("  info   profil réel lu seulement sous Windows (ailleurs, ce dossier peut être celui d'une autre app)");
         else if (File.Exists(reel))
