@@ -33,7 +33,7 @@ static class Dossier
                         ecarts.Add(Principal is { } p ? $"résultats (aujourd'hui : {p.value} {p.unit})".Replace(" )", ")") : "résultats");
                     if (Statut(Resultat) != e.Statut) ecarts.Add("statut");
                 }
-                else if (e.Statut != "impossible") ecarts.Add("calcul impossible aujourd'hui");
+                else if (e.Statut != "impossible") ecarts.Add(Motif is { } m ? "aujourd'hui, " + m : "calcul impossible aujourd'hui");
                 // Saisies comparées une fois complétées par les valeurs par défaut (l'écran les complète aussi)
                 if (e.Saisies is { } s && Calculateur is { } calc && Complet(calc, s) != Complet(calc, Calcul.Values)) ecarts.Add("saisies");
                 if (e.Objet != Titre) ecarts.Add("objet");
@@ -45,7 +45,7 @@ static class Dossier
         }
 
         /// Résultat principal tel qu'il figure dans la note jointe (l'émis si l'archive est jointe).
-        public ResultatFige? PrincipalJoint => Archive != null && Emission is { } e ? e.Resultats.FirstOrDefault(k => k.Principal) ?? e.Resultats.FirstOrDefault()
+        public ResultatFige? PrincipalJoint => Archive != null && Emission is { } e ? e.Resultats.FirstOrDefault(k => k.Principal == true) ?? e.Resultats.FirstOrDefault()
                                              : Principal is { } p ? new ResultatFige { Label = p.label, Value = p.value, Unit = p.unit, Principal = true } : null;
         public string PrincipalTexte => PrincipalJoint is { } k ? $"{k.Label} : {k.Value} {k.Unit}".TrimEnd() : "";
         public string StatutJoint => Archive != null && Emission is { } e ? e.Statut

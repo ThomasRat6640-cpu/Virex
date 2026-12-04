@@ -68,7 +68,8 @@ sealed class ResultatFige
     public string Label { get; set; } = "";
     public string Value { get; set; } = "";
     public string Unit { get; set; } = "";
-    public bool Principal { get; set; }
+    /// Absent dans un ancien résultat Mac : gardé absent (null) pour que l'aller-retour reste fidèle.
+    public bool? Principal { get; set; }
 }
 
 /// Une note émise : figée, archivée une fois pour toutes, jamais recalculée (V-09). Mêmes champs que Store.swift.
