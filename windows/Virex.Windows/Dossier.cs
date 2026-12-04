@@ -45,7 +45,7 @@ static class Dossier
         }
 
         /// Résultat principal tel qu'il figure dans la note jointe (l'émis si l'archive est jointe).
-        public ResultatFige? PrincipalJoint => Archive != null && Emission is { } e ? e.Resultats.FirstOrDefault(k => k.Principal) ?? e.Resultats.FirstOrDefault()
+        public ResultatFige? PrincipalJoint => Archive != null && Emission is { } e ? e.Resultats.FirstOrDefault(k => k.Principal == true) ?? e.Resultats.FirstOrDefault()
                                              : Principal is { } p ? new ResultatFige { Label = p.label, Value = p.value, Unit = p.unit, Principal = true } : null;
         public string PrincipalTexte => PrincipalJoint is { } k ? $"{k.Label} : {k.Value} {k.Unit}".TrimEnd() : "";
         public string StatutJoint => Archive != null && Emission is { } e ? e.Statut

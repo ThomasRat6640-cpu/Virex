@@ -69,6 +69,7 @@ struct RootView: View {
     @State private var newProject: ProjectKind?? = nil
     @State private var toolsOpen = true
     @State private var projectsOpen = true
+    @State private var refusImport: String?
 
     init(initialSidebar: SidebarItem = .home, initialPath: [CalcRoute] = []) {
         _sidebar = State(initialValue: initialSidebar)
@@ -97,6 +98,21 @@ struct RootView: View {
         }
         .sheet(isPresented: Binding(get: { !store.profile.isComplete && !Snapshot.active }, set: { _ in })) {
             ProfileForm(onboarding: true).frame(width: 560, height: 640).interactiveDismissDisabled()
+        }
+        .alert("Import refusé", isPresented: Binding(get: { refusImport != nil }, set: { if !$0 { refusImport = nil } })) {
+            Button("OK", role: .cancel) { refusImport = nil }
+        } message: { Text(refusImport ?? "") }
+    }
+
+    /// Affaire exportée par Virex Windows (ou un autre Mac) : refusée avant toute écriture si elle est déjà là.
+    private func importerAffaire() {
+        let p = NSOpenPanel()
+        p.allowedContentTypes = [.json]; p.allowsMultipleSelection = false
+        guard p.runModal() == .OK, let u = p.url else { return }
+        guard let texte = try? String(contentsOf: u, encoding: .utf8) else { refusImport = "Le fichier n'a pas pu être lu."; return }
+        switch store.importerAffaire(texte) {
+        case .success(let id): sidebar = .project(id)
+        case .failure(let e): refusImport = e.localizedDescription
         }
     }
 
@@ -142,6 +158,9 @@ struct RootView: View {
                             }
                         }
                 }
+                // Échange avec Virex Windows (L03) : une affaire exportée sur l'autre app, notes émises comprises
+                Button { importerAffaire() } label: { Label("Importer une affaire…", systemImage: "square.and.arrow.down") }
+                    .buttonStyle(.plain).foregroundStyle(.secondary)
                 if !store.corbeille.isEmpty || !store.corbeillePlans.isEmpty || !store.corbeillePlansElec.isEmpty || !store.corbeilleCalculs.isEmpty {
                     Label("Corbeille", systemImage: "trash").badge(store.corbeille.count + store.corbeillePlans.count + store.corbeillePlansElec.count + store.corbeilleCalculs.count).tag(SidebarItem.corbeille)
                 }

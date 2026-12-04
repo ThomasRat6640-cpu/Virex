@@ -32,7 +32,25 @@ sealed class ProjectsView : UserControl
         page.Children.Add(Ui.Text("Un projet regroupe les calculs d'une affaire : client, site, responsable. Un calcul enregistré se rouvre avec ses valeurs.", 14, color: Ui.Secondaire));
         var nouveau = new Button { Content = "Nouveau projet", Style = (Style)Application.Current.Resources["AccentButtonStyle"], Margin = new Thickness(0, 6, 0, 8) };
         nouveau.Click += async (_, _) => await Nouveau("");
-        page.Children.Add(nouveau);
+        // Échange avec Virex Mac (L03) : une affaire exportée sur l'autre app, notes émises comprises
+        var importer = new Button { Content = "Importer une affaire…", Margin = new Thickness(0, 6, 0, 8) };
+        var retourImport = new StackPanel();
+        importer.Click += async (_, _) =>
+        {
+            var chemin = await Fichiers.Choisir(fenetre, [".json"]);
+            if (chemin == null) return;
+            retourImport.Children.Clear();
+            string texte;
+            try { texte = await File.ReadAllTextAsync(chemin); }
+            catch (Exception e) { retourImport.Children.Add(Ui.Info(false, "Import impossible", e.Message)); return; }
+            var (projet, erreur) = Store.ImporterAffaire(texte);
+            if (projet == null) { retourImport.Children.Add(Ui.Info(false, "Import refusé", erreur ?? "")); return; }
+            Fiche(projet);
+        };
+        var boutons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        boutons.Children.Add(nouveau); boutons.Children.Add(importer);
+        page.Children.Add(boutons);
+        page.Children.Add(retourImport);
 
         if (Store.D.Projects.Count == 0)
             page.Children.Add(Ui.Card(Ui.Text("Aucun projet pour l'instant. Crée-en un, ou enregistre un calcul depuis sa page avec « Enregistrer dans un projet ».", 14, color: Ui.Secondaire)));
@@ -205,6 +223,19 @@ sealed class ProjectsView : UserControl
             catch (Exception e) { messages.Children.Add(Ui.Info(false, "Export impossible", e.Message)); }
         };
         actions.Children.Add(excel);
+        // Fichier d'échange de l'affaire, lisible par Virex Mac (L03) : calculs, indices, notes émises (PDF), plans
+        var exporter = new Button { Content = "Exporter l'affaire…" };
+        exporter.Click += async (_, _) =>
+        {
+            messages.Children.Clear();
+            var (texte, erreur) = Store.ExporterAffaire(p.Id);
+            if (texte == null) { messages.Children.Add(Ui.Info(false, "Export impossible", erreur ?? "")); return; }
+            var chemin = await Fichiers.Enregistrer(fenetre, p.Name + ".virex-affaire", "Affaire Virex", ".json");
+            if (chemin == null) return;
+            try { await File.WriteAllTextAsync(chemin, texte, new System.Text.UTF8Encoding(false)); messages.Children.Add(Ui.Info(true, "Affaire exportée", chemin, chemin)); }
+            catch (Exception e) { messages.Children.Add(Ui.Info(false, "Export impossible", e.Message)); }
+        };
+        actions.Children.Add(exporter);
         actions.Children.Add(modifier); actions.Children.Add(copier); actions.Children.Add(supprimer);
         page.Children.Add(actions);
         page.Children.Add(messages);

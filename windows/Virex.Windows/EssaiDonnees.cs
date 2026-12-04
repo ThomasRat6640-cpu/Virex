@@ -477,6 +477,210 @@ static class EssaiDonnees
                      "ancien fichier (sans corbeille des calculs) : lu sans rejet");
         }
 
+        journal.Add("R · échange d'affaire avec Virex Mac (L03)");
+        {
+            var src = Dossier("r-echange-source");
+            Store.ChargerDepuis(src);
+            var t0 = new DateTime(2026, 6, 2, 8, 30, 0, 123);
+            var p = new Project
+            {
+                Name = "Réseau de chaleur essai (fictif)", Kind = "commercial", Site = "Zone test", Client = "Client test", ClientCompany = "Société fictive",
+                ContactName = "Contact fictif", ContactRole = "Chargé d'affaires", Created = t0,
+                Lieu = new LieuMaison { Libelle = "1 rue de l'Essai, Ville fictive", Lon = 2.35, Lat = 48.85, Pays = "FR", Departement = "75" },
+                Logo = "LOGO-PNG-TEMOIN"u8.ToArray(),
+            };
+            var c = new SavedCalc { CalculatorId = "chauf.vase-expansion", Title = "Vase réseau", Values = new() { ["v"] = new StoredValue { N = 300 } }, Indice = "A", Date = t0, Comment = "essai R" };
+            var variante = new SavedCalc { CalculatorId = "chauf.vase-expansion", Title = "Vase réseau (variante)", Values = new() { ["v"] = new StoredValue { N = 450 } }, Indice = "A", Date = t0.AddMinutes(1) };
+            p.Calcs.AddRange([c, variante]);
+            // Plan dessiné par le cœur, avec texte, cartouche et date à la milliseconde : tout doit revenir tel quel d'un passage sur Mac
+            var pidEssai = Virex.Core.Pid.toJson(Virex.Core.PidGen.SchemaGenerator.generer("chaudière gaz 24 kW, 2 radiateurs", "Nom interne du schéma (plan renommé sous Windows)").Item1).ToJsonString();
+            p.Schemas.Add(new SavedSchema { Titre = "Plan essai", Texte = "chaudière gaz 24 kW, 2 radiateurs (texte Windows)", Json = pidEssai, Cartouche = "aucun", Date = t0.AddMinutes(2) });
+            Store.D.Projects.Add(p); Store.Save();
+            Emission? Emettre(string temoin, DateTime quand)
+            {
+                var x = Store.Project(p.Id)!.Calcs.First(k => k.Id == c.Id);
+                var r = Virex.Windows.Dossier.Calculer(x)!.Value.r;
+                return Store.Emettre(System.Text.Encoding.UTF8.GetBytes(temoin), Virex.Windows.Dossier.Figer(r), Virex.Windows.Dossier.Statut(r), x.Title, x.Indice,
+                                     x.Values.ToDictionary(kv => kv.Key, kv => kv.Value), x.Comment, x.Id, p.Id, quand).Item1;
+            }
+            var eA = Emettre("%PDF témoin R : indice A", t0.AddSeconds(10));
+            Store.SaveCalc(new SavedCalc { Id = c.Id, CalculatorId = c.CalculatorId, Title = c.Title, Values = new() { ["v"] = new StoredValue { N = 350 } }, Indice = "B", Date = t0, Comment = c.Comment }, p.Id);
+            var eB = Emettre("%PDF témoin R : indice B", t0.AddSeconds(20));
+            // Le calcul repasse à l'indice C sans être émis : le fichier doit garder « indice C non émis », B restant la dernière émission
+            Store.SaveCalc(new SavedCalc { Id = c.Id, CalculatorId = c.CalculatorId, Title = c.Title, Values = new() { ["v"] = new StoredValue { N = 350 } }, Indice = "C", Date = t0, Comment = c.Comment }, p.Id);
+            var (texte, errExport) = Store.ExporterAffaire(p.Id);
+            Verifier(eA != null && eB != null && texte != null && errExport == null, $"export de l'affaire fictive (2 calculs, 2 notes émises, 1 plan) {(errExport ?? "")}");
+            // Dates comparées comme instants (heure locale, au même moment) ; le chemin d'archive change forcément d'un poste à l'autre
+            static DateTimeOffset I(DateTime d) => new(DateTime.SpecifyKind(d, d.Kind == DateTimeKind.Utc ? DateTimeKind.Utc : DateTimeKind.Local));
+            string Fige(Project x) => JsonSerializer.Serialize(new
+            {
+                x.Id, x.Name, x.Kind, x.Site, x.Client, x.ClientCompany, x.ContactName, x.ContactRole, x.ContactPhone, x.ContactEmail, x.Property, Created = I(x.Created), x.Lieu, x.Logo,
+                Calcs = x.Calcs.Select(k => new { k.Id, k.CalculatorId, k.Title, k.Values, k.Indice, Date = I(k.Date), k.Comment,
+                    Emissions = k.Emissions?.Select(e => new { Date = I(e.Date), e.Indice, e.Objet, e.Resultats, e.Statut, e.Version, e.Empreinte, e.Saisies, e.Commentaire }) }),
+                Schemas = x.Schemas.Select(s => new { s.Id, s.Titre, s.Texte, s.Json, s.Cartouche, Date = I(s.Date) }),
+            });
+            var avant = Fige(Store.Project(p.Id)!);
+            var octetsSource = Virex.Windows.Dossier.Pieces(Store.Project(p.Id)!, Store.DossierDonnees).First(x => x.Calcul.Id == c.Id).Archive;
+
+            var dst = Dossier("r-echange-destination"); var f = Path.Combine(dst, "donnees.json");
+            int Pdfs() => Directory.Exists(Path.Combine(dst, "emissions")) ? Directory.EnumerateFiles(Path.Combine(dst, "emissions"), "*.pdf", SearchOption.AllDirectories).Count() : 0;
+            Store.ChargerDepuis(dst); Store.D.Projects.Add(new Project { Name = "Affaire déjà là (fictive)" }); Store.Save();
+            int n0 = Store.EcrituresTentees;
+            var (importe, errImport) = Store.ImporterAffaire(texte ?? "");
+            Verifier(importe != null && errImport == null && Store.EcrituresTentees == n0 + 1 && Pdfs() == 2, $"import : une seule écriture, 2 PDF réarchivés {(errImport ?? "")}");
+            Store.ChargerDepuis(dst);
+            var q = Store.Project(p.Id);
+            Verifier(q != null && Fige(q) == avant, "après redémarrage : affaire identique (identifiants, valeurs, indices, dates, lieu, logo, émissions, plan au même JSON)");
+            var pieces = q == null ? [] : Virex.Windows.Dossier.Pieces(q, Store.DossierDonnees);
+            var pc = pieces.FirstOrDefault(x => x.Calcul.Id == c.Id); var pv = pieces.FirstOrDefault(x => x.Calcul.Id == variante.Id);
+            Verifier(pc?.Archive != null && Pareil(pc.Archive, octetsSource) && pc.Emission?.Indice == "B" && pc.EtatEmission?.Texte.Contains("indice C non émis") == true,
+                     $"calcul importé : joint le PDF émis B à l'octet près ; l'indice C reste non émis (« {pc?.EtatEmission?.Texte} »)");
+            Verifier(pv != null && pv.Archive == null && pv.EtatEmission == null, "variante importée : aucune note émise, aucune note de l'original jointe");
+            Verifier(Store.D.Projects.Count == 2 && Store.D.Projects.Any(x => x.Name == "Affaire déjà là (fictive)"), "l'affaire déjà présente est intacte");
+
+            // Même affaire une deuxième fois : refus avant toute écriture, l'affaire existante est nommée
+            var octetsF = Octets(f); n0 = Store.EcrituresTentees;
+            var (_, refus) = Store.ImporterAffaire(texte ?? "");
+            Verifier(refus?.Contains("déjà dans Virex") == true && refus.Contains("Réseau de chaleur essai") && Store.EcrituresTentees == n0 && Pareil(Octets(f), octetsF) && Pdfs() == 2,
+                     $"même affaire réimportée : refusée sans rien écrire (« {refus} »)");
+            var maj = JsonNode.Parse(texte ?? "{}")!.AsObject(); maj["projet"]!["id"] = p.Id.ToUpperInvariant();
+            var (_, refusMaj) = Store.ImporterAffaire(maj.ToJsonString());
+            Verifier(refusMaj?.Contains("déjà dans Virex") == true && Store.EcrituresTentees == n0 && Pareil(Octets(f), octetsF) && Pdfs() == 2,
+                     "même affaire, identifiant écrit en majuscules (comme sur Mac) : refusée sans rien écrire");
+            Store.MettreALaCorbeille(p.Id); octetsF = Octets(f); n0 = Store.EcrituresTentees;
+            var (_, refusCorbeille) = Store.ImporterAffaire(texte ?? "");
+            Verifier(refusCorbeille?.Contains("dans la corbeille") == true && Store.EcrituresTentees == n0 && Pareil(Octets(f), octetsF) && Pdfs() == 2,
+                     $"affaire dans la corbeille : import refusé sans rien écrire (« {refusCorbeille} »)");
+            Store.Restaurer(p.Id);
+
+            // Fichier dont seul l'identifiant de l'affaire change : ses calculs existent déjà → refus
+            var j = JsonNode.Parse(texte ?? "{}")!.AsObject(); j["projet"]!["id"] = Guid.NewGuid().ToString();
+            octetsF = Octets(f); n0 = Store.EcrituresTentees;
+            var (_, refusCalc) = Store.ImporterAffaire(j.ToJsonString());
+            Verifier(refusCalc?.Contains("le calcul « Vase réseau »") == true && Store.EcrituresTentees == n0 && Pareil(Octets(f), octetsF) && Pdfs() == 2,
+                     $"calcul déjà présent sous une autre affaire : refusé sans rien écrire (« {refusCalc} »)");
+
+            // Identifiant existant écrit avec des accolades : refusé (forme non canonique), rien d'écrit
+            var acc = JsonNode.Parse(texte ?? "{}")!.AsObject(); acc["projet"]!["id"] = "{" + p.Id + "}";
+            var (_, refusAcc) = Store.ImporterAffaire(acc.ToJsonString());
+            Verifier(refusAcc?.Contains("UUID attendu") == true && Store.EcrituresTentees == n0 && Pareil(Octets(f), octetsF) && Pdfs() == 2,
+                     $"identifiant avec accolades : refusé sans rien écrire (« {refusAcc} »)");
+            // Clé répétée (fichier ambigu) : refus clair, aucune exception
+            var rep = (texte ?? "").Replace("\"version\": 1,", "\"version\": 1, \"version\": 2,");
+            var (_, refusRep) = Store.ImporterAffaire(rep);
+            Verifier(rep != texte && refusRep?.Contains("répétée") == true && Pareil(Octets(f), octetsF) && Pdfs() == 2, $"clé répétée : refusée sans rien écrire (« {refusRep} »)");
+            // Ancien calcul dont l'identifiant n'est pas un UUID : l'export, relu par le cœur, est refusé avec son motif
+            var ancien = new Project { Name = "Ancienne affaire (fictive)" }; ancien.Calcs.Add(new SavedCalc { Id = "calc-ancien", CalculatorId = "chauf.vase-expansion", Title = "Ancien calcul" });
+            Store.D.Projects.Add(ancien);
+            var (tAncien, errAncien) = Store.ExporterAffaire(ancien.Id);
+            Store.D.Projects.Remove(ancien);
+            Verifier(tAncien == null && errAncien?.Contains("export impossible") == true && errAncien.Contains("UUID attendu"), $"export relu par le cœur : refusé avec son motif (« {errAncien} »)");
+
+            // Seul le plan existe déjà (affaire et calculs neufs) : refus aussi
+            var jp = JsonNode.Parse(texte ?? "{}")!.AsObject(); jp["projet"]!["id"] = Guid.NewGuid().ToString();
+            foreach (var x in jp["calculs"]!.AsArray()) x!["id"] = Guid.NewGuid().ToString();
+            var (_, refusPlan) = Store.ImporterAffaire(jp.ToJsonString());
+            Verifier(refusPlan?.Contains("le plan « Plan essai »") == true && Store.EcrituresTentees == n0 && Pareil(Octets(f), octetsF) && Pdfs() == 2,
+                     $"plan déjà présent sous une autre affaire : refusé sans rien écrire (« {refusPlan} »)");
+
+            // Fichiers refusés par le cœur : version future, PDF altéré
+            var futur = JsonNode.Parse(texte ?? "{}")!.AsObject(); futur["version"] = 2;
+            var (_, refusFutur) = Store.ImporterAffaire(futur.ToJsonString());
+            var altere = JsonNode.Parse(texte ?? "{}")!.AsObject(); altere["projet"]!["id"] = Guid.NewGuid().ToString();
+            altere["calculs"]![0]!["emissions"]![0]!["pdf"] = Convert.ToBase64String("%PDF modifié"u8.ToArray());
+            var (_, refusAltere) = Store.ImporterAffaire(altere.ToJsonString());
+            Verifier(refusFutur?.Contains("version plus récente") == true && refusAltere?.Contains("altéré") == true && Pareil(Octets(f), octetsF) && Pdfs() == 2,
+                     $"version future et PDF altéré : refusés sans rien écrire (« {refusFutur} » ; « {refusAltere} »)");
+
+            // Écriture refusée : rien ne reste (ni affaire, ni PDF)
+            var neuf = Dossier("r-echange-ecriture-refusee");
+            Store.ChargerDepuis(neuf); Store.D.Projects.Add(new Project { Name = "Témoin (fictif)" }); Store.Save();
+            Directory.CreateDirectory(Path.Combine(neuf, "donnees.json.tmp"));
+            var (pEchec, errEchec) = Store.ImporterAffaire(texte ?? "");
+            int pdfsNeuf = Directory.Exists(Path.Combine(neuf, "emissions")) ? Directory.EnumerateFiles(Path.Combine(neuf, "emissions"), "*.pdf", SearchOption.AllDirectories).Count() : 0;
+            Directory.Delete(Path.Combine(neuf, "donnees.json.tmp"));
+            Store.ChargerDepuis(neuf);
+            Verifier(pEchec == null && errEchec?.Contains("Rien n'est importé") == true && pdfsNeuf == 0 && Store.Project(p.Id) == null && Store.D.Projects.Count == 1,
+                     $"écriture refusée : import annulé, aucun PDF laissé, affaire absente après redémarrage (« {errEchec} »)");
+
+            // Archivage impossible pour la 2e note (son nom est pris par un dossier) : la 1re est retirée, rien n'est gardé
+            var arch = Dossier("r-echange-archive-refusee");
+            Store.ChargerDepuis(arch); Store.D.Projects.Add(new Project { Name = "Témoin (fictif)" }); Store.Save();
+            var bloque = Path.Combine(arch, "emissions", p.Id[..8], $"{c.Id[..8]}-indB-{t0.AddSeconds(20):yyyyMMdd-HHmmss-fff}.pdf");
+            Directory.CreateDirectory(bloque);
+            var (pArch, errArch) = Store.ImporterAffaire(texte ?? "");
+            int pdfsArch = Directory.EnumerateFiles(Path.Combine(arch, "emissions"), "*.pdf", SearchOption.AllDirectories).Count();
+            Store.ChargerDepuis(arch);
+            Verifier(pArch == null && errArch?.Contains("archive des notes émises impossible") == true && pdfsArch == 0 && Store.Project(p.Id) == null,
+                     $"archivage refusé au milieu : la note déjà archivée est retirée, affaire absente (« {errArch} »)");
+
+            // Données en récupération : import refusé, fichier intact
+            var recup = Dossier("r-echange-recuperation"); var fr = Path.Combine(recup, "donnees.json");
+            File.WriteAllText(fr, "{\"Projects\":[{\"Name\":\"Saine (fictive)\"},{\"Name\":3,\"Calcs\":12}]}");
+            Store.ChargerDepuis(recup); var octetsR = Octets(fr);
+            var (pRecup, errRecup) = Store.ImporterAffaire(texte ?? "");
+            Verifier(Store.EnRecuperation && pRecup == null && errRecup?.Contains("récupération") == true && Pareil(Octets(fr), octetsR) && !Directory.Exists(Path.Combine(recup, "emissions")),
+                     $"données en récupération : import refusé, rien d'écrit (« {errRecup} »)");
+
+            // Réexport depuis la destination : même contenu que le fichier d'origine (hors date d'export)
+            Store.ChargerDepuis(dst);
+            var (texte2, _) = Store.ExporterAffaire(p.Id);
+            string SansExport(string? t) { var o = JsonNode.Parse(t ?? "{}")!.AsObject(); o.Remove("exporteLe"); o.Remove("application"); return o.ToJsonString(); }
+            Verifier(texte2 != null && SansExport(texte2) == SansExport(texte), "réexport après import : fichier identique à l'original (hors date d'export)");
+            // Ancien résultat Mac sans « principal » : le champ reste absent après import et réexport (pas de « false » ajouté)
+            var sansP = JsonNode.Parse(texte ?? "{}")!.AsObject();
+            foreach (var cx in sansP["calculs"]!.AsArray()) foreach (var ex in cx!["emissions"]?.AsArray() ?? []) foreach (var rx in ex!["resultats"]?.AsArray() ?? []) rx!.AsObject().Remove("principal");
+            Store.ChargerDepuis(Dossier("r-echange-principal-absent"));
+            var (pSans, errSans) = Store.ImporterAffaire(sansP.ToJsonString());
+            var (tSans, _) = pSans == null ? (null, null) : Store.ExporterAffaire(pSans.Id);
+            Verifier(tSans != null && !tSans.Contains("\"principal\"") && SansExport(tSans) == SansExport(sansP.ToJsonString()),
+                     $"résultat émis sans « principal » : absent après aller-retour {errSans}");
+            Store.ChargerDepuis(dst);
+
+            // Archive émise manquante : export refusé
+            Store.ChargerDepuis(src);
+            File.Delete(Path.Combine(src, eA!.Archive));
+            var (tManque, errManque) = Store.ExporterAffaire(p.Id);
+            Verifier(tManque == null && errManque?.Contains("introuvable ou altérée") == true, $"note émise introuvable : export refusé (« {errManque} »)");
+            File.WriteAllText(Path.Combine(racine, "r-affaire-fictive" + Virex.Core.Echange.Extension), texte ?? "");
+
+            // Aller-retour avec Virex Mac : le fichier exporté par le Mac (r-affaire-mac.virex-affaire.json de son essai) est importé ici,
+            // puis réexporté dans retour-windows.virex-affaire.json, à rendre à l'essai Mac (VIREX_RETOUR_WINDOWS)
+            if (Environment.GetEnvironmentVariable("VIREX_ALLER_RETOUR") is { Length: > 0 } cheminMac && File.Exists(cheminMac))
+            {
+                var aller = File.ReadAllText(cheminMac);
+                var w = Dossier("r-echange-depuis-mac");
+                Store.ChargerDepuis(w);
+                var (pm, errMac) = Store.ImporterAffaire(aller);
+                Store.ChargerDepuis(w);
+                var pieceB = pm == null ? null : Store.Project(pm.Id) is { } qm ? Virex.Windows.Dossier.Pieces(qm, Store.DossierDonnees).FirstOrDefault(x => x.Emission != null) : null;
+                Verifier(pm != null && pieceB?.Archive != null && pieceB.EtatEmission?.Texte.Contains("non émis") == true,
+                         $"fichier du Mac importé : note émise jointe, indice courant non émis (« {pieceB?.EtatEmission?.Texte} ») {errMac}");
+                var (retour, errRetour) = pm == null ? (null, "rien d'importé") : Store.ExporterAffaire(pm.Id);
+                Verifier(retour != null && SansExport(retour) == SansExport(aller), $"réexport vers le Mac : identique au fichier du Mac (hors date et application) {errRetour}");
+                File.WriteAllText(Path.Combine(racine, "retour-windows" + Virex.Core.Echange.Extension), retour ?? "");
+            }
+            else journal.Add("  info   aller-retour Mac : VIREX_ALLER_RETOUR non fourni");
+
+            // Aller-retour Windows → Mac → Windows : VIREX_ALLER_WINDOWS (r-affaire-fictive d'un essai Windows) et VIREX_RETOUR_MAC (ce que le Mac rend)
+            if (Environment.GetEnvironmentVariable("VIREX_ALLER_WINDOWS") is { Length: > 0 } ca && File.Exists(ca)
+                && Environment.GetEnvironmentVariable("VIREX_RETOUR_MAC") is { Length: > 0 } cr && File.Exists(cr))
+            {
+                string allerW = File.ReadAllText(ca), retourM = File.ReadAllText(cr);
+                var w = Dossier("r-echange-retour-mac");
+                Store.ChargerDepuis(w);
+                var (pr, errR) = Store.ImporterAffaire(retourM);
+                Store.ChargerDepuis(w);
+                var qr = pr == null ? null : Store.Project(pr.Id);
+                var plr = qr?.Schemas.FirstOrDefault();
+                var pjr = qr == null ? null : Virex.Windows.Dossier.Pieces(qr, Store.DossierDonnees).FirstOrDefault(x => x.Emission != null);
+                Verifier(qr != null && plr is { Cartouche: "aucun" } && plr.Texte.Contains("texte Windows") && plr.Date.Millisecond == 123 && pjr?.Archive != null,
+                         $"retour du Mac : plan avec son texte, son cartouche et sa date (ms), note émise jointe {errR}");
+                Verifier(SansExport(retourM) == SansExport(allerW), "retour du Mac : fichier identique à l'aller Windows (hors date et application)");
+            }
+            else journal.Add("  info   aller-retour Windows → Mac : VIREX_ALLER_WINDOWS et VIREX_RETOUR_MAC non fournis");
+        }
+
         // E. Profil réel : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         journal.Add("E · fichier réel (lecture seule)");
         if (!OperatingSystem.IsWindows()) journal.Add("  info   profil réel lu seulement sous Windows (ailleurs, ce dossier peut être celui d'une autre app)");
