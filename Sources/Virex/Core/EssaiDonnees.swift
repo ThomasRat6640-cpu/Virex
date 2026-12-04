@@ -653,6 +653,166 @@ enum EssaiDonnees {
         }
 
         // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
+        print("R · échange d'affaire avec Virex Windows (L03)")
+        do {
+            func dossier(_ nom: String) -> URL { let d = racine.appendingPathComponent(nom); try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); return d }
+            func nbPdf(_ d: URL) -> Int {   // fichiers PDF seulement (un dossier nommé « .pdf » ne compte pas)
+                let e = d.appendingPathComponent("emissions")
+                return (FileManager.default.enumerator(atPath: e.path)?.allObjects as? [String] ?? []).filter { n in
+                    var dossier: ObjCBool = false
+                    return n.hasSuffix(".pdf") && FileManager.default.fileExists(atPath: e.appendingPathComponent(n).path, isDirectory: &dossier) && !dossier.boolValue
+                }.count
+            }
+            // Affaire fictive déterministe (identifiants et dates fixes) : le même fichier sert à l'aller-retour avec Windows
+            let src = dossier("r-echange-source"), fs = src.appendingPathComponent("donnees.json")
+            let s0 = Store(url: fs)
+            let t0 = Date(timeIntervalSince1970: 1_780_400_000)
+            var p = Project(name: "Réseau de chaleur essai (fictif)")
+            p.id = UUID(uuidString: "A1B2C3D4-0000-4000-8000-000000000001")!; p.kind = .commercial; p.site = "Zone test"; p.client = "Client test"
+            p.clientCompany = "Société fictive"; p.contactName = "Contact fictif"; p.contactRole = "Chargé d'affaires"; p.created = t0
+            p.lieu = LieuMaison(libelle: "1 rue de l'Essai, Ville fictive", lon: 2.35, lat: 48.85, pays: "FR", departement: "75")
+            p.logoPNG = Data("LOGO-PNG-TEMOIN".utf8)
+            var c = SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase réseau", values: ["v": .number(300), "case-essai": .bool(true), "note-essai": .text("texte")],
+                              indice: "A", date: t0, comment: "essai R")
+            c.id = UUID(uuidString: "A1B2C3D4-0000-4000-8000-000000000002")!
+            var v = SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase réseau (variante)", values: ["v": .number(450)], indice: "A", date: t0.addingTimeInterval(60))
+            v.id = UUID(uuidString: "A1B2C3D4-0000-4000-8000-000000000003")!
+            p.calcs = [c, v]
+            var plan = Schema(name: "Plan essai"); plan.id = UUID(uuidString: "A1B2C3D4-0000-4000-8000-000000000004")!; plan.created = t0.addingTimeInterval(120); plan.affaire = p.id
+            if let g = PidJSON.decode(PidJSON.call("pid.generate", nil, ["texte": "chaudière gaz 24 kW, 2 radiateurs"]).flatMap { ($0 as? [String: Any])?["schema"] }) {
+                plan.items = g.items; plan.pipes = g.pipes; plan.nomenclature = g.nomenclature
+            }
+            plan.fil = FilPlan(texte: "chaudière gaz 24 kW, 2 radiateurs")
+            s0.projects = [p]; s0.schemas = [Schema(name: "Plan hors affaire (fictif)"), plan]
+            func emettre(_ x: SavedCalc, _ temoin: String, le d: Date) -> Emission? {
+                let (_, _, r) = ProjetOutils.calculer(x)!
+                let figes = r.keyResults.map { ResultatFige(label: $0.label, value: $0.value, unit: $0.unit, principal: $0.highlight) }
+                if case .success(let e) = s0.emettre(pdf: Data(temoin.utf8), resultats: figes, statut: r.error != nil ? "impossible" : r.globalStatus.label, objet: x.title,
+                                                     indice: x.indice, saisies: x.values, commentaire: x.comment, calcul: x.id, dans: p.id, le: d) { return e }
+                return nil
+            }
+            let eA = emettre(c, "%PDF témoin R : indice A", le: t0.addingTimeInterval(10))
+            c.indice = "B"; c.values["v"] = .number(350); s0.save(calc: c, in: p.id)
+            let eB = emettre(c, "%PDF témoin R : indice B", le: t0.addingTimeInterval(20))
+            c.indice = "C"; s0.save(calc: c, in: p.id)   // C n'est pas émis : B reste la dernière émission
+            let texte = (try? s0.exporterAffaire(p.id).get()) ?? ""
+            verifier(eA != nil && eB != nil && !texte.isEmpty && !plan.items.isEmpty, "export de l'affaire fictive (2 calculs, 2 notes émises, 1 plan dessiné)")
+            let planExporte = ((try? JSONSerialization.jsonObject(with: Data(texte.utf8))) as? [String: Any])?["plans"] as? [[String: Any]]
+            let pidExporte = (planExporte?.first?["pid"] as? String).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } as? [String: Any]
+            verifier(pidExporte != nil && pidExporte?["affaire"] == nil && (pidExporte?["items"] as? [Any])?.isEmpty == false,
+                     "le plan voyage sans son lien d'affaire propre au Mac (le schéma du cœur seulement)")
+            try? texte.write(to: racine.appendingPathComponent("r-affaire-mac" + EchangeAffaire.extensionFichier), atomically: true, encoding: .utf8)
+            /// Affaire comparable : tout sauf le chemin des archives (propre à chaque poste) ; plans de l'affaire compris.
+            func fige(_ s: Store, _ id: UUID) -> Data? {
+                guard var q = s.project(id) else { return nil }
+                for i in q.calcs.indices { q.calcs[i].emissions = q.calcs[i].emissions?.map { var e = $0; e.archive = ""; return e } }
+                let enc = JSONEncoder(); enc.outputFormatting = [.sortedKeys]
+                return try? enc.encode(["projet": try enc.encode(q), "plans": try enc.encode(s.plans(deLAffaire: id))])
+            }
+            let avant = fige(s0, p.id)
+            let pdfB = ProjetOutils.pieces(s0.project(p.id)!, archives: s0.dossierDonnees).first { $0.calcul.id == c.id }?.archive
+            func sansExport(_ t: String) -> String {
+                var o = (try? JSONSerialization.jsonObject(with: Data(t.utf8))) as? [String: Any] ?? [:]
+                o["exporteLe"] = nil; o["application"] = nil
+                return (try? JSONSerialization.data(withJSONObject: o, options: [.sortedKeys])).map { String(decoding: $0, as: UTF8.self) } ?? ""
+            }
+
+            let dst = dossier("r-echange-destination"), fd = dst.appendingPathComponent("donnees.json")
+            let s1 = Store(url: fd); _ = s1.addProject("Affaire déjà là (fictive)")
+            var n0 = s1.ecrituresTentees
+            let r1 = s1.importerAffaire(texte)
+            verifier((try? r1.get()) == p.id && s1.ecrituresTentees == n0 + 1 && nbPdf(dst) == 2, "import : une seule écriture, 2 PDF réarchivés \((try? r1.get()) == nil ? "\(r1)" : "")")
+            let s2 = Store(url: fd)
+            verifier(avant != nil && fige(s2, p.id) == avant, "après redémarrage : affaire identique (identifiants, valeurs, indices, dates, lieu, logo, émissions, plan)")
+            let pc = s2.project(p.id).map { ProjetOutils.pieces($0, archives: s2.dossierDonnees) }?.first { $0.calcul.id == c.id }
+            let pv = s2.project(p.id).map { ProjetOutils.pieces($0, archives: s2.dossierDonnees) }?.first { $0.calcul.id == v.id }
+            verifier(pc?.archive != nil && pc?.archive == pdfB && pc?.emission?.indice == "B" && pc?.calcul.indice == "C",
+                     "calcul importé : joint le PDF émis B à l'octet près ; l'indice C reste non émis")
+            verifier(pv != nil && pv?.archive == nil && pv?.emission == nil, "variante importée : aucune note émise, aucune note de l'original jointe")
+            verifier(s2.projects.count == 2 && s2.projects.contains { $0.name == "Affaire déjà là (fictive)" }, "l'affaire déjà présente est intacte")
+            func refus(_ r: Result<UUID, Error>) -> String { if case .failure(let e) = r { return e.localizedDescription }; return "" }
+            var octetsF = lireOctets(fd); n0 = s2.ecrituresTentees
+            let rDeja = refus(s2.importerAffaire(texte))
+            verifier(rDeja.contains("déjà dans Virex") && rDeja.contains("Réseau de chaleur essai") && s2.ecrituresTentees == n0 && lireOctets(fd) == octetsF && nbPdf(dst) == 2,
+                     "même affaire réimportée : refusée sans rien écrire (« \(rDeja) »)")
+            let minus = texte.replacingOccurrences(of: p.id.uuidString, with: p.id.uuidString.lowercased())
+            let rMin = refus(s2.importerAffaire(minus))
+            verifier(minus != texte && rMin.contains("déjà dans Virex") && lireOctets(fd) == octetsF, "même affaire, identifiant écrit en minuscules (comme sous Windows) : refusée")
+            s2.mettreALaCorbeille(p.id); octetsF = lireOctets(fd); n0 = s2.ecrituresTentees
+            let rCorb = refus(s2.importerAffaire(texte))
+            verifier(rCorb.contains("dans la corbeille") && s2.ecrituresTentees == n0 && lireOctets(fd) == octetsF && nbPdf(dst) == 2, "affaire dans la corbeille : import refusé sans rien écrire")
+            s2.restaurer(p.id); octetsF = lireOctets(fd); n0 = s2.ecrituresTentees
+            func modifie(_ f: (inout [String: Any]) -> Void) -> String {
+                var o = (try? JSONSerialization.jsonObject(with: Data(texte.utf8))) as? [String: Any] ?? [:]; f(&o)
+                return (try? JSONSerialization.data(withJSONObject: o)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+            }
+            func nouvelId(_ o: inout [String: Any], calculs: Bool = false) {
+                var po = o["projet"] as? [String: Any] ?? [:]; po["id"] = UUID().uuidString; o["projet"] = po
+                if calculs { o["calculs"] = (o["calculs"] as? [[String: Any]] ?? []).map { var x = $0; x["id"] = UUID().uuidString; return x } }
+            }
+            let rCalc = refus(s2.importerAffaire(modifie { nouvelId(&$0) }))
+            verifier(rCalc.contains("le calcul « Vase réseau »") && s2.ecrituresTentees == n0 && lireOctets(fd) == octetsF, "calcul déjà présent sous une autre affaire : refusé sans rien écrire (« \(rCalc) »)")
+            let rPlan = refus(s2.importerAffaire(modifie { nouvelId(&$0, calculs: true) }))
+            verifier(rPlan.contains("le plan « Plan essai »") && s2.ecrituresTentees == n0 && lireOctets(fd) == octetsF, "plan déjà présent sous une autre affaire : refusé sans rien écrire (« \(rPlan) »)")
+            let rFutur = refus(s2.importerAffaire(modifie { $0["version"] = 2 }))
+            let rAltere = refus(s2.importerAffaire(modifie { o in
+                nouvelId(&o, calculs: true)
+                var cs = o["calculs"] as? [[String: Any]] ?? []
+                guard var es = cs.first?["emissions"] as? [[String: Any]], !es.isEmpty else { return }
+                es[0]["pdf"] = Data("%PDF modifié".utf8).base64EncodedString(); cs[0]["emissions"] = es; o["calculs"] = cs
+            }))
+            verifier(rFutur.contains("version plus récente") && rAltere.contains("altéré") && lireOctets(fd) == octetsF && nbPdf(dst) == 2,
+                     "version future et PDF altéré : refusés sans rien écrire (« \(rFutur) » ; « \(rAltere) »)")
+            // Écriture refusée : rien ne reste
+            let neuf = dossier("r-echange-ecriture-refusee"), fn = neuf.appendingPathComponent("donnees.json")
+            let s3 = Store(url: fn); _ = s3.addProject("Témoin (fictif)")
+            try? FileManager.default.removeItem(at: fn)   // donnees.json devient un dossier : l'écriture échoue
+            try? FileManager.default.createDirectory(at: fn.appendingPathComponent("bloque"), withIntermediateDirectories: true)
+            let rEcr = refus(s3.importerAffaire(texte))
+            let pdfsNeuf = nbPdf(neuf)
+            verifier(rEcr.contains("Rien n'est importé") && pdfsNeuf == 0 && s3.project(p.id) == nil && !s3.schemas.contains { $0.id == plan.id },
+                     "écriture refusée : import annulé, aucun PDF laissé, affaire et plan absents (« \(rEcr) »)")
+            // Archivage impossible pour la 2e note : la 1re est retirée
+            let arch = dossier("r-echange-archive-refusee"), fa = arch.appendingPathComponent("donnees.json")
+            let s4 = Store(url: fa); _ = s4.addProject("Témoin (fictif)")
+            let fmt = DateFormatter(); fmt.locale = Locale(identifier: "en_US_POSIX"); fmt.dateFormat = "yyyyMMdd-HHmmss-SSS"
+            // Les 50 noms possibles de la note B sont pris par des dossiers : son archivage échoue après celui de la note A
+            let baseB = "emissions/\(p.id.uuidString.prefix(8))/\(c.id.uuidString.prefix(8))-indB-\(fmt.string(from: t0.addingTimeInterval(20)))"
+            for n in 1...50 { try? FileManager.default.createDirectory(at: arch.appendingPathComponent(baseB + (n == 1 ? "" : "-\(n)") + ".pdf"), withIntermediateDirectories: true) }
+            let rArch = refus(s4.importerAffaire(texte))
+            verifier(rArch.contains("archive des notes émises impossible") && nbPdf(arch) == 0 && Store(url: fa).project(p.id) == nil,
+                     "archivage refusé au milieu : la note déjà archivée est retirée, affaire absente (« \(rArch) »)")
+            // Données en récupération : import refusé
+            let rec = dossier("r-echange-recuperation"), fr = rec.appendingPathComponent("donnees.json")
+            try? Data(#"{"company":{},"projects":[{"id":"pas-un-uuid","name":"Abîmée"}]}"#.utf8).write(to: fr)
+            let s5 = Store(url: fr); let octetsR = lireOctets(fr)
+            let rRec = refus(s5.importerAffaire(texte))
+            verifier(s5.enRecuperation && rRec.contains("récupération") && lireOctets(fr) == octetsR && nbPdf(rec) == 0, "données en récupération : import refusé, rien d'écrit (« \(rRec) »)")
+            // Réexport après import : même fichier (hors date d'export)
+            let texte2 = (try? Store(url: fd).exporterAffaire(p.id).get()) ?? ""
+            verifier(!texte2.isEmpty && sansExport(texte2) == sansExport(texte), "réexport après import : fichier identique à l'original (hors date d'export)")
+            // Archive émise manquante : export refusé
+            if let a = eA { try? FileManager.default.removeItem(at: src.appendingPathComponent(a.archive)) }
+            let rManque: String = { if case .failure(let e) = s0.exporterAffaire(p.id) { return e.localizedDescription }; return "" }()
+            verifier(rManque.contains("introuvable ou altérée"), "note émise introuvable : export refusé (« \(rManque) »)")
+            // Retour d'un fichier exporté par Windows après import du fichier Mac (aller-retour Mac → Windows → Mac). Les deux fichiers sont fournis :
+            // VIREX_ALLER_MAC (le fichier envoyé, r-affaire-mac.virex-affaire.json d'un essai Mac) et VIREX_RETOUR_WINDOWS (celui que Windows rend).
+            let env = ProcessInfo.processInfo.environment
+            if let ca = env["VIREX_ALLER_MAC"], let cr = env["VIREX_RETOUR_WINDOWS"],
+               let aller = try? String(contentsOfFile: ca, encoding: .utf8), let retour = try? String(contentsOfFile: cr, encoding: .utf8) {
+                let da = dossier("r-echange-aller"), dw = dossier("r-echange-retour-windows")
+                let sa = Store(url: da.appendingPathComponent("donnees.json")), sw = Store(url: dw.appendingPathComponent("donnees.json"))
+                let ra = sa.importerAffaire(aller), rw = sw.importerAffaire(retour)
+                let ida = try? ra.get(), idw = try? rw.get()
+                verifier(ida != nil && ida == idw && fige(sa, ida!) == fige(sw, idw!) && nbPdf(dw) == 2,
+                         "retour de Windows : affaire identique à l'aller (indices A, B, C non émis, variante, plan, lieu, logo) \(idw == nil ? "\(rw)" : "")")
+                let pieces = { (s: Store, id: UUID?) in s.project(id).map { ProjetOutils.pieces($0, archives: s.dossierDonnees) } ?? [] }
+                let pdfAller = pieces(sa, ida).compactMap(\.archive), pdfRetour = pieces(sw, idw).compactMap(\.archive)
+                verifier(!pdfAller.isEmpty && pdfAller == pdfRetour && sansExport(retour) == sansExport(aller),
+                         "retour de Windows : notes émises à l'octet près, fichier identique à l'aller (hors date et application)")
+            } else { print("  info   aller-retour Windows : VIREX_ALLER_MAC et VIREX_RETOUR_WINDOWS non fournis") }
+        }
+
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {
             if let l = Store.lire(d) {

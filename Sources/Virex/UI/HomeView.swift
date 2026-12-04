@@ -160,6 +160,7 @@ struct ProjectView: View {
     var openSchema: (UUID) -> Void = { _ in }
     @State private var editing = false
     @State private var comparaison: (SavedCalc, SavedCalc)?
+    @State private var refusEchange: String?
 
     var body: some View {
         ScrollView {
@@ -175,6 +176,8 @@ struct ProjectView: View {
                         Button { enregistrer(ProjetOutils.notePDF(project, company: store.header, archives: store.dossierDonnees), "Note de projet - \(project.name).pdf", .pdf) } label: { Label("Note de projet PDF…", systemImage: "doc.richtext") }
                         Button { enregistrer(ProjetOutils.tableur(project, archives: store.dossierDonnees), "\(project.name).csv", .commaSeparatedText) } label: { Label("Exporter pour tableur…", systemImage: "tablecells") }
                     }
+                    Button { exporterAffaire() } label: { Label("Exporter l'affaire…", systemImage: "square.and.arrow.up") }
+                        .help("Fichier lisible par Virex Windows : calculs, indices, notes émises (PDF) et plans de l'affaire")
                     Button(action: openClimat) { Label("Calculateur DJU", systemImage: "thermometer.snowflake") }
                     Button { editing = true } label: { Label("Modifier", systemImage: "pencil") }
                 }
@@ -235,6 +238,22 @@ struct ProjectView: View {
         .sheet(isPresented: $editing) { EditProjectSheet(projectID: project.id) }
         .sheet(isPresented: Binding(get: { comparaison != nil }, set: { if !$0 { comparaison = nil } })) {
             if let (a, b) = comparaison { ComparaisonSheet(a: a, b: b) }
+        }
+        .alert("Export impossible", isPresented: Binding(get: { refusEchange != nil }, set: { if !$0 { refusEchange = nil } })) {
+            Button("OK", role: .cancel) { refusEchange = nil }
+        } message: { Text(refusEchange ?? "") }
+    }
+
+    /// Échange avec Virex Windows (L03) : le fichier est écrit et relu par le cœur avant d'être proposé.
+    private func exporterAffaire() {
+        switch store.exporterAffaire(project.id) {
+        case .failure(let e): refusEchange = e.localizedDescription
+        case .success(let texte):
+            let p = NSSavePanel()
+            p.allowedContentTypes = [.json]; p.nameFieldStringValue = project.name.replacingOccurrences(of: "/", with: "-") + EchangeAffaire.extensionFichier
+            if p.runModal() == .OK, let u = p.url {
+                do { try Data(texte.utf8).write(to: u, options: .atomic) } catch { refusEchange = error.localizedDescription }
+            }
         }
     }
 

@@ -118,6 +118,28 @@ public class EchangeTests
     }
 
     [Theory]
+    [InlineData("{AAAAAAAA-0000-0000-0000-000000000000}")] [InlineData("AAAAAAAA000000000000000000000000")] [InlineData("(AAAAAAAA-0000-0000-0000-000000000000)")]
+    public void UuidNonCanoniqueRefuse(string id)
+    {
+        Assert.Contains("UUID attendu", Echange.Lire(Modifier(o => ((JsonObject)o["projet"]!)["id"] = id)).Erreur);
+    }
+
+    [Theory]
+    [InlineData("\"version\": 1,", "\"version\": 1, \"version\": 2,")]
+    [InlineData("\"nom\": ", "\"nom\": \"autre\", \"nom\": ")]
+    [InlineData("\"indice\": \"B\",", "\"indice\": \"B\", \"indice\": \"Z\",")]
+    public void CleRepeteeRefusee(string avant, string apres)
+    {
+        var t = Echange.Ecrire(Fictive());
+        Assert.Contains(avant, t);
+        var i = t.IndexOf(avant, StringComparison.Ordinal);
+        var (a, err) = Echange.Lire(t[..i] + apres + t[(i + avant.Length)..]);
+        Assert.Null(a); Assert.Contains("répétée", err);
+        var api = Api.call(new JsonObject { ["op"] = "echange.lire", ["texte"] = t[..i] + apres + t[(i + avant.Length)..] }.ToJsonString());
+        Assert.Contains("erreur", api);
+    }
+
+    [Theory]
     [InlineData("nom-nombre")] [InlineData("titre-liste")] [InlineData("valeur-deux-champs")] [InlineData("valeur-vide")] [InlineData("n-texte")]
     [InlineData("b-texte")] [InlineData("s-nombre")] [InlineData("principal-texte")] [InlineData("lieu-texte")] [InlineData("lon-absent")] [InlineData("lat-texte")]
     [InlineData("date-nombre")] [InlineData("version-texte")] [InlineData("logo-nombre")]

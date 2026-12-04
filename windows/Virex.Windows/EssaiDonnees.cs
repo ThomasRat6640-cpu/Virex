@@ -558,6 +558,22 @@ static class EssaiDonnees
             Verifier(refusCalc?.Contains("le calcul « Vase réseau »") == true && Store.EcrituresTentees == n0 && Pareil(Octets(f), octetsF) && Pdfs() == 2,
                      $"calcul déjà présent sous une autre affaire : refusé sans rien écrire (« {refusCalc} »)");
 
+            // Identifiant existant écrit avec des accolades : refusé (forme non canonique), rien d'écrit
+            var acc = JsonNode.Parse(texte ?? "{}")!.AsObject(); acc["projet"]!["id"] = "{" + p.Id + "}";
+            var (_, refusAcc) = Store.ImporterAffaire(acc.ToJsonString());
+            Verifier(refusAcc?.Contains("UUID attendu") == true && Store.EcrituresTentees == n0 && Pareil(Octets(f), octetsF) && Pdfs() == 2,
+                     $"identifiant avec accolades : refusé sans rien écrire (« {refusAcc} »)");
+            // Clé répétée (fichier ambigu) : refus clair, aucune exception
+            var rep = (texte ?? "").Replace("\"version\": 1,", "\"version\": 1, \"version\": 2,");
+            var (_, refusRep) = Store.ImporterAffaire(rep);
+            Verifier(rep != texte && refusRep?.Contains("répétée") == true && Pareil(Octets(f), octetsF) && Pdfs() == 2, $"clé répétée : refusée sans rien écrire (« {refusRep} »)");
+            // Ancien calcul dont l'identifiant n'est pas un UUID : l'export, relu par le cœur, est refusé avec son motif
+            var ancien = new Project { Name = "Ancienne affaire (fictive)" }; ancien.Calcs.Add(new SavedCalc { Id = "calc-ancien", CalculatorId = "chauf.vase-expansion", Title = "Ancien calcul" });
+            Store.D.Projects.Add(ancien);
+            var (tAncien, errAncien) = Store.ExporterAffaire(ancien.Id);
+            Store.D.Projects.Remove(ancien);
+            Verifier(tAncien == null && errAncien?.Contains("export impossible") == true && errAncien.Contains("UUID attendu"), $"export relu par le cœur : refusé avec son motif (« {errAncien} »)");
+
             // Seul le plan existe déjà (affaire et calculs neufs) : refus aussi
             var jp = JsonNode.Parse(texte ?? "{}")!.AsObject(); jp["projet"]!["id"] = Guid.NewGuid().ToString();
             foreach (var x in jp["calculs"]!.AsArray()) x!["id"] = Guid.NewGuid().ToString();
@@ -616,6 +632,24 @@ static class EssaiDonnees
             var (tManque, errManque) = Store.ExporterAffaire(p.Id);
             Verifier(tManque == null && errManque?.Contains("introuvable ou altérée") == true, $"note émise introuvable : export refusé (« {errManque} »)");
             File.WriteAllText(Path.Combine(racine, "r-affaire-fictive" + Virex.Core.Echange.Extension), texte ?? "");
+
+            // Aller-retour avec Virex Mac : le fichier exporté par le Mac (r-affaire-mac.virex-affaire.json de son essai) est importé ici,
+            // puis réexporté dans retour-windows.virex-affaire.json, à rendre à l'essai Mac (VIREX_RETOUR_WINDOWS)
+            if (Environment.GetEnvironmentVariable("VIREX_ALLER_RETOUR") is { Length: > 0 } cheminMac && File.Exists(cheminMac))
+            {
+                var aller = File.ReadAllText(cheminMac);
+                var w = Dossier("r-echange-depuis-mac");
+                Store.ChargerDepuis(w);
+                var (pm, errMac) = Store.ImporterAffaire(aller);
+                Store.ChargerDepuis(w);
+                var pieceB = pm == null ? null : Store.Project(pm.Id) is { } qm ? Virex.Windows.Dossier.Pieces(qm, Store.DossierDonnees).FirstOrDefault(x => x.Emission != null) : null;
+                Verifier(pm != null && pieceB?.Archive != null && pieceB.EtatEmission?.Texte.Contains("non émis") == true,
+                         $"fichier du Mac importé : note émise jointe, indice courant non émis (« {pieceB?.EtatEmission?.Texte} ») {errMac}");
+                var (retour, errRetour) = pm == null ? (null, "rien d'importé") : Store.ExporterAffaire(pm.Id);
+                Verifier(retour != null && SansExport(retour) == SansExport(aller), $"réexport vers le Mac : identique au fichier du Mac (hors date et application) {errRetour}");
+                File.WriteAllText(Path.Combine(racine, "retour-windows" + Virex.Core.Echange.Extension), retour ?? "");
+            }
+            else journal.Add("  info   aller-retour Mac : VIREX_ALLER_RETOUR non fourni");
         }
 
         // E. Profil réel : seulement lu, pour vérifier qu'il ne passerait pas en récupération

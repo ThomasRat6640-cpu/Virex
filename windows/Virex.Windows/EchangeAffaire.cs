@@ -11,8 +11,10 @@ static partial class Store
 {
     static Echange.Valeur VersEchange(StoredValue v) => new() { N = v.N, S = v.S, B = v.B };
     static StoredValue DepuisEchange(Echange.Valeur v) => new() { N = v.N, S = v.S, B = v.B };
-    /// Deux identifiants désignent la même chose si leur UUID est le même (Mac écrit en majuscules, Windows en minuscules).
-    static bool Meme(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    /// Valeur d'un identifiant (Mac écrit en majuscules, Windows en minuscules) ; un ancien identifiant qui n'est pas un UUID reste un texte.
+    static object Cle(string id) => Guid.TryParse(id, out var g) ? g : id;
+    /// Deux identifiants désignent la même chose si leur UUID est le même.
+    static bool Meme(string a, string b) => Cle(a).Equals(Cle(b));
     static DateTimeOffset Instant(DateTime d) => new(d.Kind == DateTimeKind.Utc ? d.ToLocalTime() : DateTime.SpecifyKind(d, DateTimeKind.Local));
 
     /// Fichier d'échange d'une affaire (texte JSON), ou l'erreur qui l'empêche.
@@ -56,7 +58,10 @@ static partial class Store
             Application = "Virex Windows " + (typeof(Store).Assembly.GetName().Version?.ToString() ?? "développement"),
             ExporteLe = DateTimeOffset.Now,
         };
-        return (Echange.Ecrire(affaire), null);
+        // Relu par le cœur avant d'être proposé : jamais un fichier que Virex (Mac ou Windows) refuserait à l'import
+        var texte = Echange.Ecrire(affaire);
+        var (_, refus) = Echange.Lire(texte);
+        return refus == null ? (texte, null) : (null, $"export impossible : {refus}");
     }
 
     /// Importe une affaire depuis un fichier d'échange. Rend l'affaire ajoutée, ou l'erreur (alors rien n'est écrit ni gardé).
@@ -69,11 +74,11 @@ static partial class Store
         var projets = D.Projects.Concat(D.Corbeille.Select(r => r.Projet)).ToList();
         if (projets.FirstOrDefault(x => Meme(x.Id, a.Projet.Id)) is { } deja)
             return (null, $"cette affaire est déjà dans Virex{(D.Corbeille.Any(r => Meme(r.Projet.Id, deja.Id)) ? " (dans la corbeille)" : "")} : « {NomDistinct(deja)} ». Rien n'est importé.");
-        var calcIds = projets.SelectMany(x => x.Calcs).Select(c => c.Id).Concat(D.CorbeilleCalculs.Select(r => r.Calcul.Id)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (a.Calculs.FirstOrDefault(c => calcIds.Contains(c.Id)) is { } cd)
+        var calcIds = projets.SelectMany(x => x.Calcs).Select(c => c.Id).Concat(D.CorbeilleCalculs.Select(r => r.Calcul.Id)).Select(Cle).ToHashSet();
+        if (a.Calculs.FirstOrDefault(c => calcIds.Contains(Cle(c.Id))) is { } cd)
             return (null, $"le calcul « {cd.Titre} » de ce fichier est déjà dans une autre affaire de Virex. Rien n'est importé.");
-        var planIds = projets.SelectMany(x => x.Schemas).Select(s => s.Id).Concat(D.CorbeillePlans.Select(r => r.Plan.Id)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (a.Plans.FirstOrDefault(s => planIds.Contains(s.Id)) is { } pd)
+        var planIds = projets.SelectMany(x => x.Schemas).Select(s => s.Id).Concat(D.CorbeillePlans.Select(r => r.Plan.Id)).Select(Cle).ToHashSet();
+        if (a.Plans.FirstOrDefault(s => planIds.Contains(Cle(s.Id))) is { } pd)
             return (null, $"le plan « {pd.Titre} » de ce fichier est déjà dans une autre affaire de Virex. Rien n'est importé.");
 
         var ecrits = new List<string>();

@@ -187,9 +187,25 @@ public static class Echange
     static double Fini(JsonNode? n, string k, string ou) =>
         n is JsonValue v && v.GetValueKind() == JsonValueKind.Number && v.TryGetValue<double>(out var d) && double.IsFinite(d) ? d
         : throw new Refus($"{ou} : « {k} » doit être un nombre fini");
-    /// Identifiant (UUID) obligatoire, écrit tel qu'il est venu ; comparé ensuite par sa valeur (la casse ne compte pas).
+    /// Identifiant (UUID) obligatoire, sous sa seule forme canonique 8-4-4-4-12 (celle que lisent les deux apps), écrit tel qu'il
+    /// est venu ; comparé ensuite par sa valeur (la casse ne compte pas).
     static string Uuid(JsonObject o, string ou) =>
-        Guid.TryParse(TxtObligatoire(o, "id", ou), out _) ? Txt(o, "id") : throw new Refus($"{ou} : identifiant « {Txt(o, "id")} » invalide (UUID attendu)");
+        Guid.TryParseExact(TxtObligatoire(o, "id", ou), "D", out _) ? Txt(o, "id") : throw new Refus($"{ou} : identifiant « {Txt(o, "id")} » invalide (UUID attendu)");
+
+    /// Une clé répétée dans un même objet rend le fichier ambigu : refusé (sinon la lecture garderait l'une ou l'autre).
+    static void SansCleRepetee(JsonElement e, string ou = "fichier")
+    {
+        if (e.ValueKind == JsonValueKind.Object)
+        {
+            var vues = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var p in e.EnumerateObject())
+            {
+                if (!vues.Add(p.Name)) throw new Refus($"{ou} : clé « {p.Name} » répétée (fichier ambigu)");
+                SansCleRepetee(p.Value, p.Name);
+            }
+        }
+        else if (e.ValueKind == JsonValueKind.Array) foreach (var x in e.EnumerateArray()) SansCleRepetee(x, ou);
+    }
     /// Schéma P&ID : doit se lire comme un schéma du cœur (objet, listes items et pipes, symboles connus). Le texte d'origine est gardé.
     static string LirePid(JsonObject o, string ou)
     {
@@ -240,7 +256,11 @@ public static class Echange
         try
         {
             JsonObject r;
-            try { r = JsonNode.Parse(texte) as JsonObject ?? throw new Refus("ce fichier n'est pas un objet JSON"); }
+            try
+            {
+                using (var doc = JsonDocument.Parse(texte)) SansCleRepetee(doc.RootElement);
+                r = JsonNode.Parse(texte) as JsonObject ?? throw new Refus("ce fichier n'est pas un objet JSON");
+            }
             catch (JsonException) { throw new Refus("ce fichier n'est pas un JSON lisible"); }
             if (Txt(r, "format") != Format) throw new Refus("ce fichier n'est pas une affaire Virex (format « " + Format + " » attendu)");
             int version = r["version"] is JsonValue vv && vv.GetValueKind() == JsonValueKind.Number && vv.TryGetValue<int>(out var n) ? n : 0;
@@ -311,6 +331,7 @@ public static class Echange
             return (a, null);
         }
         catch (Refus e) { return (null, e.Message); }
+        catch (Exception e) { return (null, $"fichier illisible ({e.Message})"); }   // jamais d'exception jusqu'à l'interface
     }
 
     [System.Runtime.CompilerServices.ModuleInitializer]

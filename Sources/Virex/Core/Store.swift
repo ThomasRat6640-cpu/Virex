@@ -85,10 +85,12 @@ struct Project: Codable, Identifiable, Equatable {
     var property: String = ""
     /// Maison du projet : l'adresse choisie dans le module solaire (climat : DJU, température de base).
     var lieu: LieuMaison? = nil
+    /// Logo propre à l'affaire (PNG ou JPEG), facultatif ; transporté par l'échange d'affaire (L03), pas encore utilisé dans les notes.
+    var logoPNG: Data? = nil
 
     init(name: String) { self.name = name }
 
-    enum CodingKeys: String, CodingKey { case id, name, client, site, calcs, created, kind, clientCompany, contactName, contactRole, contactPhone, contactEmail, property, lieu }
+    enum CodingKeys: String, CodingKey { case id, name, client, site, calcs, created, kind, clientCompany, contactName, contactRole, contactPhone, contactEmail, property, lieu, logoPNG }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id); name = try c.decode(String.self, forKey: .name)
@@ -104,6 +106,7 @@ struct Project: Codable, Identifiable, Equatable {
         contactEmail = try c.decodeIfPresent(String.self, forKey: .contactEmail) ?? ""
         property = try c.decodeIfPresent(String.self, forKey: .property) ?? ""
         lieu = try? c.decodeIfPresent(LieuMaison.self, forKey: .lieu)
+        logoPNG = try? c.decodeIfPresent(Data.self, forKey: .logoPNG)
     }
 
     /// Libellé client pour la note de calcul.
@@ -246,9 +249,10 @@ final class Store: ObservableObject {
     }
 
     private var loading = false
-    private let persistent: Bool
+    let persistent: Bool
     /// Plusieurs changements regroupés : une seule écriture à la fin (jamais d'état intermédiaire sur le disque).
-    private var regroupement = false
+    /// Vrai pendant une opération qui change plusieurs listes puis écrit une seule fois (pas d'écriture à chaque didSet).
+    var regroupement = false
     /// Nombre d'écritures du fichier tentées (essais).
     private(set) var ecrituresTentees = 0
     /// Copie exacte du fichier lu, pour la sauvegarde horodatée avant d'enregistrer une récupération.
@@ -333,7 +337,7 @@ final class Store: ObservableObject {
     }
 
     /// Écrit le fichier (atomique). nil si c'est fait, sinon l'erreur.
-    private func ecrire() -> Error? {
+    func ecrire() -> Error? {
         ecrituresTentees += 1
         let enc = JSONEncoder()
         enc.outputFormatting = .prettyPrinted
@@ -395,6 +399,20 @@ final class Store: ObservableObject {
         }
     }
 
+    /// Archive les octets d'un PDF émis sous emissions/…, sans jamais écraser (nom pris → -2, -3…). Rend le chemin relatif.
+    func archiverPDF(_ pdf: Data, projet: UUID, calcul id: UUID, indice: String, date: Date) throws -> String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss-SSS"
+        let indiceFichier = indice.filter { $0.isLetter || $0.isNumber }
+        let base = "emissions/\(projet.uuidString.prefix(8))/\(id.uuidString.prefix(8))-ind\(indiceFichier.isEmpty ? "X" : indiceFichier)-\(f.string(from: date))"
+        try FileManager.default.createDirectory(at: dossierDonnees.appendingPathComponent(base).deletingLastPathComponent(), withIntermediateDirectories: true)
+        var n = 1
+        while true {
+            let relatif = base + (n == 1 ? "" : "-\(n)") + ".pdf"
+            do { try pdf.write(to: dossierDonnees.appendingPathComponent(relatif), options: .withoutOverwriting); return relatif }
+            catch CocoaError.fileWriteFileExists where n < 50 { n += 1 }
+        }
+    }
+
     /// Enregistre une émission : archive les octets du PDF remis (sans jamais écraser), puis l'ajoute à l'historique du calcul,
     /// en une écriture. Si l'archive ou l'écriture échoue, aucune émission n'est enregistrée et l'archive est retirée.
     @discardableResult
@@ -405,20 +423,9 @@ final class Store: ObservableObject {
         guard let i = projects.firstIndex(where: { $0.id == projet }), let j = projects[i].calcs.firstIndex(where: { $0.id == id }) else {
             return .failure(ErreurEmission.calculIntrouvable)
         }
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss-SSS"
-        let indiceFichier = indice.filter { $0.isLetter || $0.isNumber }
-        let base = "emissions/\(projet.uuidString.prefix(8))/\(id.uuidString.prefix(8))-ind\(indiceFichier.isEmpty ? "X" : indiceFichier)-\(f.string(from: date))"
-        // Chemin unique, jamais écrasé : si le nom est déjà pris, -2, -3…
-        var relatif = "", fichier = dossierDonnees
-        do {
-            try FileManager.default.createDirectory(at: dossierDonnees.appendingPathComponent(base).deletingLastPathComponent(), withIntermediateDirectories: true)
-            var n = 1
-            while true {
-                relatif = base + (n == 1 ? "" : "-\(n)") + ".pdf"; fichier = dossierDonnees.appendingPathComponent(relatif)
-                do { try pdf.write(to: fichier, options: .withoutOverwriting); break }
-                catch CocoaError.fileWriteFileExists where n < 50 { n += 1 }
-            }
-        } catch { return .failure(ErreurEmission.enregistrement("archive impossible : \(error.localizedDescription)")) }
+        let relatif: String, fichier: URL
+        do { relatif = try archiverPDF(pdf, projet: projet, calcul: id, indice: indice, date: date); fichier = dossierDonnees.appendingPathComponent(relatif) }
+        catch { return .failure(ErreurEmission.enregistrement("archive impossible : \(error.localizedDescription)")) }
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "développement"
         let e = Emission(date: date, indice: indice, objet: objet, resultats: resultats, statut: statut, version: version,
                          empreinte: Store.empreinte(pdf), archive: relatif, saisies: saisies, commentaire: commentaire)
