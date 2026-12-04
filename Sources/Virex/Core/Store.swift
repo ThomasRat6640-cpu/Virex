@@ -553,6 +553,22 @@ final class Store: ObservableObject {
         }
     }
 
+    /// Enregistre un plan électrique et rend son identifiant. `ouvert` : le plan rouvert dans cette vue et le nom que le cœur
+    /// lui donnait à l'ouverture ; tant que le cœur donne ce nom, c'est ce plan qui est mis à jour (même identifiant, son nom
+    /// gardé, « (restauré) » compris) : un plan homonyme n'est jamais écrasé. Sinon : le plan de même vue et même nom, ou un nouveau.
+    @discardableResult
+    func enregistrerPlanElec(nom: String, vue: String, entree: String, ouvert: PlanElecOuvert? = nil) -> UUID {
+        let k = ouvert.flatMap { o in o.nomCoeur == nom ? plansElec.firstIndex { $0.id == o.id && $0.vue == vue } : nil }
+            ?? plansElec.firstIndex { $0.vue == vue && $0.nom == nom }
+        guard let k else {
+            let p = PlanElecSauve(nom: nom, vue: vue, entree: entree)
+            plansElec.append(p)
+            return p.id
+        }
+        enUneEcriture { plansElec[k].entree = entree; plansElec[k].date = Date() }
+        return plansElec[k].id
+    }
+
     /// Texte de la confirmation avant la suppression définitive d'un plan électrique : son nom et sa vue.
     func resumeSuppressionPlanElec(_ id: UUID) -> String? {
         guard let p = corbeillePlansElec.first(where: { $0.id == id })?.plan else { return nil }
@@ -585,6 +601,12 @@ struct PlanSupprime: Codable, Identifiable, Equatable {
     var plan: Schema
     var retireLe: Date
     var id: UUID { plan.id }
+}
+
+/// Plan électrique rouvert dans une vue : son identifiant et le nom que le cœur lui donnait à l'ouverture.
+struct PlanElecOuvert: Equatable {
+    var id: UUID
+    var nomCoeur: String
 }
 
 /// Un plan électrique retiré, gardé entier dans la corbeille (issue 69).

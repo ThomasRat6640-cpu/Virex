@@ -24,6 +24,8 @@ struct ElecHome: View {
     // Folios puissance et commande (schéma développé), pour l'onglet affiché
     @State private var developpe: [String: Any]?
     @State private var requeteDeveloppe: [String: Any] = [:]
+    /// Plan rouvert dans chaque vue : « Enregistrer » le met à jour lui, sans écraser un plan homonyme (issue 69).
+    @State private var ouverts: [String: PlanElecOuvert] = [:]
 
     private let exemplesTableau = [
         "Tableau mono 9 kVA, chaudière gaz, 2 circulateurs, VMC, 8 prises, éclairage",
@@ -282,8 +284,8 @@ struct ElecHome: View {
     }
 
     private func enregistrer(_ nom: String, _ vue: String, _ entree: String) {
-        if let k = store.plansElec.firstIndex(where: { $0.vue == vue && $0.nom == nom }) { store.plansElec[k].entree = entree; store.plansElec[k].date = Date() }
-        else { store.plansElec.append(PlanElecSauve(nom: nom, vue: vue, entree: entree)) }
+        let id = store.enregistrerPlanElec(nom: nom, vue: vue, entree: entree, ouvert: ouverts[vue])
+        ouverts[vue] = PlanElecOuvert(id: id, nomCoeur: nom)
     }
 
     private func ouvrir(_ p: PlanElecSauve) {
@@ -296,6 +298,9 @@ struct ElecHome: View {
             }
         default: onglet = .unifilaire; texte = p.entree; dessinerTableau()
         }
+        // Nom que le cœur donne au plan rouvert : tant qu'il ne change pas, « Enregistrer » met à jour ce plan-ci
+        let nomCoeur = p.vue == "cablage" ? cablage?.titre : p.vue == "tableau" ? reel.nom : tableau?.nom
+        ouverts[p.vue] = nomCoeur.map { PlanElecOuvert(id: p.id, nomCoeur: $0) }
     }
 
     // MARK: Éléments communs

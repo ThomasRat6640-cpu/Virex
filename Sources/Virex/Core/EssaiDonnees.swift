@@ -545,7 +545,23 @@ enum EssaiDonnees {
             let restaure = s3.plansElec.first { $0.id == pe.id }
             verifier(restaure?.nom == "TGBT chaufferie (restauré)" && restaure?.entree == pe.entree && s3.plansElec.first { $0.id == nouveau.id } == nouveau,
                      "nom déjà pris : le restauré devient « TGBT chaufferie (restauré) », le nouveau reste intact")
-            s3.mettrePlanElecALaCorbeille(autre.id); s3.mettrePlanElecALaCorbeille(nouveau.id); s3.supprimerPlanElecDefinitivement(nouveau.id)
+            // Réouverture du restauré puis « Enregistrer » : le cœur redonne « TGBT chaufferie » ; c'est le restauré qui est mis à jour
+            let avantMaj = s3.ecrituresTentees
+            let id = s3.enregistrerPlanElec(nom: "TGBT chaufferie", vue: "unifilaire", entree: "TGBT 3P 80 A (fictif)",
+                                            ouvert: PlanElecOuvert(id: pe.id, nomCoeur: "TGBT chaufferie"))
+            verifier(s3.ecrituresTentees == avantMaj + 1, "mise à jour d'un plan électrique : une seule écriture")
+            let s3b = Store(url: f)
+            verifier(id == pe.id && s3b.plansElec.first { $0.id == pe.id }?.entree == "TGBT 3P 80 A (fictif)"
+                     && s3b.plansElec.first { $0.id == pe.id }?.nom == "TGBT chaufferie (restauré)" && s3b.plansElec.first { $0.id == nouveau.id } == nouveau
+                     && s3b.plansElec.count == 3,
+                     "restauré rouvert puis réenregistré : il est mis à jour (nom gardé), le plan homonyme reste intact")
+            // Le contenu rouvert donne un autre nom (autre tableau) : nouveau plan, le rouvert n'est pas écrasé
+            let id2 = s3b.enregistrerPlanElec(nom: "TD atelier", vue: "unifilaire", entree: "TD 1P 32 A (fictif)",
+                                              ouvert: PlanElecOuvert(id: pe.id, nomCoeur: "TGBT chaufferie"))
+            verifier(id2 != pe.id && s3b.plansElec.first { $0.id == pe.id }?.entree == "TGBT 3P 80 A (fictif)" && s3b.plansElec.count == 4,
+                     "autre nom donné par le cœur : nouveau plan, le plan rouvert n'est pas écrasé")
+            s3b.mettrePlanElecALaCorbeille(id2); s3b.supprimerPlanElecDefinitivement(id2)
+            s3b.mettrePlanElecALaCorbeille(autre.id); s3b.mettrePlanElecALaCorbeille(nouveau.id); s3b.supprimerPlanElecDefinitivement(nouveau.id)
             let s4 = Store(url: f)
             verifier(s4.corbeillePlansElec.map(\.plan) == [autre] && !s4.plansElec.contains { $0.id == nouveau.id } && s4.plansElec.count == 1,
                      "suppression définitive (après confirmation) : ce plan seul est effacé, l'autre reste dans la corbeille")
