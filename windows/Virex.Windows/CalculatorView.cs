@@ -78,8 +78,7 @@ sealed class CalculatorView : UserControl
         boutonDupliquer.Click += (_, _) =>
         {
             if (projet == null || enregistre == null) return;
-            var copie = Store.Copie(enregistre);
-            copie.Id = Guid.NewGuid().ToString(); copie.Title += " (variante)"; copie.Date = DateTime.Now;
+            var copie = Store.Variante(enregistre);   // sans historique d'émissions : la variante n'a jamais été émise
             copie.Values = values.ToDictionary(kv => kv.Key, kv => StoredValue.From(kv.Value));
             Store.SaveCalc(copie, projet.Id);
             fenetre.MontrerCalculateur(calc, projet, copie);

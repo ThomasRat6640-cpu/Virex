@@ -213,6 +213,16 @@ sealed class Donnees
     public List<ProjetSupprime> Corbeille { get; set; } = [];
     /// Plans retirés (issue 69) : gardés entiers avec leur projet d'origine, jusqu'à la suppression définitive confirmée.
     public List<PlanSupprime> CorbeillePlans { get; set; } = [];
+    /// Calculs retirés (issue 78) : gardés entiers (historique d'émissions compris) avec leur projet, jusqu'à la suppression définitive.
+    public List<CalculSupprime> CorbeilleCalculs { get; set; } = [];
+}
+
+/// Un calcul retiré, gardé entier (historique d'émissions compris) avec l'identifiant de son projet (issue 78).
+sealed class CalculSupprime
+{
+    public SavedCalc Calcul { get; set; } = new();
+    public string ProjetId { get; set; } = "";
+    public DateTime RetireLe { get; set; } = DateTime.Now;
 }
 
 /// Un plan retiré, gardé entier dans la corbeille avec l'identifiant de son projet (issue 69).
@@ -496,7 +506,82 @@ static class Store
         if (p == null) return null;
         string Compte(int n, string un, string plusieurs) => n == 0 ? "" : n == 1 ? $"1 {un}" : $"{n} {plusieurs}";
         var pieces = string.Join(" et ", new[] { Compte(p.Calcs.Count, "calcul", "calculs"), Compte(p.Schemas.Count, "schéma", "schémas") }.Where(x => x.Length > 0));
-        return $"« {p.Name} »{(pieces.Length > 0 ? $" et ses {pieces}" : "")} seront effacés définitivement. Cette action ne peut pas être annulée.";
+        return $"« {p.Name} »{(pieces.Length > 0 ? $" et ses {pieces}" : "")} seront effacés définitivement."
+               + PhraseNotesEmises(p.Calcs.Sum(c => c.Emissions?.Count ?? 0)) + " Cette action ne peut pas être annulée.";
+    }
+
+    /// Les PDF émis ne sont jamais effacés (issue 78, règle validée par Codex) : la confirmation le dit.
+    public static string PhraseNotesEmises(int n) =>
+        n == 0 ? "" : n == 1 ? " Sa note émise (PDF) reste dans le dossier des émissions." : $" Les {n} notes émises (PDF) restent dans le dossier des émissions.";
+
+    /// Variante d'un calcul : copie indépendante, nouvel identifiant, « (variante) », datée d'aujourd'hui, sans historique
+    /// d'émissions (jamais émise ; sinon le dossier joindrait la note de l'original, issue 78).
+    public static SavedCalc Variante(SavedCalc c)
+    {
+        var d = Copie(c);
+        d.Id = Guid.NewGuid().ToString(); d.Title += " (variante)"; d.Date = DateTime.Now; d.Emissions = null;
+        return d;
+    }
+
+    /// Copie complète d'un projet (« Dupliquer le projet ») : nouveaux identifiants, « (copie) », calculs sans historique
+    /// d'émissions (la copie n'a rien émis ; sinon son dossier joindrait les notes de l'original, issue 78).
+    public static Project CopieProjet(Project p)
+    {
+        var copie = Copie(p);
+        copie.Id = Guid.NewGuid().ToString(); copie.Name += " (copie)"; copie.Created = DateTime.Now;
+        foreach (var x in copie.Calcs) { x.Id = Guid.NewGuid().ToString(); x.Emissions = null; }
+        foreach (var x in copie.Schemas) x.Id = Guid.NewGuid().ToString();
+        return copie;
+    }
+
+    // Corbeille des calculs (issue 78) : chaque opération change les deux listes puis enregistre une seule fois.
+
+    /// Retire un calcul de son projet sans rien effacer : il va dans la corbeille, entier, avec son projet. Les PDF archivés ne bougent pas.
+    public static void MettreCalculALaCorbeille(string projetId, string calcId)
+    {
+        var p = Project(projetId);
+        var c = p?.Calcs.FirstOrDefault(x => x.Id == calcId);
+        if (p == null || c == null) return;
+        D.CorbeilleCalculs.Add(new CalculSupprime { Calcul = c, ProjetId = projetId, RetireLe = DateTime.Now });
+        p.Calcs.RemoveAll(x => x.Id == calcId);
+        Save();
+    }
+
+    /// Remet le calcul dans son projet, tel qu'il était (même identifiant, même historique). null si c'est fait ; sinon pourquoi
+    /// ce n'est pas possible (rien ne change).
+    public static string? RestaurerCalcul(string calcId)
+    {
+        var r = D.CorbeilleCalculs.FirstOrDefault(x => x.Calcul.Id == calcId);
+        if (r == null) return "ce calcul n'est plus dans la corbeille";
+        var p = Project(r.ProjetId);
+        if (p == null)
+            return D.Corbeille.Any(x => x.Projet.Id == r.ProjetId)
+                ? "son projet est dans la corbeille : restaurez d'abord le projet"
+                : "son projet a été supprimé définitivement";
+        if (!p.Calcs.Any(x => x.Id == calcId)) p.Calcs.Add(r.Calcul);
+        D.CorbeilleCalculs.RemoveAll(x => x.Calcul.Id == calcId);
+        Save();
+        return null;
+    }
+
+    /// Nom du projet d'un calcul retiré, même s'il est à la corbeille ou supprimé.
+    public static string ProjetDuCalculRetire(CalculSupprime r) =>
+        Project(r.ProjetId)?.Name ?? (D.Corbeille.FirstOrDefault(x => x.Projet.Id == r.ProjetId)?.Projet.Name is { } n ? n + " (dans la corbeille)" : "projet supprimé");
+
+    /// Texte de la confirmation avant la suppression définitive d'un calcul : titre, projet, sort des notes émises.
+    public static string? ResumeSuppressionCalcul(string calcId)
+    {
+        var r = D.CorbeilleCalculs.FirstOrDefault(x => x.Calcul.Id == calcId);
+        if (r == null) return null;
+        return $"« {r.Calcul.Title} » (projet « {ProjetDuCalculRetire(r)} ») et son historique seront effacés définitivement."
+               + PhraseNotesEmises(r.Calcul.Emissions?.Count ?? 0) + " Cette action ne peut pas être annulée.";
+    }
+
+    /// Efface définitivement un calcul de la corbeille (après confirmation). Ses PDF émis restent sur le disque.
+    public static void SupprimerCalculDefinitivement(string calcId)
+    {
+        D.CorbeilleCalculs.RemoveAll(x => x.Calcul.Id == calcId);
+        Save();
     }
 
     /// Efface définitivement un projet de la corbeille (après confirmation de l'utilisateur).
