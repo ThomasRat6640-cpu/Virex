@@ -823,11 +823,11 @@ public static partial class VentilationModules
         public override Category category => Cat.ventilation;
         public override string summary => "Enchaîne jusqu'à trois traitements d'air (mélange, chauffage, refroidissement, humidification adiabatique ou vapeur) et les trace sur le diagramme de l'air humide, avec la puissance de chaque étape.";
         public override List<string> references => ["ASHRAE Handbook - Fundamentals, chap. 1 « Psychrometrics » (mélange adiabatique, humidification, refroidissement)", "Diagramme de Carrier (température sèche / humidité absolue)"];
-        public override List<string> limits => ["Humidification adiabatique à enthalpie constante ; humidification vapeur à température constante (vapeur saturée à 100 °C)", "Refroidissement sur la droite vers l'ADP (régime sec si l'ADP dépasse le point de rosée)", "Pertes et apports des ventilateurs non pris en compte"];
+        public override List<string> limits => ["Humidification adiabatique à enthalpie constante ; humidification vapeur à température constante (vapeur saturée à 100 °C)", "Refroidissement sur la droite vers l'ADP (régime sec si l'ADP dépasse le point de rosée)", "Pertes et apports des ventilateurs non pris en compte", "Débit massique d'air sec constant : un mélange à x % remplace x % du débit amont par de l'air B (fractions en masse d'air sec)", "Pression fixe de 101 325 Pa (niveau de la mer)"];
         public static readonly List<Choice> types = [new Choice("aucun", "Aucune"), new Choice("melange", "Mélange avec l'air B (part de B en %)"), new Choice("chauffage", "Chauffage jusqu'à T (°C)"), new Choice("refroid", "Refroidissement jusqu'à T (°C), vers l'ADP"), new Choice("adiab", "Humidification adiabatique jusqu'à HR (%)"), new Choice("vapeur", "Humidification vapeur jusqu'à HR (%)")];
         public static readonly List<(string, double)> defs = [("melange", 60), ("chauffage", 25), ("adiab", 40)];
         public override List<Field> fields { get {
-                List<Field> f = [Field.number("qv", "Débit d'air", unit: "m³/h", 2000, min: 1, step: 100, group: "Air de départ A"), Field.number("ta", "Température sèche", unit: "°C", 5, min: - 30, max: 60, step: 0.5, group: "Air de départ A"), Field.number("hra", "Humidité relative", unit: "%", 80, min: 1, max: 100, step: 1, group: "Air de départ A"), Field.number("tb", "Température de l'air B (repris)", unit: "°C", 20, min: - 30, max: 60, step: 0.5, group: "Air B (pour un mélange)"), Field.number("hrb", "Humidité relative de l'air B", unit: "%", 50, min: 1, max: 100, step: 1, group: "Air B (pour un mélange)"), Field.number("adp", "ADP de la batterie froide", unit: "°C", 10, min: - 5, max: 25, step: 0.5, group: "Air B (pour un mélange)"), ];
+                List<Field> f = [Field.number("qv", "Débit d'air", unit: "m³/h", 2000, min: 1, step: 100, group: "Air de départ A", help: "Débit total traité, volume compté à l'état A ; le débit massique d'air sec qui s'en déduit reste le même tout au long des évolutions"), Field.number("ta", "Température sèche", unit: "°C", 5, min: - 30, max: 60, step: 0.5, group: "Air de départ A"), Field.number("hra", "Humidité relative", unit: "%", 80, min: 1, max: 100, step: 1, group: "Air de départ A"), Field.number("tb", "Température de l'air B (repris)", unit: "°C", 20, min: - 30, max: 60, step: 0.5, group: "Air B (pour un mélange)"), Field.number("hrb", "Humidité relative de l'air B", unit: "%", 50, min: 1, max: 100, step: 1, group: "Air B (pour un mélange)"), Field.number("adp", "ADP de la batterie froide", unit: "°C", 10, min: - 5, max: 25, step: 0.5, group: "Air B (pour un mélange)"), ];
                 for (int k = 1; k <= 3; k++) {
                     f.append(Field.choice($"type{(k)}", $"Évolution {(k)}", types, defs [k - 1].Item1, group: $"Évolution {(k)}"));
                     f.append(Field.number($"val{(k)}", $"Valeur cible {(k)}", unit: "", defs [k - 1].Item2, step: 1, group: $"Évolution {(k)}", help: "Mélange : % d'air B ; chauffage / refroidissement : °C ; humidification : HR en %"));
@@ -853,7 +853,11 @@ public static partial class VentilationModules
             var bAjoute = false;
             var pChaud = 0.0;
             var pFroid = 0.0;
-            var eau = 0.0;
+            var eauInj = 0.0;
+            var cond = 0.0;
+            var eauEntree = qm * w;
+            List<List<string>> bilan = [["Air A entrant", "entrée", Fmt.n(qm * w, 3)]];
+            var sorties = 0.0;
             for (int k = 1; k <= 3; k++) {
                 var type = i.str($"type{(k)}");
                 var v = i.num($"val{(k)}");
@@ -938,7 +942,20 @@ public static partial class VentilationModules
                 if (type == "refroid") {
                     pFroid += - P;
                 }
-                eau += qm * (w - w0);
+                // V-03 : eau d'équipement (injectée, condensats) séparée de l'eau transportée par les flux
+                if (type == "adiab" || type == "vapeur") {
+                    eauInj += qm * (w - w0);
+                    bilan.append([$"{(k)}. Eau injectée", "entrée", Fmt.n(qm * (w - w0), 3)]);
+                } else if (type == "refroid" && w < w0) {
+                    cond += qm * (w0 - w);
+                    bilan.append([$"{(k)}. Condensats", "sortie", Fmt.n(qm * (w0 - w), 3)]);
+                } else if (type == "melange") {
+                    var x = v / 100;
+                    eauEntree += qm * x * wB;
+                    sorties += qm * x * w0;
+                    bilan.append([$"{(k)}. Air B entrant ({(Fmt.n(v, 0))} %)", "entrée", Fmt.n(qm * x * wB, 3)]);
+                    bilan.append([$"{(k)}. Air amont écarté ({(Fmt.n(v, 0))} %)", "sortie", Fmt.n(qm * x * w0, 3)]);
+                }
                 letter += 1;
                 var lab = ((char)letter).ToString();
                 var from = pts.count() - 1 - (type == "melange" && bAjoute && pts.last()?.label == "B" ? 1 : 0);
@@ -955,10 +972,14 @@ public static partial class VentilationModules
             }
             var hrF = Psy.hr(t: t, w: w, p: p);
             var r = new CalcResult();
-            r.keyResults = [new KeyResult(label: "État final", value: $"{(Fmt.n(t, 1))} °C / {(Fmt.n(min(hrF, 100), 0))} %", highlight: true), new KeyResult(label: "Puissance de chauffage", value: Fmt.n(pChaud, 2), unit: "kW"), new KeyResult(label: "Puissance frigorifique", value: Fmt.n(pFroid, 2), unit: "kW"), new KeyResult(label: "Eau ajoutée (+) / condensée (−)", value: Fmt.n(eau, 2), unit: "kg/h"), new KeyResult(label: "Débit massique d'air sec", value: Fmt.n(qm, 0), unit: "kg/h"), ];
-            r.checks = [checkLE("HR finale (pas de brouillard)", hrF, 100, unit: "%", decimals: 0, warnAbove: 0.95)];
+            r.keyResults = [new KeyResult(label: "État final", value: $"{(Fmt.n(t, 1))} °C / {(Fmt.n(min(hrF, 100), 0))} %", highlight: true), new KeyResult(label: "Puissance de chauffage", value: Fmt.n(pChaud, 2), unit: "kW"), new KeyResult(label: "Puissance frigorifique", value: Fmt.n(pFroid, 2), unit: "kW"), new KeyResult(label: "Eau injectée (humidification)", value: Fmt.n(eauInj, 2), unit: "kg/h"), new KeyResult(label: "Condensats", value: Fmt.n(cond, 2), unit: "kg/h"), new KeyResult(label: "Débit massique d'air sec", value: Fmt.n(qm, 0), unit: "kg/h"), ];
+            // Bilan d'eau global : entrées (A, B, injectée) = sorties (air soufflé, air écarté, condensats)
+            var eauSortie = qm * w;
+            var ecartBilan = (eauEntree + eauInj) - (eauSortie + sorties + cond);
+            bilan.append(["Air soufflé", "sortie", Fmt.n(eauSortie, 3)]);
+            r.checks = [checkLE("HR finale (pas de brouillard)", hrF, 100, unit: "%", decimals: 0, warnAbove: 0.95), new Check(label: "Bilan d'eau fermé (entrées − sorties)", computed: Fmt.u(ecartBilan, "kg/h", 6), limit: "|écart| < 1e-6 kg/h", status: Math.Abs(ecartBilan) < 1e-6 ? Status.ok : Status.fail)];
             r.steps = steps;
-            r.tables = [new ResultTable(title: "Enchaînement des évolutions", headers: ["Évolution", "Point obtenu", $"W ({HumiditeAbsolue.Unite})", "Puissance"], rows: rows)];
+            r.tables = [new ResultTable(title: "Enchaînement des évolutions", headers: ["Évolution", "Point obtenu", $"W ({HumiditeAbsolue.Unite})", "Puissance"], rows: rows), new ResultTable(title: "Bilan d'eau", headers: ["Flux", "Sens", "Eau (kg/h)"], rows: bilan)];
             r.charts = [new PsychroChart(title: "Diagramme de l'air humide - évolutions", points: pts, segments: segs, pressure: p, comfort: true)];
             return r;
         }
