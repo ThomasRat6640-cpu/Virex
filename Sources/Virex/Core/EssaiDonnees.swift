@@ -572,6 +572,86 @@ enum EssaiDonnees {
             verifier(s5.illisibles.isEmpty && s5.corbeillePlansElec.isEmpty && s5.plansElec.count == 2, "ancien fichier (sans corbeille des plans électriques) : lu sans rejet")
         }
 
+        // Q. Corbeille des calculs (issue 78) : restauré avec ses valeurs, ses indices A et B et les PDF d'origine ;
+        //    les PDF émis ne sont jamais effacés (règle validée par Codex)
+        print("Q · corbeille des calculs (issue 78)")
+        do {
+            let dir = racine.appendingPathComponent("q-corbeille-calculs"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let f = dir.appendingPathComponent("donnees.json")
+            let s0 = Store(url: f)
+            var p = Project(name: "Chaufferie lycée (fictive)"); p.clientCompany = "Client d'essai"
+            let t0 = Date(timeIntervalSince1970: 1_780_100_000)
+            var c = SavedCalc(calculatorID: "chauf.vase-expansion", title: "Vase chaufferie", values: ["v": .number(150)], indice: "A", date: t0, comment: "essai")
+            p.calcs = [c]; s0.projects = [Project(name: "Autre affaire (fictive)"), p]   // une autre affaire : le calcul ne doit jamais y atterrir
+            let calc = Catalog.calculator("chauf.vase-expansion")!
+            func emettre(_ c: SavedCalc, le d: Date, vers nom: String) -> Emission? {
+                let (_, inp, r) = ProjetOutils.calculer(c)!
+                let pdf = NotePDF.data(calculator: calc, inputs: inp, result: r, ctx: .init(company: s0.header, affaire: s0.affaireDeNote(p.id), indice: c.indice, objet: c.title, comment: c.comment))
+                return ProjetOutils.exporterEtEmettre(vers: dir.appendingPathComponent(nom), pdf: pdf, resultat: r, objet: c.title, indice: c.indice, saisies: c.values,
+                                                      commentaire: c.comment, calcul: c.id, dans: p.id, store: s0, le: d)
+            }
+            let eA = emettre(c, le: t0.addingTimeInterval(10), vers: "A.pdf")
+            c.indice = "B"; c.values["v"] = .number(220); s0.save(calc: c, in: p.id)
+            let eB = emettre(c, le: t0.addingTimeInterval(20), vers: "B.pdf")
+            let avant = s0.savedCalc(c.id, in: p.id)
+            let octets = [eA, eB].map { $0.flatMap { lireOctets(dir.appendingPathComponent($0.archive)) } }
+            verifier(eA != nil && eB != nil && avant?.emissions?.map(\.indice) == ["A", "B"] && octets.allSatisfy { $0 != nil }, "calcul fictif émis aux indices A puis B : deux PDF archivés")
+            func pdfIntacts() -> Bool {
+                zip([eA, eB], octets).allSatisfy { e, d in e.flatMap { lireOctets(dir.appendingPathComponent($0.archive)) } == d && d.map { Store.empreinte($0) } == e?.empreinte }
+            }
+            let n0 = s0.ecrituresTentees
+            s0.mettreCalculALaCorbeille(c.id, de: p.id)
+            verifier(s0.ecrituresTentees == n0 + 1, "mise à la corbeille : une seule écriture")
+            let s1 = Store(url: f)
+            verifier(avant != nil && s1.project(p.id)?.calcs.isEmpty == true && s1.corbeilleCalculs.map(\.calcul) == [avant].compactMap { $0 } && s1.corbeilleCalculs.first?.projet == p.id,
+                     "après redémarrage : le calcul est entier dans la corbeille (valeurs, indice B, historique A et B), plus dans l'affaire")
+            verifier(pdfIntacts(), "à la corbeille : les deux PDF émis sont intacts")
+            let resume = s1.resumeSuppressionCalcul(c.id) ?? ""
+            verifier(resume.contains("Vase chaufferie") && resume.contains("Chaufferie lycée") && resume.contains("Les 2 notes émises (PDF) restent dans le dossier des émissions"),
+                     "la confirmation donne le titre, l'affaire et dit que les 2 notes émises restent")
+            // Affaire à la corbeille : restauration refusée, rien ne change
+            s1.mettreALaCorbeille(p.id)
+            let refus = s1.restaurerCalcul(c.id)
+            verifier(refus?.contains("restaurez d'abord l'affaire") == true && s1.corbeilleCalculs.count == 1 && s1.corbeille.count == 1,
+                     "affaire dans la corbeille : restauration refusée (« \(refus ?? "") »), rien ne change")
+            s1.restaurer(p.id)
+            verifier(s1.restaurerCalcul(c.id) == nil, "affaire restaurée : le calcul se restaure")
+            let s2 = Store(url: f)
+            let rc = s2.savedCalc(c.id, in: p.id)
+            verifier(rc == avant && s2.corbeilleCalculs.isEmpty && s2.projects.allSatisfy { $0.id == p.id || $0.calcs.isEmpty }, "restauré : même identifiant, mêmes valeurs, indice B, historique A et B ; corbeille vide")
+            let piece = s2.project(p.id).flatMap { ProjetOutils.pieces($0, archives: s2.dossierDonnees).first }
+            verifier(piece?.archive == octets[1] && piece?.etatEmission?.alerte == false && pdfIntacts(),
+                     "restauré : le dossier joint le PDF d'origine de l'indice B, sans écart (« \(piece?.etatEmission?.texte ?? "") »)")
+            // Confirmation de suppression d'une affaire : elle dit aussi que les notes émises restent
+            s2.mettreALaCorbeille(p.id)
+            verifier(s2.resumeSuppression(p.id)?.contains("Les 2 notes émises (PDF) restent") == true, "confirmation de suppression de l'affaire : les 2 notes émises restent")
+            s2.restaurer(p.id)
+            // Variante : jamais émise, donc sans historique
+            let v = (rc ?? c).variante()
+            s2.save(calc: v, in: p.id)
+            let pv = s2.project(p.id).flatMap { ProjetOutils.pieces($0, archives: s2.dossierDonnees).first { $0.calcul.id == v.id } }
+            verifier(v.id != c.id && v.emissions == nil && s2.savedCalc(v.id, in: p.id)?.emissions == nil && pv?.archive == nil && pv?.etatEmission == nil,
+                     "variante : nouvel identifiant, aucun historique d'émissions, aucune note de l'original jointe")
+            // Suppression définitive : le calcul est effacé, les PDF émis restent
+            s2.mettreCalculALaCorbeille(c.id, de: p.id); s2.mettreCalculALaCorbeille(v.id, de: p.id); s2.supprimerCalculDefinitivement(c.id)
+            let s3 = Store(url: f)
+            verifier(s3.corbeilleCalculs.map(\.id) == [v.id] && s3.savedCalc(c.id, in: p.id) == nil && pdfIntacts(),
+                     "suppression définitive : ce calcul seul est effacé, les deux PDF émis restent intacts")
+            // Affaire supprimée définitivement : son calcul retiré reste, restauration refusée, suppression possible
+            s3.mettreALaCorbeille(p.id); s3.supprimerDefinitivement(p.id)
+            let refus2 = s3.restaurerCalcul(v.id)
+            verifier(refus2?.contains("supprimée définitivement") == true && s3.corbeilleCalculs.count == 1 && s3.corbeilleCalculs.first.map(s3.affaireDuCalculRetire) == "affaire supprimée",
+                     "affaire supprimée définitivement : le calcul reste dans la corbeille, restauration refusée")
+            s3.supprimerCalculDefinitivement(v.id)
+            verifier(s3.corbeilleCalculs.isEmpty && pdfIntacts(), "puis supprimé définitivement ; les PDF émis toujours là")
+            // Ancien fichier sans corbeille des calculs
+            s3.projects = [Project(name: "Autre (fictive)")]
+            var j = (try? JSONSerialization.jsonObject(with: lireOctets(f) ?? Data())) as? [String: Any] ?? [:]
+            j.removeValue(forKey: "corbeilleCalculs"); try? JSONSerialization.data(withJSONObject: j).write(to: f)
+            let s4 = Store(url: f)
+            verifier(s4.illisibles.isEmpty && s4.corbeilleCalculs.isEmpty && s4.projects.map(\.name) == ["Autre (fictive)"], "ancien fichier (sans corbeille des calculs) : lu sans rejet")
+        }
+
         // E. Fichier réel du poste : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {

@@ -25,6 +25,13 @@ struct SavedCalc: Codable, Identifiable, Equatable {
     var comment: String = ""
     /// Émissions de la note (V-09) : ce qui a été remis, figé ; facultatif (anciens calculs : aucune émission).
     var emissions: [Emission]? = nil
+
+    /// Variante : nouvel identifiant, « (variante) », datée d'aujourd'hui, sans historique d'émissions (jamais émise ;
+    /// sinon le dossier joindrait la note de l'original, issue 78).
+    func variante() -> SavedCalc {
+        var d = self; d.id = UUID(); d.title += " (variante)"; d.date = Date(); d.emissions = nil
+        return d
+    }
 }
 
 /// Un résultat clé tel qu'il a été émis.
@@ -143,6 +150,8 @@ final class Store: ObservableObject {
     @Published var corbeillePlans: [PlanSupprime] = [] { didSet { save() } }
     /// Plans électriques retirés (issue 69) : gardés entiers jusqu'à la suppression définitive confirmée.
     @Published var corbeillePlansElec: [PlanElecSupprime] = [] { didSet { save() } }
+    /// Calculs retirés (issue 78) : gardés entiers (historique d'émissions compris) avec leur affaire, jusqu'à la suppression définitive.
+    @Published var corbeilleCalculs: [CalculSupprime] = [] { didSet { save() } }
 
     /// Société imprimée en tête des notes : l'entreprise si renseignée, sinon la personne.
     var header: Company {
@@ -177,6 +186,7 @@ final class Store: ObservableObject {
         var corbeille: [ProjetSupprime]?
         var corbeillePlans: [PlanSupprime]?
         var corbeillePlansElec: [PlanElecSupprime]?
+        var corbeilleCalculs: [CalculSupprime]?
         var illisibles: [DonneeIllisible]?
     }
 
@@ -193,6 +203,7 @@ final class Store: ObservableObject {
         var corbeille: [ProjetSupprime]?
         var corbeillePlans: [PlanSupprime]?
         var corbeillePlansElec: [PlanElecSupprime]?
+        var corbeilleCalculs: [CalculSupprime]?
         var rejets: [DonneeIllisible] = []
         var gardes: [DonneeIllisible] = []
     }
@@ -230,6 +241,7 @@ final class Store: ObservableObject {
         l.profile = un("profile"); l.schemas = liste("schemas"); l.lieuMaison = un("lieuMaison"); l.plansElec = liste("plansElec")
         l.corbeille = liste("corbeille"); l.corbeillePlans = liste("corbeillePlans")
         l.corbeillePlansElec = liste("corbeillePlansElec")
+        l.corbeilleCalculs = liste("corbeilleCalculs")
         return l
     }
 
@@ -285,6 +297,7 @@ final class Store: ObservableObject {
         corbeille = l.corbeille ?? []
         corbeillePlans = l.corbeillePlans ?? []
         corbeillePlansElec = l.corbeillePlansElec ?? []
+        corbeilleCalculs = l.corbeilleCalculs ?? []
         illisibles = l.gardes + l.rejets
         if !l.rejets.isEmpty {
             enRecuperation = true; ecritureBloquee = true
@@ -329,6 +342,7 @@ final class Store: ObservableObject {
                                             schemas: schemas, lieuMaison: lieuMaison, plansElec: plansElec, corbeille: corbeille.isEmpty ? nil : corbeille,
                                             corbeillePlans: corbeillePlans.isEmpty ? nil : corbeillePlans,
                                             corbeillePlansElec: corbeillePlansElec.isEmpty ? nil : corbeillePlansElec,
+                                            corbeilleCalculs: corbeilleCalculs.isEmpty ? nil : corbeilleCalculs,
                                             illisibles: illisibles.isEmpty ? nil : illisibles))
             try d.write(to: url, options: .atomic)
             return nil
@@ -491,8 +505,57 @@ final class Store: ObservableObject {
     func resumeSuppression(_ id: UUID) -> String? {
         guard let p = corbeille.first(where: { $0.id == id })?.projet else { return nil }
         let n = p.calcs.count
-        return "« \(p.name) » et \(n == 0 ? "aucun calcul" : n == 1 ? "son calcul" : "ses \(n) calculs") seront effacés définitivement. Cette action ne peut pas être annulée."
+        return "« \(p.name) » et \(n == 0 ? "aucun calcul" : n == 1 ? "son calcul" : "ses \(n) calculs") seront effacés définitivement."
+            + Store.phraseNotesEmises(p.calcs.reduce(0) { $0 + ($1.emissions?.count ?? 0) }) + " Cette action ne peut pas être annulée."
     }
+
+    /// Les PDF émis ne sont jamais effacés (issue 78, règle validée par Codex) : la confirmation le dit.
+    nonisolated static func phraseNotesEmises(_ n: Int) -> String {
+        n == 0 ? "" : n == 1 ? " Sa note émise (PDF) reste dans le dossier des émissions." : " Les \(n) notes émises (PDF) restent dans le dossier des émissions."
+    }
+
+    // MARK: Corbeille des calculs (issue 78)
+
+    /// Retire un calcul de son affaire sans rien effacer : il va dans la corbeille, entier (historique d'émissions compris).
+    /// Les PDF archivés ne bougent pas.
+    func mettreCalculALaCorbeille(_ id: UUID, de projet: UUID) {
+        guard let i = projects.firstIndex(where: { $0.id == projet }), let c = projects[i].calcs.first(where: { $0.id == id }) else { return }
+        enUneEcriture {   // une seule écriture : jamais le calcul à deux endroits, ni nulle part
+            corbeilleCalculs.append(CalculSupprime(calcul: c, projet: projet, retireLe: Date()))
+            projects[i].calcs.removeAll { $0.id == id }
+        }
+    }
+
+    /// Remet le calcul dans son affaire, tel qu'il était (même identifiant, même historique). nil si c'est fait ; sinon le motif
+    /// du refus, et rien ne change.
+    @discardableResult
+    func restaurerCalcul(_ id: UUID) -> String? {
+        guard let r = corbeilleCalculs.first(where: { $0.id == id }) else { return "calcul introuvable dans la corbeille" }
+        guard let i = projects.firstIndex(where: { $0.id == r.projet }) else {
+            return corbeille.contains { $0.id == r.projet } ? "son affaire est dans la corbeille : restaurez d'abord l'affaire"
+                                                             : "son affaire a été supprimée définitivement"
+        }
+        enUneEcriture {
+            if !projects[i].calcs.contains(where: { $0.id == id }) { projects[i].calcs.append(r.calcul) }
+            corbeilleCalculs.removeAll { $0.id == id }
+        }
+        return nil
+    }
+
+    /// Nom de l'affaire d'un calcul retiré, même si elle est à la corbeille ou supprimée.
+    func affaireDuCalculRetire(_ r: CalculSupprime) -> String {
+        project(r.projet)?.name ?? corbeille.first { $0.id == r.projet }.map { $0.projet.name + " (dans la corbeille)" } ?? "affaire supprimée"
+    }
+
+    /// Texte de la confirmation avant la suppression définitive d'un calcul : titre, affaire, sort des notes émises.
+    func resumeSuppressionCalcul(_ id: UUID) -> String? {
+        guard let r = corbeilleCalculs.first(where: { $0.id == id }) else { return nil }
+        return "« \(r.calcul.title) » (\(affaireDuCalculRetire(r))) et son historique seront effacés définitivement."
+            + Store.phraseNotesEmises(r.calcul.emissions?.count ?? 0) + " Cette action ne peut pas être annulée."
+    }
+
+    /// Efface définitivement un calcul de la corbeille (après confirmation). Ses PDF émis restent sur le disque.
+    func supprimerCalculDefinitivement(_ id: UUID) { corbeilleCalculs.removeAll { $0.id == id } }
 
     /// Efface définitivement une affaire de la corbeille (après confirmation de l'utilisateur).
     func supprimerDefinitivement(_ id: UUID) { corbeille.removeAll { $0.id == id } }
@@ -607,6 +670,14 @@ struct PlanSupprime: Codable, Identifiable, Equatable {
 struct PlanElecOuvert: Equatable {
     var id: UUID
     var nomCoeur: String
+}
+
+/// Un calcul retiré, gardé entier (historique d'émissions compris) avec l'identifiant de son affaire (issue 78).
+struct CalculSupprime: Codable, Identifiable, Equatable {
+    var calcul: SavedCalc
+    var projet: UUID
+    var retireLe: Date
+    var id: UUID { calcul.id }
 }
 
 /// Un plan électrique retiré, gardé entier dans la corbeille (issue 69).

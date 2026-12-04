@@ -142,8 +142,8 @@ struct RootView: View {
                             }
                         }
                 }
-                if !store.corbeille.isEmpty || !store.corbeillePlans.isEmpty || !store.corbeillePlansElec.isEmpty {
-                    Label("Corbeille", systemImage: "trash").badge(store.corbeille.count + store.corbeillePlans.count + store.corbeillePlansElec.count).tag(SidebarItem.corbeille)
+                if !store.corbeille.isEmpty || !store.corbeillePlans.isEmpty || !store.corbeillePlansElec.isEmpty || !store.corbeilleCalculs.isEmpty {
+                    Label("Corbeille", systemImage: "trash").badge(store.corbeille.count + store.corbeillePlans.count + store.corbeillePlansElec.count + store.corbeilleCalculs.count).tag(SidebarItem.corbeille)
                 }
             } header: { Text("Mes projets") }
             Section(isExpanded: $toolsOpen) {
@@ -265,10 +265,12 @@ struct CorbeilleView: View {
     @State private var aEffacer: UUID?
     @State private var planAEffacer: UUID?
     @State private var planElecAEffacer: UUID?
+    @State private var calculAEffacer: UUID?
+    @State private var refusRestauration: String?
 
     var body: some View {
         List {
-            if store.corbeille.isEmpty && store.corbeillePlans.isEmpty && store.corbeillePlansElec.isEmpty {
+            if store.corbeille.isEmpty && store.corbeillePlans.isEmpty && store.corbeillePlansElec.isEmpty && store.corbeilleCalculs.isEmpty {
                 Text("La corbeille est vide.").foregroundStyle(.secondary)
             }
             if !store.corbeille.isEmpty { Text("Affaires").font(.headline) }
@@ -283,6 +285,22 @@ struct CorbeilleView: View {
                     Spacer()
                     Button("Restaurer") { store.restaurer(r.id) }
                     Button("Supprimer définitivement…", role: .destructive) { aEffacer = r.id }
+                }
+                .padding(.vertical, 4)
+            }
+            if !store.corbeilleCalculs.isEmpty { Text("Calculs").font(.headline).padding(.top, 8) }
+            ForEach(store.corbeilleCalculs) { r in
+                HStack(spacing: 12) {
+                    Image(systemName: Catalog.calculator(r.calcul.calculatorID)?.category.symbol ?? "function").foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(r.calcul.title).font(.body.weight(.semibold))
+                        let n = r.calcul.emissions?.count ?? 0
+                        Text("\(store.affaireDuCalculRetire(r)) · indice \(r.calcul.indice)\(n == 0 ? "" : " · \(n) note(s) émise(s)") · retiré le \(r.retireLe.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Restaurer") { refusRestauration = store.restaurerCalcul(r.id) }
+                    Button("Supprimer définitivement…", role: .destructive) { calculAEffacer = r.id }
                 }
                 .padding(.vertical, 4)
             }
@@ -318,6 +336,19 @@ struct CorbeilleView: View {
             }
         }
         .navigationTitle("Corbeille")
+        .alert("Restauration impossible", isPresented: Binding(get: { refusRestauration != nil }, set: { if !$0 { refusRestauration = nil } })) {
+            Button("OK", role: .cancel) { refusRestauration = nil }
+        } message: { Text((refusRestauration ?? "").prefix(1).uppercased() + (refusRestauration ?? "").dropFirst() + ".") }
+        .confirmationDialog("Supprimer définitivement ce calcul ?", isPresented: Binding(get: { calculAEffacer != nil }, set: { if !$0 { calculAEffacer = nil } }),
+                            titleVisibility: .visible) {
+            Button("Supprimer définitivement", role: .destructive) {
+                if let id = calculAEffacer { store.supprimerCalculDefinitivement(id) }
+                calculAEffacer = nil
+            }
+            Button("Annuler", role: .cancel) { calculAEffacer = nil }   // le calcul reste dans la corbeille
+        } message: {
+            Text(calculAEffacer.flatMap { store.resumeSuppressionCalcul($0) } ?? "")
+        }
         .confirmationDialog("Supprimer définitivement ce plan électrique ?", isPresented: Binding(get: { planElecAEffacer != nil }, set: { if !$0 { planElecAEffacer = nil } }),
                             titleVisibility: .visible) {
             Button("Supprimer définitivement", role: .destructive) {

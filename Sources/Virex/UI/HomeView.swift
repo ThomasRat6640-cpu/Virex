@@ -215,14 +215,12 @@ struct ProjectView: View {
                             SuggestionRow(s: .init(title: c.title, detail: "\(calc?.title ?? "") · indice \(c.indice) · \(c.date.formatted(date: .abbreviated, time: .omitted))",
                                                    symbol: calc?.category.symbol ?? "function", categoryID: calc?.category.id ?? "", action: .open(c.calculatorID)), active: false) { openSaved(c) }
                                 .contextMenu {
-                                    Button("Dupliquer (variante)") { var d = c; d.id = UUID(); d.title += " (variante)"; d.date = Date(); store.save(calc: d, in: project.id) }
+                                    Button("Dupliquer (variante)") { store.save(calc: c.variante(), in: project.id) }
                                     let autres = project.calcs.filter { $0.calculatorID == c.calculatorID && $0.id != c.id }
                                     if !autres.isEmpty {
                                         Menu("Comparer avec") { ForEach(autres) { o in Button(o.title) { comparaison = (c, o) } } }
                                     }
-                                    Button("Supprimer", role: .destructive) {
-                                        if let i = store.projects.firstIndex(where: { $0.id == project.id }) { store.projects[i].calcs.removeAll { $0.id == c.id } }
-                                    }
+                                    Button("Mettre à la corbeille") { store.mettreCalculALaCorbeille(c.id, de: project.id) }   // restaurable, notes émises comprises
                                 }
                         }
                     }
