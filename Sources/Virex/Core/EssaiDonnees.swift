@@ -875,6 +875,30 @@ enum EssaiDonnees {
                      "sans archive : la pièce reste, avec son motif (\(sans?.motif ?? ""))")
         }
 
+        // T. V-03 : note émise avant le bilan d'eau (ancienne clé « Eau ajoutée ») importée et jointe ; l'écart est signalé, l'ancien chiffre reste
+        print("T · note émise avant V-03, importée (bilan d'eau)")
+        do {
+            func dossierT(_ nom: String) -> URL { let d = racine.appendingPathComponent(nom); try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); return d }
+            let s0 = Store(url: dossierT("t-v03-source").appendingPathComponent("donnees.json"))
+            let p = s0.addProject("CTA essai V-03 (fictive)")
+            let c = SavedCalc(calculatorID: "vent.evolutions-air", title: "CTA essai", values: [:], indice: "A", date: Date())
+            s0.save(calc: c, in: p.id)
+            let (_, _, r) = ProjetOutils.calculer(c)!
+            var anciens = r.keyResults.filter { !$0.label.hasPrefix("Eau injectée") && $0.label != "Condensats" }
+                .map { ResultatFige(label: $0.label, value: $0.value, unit: $0.unit, principal: $0.highlight) }
+            anciens.insert(ResultatFige(label: "Eau ajoutée (+) / condensée (−)", value: "6,59", unit: "kg/h", principal: false), at: 3)
+            let octets = Data("%PDF témoin : note CTA d'avant V-03".utf8)
+            let e = try? s0.emettre(pdf: octets, resultats: anciens, statut: r.globalStatus.label, objet: c.title, indice: c.indice, saisies: c.values,
+                                    commentaire: c.comment, calcul: c.id, dans: p.id, le: Date()).get()
+            let texte = (try? s0.exporterAffaire(p.id).get()) ?? ""
+            let s1 = Store(url: dossierT("t-v03-destination").appendingPathComponent("donnees.json"))
+            _ = s1.importerAffaire(texte)
+            let pc = s1.project(p.id).map { ProjetOutils.pieces($0, archives: s1.dossierDonnees) }?.first
+            verifier(e != nil && pc?.archive == octets && pc?.emission?.resultats.contains { $0.label == "Eau ajoutée (+) / condensée (−)" && $0.value == "6,59" } == true
+                     && pc?.etatEmission?.alerte == true && pc?.etatEmission?.texte.contains("diffère de l'émission") == true && pc?.etatEmission?.texte.contains("résultats") == true,
+                     "note d'avant V-03 : PDF joint à l'octet près, ancien résultat d'eau gardé, écart signalé (\(pc?.etatEmission?.texte ?? ""))")
+        }
+
         print("E · fichier réel (lecture seule)")
         if let d = try? Data(contentsOf: Store.urlParDefaut) {
             if let l = Store.lire(d) {

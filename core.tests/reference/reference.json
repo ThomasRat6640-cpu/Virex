@@ -105752,6 +105752,12 @@
                 "label" : "HR finale (pas de brouillard)",
                 "limit" : "≤ 100 %",
                 "status" : "ok"
+              },
+              {
+                "computed" : "0 kg\/h",
+                "label" : "Bilan d'eau fermé (entrées − sorties)",
+                "limit" : "|écart| < 1e-6 kg\/h",
+                "status" : "ok"
               }
             ],
             "error" : null,
@@ -105779,9 +105785,15 @@
               },
               {
                 "highlight" : false,
-                "label" : "Eau ajoutée (+) \/ condensée (−)",
+                "label" : "Eau injectée (humidification)",
                 "unit" : "kg\/h",
-                "value" : "6,59"
+                "value" : "2,13"
+              },
+              {
+                "highlight" : false,
+                "label" : "Condensats",
+                "unit" : "kg\/h",
+                "value" : "0"
               },
               {
                 "highlight" : false,
@@ -105843,6 +105855,42 @@
                   ]
                 ],
                 "title" : "Enchaînement des évolutions"
+              },
+              {
+                "headers" : [
+                  "Flux",
+                  "Sens",
+                  "Eau (kg\/h)"
+                ],
+                "highlightRow" : null,
+                "rows" : [
+                  [
+                    "Air A entrant",
+                    "entrée",
+                    "10,874"
+                  ],
+                  [
+                    "1. Air B entrant (60 %)",
+                    "entrée",
+                    "10,983"
+                  ],
+                  [
+                    "1. Air amont écarté (60 %)",
+                    "sortie",
+                    "6,525"
+                  ],
+                  [
+                    "3. Eau injectée",
+                    "entrée",
+                    "2,133"
+                  ],
+                  [
+                    "Air soufflé",
+                    "sortie",
+                    "17,465"
+                  ]
+                ],
+                "title" : "Bilan d'eau"
               }
             ]
           },
@@ -105946,6 +105994,12 @@
                 "label" : "HR finale (pas de brouillard)",
                 "limit" : "≤ 100 %",
                 "status" : "ok"
+              },
+              {
+                "computed" : "-0 kg\/h",
+                "label" : "Bilan d'eau fermé (entrées − sorties)",
+                "limit" : "|écart| < 1e-6 kg\/h",
+                "status" : "ok"
               }
             ],
             "error" : null,
@@ -105973,9 +106027,15 @@
               },
               {
                 "highlight" : false,
-                "label" : "Eau ajoutée (+) \/ condensée (−)",
+                "label" : "Eau injectée (humidification)",
                 "unit" : "kg\/h",
                 "value" : "4,36"
+              },
+              {
+                "highlight" : false,
+                "label" : "Condensats",
+                "unit" : "kg\/h",
+                "value" : "0"
               },
               {
                 "highlight" : false,
@@ -106025,6 +106085,32 @@
                   ]
                 ],
                 "title" : "Enchaînement des évolutions"
+              },
+              {
+                "headers" : [
+                  "Flux",
+                  "Sens",
+                  "Eau (kg\/h)"
+                ],
+                "highlightRow" : null,
+                "rows" : [
+                  [
+                    "Air A entrant",
+                    "entrée",
+                    "10,874"
+                  ],
+                  [
+                    "3. Eau injectée",
+                    "entrée",
+                    "4,358"
+                  ],
+                  [
+                    "Air soufflé",
+                    "sortie",
+                    "15,233"
+                  ]
+                ],
+                "title" : "Bilan d'eau"
               }
             ]
           },
@@ -106850,6 +106936,12 @@
                 "label" : "HR finale (pas de brouillard)",
                 "limit" : "≤ 100 %",
                 "status" : "ok"
+              },
+              {
+                "computed" : "0 kg\/h",
+                "label" : "Bilan d'eau fermé (entrées − sorties)",
+                "limit" : "|écart| < 1e-6 kg\/h",
+                "status" : "ok"
               }
             ],
             "error" : null,
@@ -106877,9 +106969,15 @@
               },
               {
                 "highlight" : false,
-                "label" : "Eau ajoutée (+) \/ condensée (−)",
+                "label" : "Eau injectée (humidification)",
                 "unit" : "kg\/h",
-                "value" : "4,46"
+                "value" : "0"
+              },
+              {
+                "highlight" : false,
+                "label" : "Condensats",
+                "unit" : "kg\/h",
+                "value" : "0"
               },
               {
                 "highlight" : false,
@@ -106929,6 +107027,37 @@
                   ]
                 ],
                 "title" : "Enchaînement des évolutions"
+              },
+              {
+                "headers" : [
+                  "Flux",
+                  "Sens",
+                  "Eau (kg\/h)"
+                ],
+                "highlightRow" : null,
+                "rows" : [
+                  [
+                    "Air A entrant",
+                    "entrée",
+                    "10,874"
+                  ],
+                  [
+                    "1. Air B entrant (60 %)",
+                    "entrée",
+                    "10,983"
+                  ],
+                  [
+                    "1. Air amont écarté (60 %)",
+                    "sortie",
+                    "6,525"
+                  ],
+                  [
+                    "Air soufflé",
+                    "sortie",
+                    "15,333"
+                  ]
+                ],
+                "title" : "Bilan d'eau"
               }
             ]
           },
@@ -107060,6 +107189,12 @@
                 "label" : "HR finale (pas de brouillard)",
                 "limit" : "≤ 100 %",
                 "status" : "ok"
+              },
+              {
+                "computed" : "-0 kg\/h",
+                "label" : "Bilan d'eau fermé (entrées − sorties)",
+                "limit" : "|écart| < 1e-6 kg\/h",
+                "status" : "ok"
               }
             ],
             "error" : null,
@@ -107087,9 +107222,15 @@
               },
               {
                 "highlight" : false,
-                "label" : "Eau ajoutée (+) \/ condensée (−)",
+                "label" : "Eau injectée (humidification)",
                 "unit" : "kg\/h",
-                "value" : "5,65"
+                "value" : "0"
+              },
+              {
+                "highlight" : false,
+                "label" : "Condensats",
+                "unit" : "kg\/h",
+                "value" : "0"
               },
               {
                 "highlight" : false,
@@ -107151,6 +107292,47 @@
                   ]
                 ],
                 "title" : "Enchaînement des évolutions"
+              },
+              {
+                "headers" : [
+                  "Flux",
+                  "Sens",
+                  "Eau (kg\/h)"
+                ],
+                "highlightRow" : null,
+                "rows" : [
+                  [
+                    "Air A entrant",
+                    "entrée",
+                    "10,874"
+                  ],
+                  [
+                    "1. Air B entrant (60 %)",
+                    "entrée",
+                    "10,983"
+                  ],
+                  [
+                    "1. Air amont écarté (60 %)",
+                    "sortie",
+                    "6,525"
+                  ],
+                  [
+                    "3. Air B entrant (40 %)",
+                    "entrée",
+                    "7,322"
+                  ],
+                  [
+                    "3. Air amont écarté (40 %)",
+                    "sortie",
+                    "6,133"
+                  ],
+                  [
+                    "Air soufflé",
+                    "sortie",
+                    "16,521"
+                  ]
+                ],
+                "title" : "Bilan d'eau"
               }
             ]
           },
@@ -107276,6 +107458,12 @@
                 "label" : "HR finale (pas de brouillard)",
                 "limit" : "≤ 100 %",
                 "status" : "ok"
+              },
+              {
+                "computed" : "0 kg\/h",
+                "label" : "Bilan d'eau fermé (entrées − sorties)",
+                "limit" : "|écart| < 1e-6 kg\/h",
+                "status" : "ok"
               }
             ],
             "error" : null,
@@ -107303,9 +107491,15 @@
               },
               {
                 "highlight" : false,
-                "label" : "Eau ajoutée (+) \/ condensée (−)",
+                "label" : "Eau injectée (humidification)",
                 "unit" : "kg\/h",
-                "value" : "4,46"
+                "value" : "0"
+              },
+              {
+                "highlight" : false,
+                "label" : "Condensats",
+                "unit" : "kg\/h",
+                "value" : "0"
               },
               {
                 "highlight" : false,
@@ -107367,6 +107561,37 @@
                   ]
                 ],
                 "title" : "Enchaînement des évolutions"
+              },
+              {
+                "headers" : [
+                  "Flux",
+                  "Sens",
+                  "Eau (kg\/h)"
+                ],
+                "highlightRow" : null,
+                "rows" : [
+                  [
+                    "Air A entrant",
+                    "entrée",
+                    "10,874"
+                  ],
+                  [
+                    "1. Air B entrant (60 %)",
+                    "entrée",
+                    "10,983"
+                  ],
+                  [
+                    "1. Air amont écarté (60 %)",
+                    "sortie",
+                    "6,525"
+                  ],
+                  [
+                    "Air soufflé",
+                    "sortie",
+                    "15,333"
+                  ]
+                ],
+                "title" : "Bilan d'eau"
               }
             ]
           },
@@ -107571,6 +107796,12 @@
                 "label" : "HR finale (pas de brouillard)",
                 "limit" : "≤ 100 %",
                 "status" : "ok"
+              },
+              {
+                "computed" : "0 kg\/h",
+                "label" : "Bilan d'eau fermé (entrées − sorties)",
+                "limit" : "|écart| < 1e-6 kg\/h",
+                "status" : "ok"
               }
             ],
             "error" : null,
@@ -107598,9 +107829,15 @@
               },
               {
                 "highlight" : false,
-                "label" : "Eau ajoutée (+) \/ condensée (−)",
+                "label" : "Eau injectée (humidification)",
                 "unit" : "kg\/h",
-                "value" : "8,99"
+                "value" : "4,53"
+              },
+              {
+                "highlight" : false,
+                "label" : "Condensats",
+                "unit" : "kg\/h",
+                "value" : "0"
               },
               {
                 "highlight" : false,
@@ -107662,6 +107899,42 @@
                   ]
                 ],
                 "title" : "Enchaînement des évolutions"
+              },
+              {
+                "headers" : [
+                  "Flux",
+                  "Sens",
+                  "Eau (kg\/h)"
+                ],
+                "highlightRow" : null,
+                "rows" : [
+                  [
+                    "Air A entrant",
+                    "entrée",
+                    "10,874"
+                  ],
+                  [
+                    "1. Air B entrant (60 %)",
+                    "entrée",
+                    "10,983"
+                  ],
+                  [
+                    "1. Air amont écarté (60 %)",
+                    "sortie",
+                    "6,525"
+                  ],
+                  [
+                    "3. Eau injectée",
+                    "entrée",
+                    "4,53"
+                  ],
+                  [
+                    "Air soufflé",
+                    "sortie",
+                    "19,863"
+                  ]
+                ],
+                "title" : "Bilan d'eau"
               }
             ]
           },
@@ -107787,6 +108060,12 @@
                 "label" : "HR finale (pas de brouillard)",
                 "limit" : "≤ 100 %",
                 "status" : "ok"
+              },
+              {
+                "computed" : "0 kg\/h",
+                "label" : "Bilan d'eau fermé (entrées − sorties)",
+                "limit" : "|écart| < 1e-6 kg\/h",
+                "status" : "ok"
               }
             ],
             "error" : null,
@@ -107814,9 +108093,15 @@
               },
               {
                 "highlight" : false,
-                "label" : "Eau ajoutée (+) \/ condensée (−)",
+                "label" : "Eau injectée (humidification)",
                 "unit" : "kg\/h",
-                "value" : "2,2"
+                "value" : "0,95"
+              },
+              {
+                "highlight" : false,
+                "label" : "Condensats",
+                "unit" : "kg\/h",
+                "value" : "0"
               },
               {
                 "highlight" : false,
@@ -107878,6 +108163,42 @@
                   ]
                 ],
                 "title" : "Enchaînement des évolutions"
+              },
+              {
+                "headers" : [
+                  "Flux",
+                  "Sens",
+                  "Eau (kg\/h)"
+                ],
+                "highlightRow" : null,
+                "rows" : [
+                  [
+                    "Air A entrant",
+                    "entrée",
+                    "6,512"
+                  ],
+                  [
+                    "1. Air B entrant (48 %)",
+                    "entrée",
+                    "4,376"
+                  ],
+                  [
+                    "1. Air amont écarté (48 %)",
+                    "sortie",
+                    "3,126"
+                  ],
+                  [
+                    "3. Eau injectée",
+                    "entrée",
+                    "0,953"
+                  ],
+                  [
+                    "Air soufflé",
+                    "sortie",
+                    "8,716"
+                  ]
+                ],
+                "title" : "Bilan d'eau"
               }
             ]
           },
@@ -108003,6 +108324,12 @@
                 "label" : "HR finale (pas de brouillard)",
                 "limit" : "≤ 100 %",
                 "status" : "ok"
+              },
+              {
+                "computed" : "0 kg\/h",
+                "label" : "Bilan d'eau fermé (entrées − sorties)",
+                "limit" : "|écart| < 1e-6 kg\/h",
+                "status" : "ok"
               }
             ],
             "error" : null,
@@ -108030,9 +108357,15 @@
               },
               {
                 "highlight" : false,
-                "label" : "Eau ajoutée (+) \/ condensée (−)",
+                "label" : "Eau injectée (humidification)",
                 "unit" : "kg\/h",
-                "value" : "23,74"
+                "value" : "4,18"
+              },
+              {
+                "highlight" : false,
+                "label" : "Condensats",
+                "unit" : "kg\/h",
+                "value" : "0"
               },
               {
                 "highlight" : false,
@@ -108094,6 +108427,42 @@
                   ]
                 ],
                 "title" : "Enchaînement des évolutions"
+              },
+              {
+                "headers" : [
+                  "Flux",
+                  "Sens",
+                  "Eau (kg\/h)"
+                ],
+                "highlightRow" : null,
+                "rows" : [
+                  [
+                    "Air A entrant",
+                    "entrée",
+                    "19,502"
+                  ],
+                  [
+                    "1. Air B entrant (78 %)",
+                    "entrée",
+                    "34,771"
+                  ],
+                  [
+                    "1. Air amont écarté (78 %)",
+                    "sortie",
+                    "15,212"
+                  ],
+                  [
+                    "3. Eau injectée",
+                    "entrée",
+                    "4,176"
+                  ],
+                  [
+                    "Air soufflé",
+                    "sortie",
+                    "43,238"
+                  ]
+                ],
+                "title" : "Bilan d'eau"
               }
             ]
           },
@@ -108161,7 +108530,7 @@
             "n" : 2000
           },
           "group" : "Air de départ A",
-          "help" : null,
+          "help" : "Débit total traité, volume compté à l'état A ; le débit massique d'air sec qui s'en déduit reste le même tout au long des évolutions",
           "id" : "qv",
           "kind" : "number",
           "label" : "Débit d'air",
@@ -108395,7 +108764,9 @@
       "limits" : [
         "Humidification adiabatique à enthalpie constante ; humidification vapeur à température constante (vapeur saturée à 100 °C)",
         "Refroidissement sur la droite vers l'ADP (régime sec si l'ADP dépasse le point de rosée)",
-        "Pertes et apports des ventilateurs non pris en compte"
+        "Pertes et apports des ventilateurs non pris en compte",
+        "Débit massique d'air sec constant : un mélange à x % remplace x % du débit amont par de l'air B (fractions en masse d'air sec)",
+        "Pression fixe de 101 325 Pa (niveau de la mer)"
       ],
       "references" : [
         "ASHRAE Handbook - Fundamentals, chap. 1 « Psychrometrics » (mélange adiabatique, humidification, refroidissement)",
