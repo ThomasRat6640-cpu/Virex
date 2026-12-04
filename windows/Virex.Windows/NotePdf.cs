@@ -370,7 +370,9 @@ static class NotePdf
             for (int k = 0; k < sommaire.Count; k++)
             {
                 var e = sommaire[k];
-                double h = e.Emission != null ? 26 : 16;
+                // Ligne d'émission entière, sur autant de lignes qu'il faut (aucun écart ne doit disparaître)
+                var emission = e.Emission == null ? [] : Lignes(e.Emission, F(7), Larg - 26);
+                double h = 16 + 10 * emission.Count;
                 if (y + h > Bas) { NouvellePage(); EnTetes(); }
                 g.DrawString($"{(e.Numero > 0 ? e.Numero : k + 1)}.", F(9, true), B(Encre), M, y + 10);
                 g.DrawString(Couper(e.Titre, F(9), Larg * 0.47 - 30), F(9), B(Encre), M + 26, y + 10);
@@ -378,7 +380,7 @@ static class NotePdf
                 g.DrawString(e.Reference, F(7.5), B(Doux), M + Larg * 0.53, y + 10);
                 bool impossible = e.R.error != null && e.PdfEmis == null;
                 g.DrawString(Couper(e.Principal, F(7.5), Larg * 0.36), F(7.5), B(impossible ? Rouge : Doux), M + Larg * 0.64, y + 10);
-                if (e.Emission != null) g.DrawString(Couper(e.Emission, F(7), Larg - 26), F(7), B(e.Alerte ? Rouge : Doux), M + 26, y + 20);
+                for (int i = 0; i < emission.Count; i++) g.DrawString(emission[i], F(7), B(e.Alerte ? Rouge : Doux), M + 26, y + 20 + 10 * i);
                 y += h;
             }
             if (sommaire.Count == 0) Paragraphe("Ce projet ne contient encore aucun calcul ni schéma.");

@@ -405,6 +405,16 @@ enum EssaiDonnees {
             verifier(bord.contains("diffère de l'émission du") && bord.contains("(ind. A)") && bord.contains(valeurA), "bordereau : date, indice de la dernière émission et écart signalé")
             let ligneA = csv.components(separatedBy: "\r\n").first { $0.contains("Vase indice A") } ?? ""
             verifier(ligneA.contains("\"\(valeurA)\"") && ligneA.contains("diffère de l'émission du"), "tableur : valeur émise et écart")
+            // Tous les écarts à la fois : la ligne d'émission du bordereau passe sur plusieurs lignes, rien n'est coupé (revue de Codex)
+            var aTout = a2; aTout.title = "Vase indice A, objet renommé pour une ligne d'émission bien plus longue que la largeur de la page"
+            aTout.comment = "Observation ajoutée"; aTout.indice = "C révision du 4 décembre après la visite de chantier du lot chauffage"
+            s2.save(calc: aTout, in: p.id)
+            let docTout = PDFDocument(data: ProjetOutils.notePDF(s2.project(p.id)!, company: s2.company, archives: s2.dossierDonnees))
+            let bordTout = (0..<(docTout?.pageCount ?? 0)).compactMap { docTout?.page(at: $0)?.string }.filter { $0.contains("Bordereau des pièces") }.joined(separator: " ")
+                .replacingOccurrences(of: "\n", with: " ")
+            verifier(["résultats", "saisies", "objet", "observations", "visite de chantier du lot chauffage non émis", "note émise jointe"].allSatisfy { bordTout.contains($0) },
+                     "tous les écarts à la fois : la ligne d'émission est entière au bordereau, sur plusieurs lignes")
+            s2.save(calc: a2, in: p.id)
             // Échec d'écriture du fichier des données : aucune émission enregistrée, l'archive est retirée
             let compte = (try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("emissions/\(p.id.uuidString.prefix(8))").path).count) ?? -1
             try? FileManager.default.moveItem(at: f, to: dir.appendingPathComponent("donnees-de-cote.json"))
