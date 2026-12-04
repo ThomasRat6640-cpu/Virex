@@ -190,7 +190,7 @@ public static class Echange
     /// Identifiant (UUID) obligatoire, sous sa seule forme canonique 8-4-4-4-12 (celle que lisent les deux apps), écrit tel qu'il
     /// est venu ; comparé ensuite par sa valeur (la casse ne compte pas).
     static string Uuid(JsonObject o, string ou) =>
-        Guid.TryParseExact(TxtObligatoire(o, "id", ou), "D", out _) ? Txt(o, "id") : throw new Refus($"{ou} : identifiant « {Txt(o, "id")} » invalide (UUID attendu)");
+        TxtObligatoire(o, "id", ou) is { Length: 36 } t && Guid.TryParseExact(t, "D", out _) ? t : throw new Refus($"{ou} : identifiant « {Txt(o, "id")} » invalide (UUID attendu)");
 
     /// Une clé répétée dans un même objet rend le fichier ambigu : refusé (sinon la lecture garderait l'une ou l'autre).
     static void SansCleRepetee(JsonElement e, string ou = "fichier")
@@ -211,7 +211,11 @@ public static class Echange
     {
         var t = TxtObligatoire(o, "pid", ou);
         JsonObject s;
-        try { s = JsonNode.Parse(t) as JsonObject ?? throw new Refus($"{ou} : schéma illisible (objet attendu)"); }
+        try
+        {
+            using (var doc = JsonDocument.Parse(t)) SansCleRepetee(doc.RootElement, $"{ou}, schéma");
+            s = JsonNode.Parse(t) as JsonObject ?? throw new Refus($"{ou} : schéma illisible (objet attendu)");
+        }
         catch (JsonException) { throw new Refus($"{ou} : schéma illisible (JSON invalide)"); }
         if (s["items"] is not JsonArray items || s["pipes"] is not JsonArray pipes) throw new Refus($"{ou} : schéma illisible (items et pipes attendus)");
         foreach (var n in items)

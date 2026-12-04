@@ -118,7 +118,7 @@ public class EchangeTests
     }
 
     [Theory]
-    [InlineData("{AAAAAAAA-0000-0000-0000-000000000000}")] [InlineData("AAAAAAAA000000000000000000000000")] [InlineData("(AAAAAAAA-0000-0000-0000-000000000000)")]
+    [InlineData(" AAAAAAAA-0000-0000-0000-000000000000")] [InlineData("AAAAAAAA-0000-0000-0000-000000000000 ")] [InlineData("{AAAAAAAA-0000-0000-0000-000000000000}")] [InlineData("AAAAAAAA000000000000000000000000")] [InlineData("(AAAAAAAA-0000-0000-0000-000000000000)")]
     public void UuidNonCanoniqueRefuse(string id)
     {
         Assert.Contains("UUID attendu", Echange.Lire(Modifier(o => ((JsonObject)o["projet"]!)["id"] = id)).Erreur);
@@ -187,6 +187,13 @@ public class EchangeTests
     {
         var (a, err) = Echange.Lire(Modifier(o => Plan0(o)["pid"] = pid));
         Assert.Null(a); Assert.Contains("plan « Plan chaufferie »", err);
+    }
+
+    [Fact]
+    public void CleRepeteeDansLePlanRefusee()
+    {
+        var (a, err) = Echange.Lire(Modifier(o => Plan0(o)["pid"] = "{\"items\":[],\"pipes\":[],\"name\":\"A\",\"name\":\"B\"}"));
+        Assert.Null(a); Assert.Contains("répétée", err); Assert.Contains("schéma", err);
     }
 
     [Fact]

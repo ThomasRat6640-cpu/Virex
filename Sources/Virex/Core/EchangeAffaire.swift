@@ -44,9 +44,24 @@ enum EchangeAffaire {
         (o as? [String: Any] ?? [:]).reduce(into: [:]) { r, kv in if let v = valeur(kv.value) { r[kv.key] = v } }
     }
 
+    /// Identifiant tel qu'il voyage : en minuscules, comme l'écrit Windows (les deux apps le relisent dans les deux casses).
+    static func id(_ u: UUID) -> String { u.uuidString.lowercased() }
+
+    /// Plan lu depuis le texte de son schéma, avec l'identifiant et l'affaire que le magasin Mac lui donne.
+    static func schema(_ texte: String, id: UUID, affaire: UUID) -> Schema? {
+        guard var s = try? JSONDecoder().decode(Schema.self, from: Data(texte.utf8)) else { return nil }
+        s.id = id; s.affaire = affaire
+        return s
+    }
+
     /// JSON d'un plan tel qu'il voyage : le schéma du cœur, sans son lien d'affaire (propre au magasin Mac), clés triées.
+    /// Un plan importé et pas modifié depuis repart avec le texte exact de son schéma (sinon l'autre app recevrait un plan réécrit).
     static func pid(_ s: Schema) -> String {
-        var x = s; x.affaire = nil
+        if let e = s.echange, let t = e.pid, let affaire = s.affaire, var lu = schema(t, id: s.id, affaire: affaire) {
+            lu.name = s.name; lu.echange = s.echange
+            if lu == s { return t }
+        }
+        var x = s; x.affaire = nil; x.echange = nil
         let enc = JSONEncoder(); enc.outputFormatting = [.sortedKeys]
         guard let d = try? enc.encode(x) else { return "" }
         return String(decoding: d, as: UTF8.self)
@@ -79,19 +94,20 @@ extension Store {
                 emissions.append(o)
             }
             calculs.append([
-                "id": c.id.uuidString, "calculateur": c.calculatorID, "titre": c.title, "valeurs": c.values.mapValues(EchangeAffaire.valeur),
+                "id": EchangeAffaire.id(c.id), "calculateur": c.calculatorID, "titre": c.title, "valeurs": c.values.mapValues(EchangeAffaire.valeur),
                 "indice": c.indice, "date": EchangeAffaire.texte(c.date), "observations": c.comment, "emissions": emissions,
             ])
         }
         var projet: [String: Any] = [
-            "id": p.id.uuidString, "nom": p.name, "nature": p.kind.rawValue, "site": p.site, "client": p.client, "societe": p.clientCompany,
+            "id": EchangeAffaire.id(p.id), "nom": p.name, "nature": p.kind.rawValue, "site": p.site, "client": p.client, "societe": p.clientCompany,
             "contactNom": p.contactName, "contactFonction": p.contactRole, "contactTelephone": p.contactPhone, "contactEmail": p.contactEmail,
             "bien": p.property, "cree": EchangeAffaire.texte(p.created),
         ]
         if let l = p.lieu { projet["lieu"] = ["libelle": l.libelle, "lon": l.lon, "lat": l.lat, "pays": l.pays, "departement": l.departement] }
         if let logo = p.logoPNG, !logo.isEmpty { projet["logo"] = logo.base64EncodedString() }
         let plans: [[String: Any]] = plans(deLAffaire: id).map {
-            ["id": $0.id.uuidString, "titre": $0.name, "texte": $0.fil?.texte ?? "", "pid": EchangeAffaire.pid($0), "cartouche": "", "date": EchangeAffaire.texte($0.created)]
+            ["id": EchangeAffaire.id($0.id), "titre": $0.name, "texte": $0.echange?.texte ?? $0.fil?.texte ?? "", "pid": EchangeAffaire.pid($0),
+             "cartouche": $0.echange?.cartouche ?? "", "date": $0.echange?.date ?? EchangeAffaire.texte($0.created)]
         }
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "développement"
         let affaire: [String: Any] = ["format": "virex-affaire", "version": 1, "application": "Virex Mac \(version)", "exporteLe": EchangeAffaire.texte(Date()),
@@ -127,12 +143,13 @@ extension Store {
         // Plans : chacun doit se lire comme un schéma de l'app (le cœur l'a déjà validé comme schéma du cœur)
         var plans: [Schema] = []
         for x in plansLus {
-            guard let id = UUID(uuidString: x["id"] as? String ?? ""), let d = (x["pid"] as? String)?.data(using: .utf8),
-                  var s = try? JSONDecoder().decode(Schema.self, from: d) else {
+            let texteSchema = x["pid"] as? String ?? ""
+            guard let id = UUID(uuidString: x["id"] as? String ?? ""), var s = EchangeAffaire.schema(texteSchema, id: id, affaire: pid) else {
                 return refus("le plan « \(x["titre"] as? String ?? "") » ne se lit pas dans cette version de Virex. Rien n'est importé.")
             }
-            s.id = id; s.affaire = pid
             if let t = x["titre"] as? String, !t.isEmpty { s.name = t }
+            // Texte, cartouche, date et schéma tels que l'autre app les avait : rendus au prochain export (tant que le plan n'est pas modifié)
+            s.echange = PlanEchange(texte: x["texte"] as? String ?? "", cartouche: x["cartouche"] as? String ?? "", date: x["date"] as? String ?? "", pid: texteSchema)
             plans.append(s)
         }
         var p = Project(name: po["nom"] as? String ?? "")
@@ -150,7 +167,9 @@ extension Store {
         func defaire() { for f in ecrits { try? FileManager.default.removeItem(at: dossierDonnees.appendingPathComponent(f)) } }
         do {
             for c in calculs {
-                guard let cid = UUID(uuidString: c["id"] as? String ?? "") else { continue }
+                guard let cid = UUID(uuidString: c["id"] as? String ?? "") else {   // le cœur l'a déjà refusé ; jamais un calcul perdu en silence
+                    defaire(); return refus("le calcul « \(c["titre"] as? String ?? "") » a un identifiant illisible. Rien n'est importé.")
+                }
                 var emissions: [Emission] = []
                 for e in c["emissions"] as? [[String: Any]] ?? [] {
                     let date = EchangeAffaire.date(e["date"]) ?? Date(), indice = e["indice"] as? String ?? ""

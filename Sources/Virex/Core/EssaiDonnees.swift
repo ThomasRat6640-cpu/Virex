@@ -707,7 +707,8 @@ enum EssaiDonnees {
                 guard var q = s.project(id) else { return nil }
                 for i in q.calcs.indices { q.calcs[i].emissions = q.calcs[i].emissions?.map { var e = $0; e.archive = ""; return e } }
                 let enc = JSONEncoder(); enc.outputFormatting = [.sortedKeys]
-                return try? enc.encode(["projet": try enc.encode(q), "plans": try enc.encode(s.plans(deLAffaire: id))])
+                // `echange` (ce qu'un plan importé gardait pour le prochain export) n'est pas le plan : l'égalité des fichiers le vérifie à part
+                return try? enc.encode(["projet": try enc.encode(q), "plans": try enc.encode(s.plans(deLAffaire: id).map { var x = $0; x.echange = nil; return x })])
             }
             let avant = fige(s0, p.id)
             let pdfB = ProjetOutils.pieces(s0.project(p.id)!, archives: s0.dossierDonnees).first { $0.calcul.id == c.id }?.archive
@@ -735,9 +736,10 @@ enum EssaiDonnees {
             let rDeja = refus(s2.importerAffaire(texte))
             verifier(rDeja.contains("déjà dans Virex") && rDeja.contains("Réseau de chaleur essai") && s2.ecrituresTentees == n0 && lireOctets(fd) == octetsF && nbPdf(dst) == 2,
                      "même affaire réimportée : refusée sans rien écrire (« \(rDeja) »)")
-            let minus = texte.replacingOccurrences(of: p.id.uuidString, with: p.id.uuidString.lowercased())
-            let rMin = refus(s2.importerAffaire(minus))
-            verifier(minus != texte && rMin.contains("déjà dans Virex") && lireOctets(fd) == octetsF, "même affaire, identifiant écrit en minuscules (comme sous Windows) : refusée")
+            verifier(texte.contains(p.id.uuidString.lowercased()) && !texte.contains(p.id.uuidString), "identifiants exportés en minuscules (comme sous Windows)")
+            let majus = texte.replacingOccurrences(of: p.id.uuidString.lowercased(), with: p.id.uuidString)
+            let rMaj = refus(s2.importerAffaire(majus))
+            verifier(majus != texte && rMaj.contains("déjà dans Virex") && lireOctets(fd) == octetsF, "même affaire, identifiant écrit en majuscules : refusée")
             s2.mettreALaCorbeille(p.id); octetsF = lireOctets(fd); n0 = s2.ecrituresTentees
             let rCorb = refus(s2.importerAffaire(texte))
             verifier(rCorb.contains("dans la corbeille") && s2.ecrituresTentees == n0 && lireOctets(fd) == octetsF && nbPdf(dst) == 2, "affaire dans la corbeille : import refusé sans rien écrire")
@@ -811,6 +813,30 @@ enum EssaiDonnees {
                 verifier(!pdfAller.isEmpty && pdfAller == pdfRetour && sansExport(retour) == sansExport(aller),
                          "retour de Windows : notes émises à l'octet près, fichier identique à l'aller (hors date et application)")
             } else { print("  info   aller-retour Windows : VIREX_ALLER_MAC et VIREX_RETOUR_WINDOWS non fournis") }
+            // Trajet inverse : fichier exporté par Windows (VIREX_ALLER_WINDOWS) importé ici puis réexporté dans retour-mac.virex-affaire.json
+            if let cw = env["VIREX_ALLER_WINDOWS"], let allerW = try? String(contentsOfFile: cw, encoding: .utf8) {
+                let dw = dossier("r-echange-depuis-windows"), sw = Store(url: dw.appendingPathComponent("donnees.json"))
+                let rw = sw.importerAffaire(allerW)
+                let idw = try? rw.get()
+                let sw2 = Store(url: dw.appendingPathComponent("donnees.json"))   // après redémarrage
+                let planW = idw.flatMap { sw2.plans(deLAffaire: $0).first }
+                verifier(idw != nil && planW?.echange?.cartouche == "aucun" && planW?.echange?.texte.contains("texte Windows") == true && planW?.echange?.date.hasSuffix(".123Z") == true
+                         && !(planW?.items.isEmpty ?? true),
+                         "fichier de Windows importé : plan dessiné, texte, cartouche et date gardés \(idw == nil ? "\(rw)" : "")")
+                let retourM = idw.flatMap { try? sw2.exporterAffaire($0).get() } ?? ""
+                try? retourM.write(to: racine.appendingPathComponent("retour-mac" + EchangeAffaire.extensionFichier), atomically: true, encoding: .utf8)
+                verifier(!retourM.isEmpty && sansExport(retourM) == sansExport(allerW), "réexport vers Windows : identique au fichier de Windows (hors date et application)")
+                // Plan modifié sur ce Mac après l'import : il repart réécrit (avec la modification), plus avec le texte d'origine
+                if let pl = planW, let k = sw2.schemas.firstIndex(where: { $0.id == pl.id }), !sw2.schemas[k].items.isEmpty {
+                    sw2.schemas[k].items[0].x += 40
+                    let x0 = sw2.schemas[k].items[0].x
+                    let apres = idw.flatMap { try? sw2.exporterAffaire($0).get() } ?? ""
+                    let pidApres = (((try? JSONSerialization.jsonObject(with: Data(apres.utf8))) as? [String: Any])?["plans"] as? [[String: Any]])?.first?["pid"] as? String
+                    let lu = pidApres.flatMap { EchangeAffaire.schema($0, id: pl.id, affaire: idw!) }
+                    let pidAvant = (((try? JSONSerialization.jsonObject(with: Data(allerW.utf8))) as? [String: Any])?["plans"] as? [[String: Any]])?.first?["pid"] as? String
+                    verifier(pidApres != nil && pidApres != pidAvant && lu?.items.first?.x == x0, "plan modifié sur le Mac : il repart réécrit, avec la modification")
+                } else { verifier(false, "plan modifié sur le Mac : plan introuvable") }
+            } else { print("  info   aller-retour Windows → Mac : VIREX_ALLER_WINDOWS non fourni") }
         }
 
         print("E · fichier réel (lecture seule)")

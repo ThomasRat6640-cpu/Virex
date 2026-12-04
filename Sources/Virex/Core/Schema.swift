@@ -185,6 +185,9 @@ struct Schema: Codable, Identifiable, Equatable {
     var fil: FilPlan? = nil
     /// Affaire du plan (V-11) : lien facultatif par identifiant ; nil = plan hors affaire (tous les plans d'avant).
     var affaire: UUID? = nil
+    /// Plan venu d'une autre app par l'échange d'affaire (L03) : texte, cartouche et date tels qu'elle les avait, rendus à l'export ;
+    /// nil pour un plan fait sur ce Mac. Jamais dans le schéma exporté (propre au magasin Mac, comme `affaire`).
+    var echange: PlanEchange? = nil
 
     func item(_ id: UUID) -> SchemaItem? { items.first { $0.id == id } }
 
@@ -506,7 +509,7 @@ extension SchemaPipe {
 }
 
 extension Schema {
-    enum CodingKeys: String, CodingKey { case id, name, kind, items, pipes, fluide, temperature, created, nomenclature, fil, affaire }
+    enum CodingKeys: String, CodingKey { case id, name, kind, items, pipes, fluide, temperature, created, nomenclature, fil, affaire, echange }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
@@ -520,7 +523,17 @@ extension Schema {
         nomenclature = (try? c.decodeIfPresent([String].self, forKey: .nomenclature)) ?? []
         fil = try c.decodeIfPresent(FilPlan.self, forKey: .fil)           // absent (plan d'avant le 04/12) : sans fil ; illisible : plan gardé de côté (V-01)
         affaire = try c.decodeIfPresent(UUID.self, forKey: .affaire)   // absent (plan ancien) : hors affaire ; illisible : plan gardé de côté (V-01)
+        echange = try? c.decodeIfPresent(PlanEchange.self, forKey: .echange)
     }
+}
+
+/// Ce qu'un plan importé d'une autre app gardait à côté de son schéma (L03) : description, cartouche choisi, date (texte ISO du fichier)
+/// et le texte exact de son schéma, rendu tel quel à l'export tant que le plan n'a pas été modifié sur ce Mac.
+struct PlanEchange: Codable, Equatable {
+    var texte: String
+    var cartouche: String
+    var date: String
+    var pid: String? = nil
 }
 
 /// Fil d'un plan : la description de départ et chaque modification demandée, dans l'ordre. Une modification ne refait pas le plan :

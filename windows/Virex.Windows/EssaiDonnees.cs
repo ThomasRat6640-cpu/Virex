@@ -492,7 +492,9 @@ static class EssaiDonnees
             var c = new SavedCalc { CalculatorId = "chauf.vase-expansion", Title = "Vase réseau", Values = new() { ["v"] = new StoredValue { N = 300 } }, Indice = "A", Date = t0, Comment = "essai R" };
             var variante = new SavedCalc { CalculatorId = "chauf.vase-expansion", Title = "Vase réseau (variante)", Values = new() { ["v"] = new StoredValue { N = 450 } }, Indice = "A", Date = t0.AddMinutes(1) };
             p.Calcs.AddRange([c, variante]);
-            p.Schemas.Add(new SavedSchema { Titre = "Plan essai", Texte = "chaudière gaz 24 kW, 2 radiateurs", Json = "{\"name\":\"Plan essai\",\"items\":[],\"pipes\":[]}", Cartouche = "", Date = t0.AddMinutes(2) });
+            // Plan dessiné par le cœur, avec texte, cartouche et date à la milliseconde : tout doit revenir tel quel d'un passage sur Mac
+            var pidEssai = Virex.Core.Pid.toJson(Virex.Core.PidGen.SchemaGenerator.generer("chaudière gaz 24 kW, 2 radiateurs", "Plan essai").Item1).ToJsonString();
+            p.Schemas.Add(new SavedSchema { Titre = "Plan essai", Texte = "chaudière gaz 24 kW, 2 radiateurs (texte Windows)", Json = pidEssai, Cartouche = "aucun", Date = t0.AddMinutes(2) });
             Store.D.Projects.Add(p); Store.Save();
             Emission? Emettre(string temoin, DateTime quand)
             {
@@ -650,6 +652,24 @@ static class EssaiDonnees
                 File.WriteAllText(Path.Combine(racine, "retour-windows" + Virex.Core.Echange.Extension), retour ?? "");
             }
             else journal.Add("  info   aller-retour Mac : VIREX_ALLER_RETOUR non fourni");
+
+            // Aller-retour Windows → Mac → Windows : VIREX_ALLER_WINDOWS (r-affaire-fictive d'un essai Windows) et VIREX_RETOUR_MAC (ce que le Mac rend)
+            if (Environment.GetEnvironmentVariable("VIREX_ALLER_WINDOWS") is { Length: > 0 } ca && File.Exists(ca)
+                && Environment.GetEnvironmentVariable("VIREX_RETOUR_MAC") is { Length: > 0 } cr && File.Exists(cr))
+            {
+                string allerW = File.ReadAllText(ca), retourM = File.ReadAllText(cr);
+                var w = Dossier("r-echange-retour-mac");
+                Store.ChargerDepuis(w);
+                var (pr, errR) = Store.ImporterAffaire(retourM);
+                Store.ChargerDepuis(w);
+                var qr = pr == null ? null : Store.Project(pr.Id);
+                var plr = qr?.Schemas.FirstOrDefault();
+                var pjr = qr == null ? null : Virex.Windows.Dossier.Pieces(qr, Store.DossierDonnees).FirstOrDefault(x => x.Emission != null);
+                Verifier(qr != null && plr is { Cartouche: "aucun" } && plr.Texte.Contains("texte Windows") && plr.Date.Millisecond == 123 && pjr?.Archive != null,
+                         $"retour du Mac : plan avec son texte, son cartouche et sa date (ms), note émise jointe {errR}");
+                Verifier(SansExport(retourM) == SansExport(allerW), "retour du Mac : fichier identique à l'aller Windows (hors date et application)");
+            }
+            else journal.Add("  info   aller-retour Windows → Mac : VIREX_ALLER_WINDOWS et VIREX_RETOUR_MAC non fournis");
         }
 
         // E. Profil réel : seulement lu, pour vérifier qu'il ne passerait pas en récupération
