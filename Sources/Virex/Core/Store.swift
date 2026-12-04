@@ -168,6 +168,20 @@ final class Store: ObservableObject {
     /// Fichier des données ; injectable pour les essais (`--essai-donnees`).
     let url: URL
     static var urlParDefaut: URL {
+        #if DEBUG
+        // Essais visuels (développement seulement) : `--dossier-donnees <dossier>` place les données du Store (donnees.json,
+        // émissions PDF, logo) dans un profil fictif. Limite : le cache du calculateur DJU (ClimatView) reste dans le vrai profil.
+        let args = CommandLine.arguments
+        if let k = args.firstIndex(of: "--dossier-donnees") {
+            // Chemin absent ou pris sur une autre option : arrêt net plutôt que d'ouvrir le vrai profil
+            guard k + 1 < args.count, !args[k + 1].hasPrefix("--"), !args[k + 1].isEmpty else {
+                fatalError("--dossier-donnees attend un dossier")
+            }
+            let dir = URL(fileURLWithPath: args[k + 1], isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            return dir.appendingPathComponent("donnees.json")
+        }
+        #endif
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Virex", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
