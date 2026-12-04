@@ -54,8 +54,9 @@ sealed class ProjectsView : UserControl
     /// Projets retirés (V-20) : Restaurer tel quel, ou Supprimer définitivement après une confirmation qui donne le nom et les pièces.
     void Corbeille()
     {
-        if (Store.D.Corbeille.Count == 0 && Store.D.CorbeillePlans.Count == 0) return;
-        page.Children.Add(Ui.Text($"Corbeille ({Store.D.Corbeille.Count + Store.D.CorbeillePlans.Count})", 18, bold: true));
+        if (Store.D.Corbeille.Count == 0 && Store.D.CorbeillePlans.Count == 0 && Store.D.CorbeilleCalculs.Count == 0) return;
+        page.Children.Add(Ui.Text($"Corbeille ({Store.D.Corbeille.Count + Store.D.CorbeillePlans.Count + Store.D.CorbeilleCalculs.Count})", 18, bold: true));
+        CorbeilleCalculs();
         CorbeillePlans();
         foreach (var r in Store.D.Corbeille.OrderByDescending(x => x.RetireLe))
         {
@@ -74,6 +75,42 @@ sealed class ProjectsView : UserControl
             {
                 if (!await Dialogues.Confirmer(XamlRoot, "Supprimer définitivement ?", Store.ResumeSuppression(id) ?? "", "Supprimer définitivement")) return;   // Annuler : il reste dans la corbeille
                 Store.SupprimerDefinitivement(id);
+                Liste();
+            };
+            Grid.SetColumn(restaurer, 1); Grid.SetColumn(effacer, 2);
+            ligne.Children.Add(texte); ligne.Children.Add(restaurer); ligne.Children.Add(effacer);
+            page.Children.Add(Ui.Card(ligne));
+        }
+    }
+
+    /// Calculs retirés (issue 78) : Restaurer dans leur projet (historique d'émissions compris), ou Supprimer définitivement après
+    /// une confirmation qui dit que les notes émises restent.
+    void CorbeilleCalculs()
+    {
+        foreach (var r in Store.D.CorbeilleCalculs.OrderByDescending(x => x.RetireLe))
+        {
+            var ligne = new Grid { ColumnSpacing = 8 };
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            ligne.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var texte = new StackPanel { Spacing = 2 };
+            texte.Children.Add(Ui.Text($"Calcul · {r.Calcul.Title}", 15, bold: true));
+            int n = r.Calcul.Emissions?.Count ?? 0;
+            texte.Children.Add(Ui.Text($"Projet « {Store.ProjetDuCalculRetire(r)} » · indice {r.Calcul.Indice}{(n == 0 ? "" : $" · {n} note(s) émise(s)")} · retiré le {r.RetireLe:dd/MM/yyyy HH:mm}", 13, color: Ui.Secondaire));
+            var messages = new StackPanel();
+            texte.Children.Add(messages);
+            var id = r.Calcul.Id;
+            var restaurer = new Button { Content = "Restaurer", VerticalAlignment = VerticalAlignment.Center };
+            restaurer.Click += (_, _) =>
+            {
+                if (Store.RestaurerCalcul(id) is { } pourquoi) { messages.Children.Clear(); messages.Children.Add(Ui.Info(false, "Restauration impossible", pourquoi)); }
+                else Liste();
+            };
+            var effacer = new Button { Content = "Supprimer définitivement…", VerticalAlignment = VerticalAlignment.Center };
+            effacer.Click += async (_, _) =>
+            {
+                if (!await Dialogues.Confirmer(XamlRoot, "Supprimer définitivement ce calcul ?", Store.ResumeSuppressionCalcul(id) ?? "", "Supprimer définitivement")) return;   // Annuler : il reste dans la corbeille
+                Store.SupprimerCalculDefinitivement(id);
                 Liste();
             };
             Grid.SetColumn(restaurer, 1); Grid.SetColumn(effacer, 2);
@@ -241,9 +278,7 @@ sealed class ProjectsView : UserControl
             var dupliquer = new Button { Content = "Dupliquer (variante)" };
             dupliquer.Click += (_, _) =>
             {
-                var copie = Store.Copie(c);
-                copie.Id = Guid.NewGuid().ToString(); copie.Title += " (variante)"; copie.Date = DateTime.Now;
-                Store.SaveCalc(copie, p.Id);
+                Store.SaveCalc(Store.Variante(c), p.Id);   // sans historique d'émissions : la variante n'a jamais été émise
                 Fiche(p);
             };
             // Comparaison avec un autre calcul du même type dans ce projet (variantes)
@@ -261,12 +296,10 @@ sealed class ProjectsView : UserControl
             gauche.Children.Add(ouvrir); gauche.Children.Add(dupliquer); gauche.Children.Add(comparer);
             Grid.SetColumn(gauche, 1);
             ligne.Children.Add(gauche);
-            var retirer = new Button { Content = "Supprimer" };
-            retirer.Click += async (_, _) =>
+            var retirer = new Button { Content = "Mettre à la corbeille" };
+            retirer.Click += (_, _) =>
             {
-                if (!await Dialogues.Confirmer(XamlRoot, "Supprimer ce calcul ?", $"« {c.Title} » sera retiré du projet. Cette action est définitive.", "Supprimer")) return;
-                p.Calcs.RemoveAll(x => x.Id == c.Id);
-                Store.Save();
+                Store.MettreCalculALaCorbeille(p.Id, c.Id);   // rien n'est effacé : restaurable (notes émises comprises) depuis la corbeille
                 Fiche(p);
             };
             Grid.SetColumn(retirer, 2);

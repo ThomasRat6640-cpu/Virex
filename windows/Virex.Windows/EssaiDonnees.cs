@@ -390,6 +390,87 @@ static class EssaiDonnees
             Verifier(Store.Rejets.Count == 0 && Store.D.CorbeillePlans.Count == 0, "ancien fichier (sans corbeille des plans) : lu sans rejet");
         }
 
+        // Q. Corbeille des calculs (issue 78) : restauré avec ses valeurs, ses indices A et B et les PDF d'origine ;
+        //    les PDF émis ne sont jamais effacés (règle validée par Codex)
+        journal.Add("Q · corbeille des calculs (issue 78)");
+        {
+            var dir = Dossier("q-corbeille-calculs"); var f = Path.Combine(dir, "donnees.json");
+            Store.ChargerDepuis(dir);
+            var autre = new Project { Name = "Autre projet (fictif)" };   // le calcul ne doit jamais y atterrir
+            var p = new Project { Name = "Chaufferie lycée (fictive)" };
+            var t0 = new DateTime(2026, 5, 30, 9, 0, 0);
+            var c = new SavedCalc { CalculatorId = "chauf.vase-expansion", Title = "Vase chaufferie", Values = new() { ["v"] = new StoredValue { N = 150 } }, Indice = "A", Date = t0, Comment = "essai" };
+            p.Calcs.Add(c); Store.D.Projects.AddRange([autre, p]); Store.Save();
+            Emission? Emettre(string temoin, DateTime quand)
+            {
+                var x = Store.Project(p.Id)!.Calcs.First(k => k.Id == c.Id);
+                var r = Virex.Windows.Dossier.Calculer(x)!.Value.r;
+                return Store.Emettre(System.Text.Encoding.UTF8.GetBytes(temoin), Virex.Windows.Dossier.Figer(r), Virex.Windows.Dossier.Statut(r), x.Title, x.Indice,
+                                     x.Values.ToDictionary(kv => kv.Key, kv => kv.Value), x.Comment, x.Id, p.Id, quand).Item1;
+            }
+            var eA = Emettre("%PDF témoin : vase, indice A", t0.AddSeconds(10));
+            Store.SaveCalc(new SavedCalc { Id = c.Id, CalculatorId = c.CalculatorId, Title = c.Title, Values = new() { ["v"] = new StoredValue { N = 220 } }, Indice = "B", Date = t0, Comment = c.Comment }, p.Id);
+            var eB = Emettre("%PDF témoin : vase, indice B", t0.AddSeconds(20));
+            string Json(SavedCalc? x) => x == null ? "" : JsonSerializer.Serialize(x);
+            var avant = Json(Store.Project(p.Id)!.Calcs.FirstOrDefault(k => k.Id == c.Id));
+            var emis = new[] { eA, eB };
+            var octets = emis.Select(e => e == null ? null : Octets(Path.Combine(dir, e.Archive))).ToArray();
+            bool PdfIntacts() => emis.Zip(octets).All(z => z.First != null && z.Second != null && Pareil(Octets(Path.Combine(dir, z.First.Archive)), z.Second)
+                                                         && Store.Empreinte(z.Second) == z.First.Empreinte);
+            Verifier(eA != null && eB != null && Store.Project(p.Id)!.Calcs.First(k => k.Id == c.Id).Emissions?.Select(e => e.Indice).SequenceEqual(["A", "B"]) == true && PdfIntacts(),
+                     "calcul fictif émis aux indices A puis B : deux PDF archivés");
+            int n0 = Store.EcrituresTentees;
+            Store.MettreCalculALaCorbeille(p.Id, c.Id);
+            Verifier(Store.EcrituresTentees == n0 + 1, "mise à la corbeille : une seule écriture");
+            Store.ChargerDepuis(dir);
+            var rc = Store.D.CorbeilleCalculs.FirstOrDefault();
+            Verifier(Store.Project(p.Id)?.Calcs.Count == 0 && Store.D.CorbeilleCalculs.Count == 1 && Json(rc?.Calcul) == avant && rc?.ProjetId == p.Id,
+                     "après redémarrage : le calcul est entier dans la corbeille (valeurs, indice B, historique A et B), plus dans le projet");
+            Verifier(PdfIntacts(), "à la corbeille : les deux PDF émis sont intacts");
+            var resume = Store.ResumeSuppressionCalcul(c.Id) ?? "";
+            Verifier(resume.Contains("Vase chaufferie") && resume.Contains("Chaufferie lycée") && resume.Contains("Les 2 notes émises (PDF) restent dans le dossier des émissions"),
+                     "la confirmation donne le titre, le projet et dit que les 2 notes émises restent");
+            Store.MettreALaCorbeille(p.Id);
+            var refus = Store.RestaurerCalcul(c.Id);
+            Verifier(refus?.Contains("restaurez d'abord le projet") == true && Store.D.CorbeilleCalculs.Count == 1 && Store.D.Corbeille.Count == 1 && autre.Calcs.Count == 0,
+                     $"projet dans la corbeille : restauration refusée (« {refus} »), rien ne change");
+            Store.Restaurer(p.Id);
+            Verifier(Store.RestaurerCalcul(c.Id) == null, "projet restauré : le calcul se restaure");
+            Store.ChargerDepuis(dir);
+            var restaure = Store.Project(p.Id)?.Calcs.FirstOrDefault(k => k.Id == c.Id);
+            Verifier(Json(restaure) == avant && Store.D.CorbeilleCalculs.Count == 0 && Store.D.Projects.All(x => x.Id == p.Id || x.Calcs.Count == 0),
+                     "restauré : même identifiant, mêmes valeurs, indice B, historique A et B ; corbeille vide");
+            var piece = Store.Project(p.Id) is { } pp ? Virex.Windows.Dossier.Pieces(pp, Store.DossierDonnees).FirstOrDefault() : null;
+            Verifier(piece?.Archive != null && Pareil(piece.Archive, octets[1]!) && piece.EtatEmission?.Alerte == false && PdfIntacts(),
+                     $"restauré : le dossier joint le PDF d'origine de l'indice B, sans écart (« {piece?.EtatEmission?.Texte} »)");
+            Store.MettreALaCorbeille(p.Id);
+            Verifier(Store.ResumeSuppression(p.Id)?.Contains("Les 2 notes émises (PDF) restent") == true, "confirmation de suppression du projet : les 2 notes émises restent");
+            Store.Restaurer(p.Id);
+            SavedCalc? Dans(string id) => Store.Project(p.Id)?.Calcs.FirstOrDefault(k => k.Id == id);
+            var v = Store.Variante(Dans(c.Id) ?? c);
+            Store.SaveCalc(v, p.Id);
+            var pv = Store.Project(p.Id) is { } pq ? Virex.Windows.Dossier.Pieces(pq, Store.DossierDonnees).FirstOrDefault(x => x.Calcul.Id == v.Id) : null;
+            Verifier(v.Id != c.Id && v.Emissions == null && Dans(v.Id) is { Emissions: null } && pv != null && pv.Archive == null && pv.EtatEmission == null
+                     && Dans(c.Id)?.Emissions?.Count == 2,
+                     "variante : nouvel identifiant, aucun historique d'émissions, aucune note de l'original jointe ; l'original garde le sien");
+            Store.MettreCalculALaCorbeille(p.Id, c.Id); Store.MettreCalculALaCorbeille(p.Id, v.Id); Store.SupprimerCalculDefinitivement(c.Id);
+            Store.ChargerDepuis(dir);
+            Verifier(Store.D.CorbeilleCalculs.Select(x => x.Calcul.Id).SequenceEqual([v.Id]) && Store.Project(p.Id)?.Calcs.Any(k => k.Id == c.Id) == false && PdfIntacts(),
+                     "suppression définitive : ce calcul seul est effacé, les deux PDF émis restent intacts");
+            Store.MettreALaCorbeille(p.Id); Store.SupprimerDefinitivement(p.Id);
+            var refus2 = Store.RestaurerCalcul(v.Id);
+            Verifier(refus2?.Contains("supprimé définitivement") == true && Store.D.CorbeilleCalculs.Count == 1 && Store.D.CorbeilleCalculs.Select(Store.ProjetDuCalculRetire).FirstOrDefault() == "projet supprimé"
+                     && Store.D.Projects.All(x => x.Calcs.Count == 0),
+                     "projet supprimé définitivement : le calcul reste dans la corbeille, restauration refusée");
+            Store.SupprimerCalculDefinitivement(v.Id);
+            Verifier(Store.D.CorbeilleCalculs.Count == 0 && PdfIntacts(), "puis supprimé définitivement ; les PDF émis toujours là");
+            var j = JsonNode.Parse(File.ReadAllText(f))!.AsObject();
+            j.Remove("CorbeilleCalculs"); File.WriteAllText(f, j.ToJsonString());
+            Store.ChargerDepuis(dir);
+            Verifier(Store.Rejets.Count == 0 && Store.D.CorbeilleCalculs.Count == 0 && Store.D.Projects.Select(x => x.Name).SequenceEqual(["Autre projet (fictif)"]),
+                     "ancien fichier (sans corbeille des calculs) : lu sans rejet");
+        }
+
         // E. Profil réel : seulement lu, pour vérifier qu'il ne passerait pas en récupération
         journal.Add("E · fichier réel (lecture seule)");
         if (!OperatingSystem.IsWindows()) journal.Add("  info   profil réel lu seulement sous Windows (ailleurs, ce dossier peut être celui d'une autre app)");
