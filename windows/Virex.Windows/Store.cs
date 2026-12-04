@@ -124,6 +124,12 @@ sealed class Project
     public string Property { get; set; } = "";
     public DateTime Created { get; set; } = DateTime.Now;
     public List<SavedCalc> Calcs { get; set; } = [];
+    /// Client (champ libre de l'app Mac), gardé pour l'échange d'affaire (L03).
+    public string Client { get; set; } = "";
+    /// Maison du projet (climat), comme `lieu` sur Mac ; transportée par l'échange d'affaire.
+    public LieuMaison? Lieu { get; set; }
+    /// Logo propre à l'affaire (PNG ou JPEG), facultatif ; transporté par l'échange, pas encore utilisé dans les notes.
+    public byte[]? Logo { get; set; }
 
     public string KindLabel => Kinds.FirstOrDefault(k => k.id == Kind).label ?? "Projet";
     public string KindEmoji => Kinds.FirstOrDefault(k => k.id == Kind).emoji ?? "📁";
@@ -261,7 +267,7 @@ sealed class RefChaufferie
     public string Cable { get; set; } = "";
 }
 
-static class Store
+static partial class Store
 {
     static readonly JsonSerializerOptions options = new() { WriteIndented = true };
     static string dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Virex");
@@ -667,6 +673,28 @@ static class Store
 
     public static string Empreinte(byte[] octets) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(octets)).ToLowerInvariant();
 
+    /// Archive les octets d'un PDF émis sous emissions/…, sans jamais écraser (nom pris → -2, -3…). Rend le chemin relatif.
+    static string ArchiverPdf(byte[] pdf, string projetId, string calcId, string indice, DateTime date)
+    {
+        static string Debut(string id) => id.Length >= 8 ? id[..8] : id;
+        var indiceFichier = new string(indice.Where(char.IsLetterOrDigit).ToArray());
+        var base_ = $"emissions/{Debut(projetId)}/{Debut(calcId)}-ind{(indiceFichier.Length == 0 ? "X" : indiceFichier)}-{date:yyyyMMdd-HHmmss-fff}";
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dossier, base_))!);
+        for (int n = 1; ; n++)
+        {
+            var relatif = base_ + (n == 1 ? "" : $"-{n}") + ".pdf"; var chemin = Path.Combine(dossier, relatif);
+            FileStream fs;
+            try { fs = new FileStream(chemin, FileMode.CreateNew, FileAccess.Write); }
+            catch (IOException) when (File.Exists(chemin) && n < 50) { continue; }
+            using (fs)
+            {
+                try { fs.Write(pdf); }
+                catch { fs.Dispose(); try { File.Delete(chemin); } catch { } throw; }
+            }
+            return relatif;
+        }
+    }
+
     /// Enregistre une émission : archive les octets du PDF remis (jamais d'écrasement : nom pris → -2, -3…), puis l'ajoute à
     /// l'historique du calcul, en une écriture. Si l'archive ou l'écriture échoue, aucune émission n'est enregistrée et l'archive
     /// est retirée. Rend l'émission, ou l'erreur.
@@ -678,27 +706,8 @@ static class Store
         var c = Project(projetId)?.Calcs.FirstOrDefault(x => x.Id == calcId);
         if (c == null) return (null, "le calcul n'est plus dans l'affaire");
         var date = quand ?? DateTime.Now;
-        static string Debut(string id) => id.Length >= 8 ? id[..8] : id;
-        var indiceFichier = new string(indice.Where(char.IsLetterOrDigit).ToArray());
-        var base_ = $"emissions/{Debut(projetId)}/{Debut(calcId)}-ind{(indiceFichier.Length == 0 ? "X" : indiceFichier)}-{date:yyyyMMdd-HHmmss-fff}";
-        string relatif = "", chemin = "";
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dossier, base_))!);
-            for (int n = 1; ; n++)
-            {
-                relatif = base_ + (n == 1 ? "" : $"-{n}") + ".pdf"; chemin = Path.Combine(dossier, relatif);
-                FileStream fs;
-                try { fs = new FileStream(chemin, FileMode.CreateNew, FileAccess.Write); }
-                catch (IOException) when (File.Exists(chemin) && n < 50) { continue; }
-                using (fs)
-                {
-                    try { fs.Write(pdf); }
-                    catch { fs.Dispose(); try { File.Delete(chemin); } catch { } throw; }
-                }
-                break;
-            }
-        }
+        string relatif, chemin;
+        try { relatif = ArchiverPdf(pdf, projetId, calcId, indice, date); chemin = Path.Combine(dossier, relatif); }
         catch (Exception e) { return (null, $"archive impossible : {e.Message}"); }
         var emission = new Emission
         {

@@ -179,10 +179,32 @@ public static class Echange
 
     sealed class Refus(string m) : Exception(m);
 
-    static string Txt(JsonObject o, string k, string defaut = "") => o[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : defaut;
+    // Un champ connu absent (ou null) prend sa valeur par défaut ; présent avec un mauvais type, il fait refuser le fichier.
+    static string Txt(JsonObject o, string k, string defaut = "", string ou = "fichier") =>
+        o[k] is null ? defaut : o[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : throw new Refus($"{ou} : « {k} » doit être un texte");
     static string TxtObligatoire(JsonObject o, string k, string ou) =>
-        o[k] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : throw new Refus($"{ou} : « {k} » manquant");
-    static double Nb(JsonObject o, string k) => o[k] is JsonValue v && v.TryGetValue<double>(out var d) ? d : 0;
+        Txt(o, k, "", ou) is { Length: > 0 } s ? s : throw new Refus($"{ou} : « {k} » manquant");
+    static double Fini(JsonNode? n, string k, string ou) =>
+        n is JsonValue v && v.GetValueKind() == JsonValueKind.Number && v.TryGetValue<double>(out var d) && double.IsFinite(d) ? d
+        : throw new Refus($"{ou} : « {k} » doit être un nombre fini");
+    /// Identifiant (UUID) obligatoire, écrit tel qu'il est venu ; comparé ensuite par sa valeur (la casse ne compte pas).
+    static string Uuid(JsonObject o, string ou) =>
+        Guid.TryParse(TxtObligatoire(o, "id", ou), out _) ? Txt(o, "id") : throw new Refus($"{ou} : identifiant « {Txt(o, "id")} » invalide (UUID attendu)");
+    /// Schéma P&ID : doit se lire comme un schéma du cœur (objet, listes items et pipes, symboles connus). Le texte d'origine est gardé.
+    static string LirePid(JsonObject o, string ou)
+    {
+        var t = TxtObligatoire(o, "pid", ou);
+        JsonObject s;
+        try { s = JsonNode.Parse(t) as JsonObject ?? throw new Refus($"{ou} : schéma illisible (objet attendu)"); }
+        catch (JsonException) { throw new Refus($"{ou} : schéma illisible (JSON invalide)"); }
+        if (s["items"] is not JsonArray items || s["pipes"] is not JsonArray pipes) throw new Refus($"{ou} : schéma illisible (items et pipes attendus)");
+        foreach (var n in items)
+            if (n is not JsonObject it || SymbolKind.from(it["kind"] is JsonValue kv && kv.TryGetValue<string>(out var k) ? k : "") == null)
+                throw new Refus($"{ou} : schéma illisible (organe de type inconnu)");
+        if (pipes.Any(n => n is not JsonObject)) throw new Refus($"{ou} : schéma illisible (tuyau mal formé)");
+        try { Pid.fromJson(s); } catch (Exception e) { throw new Refus($"{ou} : schéma illisible ({e.Message})"); }
+        return t;
+    }
     static DateTimeOffset Dt(JsonObject o, string k, string ou) =>
         DateTimeOffset.TryParse(Txt(o, k), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var d) ? d : throw new Refus($"{ou} : date « {k} » illisible");
     static JsonObject Obj(JsonNode? n, string ou) => n as JsonObject ?? throw new Refus($"{ou} : objet attendu");
@@ -200,10 +222,13 @@ public static class Echange
         foreach (var (k, x) in Obj(n, ou))
         {
             var o = Obj(x, $"{ou} « {k} »");
-            if (o["n"] is JsonValue vn && vn.TryGetValue<double>(out var d)) r[k] = new Valeur { N = d };
+            var ouv = $"{ou} « {k} »";
+            if (o.Count != 1 || !(o.ContainsKey("n") || o.ContainsKey("s") || o.ContainsKey("b")))
+                throw new Refus($"{ouv} : une valeur doit avoir exactement un champ n, s ou b");
+            if (o.ContainsKey("n")) r[k] = new Valeur { N = Fini(o["n"], "n", ouv) };
             else if (o["s"] is JsonValue vs && vs.TryGetValue<string>(out var s)) r[k] = new Valeur { S = s };
-            else if (o["b"] is JsonValue vb && vb.TryGetValue<bool>(out var b)) r[k] = new Valeur { B = b };
-            else throw new Refus($"{ou} « {k} » : valeur sans n, s ni b");
+            else if (o["b"] is JsonValue vb && vb.GetValueKind() is JsonValueKind.True or JsonValueKind.False) r[k] = new Valeur { B = vb.GetValue<bool>() };
+            else throw new Refus($"{ouv} : valeur de type invalide");
         }
         return r;
     }
@@ -218,7 +243,7 @@ public static class Echange
             try { r = JsonNode.Parse(texte) as JsonObject ?? throw new Refus("ce fichier n'est pas un objet JSON"); }
             catch (JsonException) { throw new Refus("ce fichier n'est pas un JSON lisible"); }
             if (Txt(r, "format") != Format) throw new Refus("ce fichier n'est pas une affaire Virex (format « " + Format + " » attendu)");
-            int version = r["version"] is JsonValue vv && vv.TryGetValue<int>(out var n) ? n : 0;
+            int version = r["version"] is JsonValue vv && vv.GetValueKind() == JsonValueKind.Number && vv.TryGetValue<int>(out var n) ? n : 0;
             if (version > Version) throw new Refus($"ce fichier vient d'une version plus récente de Virex (format {version}, cette version lit le format {Version}) : mettez Virex à jour");
             if (version < 1) throw new Refus("version du format illisible");
             var po = Obj(r["projet"], "projet");
@@ -228,19 +253,23 @@ public static class Echange
                 ExporteLe = r["exporteLe"] is null ? default : Dt(r, "exporteLe", "fichier"),
                 Projet = new Projet
                 {
-                    Id = TxtObligatoire(po, "id", "projet"), Nom = Txt(po, "nom"), Nature = Txt(po, "nature", "industriel"), Site = Txt(po, "site"),
+                    Id = Uuid(po, "projet"), Nom = Txt(po, "nom"), Nature = Txt(po, "nature", "industriel"), Site = Txt(po, "site"),
                     Client = Txt(po, "client"), Societe = Txt(po, "societe"), ContactNom = Txt(po, "contactNom"), ContactFonction = Txt(po, "contactFonction"),
                     ContactTelephone = Txt(po, "contactTelephone"), ContactEmail = Txt(po, "contactEmail"), Bien = Txt(po, "bien"),
                     Cree = Dt(po, "cree", "projet"),
-                    Logo = po["logo"] is null ? null : B64(Txt(po, "logo"), "logo de l'affaire"),
+                    Logo = po["logo"] is null ? null : B64(Txt(po, "logo", "", "projet"), "logo de l'affaire"),
                 },
             };
-            if (po["lieu"] is JsonObject lo)
-                a.Projet.Lieu = new Lieu { Libelle = Txt(lo, "libelle"), Lon = Nb(lo, "lon"), Lat = Nb(lo, "lat"), Pays = Txt(lo, "pays"), Departement = Txt(lo, "departement") };
+            if (po["lieu"] is not null)
+            {
+                var lo = Obj(po["lieu"], "lieu de l'affaire");
+                a.Projet.Lieu = new Lieu { Libelle = Txt(lo, "libelle", "", "lieu"), Lon = Fini(lo["lon"], "lon", "lieu"), Lat = Fini(lo["lat"], "lat", "lieu"),
+                                           Pays = Txt(lo, "pays", "", "lieu"), Departement = Txt(lo, "departement", "", "lieu") };
+            }
             foreach (var co in Liste(r, "calculs", "fichier"))
             {
-                var id = TxtObligatoire(co, "id", "calcul");
-                var ou = $"calcul « {Txt(co, "titre")} »";
+                var ou = $"calcul « {Txt(co, "titre", "", "calcul")} »";
+                var id = Uuid(co, ou);
                 var c = new Calcul
                 {
                     Id = id, Calculateur = TxtObligatoire(co, "calculateur", ou), Titre = Txt(co, "titre"), Valeurs = LireValeurs(co["valeurs"], ou),
@@ -258,7 +287,9 @@ public static class Echange
                         Resultats = Liste(eo, "resultats", oue).Select(x => new Resultat
                         {
                             Libelle = Txt(x, "libelle"), Valeur = Txt(x, "valeur"), Unite = Txt(x, "unite"),
-                            Principal = x["principal"] is JsonValue pv && pv.TryGetValue<bool>(out var pb) ? pb : null,
+                            Principal = x["principal"] is null ? null
+                                      : x["principal"] is JsonValue pv && pv.GetValueKind() is JsonValueKind.True or JsonValueKind.False ? pv.GetValue<bool>()
+                                      : throw new Refus($"{oue} : « principal » doit être vrai ou faux"),
                         }).ToList(),
                     };
                     if (Empreinte(e.Pdf) != e.Empreinte) throw new Refus($"{oue} : le PDF ne correspond pas à son empreinte (fichier altéré)");
@@ -267,12 +298,15 @@ public static class Echange
                 a.Calculs.Add(c);
             }
             foreach (var xo in Liste(r, "plans", "fichier"))
+            {
+                var oup = $"plan « {Txt(xo, "titre", "", "plan")} »";
                 a.Plans.Add(new Plan
                 {
-                    Id = TxtObligatoire(xo, "id", "plan"), Titre = Txt(xo, "titre"), Texte = Txt(xo, "texte"), Pid = Txt(xo, "pid"),
-                    Cartouche = Txt(xo, "cartouche"), Date = Dt(xo, "date", $"plan « {Txt(xo, "titre")} »"),
+                    Id = Uuid(xo, oup), Titre = Txt(xo, "titre"), Texte = Txt(xo, "texte", "", oup), Pid = LirePid(xo, oup),
+                    Cartouche = Txt(xo, "cartouche", "", oup), Date = Dt(xo, "date", oup),
                 });
-            var ids = new[] { a.Projet.Id }.Concat(a.Calculs.Select(c => c.Id)).Concat(a.Plans.Select(p => p.Id)).ToList();
+            }
+            var ids = new[] { a.Projet.Id }.Concat(a.Calculs.Select(c => c.Id)).Concat(a.Plans.Select(p => p.Id)).Select(Guid.Parse).ToList();
             if (ids.Distinct().Count() != ids.Count) throw new Refus("identifiant en double dans le fichier");
             return (a, null);
         }
