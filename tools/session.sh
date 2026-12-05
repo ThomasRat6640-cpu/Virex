@@ -35,15 +35,19 @@ sortie="$etat/outil/$empreinte"
 dll="$sortie/bin/Session/release/Virex.Session.dll"
 if [ ! -f "$dll" ]; then
   [ "$court" = 1 ] && fin "outil pas encore compilé sur ce poste (lancer une fois : tools/session.sh doctor)"
-  mkdir -p "$sortie"
-  "$dotnet" build "$ici/Session/Session.csproj" -c Release --artifacts-path "$sortie" -v q > "$sortie/compilation.log" 2>&1 &
+  essai="$sortie.essai-$$"   # chaque compilation dans son dossier : jamais effacer celui d'une autre séance
+  mkdir -p "$essai"
+  "$dotnet" build "$ici/Session/Session.csproj" -c Release --artifacts-path "$essai" -v q > "$essai/compilation.log" 2>&1 &
   compil=$!
   if [ "$doux" = 1 ]; then   # à l'ouverture d'une séance : jamais plus de 60 s d'attente
     s=0; while kill -0 "$compil" 2>/dev/null && [ "$s" -lt 60 ]; do sleep 1; s=$((s+1)); done
-    if kill -0 "$compil" 2>/dev/null; then kill "$compil" 2>/dev/null; rm -rf "$sortie"; fin "compilation de l'outil trop longue (lancer à la main : tools/session.sh doctor)"; fi
+    if kill -0 "$compil" 2>/dev/null; then kill "$compil" 2>/dev/null; rm -rf "$essai"; fin "compilation de l'outil trop longue (lancer à la main : tools/session.sh doctor)"; fi
   fi
-  if ! wait "$compil" || [ ! -f "$dll" ]; then
-    fin "compilation de l'outil impossible (journal : $sortie/compilation.log)"
+  if ! wait "$compil" || [ ! -f "$essai/bin/Session/release/Virex.Session.dll" ]; then
+    fin "compilation de l'outil impossible (journal : $essai/compilation.log)"
   fi
+  [ -f "$dll" ] || { rm -rf "$sortie"; mv "$essai" "$sortie"; }
+  [ -f "$dll" ] || dll="$essai/bin/Session/release/Virex.Session.dll"
+  case "$dll" in "$essai"/*) ;; *) rm -rf "$essai" ;; esac
 fi
 exec "$dotnet" "$dll" "$@"

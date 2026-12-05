@@ -129,6 +129,16 @@ public class EquipeTests
     }
 
     [Fact]
+    public void Relancer_apres_relecture_ratee_ne_confirme_pas_un_doublon_proche()
+    {
+        using var b = new Banc(); var g = new FausseForge();
+        g.Creer(Prise.Titre("rotation des ombrières", "thomas", "thomas/x"), "");
+        g.Creer(Prise.Titre("rotation des ombrières à la souris", "ethan", "ethan/x"), "");   // ma prise, jamais relue
+        var r = Tache_(b.B, g, "ethan", "rotation des ombrières à la souris");
+        Assert.Equal(8, r.Code); Assert.Null(r.Prise);
+    }
+
+    [Fact]
     public void Releve_ne_remplace_pas_FETCH_HEAD()
     {
         using var b = new Banc();

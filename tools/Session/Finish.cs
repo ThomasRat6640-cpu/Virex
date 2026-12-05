@@ -129,10 +129,15 @@ public static class Finish
         var nonSuivisCompiles = r.NonSuivis.Where(f => Inspection.Zone(f) is "cœur" or "outils" or "Mac" or "Windows").ToList();
         if (r.Faits.Count > 0 && r.Faits.All(f => f.Reussi) && i.Propre && nonSuivisCompiles.Count == 0)
         {
-            var etat = Etat.Lire(dossierEtat);
-            etat.DernierShaValide = head; etat.DernierShaValideDate = Etat.Maintenant();
-            etat.Ecrire(dossierEtat); r.ShaValide = true;
-            L($"Dernier SHA validé de ce poste : {Inspection.Court(head)}.");
+            using var verrou = Verrou.Prendre(dossierEtat, i.Racine, out _);   // start et tache écrivent le même état
+            if (verrou == null) L("Dernier SHA validé non enregistré : une autre séance tient le verrou. Relancer finish --controler.");
+            else
+            {
+                var etat = Etat.Lire(dossierEtat);
+                etat.DernierShaValide = head; etat.DernierShaValideDate = Etat.Maintenant();
+                etat.Ecrire(dossierEtat); r.ShaValide = true;
+                L($"Dernier SHA validé de ce poste : {Inspection.Court(head)}.");
+            }
         }
 
         // 3. Noter la séance (seulement avec --noter) : commit ciblé des deux fichiers, sans doublon

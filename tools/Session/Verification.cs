@@ -37,14 +37,14 @@ public static class Verification
     static FileStream? Reserver(string marque)
     {
         try { return new FileStream(marque, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        catch (IOException) { return null; }   // tenu par un autre ; un refus d'accès remonte, ce n'est pas « en cours »
     }
 
     public static bool Tourne(string dossierDepot, string sha)
     {
         if (!File.Exists(Marque(dossierDepot, sha))) return false;
-        using var f = Reserver(Marque(dossierDepot, sha));
-        return f == null;
+        try { using var f = Reserver(Marque(dossierDepot, sha)); return f == null; }
+        catch (UnauthorizedAccessException) { return false; }
     }
 
     /// <summary>Une réussite se garde. Un échec peut venir du réseau ou d'un délai : il est retenté après une heure.</summary>
@@ -61,7 +61,10 @@ public static class Verification
         var depot = Etat.DossierDepot(Etat.DossierRacine(o.DossierEtat), i.GitCommun);
         if (!o.Refaire && Lire(depot, sha) is { } deja && AJour(deja)) return (deja.Reussi ? 0 : 5, Phrase(deja) + " (résultat gardé)");
         Directory.CreateDirectory(Dossier(depot));
-        using var reservation = Reserver(Marque(depot, sha));
+        FileStream? tenu;
+        try { tenu = Reserver(Marque(depot, sha)); }
+        catch (UnauthorizedAccessException e) { return (1, "Contrôle impossible : " + e.Message); }
+        using var reservation = tenu;
         if (reservation == null) return (3, $"Contrôle de {Inspection.Court(sha)} déjà en cours.");
         if (!o.Refaire && Lire(depot, sha) is { } entre && AJour(entre)) return (entre.Reussi ? 0 : 5, Phrase(entre) + " (résultat gardé)");
 

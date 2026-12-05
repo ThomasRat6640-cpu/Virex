@@ -81,7 +81,11 @@ public static class Tache
 
         if (exacte != null)
         {
-            if (exacte.Qui == auteur) { r.Prise = exacte.Numero; L($"Ce sujet est déjà à toi : prise #{exacte.Numero}, branche {exacte.Branche}."); }
+            var anterieure = exacte.Qui != auteur || !o.Prendre || o.Distinct != null ? null
+                : prises.FirstOrDefault(p => p.Numero < exacte.Numero && p.Qui != auteur && Proches(mots, o.Sujet!, p)
+                                             && !(tickets!.First(t => t.Numero == exacte.Numero).Corps.Contains("Partie distincte")));
+            if (anterieure != null) { r.Code = 8; L($"Ma prise #{exacte.Numero} existe, mais #{anterieure.Numero} ({anterieure.Qui}), proche, est antérieure. La rendre (--rendre {exacte.Numero}) ou dire la partie distincte (--distinct)."); }
+            else if (exacte.Qui == auteur) { r.Prise = exacte.Numero; L($"Ce sujet est déjà à toi : prise #{exacte.Numero}, branche {exacte.Branche}."); }
             else { r.Code = 7; Occupe(L, exacte); }
         }
         if (r.Proches.Count > 0)
@@ -132,7 +136,7 @@ public static class Tache
             // Même sujet, ou sujet proche apparu depuis ma recherche (je ne l'ai donc pas examiné)
             var vues = prises.Select(p => p.Numero).ToHashSet();
             var gagnant = forge.Tickets().Select(Session.Prise.Lire).OfType<Session.Prise>()
-                .Where(p => p.Numero < numero && (p.Cle == cle || (!vues.Contains(p.Numero) && p.Qui != auteur && (Texte.Parle(mots, p.Sujet) || Texte.Parle(Texte.Mots(p.Sujet), o.Sujet!)))))
+                .Where(p => p.Numero < numero && (p.Cle == cle || (!vues.Contains(p.Numero) && p.Qui != auteur && Proches(mots, o.Sujet!, p))))
                 .OrderBy(p => p.Numero).FirstOrDefault();
             if (gagnant != null)
             {
@@ -148,6 +152,8 @@ public static class Tache
         L($"Sujet réservé : #{numero} · {auteur} · branche {branche}. Les autres le voient dès maintenant.");
         return r;
     }
+
+    static bool Proches(List<string> mots, string sujet, Session.Prise p) => Texte.Parle(mots, p.Sujet) || Texte.Parle(Texte.Mots(p.Sujet), sujet);
 
     static RapportTache Rendre(RapportTache r, IForge forge, int numero, string? auteur)
     {
