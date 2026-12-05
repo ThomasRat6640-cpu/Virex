@@ -30,7 +30,7 @@ public class EquipeTests
     const string Sujet = "Rotation des ombrières";
 
     static RapportTache Tache_(string depot, IForge forge, string qui, string sujet = Sujet, bool prendre = true, string? distinct = null) =>
-        Tache.Executer(new OptionsTache(depot, sujet) { Forge = forge, Auteur = qui, Prendre = prendre, Distinct = distinct });
+        Tache.Executer(new OptionsTache(depot, sujet) { DossierEtat = depot + ".etat", Forge = forge, Auteur = qui, Prendre = prendre, Distinct = distinct });
 
     [Fact]
     public void Tache_deja_prise_dite_avec_la_branche()

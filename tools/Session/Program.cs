@@ -26,7 +26,7 @@ switch (args_.FirstOrDefault())
         var sujet = args_.Count > 1 && !args_[1].StartsWith("--") ? args_[1] : null;
         var r = Tache.Executer(new OptionsTache(depot, sujet)
         {
-            Prendre = Drapeau("--prendre"), Auteur = Valeur("--auteur"), Branche = Valeur("--branche"), Distinct = Valeur("--distinct"),
+            DossierEtat = etat, Prendre = Drapeau("--prendre"), Auteur = Valeur("--auteur"), Branche = Valeur("--branche"), Distinct = Valeur("--distinct"),
             Rendre = int.TryParse(Valeur("--rendre"), out var n) ? n : null,
         });
         Console.WriteLine(r.Texte);

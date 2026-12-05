@@ -12,6 +12,7 @@ public sealed record OptionsTache(string Depot, string? Sujet)
     public string Remote { get; init; } = "origin";
     public string Principale { get; init; } = "main";
     public IForge? Forge { get; init; }
+    public string? DossierEtat { get; init; }
     public TimeSpan DelaiReseau { get; init; } = TimeSpan.FromSeconds(30);
 }
 
@@ -53,6 +54,11 @@ public static class Tache
         // Toujours relever à nouveau : une séance ouverte depuis ce matin doit voir ce qui est arrivé depuis
         var fetch = Commande.Git(i.Racine, o.DelaiReseau, "-c", $"remote.{o.Remote}.mirror=false", "fetch", "--no-prune", "--quiet", "--refmap=",
                                  o.Remote, $"+refs/heads/*:refs/remotes/{o.Remote}/*");
+        if (fetch.Ok)
+        {
+            var dossier = Etat.DossierDepot(Etat.DossierRacine(o.DossierEtat), i.GitCommun);
+            var etat = Etat.Lire(dossier); etat.DernierReleveReussi = Etat.Maintenant(); Directory.CreateDirectory(dossier); etat.Ecrire(dossier);
+        }
         List<Ticket>? tickets = null; List<DemandePr>? prs = null; string? panne = fetch.Ok ? null : "relevé Git impossible";
         try { tickets = forge.Tickets(); prs = forge.Prs(); }
         catch (Exception e) { panne = e.Message; }

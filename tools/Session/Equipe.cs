@@ -62,7 +62,7 @@ public sealed record Prise(int Numero, string Sujet, string Qui, string Branche,
 /// <summary>Comparaison de sujets écrits par des personnes différentes : sans accents, sans petits mots, sans pluriels.</summary>
 public static class Texte
 {
-    static readonly HashSet<string> Vides = ["avec", "pour", "dans", "des", "les", "une", "sur", "par", "aux", "ajout", "ajouter", "faire", "nouveau", "nouvelle", "fonction", "virex", "app", "mac", "windows"];
+    static readonly HashSet<string> Vides = ["avec", "pour", "dans", "des", "les", "une", "sur", "par", "aux", "ajout", "ajouter", "faire", "nouveau", "nouvelle", "fonction", "virex", "app", "mac", "windows", "essai", "test", "fictif"];
 
     public static string SansAccents(string s)
     {

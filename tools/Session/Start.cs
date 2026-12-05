@@ -23,7 +23,7 @@ public sealed class RapportStart
     public int Code;                 // 0 fait, 1 pas un dépôt, 3 verrou occupé ou orphelin
     public Inspection? Inspection;
     public bool ReleveFait, HorsLigne, Verrouille, VerrouOrphelin, MainAvancee;
-    public string? PointDeComparaison;
+    public string? PointDeComparaison, DernierReleve;
     public int NouveauxCommits;
     public bool BranchesIntactes = true, VerificationLancee;
     public string Texte => string.Join(Environment.NewLine, Lignes);
@@ -90,6 +90,7 @@ public static class Start
             var dernier = etat.DernierReleveReussi ?? DateFetchHead(i);
             L($"Relevé de {o.Remote} impossible (réseau absent ou remote injoignable) : {Premiere(fetch.Erreur)}");
             L($"On continue avec le dernier relevé réussi : {dernier ?? "inconnu"}.");
+            r.DernierReleve = dernier;
         }
 
         BaseCommune(i, o, L);
@@ -97,7 +98,7 @@ public static class Start
         var forge = o.Forge ?? (o.AvecGh ? new GhForge(i.Racine, TimeSpan.FromSeconds(o.Ouverture ? 12 : 20)) : null);
         if (!r.ReleveFait)
         {
-            L($"ÉTAT DES AUTRES POSTES INCONNU (GitHub non relevé). Ce qui suit date du dernier relevé réussi : {etat.DernierReleveReussi ?? "inconnu"}.");
+            L($"ÉTAT DES AUTRES POSTES INCONNU (GitHub non relevé). Ce qui suit date du dernier relevé réussi : {r.DernierReleve ?? "inconnu"}.");
             Equipe.Branches(i, o.Remote, L);
         }
         else if (forge != null) Equipe.Montrer(i, o.Remote, forge, L);
@@ -213,7 +214,7 @@ public static class Start
     static string? DateFetchHead(Inspection i)
     {
         var f = Path.Combine(i.GitCommun, "FETCH_HEAD");
-        return File.Exists(f) ? new DateTimeOffset(File.GetLastWriteTime(f)).ToString("yyyy-MM-ddTHH:mm:sszzz") + " (date de FETCH_HEAD)" : null;
+        return File.Exists(f) && new FileInfo(f).Length > 0 ?   // un relevé raté laisse un fichier vide new DateTimeOffset(File.GetLastWriteTime(f)).ToString("yyyy-MM-ddTHH:mm:sszzz") + " (date de FETCH_HEAD)" : null;
     }
 
     static string Premiere(string s) => s.Split('\n').FirstOrDefault(x => x.Trim().Length > 0)?.Trim() ?? "";
