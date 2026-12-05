@@ -46,12 +46,8 @@ if [ ! -f "$dll" ]; then
   if ! wait "$compil" || [ ! -f "$essai/bin/Session/release/Virex.Session.dll" ]; then
     fin "compilation de l'outil impossible (journal : $essai/compilation.log)"
   fi
-  # un verrou de publication abandonné (lanceur tué) est repris après deux minutes
-  [ -n "$(find "$sortie.publication" -maxdepth 0 -mmin +2 2>/dev/null)" ] && rmdir "$sortie.publication" 2>/dev/null
-  if mkdir "$sortie.publication" 2>/dev/null; then   # une seule séance publie ; les autres gardent leur copie
-    [ -f "$dll" ] || { rm -rf "$sortie"; mv "$essai" "$sortie"; }
-    rmdir "$sortie.publication"
-  fi
+  # Publication par un seul renommage : il échoue si le dossier existe déjà et n'est pas vide. Rien d'autrui n'est effacé, sans verrou.
+  perl -e 'exit !rename($ARGV[0], $ARGV[1])' "$essai" "$sortie" 2>/dev/null
   [ -f "$dll" ] || dll="$essai/bin/Session/release/Virex.Session.dll"
   case "$dll" in "$essai"/*) ;; *) rm -rf "$essai" ;; esac
 fi
