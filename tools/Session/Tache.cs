@@ -23,6 +23,7 @@ public sealed class RapportTache
     public int? Prise;          // numéro de MA prise
     public bool Inconnu;
     public List<string> Proches = [];
+    public List<string> Voisins = [];   // un seul mot en commun : à lire, sans bloquer
     public string Texte => string.Join(Environment.NewLine, Lignes);
 }
 
@@ -75,6 +76,7 @@ public static class Tache
         foreach (var t in (tickets ?? []).Where(t => Session.Prise.Lire(t) == null && (Texte.Parle(mots, t.Titre) || t.Corps.Split('\n').Any(l => Texte.Parle(mots, l)))))
             Proche($"issue #{t.Numero} de {t.Auteur} : {t.Titre}");
         Local(i, o, mots, Proche);
+        if (mots.Count > 1) Voisinage(i, o, mots, prises, prs ?? [], r);
 
         if (exacte != null)
         {
@@ -88,7 +90,13 @@ public static class Tache
             if (r.Proches.Count > 15) L($"  … et {r.Proches.Count - 15} autre(s)");
             L("Avant de coder : tester ou relire ce travail, ou prendre une partie distincte (--distinct \"ce que je fais et qu'il ne fait pas\").");
         }
-        else if (exacte == null && !r.Inconnu) L("Rien de proche trouvé. La recherche porte sur les mots : un même besoin dit autrement peut échapper, relire la liste « session start ».");
+        else if (exacte == null && !r.Inconnu && r.Voisins.Count == 0) L("Rien de proche trouvé. La recherche porte sur les mots : un même besoin dit autrement peut échapper, relire la liste « session start ».");
+        if (r.Voisins.Count > 0)
+        {
+            L("Un seul mot en commun (à lire avant de coder, ne bloque pas) :");
+            foreach (var v in r.Voisins.Take(10)) L("  " + v);
+            if (r.Voisins.Count > 10) L($"  … et {r.Voisins.Count - 10} autre(s)");
+        }
         if (exacte != null) return r;
 
         if (r.Inconnu)
@@ -155,6 +163,17 @@ public static class Tache
     {
         var mb = Commande.Git(i.Racine, "merge-base", "HEAD", $"{o.Remote}/{o.Principale}");
         return mb.Ok ? Inspection.Court(mb.Texte) : "inconnue";
+    }
+
+    static void Voisinage(Inspection i, OptionsTache o, List<string> mots, List<Session.Prise> prises, List<DemandePr> prs, RapportTache r)
+    {
+        bool Un(string texte) => !Texte.Parle(mots, texte) && mots.Any(m => m.Length >= 5 && Texte.Parle([m], texte));
+        bool DejaCite(string repere) => r.Proches.Any(p => p.Contains(repere));
+        foreach (var p in prises.Where(p => Un(p.Sujet) && !DejaCite($"#{p.Numero} "))) r.Voisins.Add($"sujet pris #{p.Numero} par {p.Qui} : « {p.Sujet} » · {p.Branche}");
+        foreach (var p in prs.Where(p => !DejaCite($"PR #{p.Numero} ") && (Un(p.Titre) || p.Corps.Split('\n').Any(Un)))) r.Voisins.Add($"PR #{p.Numero} : {p.Titre} · {p.Branche}");
+        var log = Commande.Git(i.Racine, "log", "--source", $"--remotes={o.Remote}", "--branches", "--format=%h%x09%S%x09%an%x09%s", "-n", "2000");
+        foreach (var c in log.Texte.Split('\n').Select(l => l.Split('\t')).Where(c => c.Length == 4 && Un(c[3]) && !DejaCite(c[0])).Take(5))
+            r.Voisins.Add($"commit {c[0]} {c[2]} · {c[3]} · {c[1].Replace("refs/remotes/", "").Replace("refs/heads/", "")}");
     }
 
     /// <summary>Ce que le dépôt local sait déjà : registre des fonctions, tableau, commits hors de main.</summary>

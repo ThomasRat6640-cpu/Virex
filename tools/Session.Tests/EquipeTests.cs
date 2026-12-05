@@ -96,6 +96,16 @@ public class EquipeTests
     }
 
     [Fact]
+    public void Un_seul_mot_en_commun_est_signale_sans_bloquer()
+    {
+        using var b = new Banc(); var g = new FausseForge();
+        g.Demandes.Add(new DemandePr(48, "PV : ombrières et tarifs", "autre", "ethan/pv", "main", "", "2000-01-01"));
+        var r = Tache_(b.A, g, "thomas");
+        Assert.Equal(0, r.Code);
+        Assert.Contains(r.Voisins, v => v.Contains("PR #48") && v.Contains("ethan/pv"));
+    }
+
+    [Fact]
     public void Nouvelle_prise_vue_dans_une_seance_deja_ouverte()
     {
         using var b = new Banc(); var g = new FausseForge();
