@@ -9,12 +9,12 @@ public sealed class FausseForge : IForge
     public readonly List<Ticket> Ouverts = [];
     public readonly List<DemandePr> Demandes = [];
     public readonly List<int> Fermes = [];
-    public bool Injoignable;
+    public bool Injoignable, PrsEnPanne;
     public Action? AvantCreation;      // simule l'autre poste qui écrit entre ma recherche et ma prise
     int _n = 200;
     void Joindre() { if (Injoignable) throw new InvalidOperationException("réseau absent (simulé)"); }
     public List<Ticket> Tickets() { Joindre(); return [.. Ouverts]; }
-    public List<DemandePr> Prs() { Joindre(); return [.. Demandes]; }
+    public List<DemandePr> Prs() { Joindre(); if (PrsEnPanne) throw new InvalidOperationException("PR illisibles (simulé)"); return [.. Demandes]; }
     public int Creer(string titre, string corps)
     {
         Joindre();
@@ -103,6 +103,39 @@ public class EquipeTests
         var r = Tache_(b.A, g, "thomas");
         Assert.Equal(0, r.Code);
         Assert.Contains(r.Voisins, v => v.Contains("PR #48") && v.Contains("ethan/pv"));
+    }
+
+    [Fact]
+    public void Prises_proches_simultanees_une_seule_reste()
+    {
+        using var b = new Banc(); var g = new FausseForge();
+        g.AvantCreation = () => Tache_(b.A, g, "thomas", "rotation des ombrières");
+        var r = Tache_(b.B, g, "ethan", "rotation des ombrières à la souris");
+        Assert.Equal(7, r.Code);
+        Assert.Contains("thomas", Assert.Single(g.Ouverts).Titre);
+    }
+
+    [Fact]
+    public void Panne_partielle_n_est_pas_un_succes_et_un_doublon_se_referme()
+    {
+        using var b = new Banc(); var g = new FausseForge();
+        var n = Tache_(b.A, g, "thomas").Prise!.Value;
+        g.PrsEnPanne = true;
+        Assert.Equal(4, Tache_(b.A, g, "thomas").Code);
+        g.PrsEnPanne = false;
+        var double_ = g.Creer(Prise.Titre(Sujet, "thomas", "thomas/x"), "");
+        Assert.Equal(n, Tache_(b.A, g, "thomas").Prise);
+        Assert.Contains(double_, g.Fermes);
+    }
+
+    [Fact]
+    public void Releve_ne_remplace_pas_FETCH_HEAD()
+    {
+        using var b = new Banc();
+        var f = Path.Combine(b.A, ".git", "FETCH_HEAD");
+        File.WriteAllText(f, "repère de l'utilisateur\n");
+        b.ColleguePublie(); b.Start(); Tache_(b.A, new FausseForge(), "thomas");
+        Assert.Equal("repère de l'utilisateur\n", File.ReadAllText(f));
     }
 
     [Fact]

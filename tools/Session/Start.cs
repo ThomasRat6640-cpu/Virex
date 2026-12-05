@@ -80,7 +80,7 @@ public static class Start
         // (--refmap= ignore les règles « fetch » du dépôt, mirror=false empêche un remote miroir de réécrire les branches locales).
         foreach (var regle in Commande.Git(i.Racine, "config", "--get-all", $"remote.{o.Remote}.fetch").Texte.Split('\n', StringSplitOptions.RemoveEmptyEntries))
             if (!regle.Contains($":refs/remotes/{o.Remote}/")) L($"Attention : règle de relevé inhabituelle « {regle} » ignorée par session (elle pourrait réécrire des branches locales).");
-        var fetch = Commande.Git(i.Racine, o.DelaiReseau, "-c", $"remote.{o.Remote}.mirror=false", "fetch", "--no-prune", "--quiet", "--refmap=",
+        var fetch = Commande.Git(i.Racine, o.DelaiReseau, "-c", $"remote.{o.Remote}.mirror=false", "fetch", "--no-write-fetch-head", "--no-prune", "--quiet", "--refmap=",
                                  o.Remote, $"+refs/heads/*:refs/remotes/{o.Remote}/*");
         o.ApresReleve?.Invoke();
         if (fetch.Ok) { r.ReleveFait = true; etat.DernierReleveReussi = etat.DernierReleveTente; L($"Relevé de {o.Remote} : fait."); }
@@ -164,7 +164,7 @@ public static class Start
         var s = Commande.Git(i.Racine, "rev-parse", "--verify", "-q", $"{o.Remote}/{o.Principale}^{{commit}}");
         if (!s.Ok) { L("Aucun état intégré connu à contrôler."); return; }
         var sha = s.Texte;
-        if (Verification.Lire(dossier, sha) is { } res) { L(Verification.Phrase(res)); return; }
+        if (Verification.Lire(dossier, sha) is { } res) { L(Verification.Phrase(res)); if (Verification.AJour(res)) return; }
         if (Verification.Tourne(dossier, sha)) { L($"Contrôle de {Inspection.Court(sha)} en cours. Résultat : relancer session start."); return; }
         if (!o.Verifier) { L($"{Inspection.Court(sha)} pas encore contrôlé sur ce poste (session verifier)."); return; }
         r.VerificationLancee = (o.LancerVerification ?? (x => Verification.LancerEnFond(i.Racine, o.DossierEtat, x)))(sha);

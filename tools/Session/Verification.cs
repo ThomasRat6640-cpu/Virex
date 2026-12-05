@@ -5,7 +5,6 @@ using System.Text.Json;
 namespace Virex.Session;
 
 public sealed record Resultat(string Sha, string Environnement, bool Reussi, string Detail, string Date, string Journal);
-public sealed record EnCours(int Pid, string Debut, string Lance);
 
 public sealed record OptionsVerification(string Depot)
 {
@@ -34,17 +33,22 @@ public static class Verification
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return null; }
     }
 
+    /// <summary>Verrou tenu par le système tant que le contrôle tourne, rendu même s'il meurt. Le fichier n'est jamais supprimé.</summary>
+    static FileStream? Reserver(string marque)
+    {
+        try { return new FileStream(marque, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     public static bool Tourne(string dossierDepot, string sha)
     {
-        try
-        {
-            var m = JsonSerializer.Deserialize<EnCours>(File.ReadAllText(Marque(dossierDepot, sha)))!;
-            if (!Commande.ProcessusVivant(m.Pid)) return false;
-            using var p = Process.GetProcessById(m.Pid);
-            return p.StartTime.ToUniversalTime().ToString("O") == m.Lance;   // un numéro réutilisé ne compte pas
-        }
-        catch (Exception e) when (e is IOException or JsonException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { return false; }
+        if (!File.Exists(Marque(dossierDepot, sha))) return false;
+        using var f = Reserver(Marque(dossierDepot, sha));
+        return f == null;
     }
+
+    /// <summary>Une réussite se garde. Un échec peut venir du réseau ou d'un délai : il est retenté après une heure.</summary>
+    public static bool AJour(Resultat r) => r.Reussi || (DateTimeOffset.TryParse(r.Date, out var d) && DateTimeOffset.Now - d < TimeSpan.FromHours(1));
 
     /// <summary>0 réussi · 1 impossible · 5 en échec · 3 déjà en cours.</summary>
     public static (int Code, string Message) Executer(OptionsVerification o)
@@ -55,18 +59,11 @@ public static class Verification
         if (!s.Ok) return (1, $"Référence introuvable : {o.Reference}");
         var sha = s.Texte;
         var depot = Etat.DossierDepot(Etat.DossierRacine(o.DossierEtat), i.GitCommun);
-        if (!o.Refaire && Lire(depot, sha) is { } deja) return (deja.Reussi ? 0 : 5, Phrase(deja) + " (résultat gardé)");
+        if (!o.Refaire && Lire(depot, sha) is { } deja && AJour(deja)) return (deja.Reussi ? 0 : 5, Phrase(deja) + " (résultat gardé)");
         Directory.CreateDirectory(Dossier(depot));
-        var marque = Marque(depot, sha);
-        if (Tourne(depot, sha)) return (3, $"Contrôle de {Inspection.Court(sha)} déjà en cours.");
-        File.Delete(marque);
-        try
-        {
-            using var f = new FileStream(marque, FileMode.CreateNew);
-            using var moi = Process.GetCurrentProcess();
-            JsonSerializer.Serialize(f, new EnCours(moi.Id, Etat.Maintenant(), moi.StartTime.ToUniversalTime().ToString("O")));
-        }
-        catch (IOException) { return (3, $"Contrôle de {Inspection.Court(sha)} déjà en cours."); }
+        using var reservation = Reserver(Marque(depot, sha));
+        if (reservation == null) return (3, $"Contrôle de {Inspection.Court(sha)} déjà en cours.");
+        if (!o.Refaire && Lire(depot, sha) is { } entre && AJour(entre)) return (entre.Reussi ? 0 : 5, Phrase(entre) + " (résultat gardé)");
 
         var journal = Path.Combine(Dossier(depot), $"{Inspection.Court(sha)}-{Environnement()}.log");
         var sources = Path.Combine(depot, "reference", Inspection.Court(sha));
@@ -90,7 +87,6 @@ public static class Verification
             return (res.Reussi ? 0 : 5, Phrase(res));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return (1, "Contrôle impossible : " + e.Message); }
-        finally { File.Delete(marque); }
     }
 
     public static string Phrase(Resultat r) =>

@@ -230,7 +230,7 @@ public static class Finish
         if (r.Interdits.Count > 0) { Refus("fichiers à ne pas publier dans le lot : " + string.Join(", ", r.Interdits)); return; }
         if (r.Code == 5) { Refus("un contrôle est en échec"); return; }
 
-        var fetch = Commande.Git(i.Racine, o.DelaiReseau, "-c", $"remote.{o.Remote}.mirror=false", "fetch", "--no-prune", "--quiet", "--refmap=",
+        var fetch = Commande.Git(i.Racine, o.DelaiReseau, "-c", $"remote.{o.Remote}.mirror=false", "fetch", "--no-write-fetch-head", "--no-prune", "--quiet", "--refmap=",
                                  o.Remote, $"+refs/heads/*:refs/remotes/{o.Remote}/*");
         if (!fetch.Ok) { EnAttente(o, i, r, L, "réseau absent ou remote injoignable"); return; }
         var distante = $"{o.Remote}/{i.Branche}";

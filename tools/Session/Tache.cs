@@ -53,12 +53,13 @@ public static class Tache
         L($"Sujet : « {o.Sujet} » (mots cherchés : {string.Join(", ", mots)})");
 
         // Toujours relever à nouveau : une séance ouverte depuis ce matin doit voir ce qui est arrivé depuis
-        var fetch = Commande.Git(i.Racine, o.DelaiReseau, "-c", $"remote.{o.Remote}.mirror=false", "fetch", "--no-prune", "--quiet", "--refmap=",
+        var fetch = Commande.Git(i.Racine, o.DelaiReseau, "-c", $"remote.{o.Remote}.mirror=false", "fetch", "--no-write-fetch-head", "--no-prune", "--quiet", "--refmap=",
                                  o.Remote, $"+refs/heads/*:refs/remotes/{o.Remote}/*");
         if (fetch.Ok)
         {
             var dossier = Etat.DossierDepot(Etat.DossierRacine(o.DossierEtat), i.GitCommun);
-            var etat = Etat.Lire(dossier); etat.DernierReleveReussi = Etat.Maintenant(); Directory.CreateDirectory(dossier); etat.Ecrire(dossier);
+            using var verrou = Verrou.Prendre(dossier, i.Racine, out _);   // occupé : la séance en cours tient l'état, on n'écrit pas
+            if (verrou != null) { var etat = Etat.Lire(dossier); etat.DernierReleveReussi = Etat.Maintenant(); etat.Ecrire(dossier); }
         }
         List<Ticket>? tickets = null; List<DemandePr>? prs = null; string? panne = fetch.Ok ? null : "relevé Git impossible";
         try { tickets = forge.Tickets(); prs = forge.Prs(); }
@@ -97,7 +98,11 @@ public static class Tache
             foreach (var v in r.Voisins.Take(10)) L("  " + v);
             if (r.Voisins.Count > 10) L($"  … et {r.Voisins.Count - 10} autre(s)");
         }
-        if (exacte != null) return r;
+        if (o.Prendre && !r.Inconnu)   // une prise restée ouverte en double (relecture ratée) est refermée
+            foreach (var d in prises.Where(p => p != exacte && p.Cle == cle && p.Qui == auteur))
+                try { forge.Fermer(d.Numero, $"Doublon de #{exacte!.Numero}."); L($"Ma prise en double #{d.Numero} est refermée."); }
+                catch (Exception e) { L($"À FERMER À LA MAIN : ma prise en double #{d.Numero} ({e.Message})."); }
+        if (exacte != null) { if (r.Inconnu && r.Code == 0) r.Code = 4; return r; }
 
         if (r.Inconnu)
         {
@@ -124,7 +129,11 @@ public static class Tache
         // Relire juste après : si quelqu'un a pris le même sujet en même temps, le plus ancien numéro le garde
         try
         {
-            var gagnant = forge.Tickets().Select(Session.Prise.Lire).OfType<Session.Prise>().Where(p => p.Cle == cle && p.Numero < numero).OrderBy(p => p.Numero).FirstOrDefault();
+            // Même sujet, ou sujet proche apparu depuis ma recherche (je ne l'ai donc pas examiné)
+            var vues = prises.Select(p => p.Numero).ToHashSet();
+            var gagnant = forge.Tickets().Select(Session.Prise.Lire).OfType<Session.Prise>()
+                .Where(p => p.Numero < numero && (p.Cle == cle || (!vues.Contains(p.Numero) && p.Qui != auteur && (Texte.Parle(mots, p.Sujet) || Texte.Parle(Texte.Mots(p.Sujet), o.Sujet!)))))
+                .OrderBy(p => p.Numero).FirstOrDefault();
             if (gagnant != null)
             {
                 r.Code = 7;
