@@ -5,8 +5,8 @@
 # ni écrit ; si l'outil n'est pas encore compilé, on le dit et on rend 0 pour ne jamais bloquer la séance.
 set -u
 ici="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-court=0; for a in "$@"; do [ "$a" = "--court" ] && court=1; done
-fin() { echo "session : $1"; if [ "$court" = 1 ]; then exit 0; else exit 1; fi; }
+court=0; doux=0; for a in "$@"; do [ "$a" = "--court" ] && court=1; [ "$a" = "--ouverture" ] && doux=1; done
+fin() { echo "session : $1"; if [ "$court" = 1 ] || [ "$doux" = 1 ]; then exit 0; else exit 1; fi; }
 
 # Même dossier d'état que l'outil (Etat.DossierRacine) et que session.ps1 : sous Windows (Git Bash, utilisé par les hooks de
 # Claude Code), %LOCALAPPDATA%\Virex-session, pour retrouver l'outil compilé par session.ps1 doctor.

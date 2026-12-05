@@ -5,7 +5,8 @@
 $ici = Split-Path -Parent $MyInvocation.MyCommand.Path
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $court = $args -contains '--court'
-function Fin($message) { Write-Output "session : $message"; if ($court) { exit 0 } else { exit 1 } }
+$doux = $court -or ($args -contains '--ouverture')   # à l'ouverture d'une séance, un outil manquant ne bloque rien
+function Fin($message) { Write-Output "session : $message"; if ($doux) { exit 0 } else { exit 1 } }
 
 $etat = if ($env:VIREX_SESSION_DIR) { $env:VIREX_SESSION_DIR } else { Join-Path $env:LOCALAPPDATA 'Virex-session' }
 $dotnet = $null
