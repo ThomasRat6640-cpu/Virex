@@ -142,6 +142,8 @@ Si ses jobs ne démarrent pas (facturation du compte GitHub), le dire dans la PR
 ## Travailler à trois
 - **Début et fin de séance : `collab/PROTOCOLE.md`** (référence commune). Commandes : `tools/session.sh start`, `finish`, `doctor` (Mac) ;
   `powershell -ExecutionPolicy Bypass -File tools\session.ps1 start` (Windows). `start` ne modifie aucune branche ; `finish --publier` ne force jamais.
+- **Avant toute nouvelle tâche**, même en séance ouverte : `session tache "<sujet>"`, puis `--prendre` si c'est libre (PROTOCOLE § 2 bis).
+  Deux versions d'une même fonction : garder toutes les capacités de l'utilisateur (PROTOCOLE § 2 ter).
 - Une modification = une **branche** `thomas/<sujet>`, `enzo/<sujet>` ou `ethan/<sujet>`, puis une **pull request** vers `main`, relue par un autre.
   Jamais de push direct sur `main`, jamais de `push --force`. Toujours `git pull` avant de commencer.
 - Une tâche, un bug ou une question = une **issue** GitHub, titre préfixé `[thomas]`, `[enzo]` ou `[ethan]`.
