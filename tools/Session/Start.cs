@@ -214,7 +214,8 @@ public static class Start
     static string? DateFetchHead(Inspection i)
     {
         var f = Path.Combine(i.GitCommun, "FETCH_HEAD");
-        return File.Exists(f) && new FileInfo(f).Length > 0 ?   // un relevé raté laisse un fichier vide new DateTimeOffset(File.GetLastWriteTime(f)).ToString("yyyy-MM-ddTHH:mm:sszzz") + " (date de FETCH_HEAD)" : null;
+        // un relevé raté laisse un fichier vide : sa date ne vaut rien
+        return File.Exists(f) && new FileInfo(f).Length > 0 ? new DateTimeOffset(File.GetLastWriteTime(f)).ToString("yyyy-MM-ddTHH:mm:sszzz") + " (date de FETCH_HEAD)" : null;
     }
 
     static string Premiere(string s) => s.Split('\n').FirstOrDefault(x => x.Trim().Length > 0)?.Trim() ?? "";
