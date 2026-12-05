@@ -5,7 +5,7 @@
       {
         "matcher": "startup",
         "hooks": [
-          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/tools/session.sh\" start --court", "timeout": 30 }
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/tools/session.sh\" start --ouverture", "timeout": 90 }
         ]
       }
     ]

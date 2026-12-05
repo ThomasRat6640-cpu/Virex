@@ -65,7 +65,7 @@ public class ReglesCommunesTests
     }
 
     [Fact]
-    public void Exemple_de_hook_lance_seulement_la_lecture_courte()
+    public void Exemple_de_hook_lance_seulement_l_ouverture()
     {
         var r = Racine();
         var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(r, ".claude", "settings.exemple.json"))).RootElement;
@@ -73,6 +73,6 @@ public class ReglesCommunesTests
             .SelectMany(m => m.GetProperty("hooks").EnumerateArray()).Select(h => h.GetProperty("command").GetString()!).ToList();
         Assert.Single(commandes);
         // Exactement cette commande : jamais start complet, finish, --publier, ni une commande ajoutée à la suite
-        Assert.Equal("bash \"$CLAUDE_PROJECT_DIR/tools/session.sh\" start --court", commandes[0]);
+        Assert.Equal("bash \"$CLAUDE_PROJECT_DIR/tools/session.sh\" start --ouverture", commandes[0]);
     }
 }

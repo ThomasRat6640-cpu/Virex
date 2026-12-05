@@ -129,10 +129,15 @@ public static class Finish
         var nonSuivisCompiles = r.NonSuivis.Where(f => Inspection.Zone(f) is "cœur" or "outils" or "Mac" or "Windows").ToList();
         if (r.Faits.Count > 0 && r.Faits.All(f => f.Reussi) && i.Propre && nonSuivisCompiles.Count == 0)
         {
-            var etat = Etat.Lire(dossierEtat);
-            etat.DernierShaValide = head; etat.DernierShaValideDate = Etat.Maintenant();
-            etat.Ecrire(dossierEtat); r.ShaValide = true;
-            L($"Dernier SHA validé de ce poste : {Inspection.Court(head)}.");
+            using var verrou = Verrou.Prendre(dossierEtat, i.Racine, out _);   // start et tache écrivent le même état
+            if (verrou == null) L("Dernier SHA validé non enregistré : une autre séance tient le verrou. Relancer finish --controler.");
+            else
+            {
+                var etat = Etat.Lire(dossierEtat);
+                etat.DernierShaValide = head; etat.DernierShaValideDate = Etat.Maintenant();
+                etat.Ecrire(dossierEtat); r.ShaValide = true;
+                L($"Dernier SHA validé de ce poste : {Inspection.Court(head)}.");
+            }
         }
 
         // 3. Noter la séance (seulement avec --noter) : commit ciblé des deux fichiers, sans doublon
@@ -230,7 +235,7 @@ public static class Finish
         if (r.Interdits.Count > 0) { Refus("fichiers à ne pas publier dans le lot : " + string.Join(", ", r.Interdits)); return; }
         if (r.Code == 5) { Refus("un contrôle est en échec"); return; }
 
-        var fetch = Commande.Git(i.Racine, o.DelaiReseau, "-c", $"remote.{o.Remote}.mirror=false", "fetch", "--no-prune", "--quiet", "--refmap=",
+        var fetch = Commande.Git(i.Racine, o.DelaiReseau, "-c", $"remote.{o.Remote}.mirror=false", "fetch", "--no-write-fetch-head", "--no-prune", "--quiet", "--refmap=",
                                  o.Remote, $"+refs/heads/*:refs/remotes/{o.Remote}/*");
         if (!fetch.Ok) { EnAttente(o, i, r, L, "réseau absent ou remote injoignable"); return; }
         var distante = $"{o.Remote}/{i.Branche}";

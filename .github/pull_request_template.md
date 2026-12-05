@@ -5,6 +5,9 @@
 - Auteur(s) d'origine et commits repris :
 - Base de la PR (branche et SHA) :
 
+## Capacités de l'utilisateur
+<!-- Si une autre version de la fonction existe (PR, branche) : ce que chacune permet, ce que celle-ci garde, captures comparables. Prise de sujet : #… -->
+
 ## Zones touchées
 <!-- Coller la sortie de `tools/session.sh finish --base <branche>` (ou tools\session.ps1 sous Windows). -->
 - [ ] cœur  - [ ] Mac  - [ ] Windows  - [ ] collab  - [ ] outils

@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Virex.Session;
 
 public sealed record OptionsStart(string Depot)
@@ -8,6 +6,10 @@ public sealed record OptionsStart(string Depot)
     public bool Court { get; init; }              // lecture locale seulement : ni réseau, ni verrou, ni écriture
     public bool Actualiser { get; init; }         // avance rapide de main, seulement si toutes les conditions sont réunies
     public bool AvecGh { get; init; } = true;
+    public IForge? Forge { get; init; }           // GitHub ; pour les tests
+    public bool Ouverture { get; init; }          // ouverture de séance (hook) : délais courts, contrôle du dernier état intégré
+    public bool Verifier { get; init; } = true;   // à l'ouverture, lancer en fond le contrôle s'il manque
+    public Func<string, bool>? LancerVerification { get; init; }   // (sha) ; pour les tests
     public string Remote { get; init; } = "origin";
     public string Principale { get; init; } = "main";
     public TimeSpan DelaiReseau { get; init; } = TimeSpan.FromSeconds(60);
@@ -21,8 +23,9 @@ public sealed class RapportStart
     public int Code;                 // 0 fait, 1 pas un dépôt, 3 verrou occupé ou orphelin
     public Inspection? Inspection;
     public bool ReleveFait, HorsLigne, Verrouille, VerrouOrphelin, MainAvancee;
-    public string? PointDeComparaison;
+    public string? PointDeComparaison, DernierReleve;
     public int NouveauxCommits;
+    public bool BranchesIntactes = true, VerificationLancee;
     public string Texte => string.Join(Environment.NewLine, Lignes);
 }
 
@@ -36,6 +39,7 @@ public static class Start
         var i = Inspection.Lire(o.Depot, o.Remote);
         if (i == null) { r.Code = 1; L($"Pas un dépôt Git : {o.Depot}"); return r; }
         r.Inspection = i;
+        var branchesAvant = Branches(i.Racine);
 
         L($"Virex · début de séance ({(o.Court ? "lecture locale" : "complet")}) · {Etat.Maintenant()}");
         L($"Dépôt : {i.Racine}");
@@ -76,7 +80,7 @@ public static class Start
         // (--refmap= ignore les règles « fetch » du dépôt, mirror=false empêche un remote miroir de réécrire les branches locales).
         foreach (var regle in Commande.Git(i.Racine, "config", "--get-all", $"remote.{o.Remote}.fetch").Texte.Split('\n', StringSplitOptions.RemoveEmptyEntries))
             if (!regle.Contains($":refs/remotes/{o.Remote}/")) L($"Attention : règle de relevé inhabituelle « {regle} » ignorée par session (elle pourrait réécrire des branches locales).");
-        var fetch = Commande.Git(i.Racine, o.DelaiReseau, "-c", $"remote.{o.Remote}.mirror=false", "fetch", "--no-prune", "--quiet", "--refmap=",
+        var fetch = Commande.Git(i.Racine, o.DelaiReseau, "-c", $"remote.{o.Remote}.mirror=false", "fetch", "--no-write-fetch-head", "--no-prune", "--quiet", "--refmap=",
                                  o.Remote, $"+refs/heads/*:refs/remotes/{o.Remote}/*");
         o.ApresReleve?.Invoke();
         if (fetch.Ok) { r.ReleveFait = true; etat.DernierReleveReussi = etat.DernierReleveTente; L($"Relevé de {o.Remote} : fait."); }
@@ -86,16 +90,31 @@ public static class Start
             var dernier = etat.DernierReleveReussi ?? DateFetchHead(i);
             L($"Relevé de {o.Remote} impossible (réseau absent ou remote injoignable) : {Premiere(fetch.Erreur)}");
             L($"On continue avec le dernier relevé réussi : {dernier ?? "inconnu"}.");
+            r.DernierReleve = dernier;
         }
 
+        BaseCommune(i, o, L);
         Comparer(i, etat, o, r, L);
-        if (r.ReleveFait && o.AvecGh) ListerPr(i, L);
+        var forge = o.Forge ?? (o.AvecGh ? new GhForge(i.Racine, TimeSpan.FromSeconds(o.Ouverture ? 12 : 20)) : null);
+        if (!r.ReleveFait)
+        {
+            L($"ÉTAT DES AUTRES POSTES INCONNU (GitHub non relevé). Ce qui suit date du dernier relevé réussi : {r.DernierReleve ?? "inconnu"}.");
+            Equipe.Branches(i, o.Remote, L);
+        }
+        else if (forge != null) Equipe.Montrer(i, o.Remote, forge, L);
+        else { L("Prises et PR non demandées (--sans-gh)."); Equipe.Branches(i, o.Remote, L); }
+        if (o.Ouverture) Controle(i, dossier, o, r, L);
 
         if (o.Actualiser) Actualiser(i, o, r, L);
         else L($"Aucune branche modifiée (pour avancer {o.Principale} en avance rapide : session start --actualiser).");
 
         var apres = Commande.Git(i.Racine, "rev-parse", "HEAD").Texte;
         etat.DerniereSeance = $"{Etat.Maintenant()} · {i.Branche} · {Inspection.Court(i.Head)} → {Inspection.Court(apres)} · {i.Racine}";
+        r.BranchesIntactes = Branches(i.Racine) == branchesAvant;
+        L(r.BranchesIntactes
+            ? $"Travail local intact : aucune branche locale déplacée ; {i.Indexes} indexé(s), {i.Modifies} modifié(s), {i.NonSuivis} non suivi(s) non touchés."
+            : "Branches locales différentes d'avant" + (r.MainAvancee ? $" : avance rapide de {o.Principale} demandée." : " : à vérifier (une autre séance a pu écrire)."));
+        L("Avant toute nouvelle tâche, même plus tard dans cette séance : session tache \"<sujet>\".");
         etat.Ecrire(dossier);
         Etat.Journal(dossier, $"start · {i.Branche} · {Inspection.Court(i.Head)}→{Inspection.Court(apres)} · relevé {(r.ReleveFait ? "fait" : "impossible")}"
                               + $" · avance rapide {(r.MainAvancee ? "faite" : "non")} · {i.Racine}");
@@ -125,21 +144,36 @@ public static class Start
         L("Fichiers touchés par zone : " + string.Join(", ", zones));
     }
 
-    static void ListerPr(Inspection i, Action<string> L)
+    static string Branches(string racine) => Commande.Git(racine, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads").Texte;
+
+    static void BaseCommune(Inspection i, OptionsStart o, Action<string> L)
     {
-        var s = Commande.Lancer("gh", ["pr", "list", "--state", "open", "--limit", "30", "--json", "number,title,headRefName,baseRefName,author"], i.Racine, TimeSpan.FromSeconds(20));
-        if (!s.Ok) { L("PR ouvertes : non relevées (gh absent, non connecté ou hors ligne)."); return; }
-        try
-        {
-            var prs = JsonDocument.Parse(s.Texte).RootElement.EnumerateArray().ToList();
-            L($"PR ouvertes : {prs.Count}");
-            foreach (var p in prs)
-            {
-                var titre = p.GetProperty("title").GetString() ?? "";
-                L($"  #{p.GetProperty("number").GetInt32()} {p.GetProperty("headRefName").GetString()} → {p.GetProperty("baseRefName").GetString()} · {(titre.Length > 70 ? titre[..70] + "…" : titre)}");
-            }
-        }
-        catch (Exception) { L("PR ouvertes : réponse de gh illisible."); }
+        var distante = $"{o.Remote}/{o.Principale}";
+        var tete = Commande.Git(i.Racine, "rev-parse", "--verify", "-q", distante);
+        if (!tete.Ok) return;
+        var mb = Commande.Git(i.Racine, "merge-base", "HEAD", distante);
+        if (!mb.Ok) { L($"Base commune avec {distante} : introuvable."); return; }
+        var n = Commande.Git(i.Racine, "rev-list", "--left-right", "--count", $"HEAD...{distante}").Texte.Split('\t');
+        L($"Base commune : {Inspection.Court(mb.Texte)} · {distante} est à {Inspection.Court(tete.Texte)}" + (n.Length == 2 ? $" · ici {n[0]} commit(s) en plus, {n[1]} en moins" : ""));
+    }
+
+    /// <summary>Résultat du contrôle du dernier état intégré ; lancé en fond s'il manque (jamais deux fois pour le même SHA).</summary>
+    static void Controle(Inspection i, string dossier, OptionsStart o, RapportStart r, Action<string> L)
+    {
+        L("— Contrôle de démarrage —");
+        var s = Commande.Git(i.Racine, "rev-parse", "--verify", "-q", $"{o.Remote}/{o.Principale}^{{commit}}");
+        if (!s.Ok) { L("Aucun état intégré connu à contrôler."); return; }
+        var sha = s.Texte;
+        if (Verification.Lire(dossier, sha) is { } res) { L(Verification.Phrase(res)); if (Verification.AJour(res)) return; }
+        if (Verification.Tourne(dossier, sha)) { L($"Contrôle de {Inspection.Court(sha)} en cours. Résultat : relancer session start."); return; }
+        if (!o.Verifier) { L($"{Inspection.Court(sha)} pas encore contrôlé sur ce poste (session verifier)."); return; }
+        r.VerificationLancee = (o.LancerVerification ?? (x => Verification.LancerEnFond(i.Racine, o.DossierEtat, x)))(sha);
+        L(r.VerificationLancee ? $"Contrôle de {Inspection.Court(sha)} lancé en fond (tests du cœur, hors du dépôt). Résultat : relancer session start."
+                               : $"Contrôle de {Inspection.Court(sha)} non lancé : faire session verifier.");
+        var dernier = Directory.Exists(Verification.Dossier(dossier))
+            ? Directory.GetFiles(Verification.Dossier(dossier), "*.json").Select(f => Verification.Lire(dossier, Path.GetFileName(f)[..40])).OfType<Resultat>()
+                       .Where(x => x.Reussi).OrderByDescending(x => x.Date).FirstOrDefault() : null;
+        L($"Dernier état contrôlé réussi sur ce poste : {(dernier == null ? "aucun" : Inspection.Court(dernier.Sha) + " (" + dernier.Date + ")")}.");
     }
 
     static void Actualiser(Inspection avant, OptionsStart o, RapportStart r, Action<string> L)
@@ -180,7 +214,8 @@ public static class Start
     static string? DateFetchHead(Inspection i)
     {
         var f = Path.Combine(i.GitCommun, "FETCH_HEAD");
-        return File.Exists(f) ? new DateTimeOffset(File.GetLastWriteTime(f)).ToString("yyyy-MM-ddTHH:mm:sszzz") + " (date de FETCH_HEAD)" : null;
+        // un relevé raté laisse un fichier vide : sa date ne vaut rien
+        return File.Exists(f) && new FileInfo(f).Length > 0 ? new DateTimeOffset(File.GetLastWriteTime(f)).ToString("yyyy-MM-ddTHH:mm:sszzz") + " (date de FETCH_HEAD)" : null;
     }
 
     static string Premiere(string s) => s.Split('\n').FirstOrDefault(x => x.Trim().Length > 0)?.Trim() ?? "";

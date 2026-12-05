@@ -5,8 +5,8 @@
 # ni écrit ; si l'outil n'est pas encore compilé, on le dit et on rend 0 pour ne jamais bloquer la séance.
 set -u
 ici="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-court=0; for a in "$@"; do [ "$a" = "--court" ] && court=1; done
-fin() { echo "session : $1"; if [ "$court" = 1 ]; then exit 0; else exit 1; fi; }
+court=0; doux=0; for a in "$@"; do [ "$a" = "--court" ] && court=1; [ "$a" = "--ouverture" ] && doux=1; done
+fin() { echo "session : $1"; if [ "$court" = 1 ] || [ "$doux" = 1 ]; then exit 0; else exit 1; fi; }
 
 # Même dossier d'état que l'outil (Etat.DossierRacine) et que session.ps1 : sous Windows (Git Bash, utilisé par les hooks de
 # Claude Code), %LOCALAPPDATA%\Virex-session, pour retrouver l'outil compilé par session.ps1 doctor.
@@ -32,12 +32,22 @@ if command -v shasum >/dev/null; then somme() { shasum -a 256; }; else somme() {
 # Empreinte identique à session.ps1 : fichiers .cs et .csproj triés par nom, contenus mis bout à bout
 empreinte="$(printf '%s\n' "$ici"/Session/*.cs "$ici"/Session/*.csproj | LC_ALL=C sort | while IFS= read -r f; do cat "$f"; done | somme | cut -c1-16)"
 sortie="$etat/outil/$empreinte"
-dll="$sortie/bin/Session/release/Virex.Session.dll"
+dll="$sortie/bin/Session/release/Virex.Session.dll"           # compilé par session.ps1
+repere="$sortie.chemin"                                       # compilé par ce lanceur : le repère dit où
+[ ! -f "$dll" ] && [ -f "$repere" ] && dll="$(cat "$repere")"
 if [ ! -f "$dll" ]; then
   [ "$court" = 1 ] && fin "outil pas encore compilé sur ce poste (lancer une fois : tools/session.sh doctor)"
-  mkdir -p "$sortie"
-  if ! "$dotnet" build "$ici/Session/Session.csproj" -c Release --artifacts-path "$sortie" -v q > "$sortie/compilation.log" 2>&1 || [ ! -f "$dll" ]; then
-    echo "session : compilation de l'outil impossible (journal : $sortie/compilation.log)"; exit 1
+  # Chaque compilation a son dossier, jamais déplacé ni effacé par une autre séance : ni verrou, ni course
+  essai="$sortie.essai-$$"
+  mkdir -p "$essai"
+  "$dotnet" build "$ici/Session/Session.csproj" -c Release --artifacts-path "$essai" -v q > "$essai/compilation.log" 2>&1 &
+  compil=$!
+  if [ "$doux" = 1 ]; then   # à l'ouverture d'une séance : jamais plus de 60 s d'attente
+    s=0; while kill -0 "$compil" 2>/dev/null && [ "$s" -lt 60 ]; do sleep 1; s=$((s+1)); done
+    if kill -0 "$compil" 2>/dev/null; then kill "$compil" 2>/dev/null; rm -rf "$essai"; fin "compilation de l'outil trop longue (lancer à la main : tools/session.sh doctor)"; fi
   fi
+  dll="$essai/bin/Session/release/Virex.Session.dll"
+  if ! wait "$compil" || [ ! -f "$dll" ]; then fin "compilation de l'outil impossible (journal : $essai/compilation.log)"; fi
+  printf '%s' "$dll" > "$repere.$$" && mv -f "$repere.$$" "$repere"   # remplacement d'un fichier : d'un seul coup
 fi
 exec "$dotnet" "$dll" "$@"
