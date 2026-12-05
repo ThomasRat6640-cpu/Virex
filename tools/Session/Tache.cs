@@ -124,7 +124,7 @@ public static class Tache
 
         var branche = o.Branche ?? $"{auteur}/{string.Join('-', mots.Take(4))}";
         var corps = $"Sujet réservé avant de coder (collab/PROTOCOLE.md § 3).\n\n- Qui : {auteur}\n- Branche : `{branche}`\n- Base commune : {Base(i, o)}\n"
-                    + (o.Distinct == null ? "" : $"- Partie distincte : {o.Distinct}\n")
+                    + (string.IsNullOrWhiteSpace(o.Distinct) ? "" : $"- Partie distincte : {o.Distinct}\n")
                     + "\nFermer cette issue quand la PR est ouverte ou le sujet abandonné : `session tache --rendre <numéro>`.";
         int numero;
         try { numero = forge.Creer(Session.Prise.Titre(o.Sujet!, auteur!, branche), corps); }

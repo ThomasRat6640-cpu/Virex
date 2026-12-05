@@ -60,9 +60,8 @@ public static class Verification
         var sha = s.Texte;
         var depot = Etat.DossierDepot(Etat.DossierRacine(o.DossierEtat), i.GitCommun);
         if (!o.Refaire && Lire(depot, sha) is { } deja && AJour(deja)) return (deja.Reussi ? 0 : 5, Phrase(deja) + " (résultat gardé)");
-        Directory.CreateDirectory(Dossier(depot));
         FileStream? tenu;
-        try { tenu = Reserver(Marque(depot, sha)); }
+        try { Directory.CreateDirectory(Dossier(depot)); tenu = Reserver(Marque(depot, sha)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return (1, "Contrôle impossible : " + e.Message); }
         using var reservation = tenu;
         if (reservation == null) return (3, $"Contrôle de {Inspection.Court(sha)} déjà en cours.");
