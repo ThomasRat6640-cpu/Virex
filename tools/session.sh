@@ -32,10 +32,13 @@ if command -v shasum >/dev/null; then somme() { shasum -a 256; }; else somme() {
 # Empreinte identique à session.ps1 : fichiers .cs et .csproj triés par nom, contenus mis bout à bout
 empreinte="$(printf '%s\n' "$ici"/Session/*.cs "$ici"/Session/*.csproj | LC_ALL=C sort | while IFS= read -r f; do cat "$f"; done | somme | cut -c1-16)"
 sortie="$etat/outil/$empreinte"
-dll="$sortie/bin/Session/release/Virex.Session.dll"
+dll="$sortie/bin/Session/release/Virex.Session.dll"           # compilé par session.ps1
+repere="$sortie.chemin"                                       # compilé par ce lanceur : le repère dit où
+[ ! -f "$dll" ] && [ -f "$repere" ] && dll="$(cat "$repere")"
 if [ ! -f "$dll" ]; then
   [ "$court" = 1 ] && fin "outil pas encore compilé sur ce poste (lancer une fois : tools/session.sh doctor)"
-  essai="$sortie.essai-$$"   # chaque compilation dans son dossier : jamais effacer celui d'une autre séance
+  # Chaque compilation a son dossier, jamais déplacé ni effacé par une autre séance : ni verrou, ni course
+  essai="$sortie.essai-$$"
   mkdir -p "$essai"
   "$dotnet" build "$ici/Session/Session.csproj" -c Release --artifacts-path "$essai" -v q > "$essai/compilation.log" 2>&1 &
   compil=$!
@@ -43,12 +46,8 @@ if [ ! -f "$dll" ]; then
     s=0; while kill -0 "$compil" 2>/dev/null && [ "$s" -lt 60 ]; do sleep 1; s=$((s+1)); done
     if kill -0 "$compil" 2>/dev/null; then kill "$compil" 2>/dev/null; rm -rf "$essai"; fin "compilation de l'outil trop longue (lancer à la main : tools/session.sh doctor)"; fi
   fi
-  if ! wait "$compil" || [ ! -f "$essai/bin/Session/release/Virex.Session.dll" ]; then
-    fin "compilation de l'outil impossible (journal : $essai/compilation.log)"
-  fi
-  # Publication par un seul renommage : il échoue si le dossier existe déjà et n'est pas vide. Rien d'autrui n'est effacé, sans verrou.
-  perl -e 'exit !rename($ARGV[0], $ARGV[1])' "$essai" "$sortie" 2>/dev/null
-  [ -f "$dll" ] || dll="$essai/bin/Session/release/Virex.Session.dll"
-  case "$dll" in "$essai"/*) ;; *) rm -rf "$essai" ;; esac
+  dll="$essai/bin/Session/release/Virex.Session.dll"
+  if ! wait "$compil" || [ ! -f "$dll" ]; then fin "compilation de l'outil impossible (journal : $essai/compilation.log)"; fi
+  printf '%s' "$dll" > "$repere.$$" && mv -f "$repere.$$" "$repere"   # remplacement d'un fichier : d'un seul coup
 fi
 exec "$dotnet" "$dll" "$@"
