@@ -81,7 +81,7 @@ public static class Tache
 
         if (exacte != null)
         {
-            var anterieure = exacte.Qui != auteur || !o.Prendre || o.Distinct != null ? null
+            var anterieure = exacte.Qui != auteur || !o.Prendre || !string.IsNullOrWhiteSpace(o.Distinct) ? null
                 : prises.FirstOrDefault(p => p.Numero < exacte.Numero && p.Qui != auteur && Proches(mots, o.Sujet!, p)
                                              && !(tickets!.First(t => t.Numero == exacte.Numero).Corps.Contains("Partie distincte")));
             if (anterieure != null) { r.Code = 8; L($"Ma prise #{exacte.Numero} existe, mais #{anterieure.Numero} ({anterieure.Qui}), proche, est antérieure. La rendre (--rendre {exacte.Numero}) ou dire la partie distincte (--distinct)."); }

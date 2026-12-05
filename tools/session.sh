@@ -46,7 +46,10 @@ if [ ! -f "$dll" ]; then
   if ! wait "$compil" || [ ! -f "$essai/bin/Session/release/Virex.Session.dll" ]; then
     fin "compilation de l'outil impossible (journal : $essai/compilation.log)"
   fi
-  [ -f "$dll" ] || { rm -rf "$sortie"; mv "$essai" "$sortie"; }
+  if mkdir "$sortie.publication" 2>/dev/null; then   # une seule séance publie ; les autres gardent leur copie
+    [ -f "$dll" ] || { rm -rf "$sortie"; mv "$essai" "$sortie"; }
+    rmdir "$sortie.publication"
+  fi
   [ -f "$dll" ] || dll="$essai/bin/Session/release/Virex.Session.dll"
   case "$dll" in "$essai"/*) ;; *) rm -rf "$essai" ;; esac
 fi
